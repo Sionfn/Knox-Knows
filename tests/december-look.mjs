@@ -49,3 +49,14 @@ test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashc
   assert.match(tour, /today\(\) >= '2026-12-01' && today\(\) <= '2026-12-31'/);
   assert.doesNotMatch(tour, /kt-emoji" aria-hidden="true">[^<$]/, 'no emoji icons in the tour');
 });
+
+test('Advent Calendar: plain Knox door tiles (red / green / gold), the preview demo opens all 25, the pack fits, the bag banner waits for its count', () => {
+  const js = src('advent.js'), css = src('advent.css');
+  assert.match(js, /const rb = big \? 'gold' : d\.n % 2 \? 'red' : 'green';/);
+  assert.match(js, /opened = \[\]; \/\/ the preview: every door closed and ready to open/);
+  assert.match(js, /await Promise\.all\(\[load\(\), refreshBags\(\)\]\)/);
+  assert.doesNotMatch(js, /🛍️ Open/);
+  assert.match(css, /\.adv-reveal-prize \.adv-pack \{ height: 76px; \}/);
+  assert.match(css, /\.adv-bagbtns \{ display: flex; flex-direction: column; align-items: stretch; gap: 12px; \}/);
+  assert.doesNotMatch(css, /adv-ribbon/);
+});

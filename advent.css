@@ -19,18 +19,6 @@
 .adv-door { position: relative; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border-radius: 16px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; overflow: hidden; transition: transform .12s, box-shadow .12s; }
 .adv-n { font-size: 22px; font-weight: 900; line-height: 1; position: relative; z-index: 1; }
 .adv-cta { font-size: 10.5px; font-weight: 900; line-height: 1.1; text-align: center; position: relative; z-index: 1; }
-/* Later: not yet */
-.adv-door.is-later { border-style: dashed; color: var(--text-light); cursor: default; }
-/* Today, not studied yet */
-.adv-door.is-today { border-color: #E5383B; box-shadow: 0 3px 0 #B3202A; color: #B3202A; }
-/* Ready: a red present with a gold ribbon */
-.adv-door.is-ready { background: #E5383B; border-color: #B3202A; box-shadow: 0 4px 0 #B3202A; color: #fff; }
-.adv-ribbon::before, .adv-ribbon::after { content: ""; position: absolute; background: #FFC800; }
-.adv-ribbon::before { left: calc(50% - 5px); top: 0; bottom: 0; width: 10px; }
-.adv-ribbon::after { top: calc(50% - 5px); left: 0; right: 0; height: 10px; }
-.adv-door.is-ready .adv-n, .adv-door.is-ready .adv-cta { background: #E5383B; padding: 1px 5px; border-radius: 7px; }
-.adv-door.is-ready:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #B3202A; }
-.adv-door.is-ready:active { transform: translateY(2px); box-shadow: 0 1px 0 #B3202A; }
 /* Opened: the prize */
 .adv-door.is-open { background: #E9F7EE; border-color: #1FA45A; box-shadow: 0 3px 0 #157A41; }
 .adv-door.is-open .adv-n { position: absolute; top: 5px; left: 7px; font-size: 11px; color: #157A41; }
@@ -38,11 +26,6 @@
 .adv-prize .kk-ic { width: 28px; height: 28px; }
 /* Missed: frosty */
 .adv-door.is-missed { background: #EEF4F9; border-color: #D3E2EE; color: #8FA7BB; cursor: default; }
-/* Door 25: the big gold present */
-.adv-door.is-big.is-later, .adv-door.is-big.is-today { border: 2px solid #F2B705; background: #FFF8DC; color: #B98500; box-shadow: 0 3px 0 #D9A300; border-style: solid; }
-.adv-door.is-big.is-ready { background: #FFC800; border-color: #D9A300; box-shadow: 0 4px 0 #B98500; color: #7A5400; }
-.adv-door.is-big.is-ready .adv-ribbon::before, .adv-door.is-big.is-ready .adv-ribbon::after { background: #E5383B; }
-.adv-door.is-big.is-ready .adv-n, .adv-door.is-big.is-ready .adv-cta { background: #FFC800; }
 /* Opening: the door swings */
 .adv-door.is-opening { animation: advSwing .45s ease-in forwards; }
 @keyframes advSwing { to { transform: perspective(300px) rotateY(-80deg); opacity: .4; } }
@@ -90,14 +73,14 @@ html[data-theme="dark"] .adv-bags { background: color-mix(in srgb, #FF6B00 16%, 
 /* Blind bags on the calendar: the Christmas pack, how many you have, open one right here. */
 .adv-bagbox { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 14px; border-radius: 18px; border: 2px solid #E5383B; background: color-mix(in srgb, #E5383B 7%, var(--surface)); box-shadow: 0 4px 0 #B3202A; }
 .adv-bagpic { position: relative; width: 74px; }
-.adv-bagpic img { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .18)); }
+.adv-bagpic img { width: 100%; height: auto; aspect-ratio: 600 / 840; object-fit: contain; display: block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .18)); }
 .adv-bagbox.has-bags .adv-bagpic img { animation: advBagWiggle 3s ease-in-out infinite; transform-origin: 50% 90%; }
 @keyframes advBagWiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
 .adv-bagpic > span { font-size: 40px; }
 .adv-bagn { position: absolute; top: -6px; right: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: #1FA45A; color: #fff; font-size: 12.5px; font-weight: 900; border: 2px solid #fff; }
 .adv-bagcopy b { display: block; font-size: 16px; font-weight: 900; color: var(--text); }
 .adv-bagcopy span { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--text-light); }
-.adv-bagbtns { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.adv-bagbtns { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .adv-bagbtns .adv-btn-bag { width: auto; margin: 0; padding: 10px 16px; font-size: 14px; white-space: nowrap; }
 .adv-bagbtns .adv-btn-bag[disabled] { opacity: .5; cursor: default; box-shadow: none; }
 .adv-bagbtns .adv-bags { padding: 7px 12px; }
@@ -108,15 +91,31 @@ html[data-theme="dark"] .adv-bags { background: color-mix(in srgb, #FF6B00 16%, 
   .adv-bagbtns > * { flex: 1; }
 }
 
-/* Dec 2026 polish: future doors are little wrapped presents (red / green ribbons),
-   and bag prizes show the real Knox pack. */
-.adv-door.is-later { border-style: solid; background: var(--surface); box-shadow: 0 3px 0 var(--border); overflow: hidden; --rb: #E5383B; }
-.adv-door.is-later:nth-child(even) { --rb: #1FA45A; }
-.adv-door.is-later::before, .adv-door.is-later::after { content: ''; position: absolute; background: var(--rb); opacity: .16; pointer-events: none; }
-.adv-door.is-later::before { left: 50%; top: 0; bottom: 0; width: 18%; transform: translateX(-50%); }
-.adv-door.is-later::after { top: 50%; left: 0; right: 0; height: 18%; transform: translateY(-50%); }
-.adv-door.is-later .adv-n { position: relative; z-index: 1; }
 .adv-pack { width: auto; height: 30px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
 .adv-door .adv-prize .adv-pack { height: 34px; }
 .adv-btn-bag .adv-pack { height: 20px; margin-right: 6px; vertical-align: -5px; }
-.adv-reveal-prize .adv-pack { height: 96px; }
+.adv-reveal-prize:has(.adv-pack) { width: 104px; height: 104px; }
+.adv-reveal-prize .adv-pack { height: 76px; } /* fits inside the circle */
+
+/* Dec 2026 doors: plain Knox tiles (white, 2px border, bottom ledge, a big
+   number). Color only where it matters: ready doors are light red / light green
+   by turns with an "Open!" tag, today's door has a dashed colored border, door 25
+   is gold. Opened doors show the prize; missed ones are frosty. */
+.adv-door.rb-red { --rb: #E5383B; --rb-d: #B3202A; --rb-l: color-mix(in srgb, #E5383B 10%, var(--surface)); }
+.adv-door.rb-green { --rb: #1FA45A; --rb-d: #157A41; --rb-l: color-mix(in srgb, #1FA45A 11%, var(--surface)); }
+.adv-door.rb-gold { --rb: #F2B705; --rb-d: #B98500; --rb-l: color-mix(in srgb, #F2B705 16%, var(--surface)); }
+.adv-door:is(.is-later, .is-today, .is-ready) { background: var(--surface); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); color: var(--text-light); }
+.adv-door.is-later { cursor: default; }
+.adv-door.is-big.is-later { border-color: #F2B705; box-shadow: 0 3px 0 #D9A300; color: #B98500; background: color-mix(in srgb, #F2B705 8%, var(--surface)); }
+.adv-door.is-today { border: 2px dashed var(--rb); box-shadow: none; color: var(--rb-d); }
+.adv-door.is-ready { background: var(--rb-l); border-color: var(--rb); box-shadow: 0 4px 0 var(--rb-d); color: var(--rb-d); cursor: pointer; }
+.adv-door.is-ready .adv-cta { margin-top: 4px; padding: 2px 8px; border-radius: 8px; background: var(--rb); color: #fff; font-size: 11px; }
+.adv-door.is-ready.rb-gold .adv-cta { color: #4A3400; }
+.adv-door.is-ready:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--rb-d); }
+.adv-door.is-ready:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rb-d); }
+html[data-theme="dark"] .adv-door:is(.is-today, .is-ready) { color: var(--rb); }
+html[data-theme="dark"] .adv-door.is-missed { background: color-mix(in srgb, #8FA7BB 12%, var(--surface)); border-color: color-mix(in srgb, #8FA7BB 40%, var(--surface)); }
+/* Opened doors are calm white tiles with the prize, so the ones still to open stand out. */
+.adv-door.is-open { background: var(--surface); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
+.adv-door.is-open .adv-n { color: var(--text-light); }
+.adv-reveal-card [data-bag] .adv-pack { height: 22px; margin-right: 7px; vertical-align: -6px; }

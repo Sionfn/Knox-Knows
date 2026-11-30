@@ -17,7 +17,7 @@
   try { if (demo) sessionStorage.setItem('knoxAdventDemo', '1'); else demo = sessionStorage.getItem('knoxAdventDemo') === '1'; } catch (e) {}
   const preview = /preview|localhost|127\.0\.0\.1/.test(location.hostname);
   // Before December the preview shows the demo, so the calendar can be tried.
-  const today = () => demo ? '2026-12-09' : localDay();
+  const today = () => demo ? '2026-12-25' : localDay();
   const season = () => localDay() >= '2026-12-01' && Date.now() < Date.parse('2027-01-01T12:00:00Z');
   if (preview && !season()) demo = true;
   const active = () => demo || season();
@@ -57,7 +57,7 @@
   let state = null, error = '', busy = 0;
   let account = new AbortController();
   function demoState() {
-    const studied = [1, 2, 3, 5, 6, 7, 8, 9], opened = [1, 2, 3, 5, 6, 7];
+    const studied = Array.from({ length: 25 }, (_, k) => k + 1), opened = []; // the preview: every door closed and ready to open
     const label = n => ({ 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 5 days of Mega Knox' }[n] || '+5 bonus questions') + ' + 🛍️ Blind bag';
     return { demo: true, tier: 'free', shields: 1, giftCode: '', doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1; return { n, day: `2026-12-${pad(n)}`, studied: studied.includes(n), opened: opened.includes(n), label: label(n) }; }) };
   }
@@ -103,12 +103,13 @@
   function door(d) {
     const s = doorState(d), big = d.n === 25;
     const inner = s === 'open' ? `<span class="adv-prize">${prizeIcon(d.label)}</span><span class="adv-n">${d.n}</span>`
-      : s === 'ready' ? `<span class="adv-ribbon" aria-hidden="true"></span><span class="adv-n">${d.n}</span><span class="adv-cta">Open!</span>`
+      : s === 'ready' ? `<span class="adv-n">${d.n}</span><span class="adv-cta">Open!</span>`
       : s === 'today' ? `<span class="adv-n">${d.n}</span><span class="adv-cta">Study today</span>`
       : s === 'missed' ? `<span class="adv-n">${d.n}</span><span class="adv-cta">❄️ Missed</span>`
       : `<span class="adv-n">${d.n}</span>`;
     const name = s === 'open' ? `Door ${d.n}, opened: ${d.label}` : s === 'ready' ? `Door ${d.n}, ready to open` : s === 'today' ? `Door ${d.n}: study today to open it` : s === 'missed' ? `Door ${d.n}, missed` : `Door ${d.n}, opens December ${d.n}`;
-    return `<button type="button" class="adv-door is-${s}${big ? ' is-big' : ''}" data-door="${d.n}" aria-label="${esc(name)}"${s === 'later' ? ' aria-disabled="true"' : ''}>${inner}</button>`;
+    const rb = big ? 'gold' : d.n % 2 ? 'red' : 'green';
+    return `<button type="button" class="adv-door is-${s} rb-${rb}${big ? ' is-big' : ''}" data-door="${d.n}" aria-label="${esc(name)}"${s === 'later' ? ' aria-disabled="true"' : ''}>${inner}</button>`;
   }
   function render() {
     if (!wrap) return;
@@ -121,7 +122,7 @@
       bagsPanel() +
       `<div class="adv-grid">${doors.map(door).join('')}</div>` +
       (state.giftCode ? `<p class="adv-gift">🎁 Your Mega Knox week for a friend: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a></p>` : '') +
-      `<p class="adv-note">Ask Knox a question or do a Learn step from December 1–25 to open that day’s door. Open your doors by December 31. Missed a day? A 🛡️ Flame Shield saves it.${state.demo ? ' <b>Demo:</b> pretend it’s December 9. Nothing is saved.' : ''}</p>`;
+      `<p class="adv-note">Ask Knox a question or do a Learn step from December 1–25 to open that day’s door. Open your doors by December 31. Missed a day? A 🛡️ Flame Shield saves it.${state.demo ? ' <b>Demo:</b> every door is ready, so you can try opening all 25. Nothing is saved.' : ''}</p>`;
     card.innerHTML = ki(card.innerHTML);
   }
   // Your blind bags live here: every door has one, and you tear them open
@@ -140,8 +141,10 @@
   }
   function refreshBags() {
     const signal = account.signal;
-    window.knoxBags?.status?.().then(s => { if (!signal.aborted) { bags = s; render(); } }).catch(() => {});
+    return (window.knoxBags?.status?.() || Promise.resolve(null)).then(s => { if (!signal.aborted) { bags = s; render(); } }).catch(() => {});
   }
+  // The pack art loads with the page, so it's ready the moment the calendar opens.
+  try { new Image().src = '/bags/knox-pack.webp'; } catch (e) {}
   function openBagHere() {
     const screen = wrap;
     window.knoxBags?.openHere?.({
@@ -160,7 +163,7 @@
   function reveal(d, fresh) {
     const pop = document.createElement('div');
     pop.className = 'adv-reveal';
-    pop.innerHTML = ki(`<div class="adv-reveal-card" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><div class="adv-reveal-prize">${prizeIcon(d.label)}</div><h3 id="advRevealT">${fresh ? 'You got' : 'Behind this door'}: ${esc(String(d.label).replace(/🛍️?\s*/gu, ''))}</h3><p>${esc(TREATS[d.n - 1])}</p>${fresh && /blind bag/i.test(d.label) ? '<button type="button" class="adv-btn adv-btn-bag" data-bag>🛍️ Open your blind bag</button>' : ''}<button type="button" class="adv-btn${fresh && /blind bag/i.test(d.label) ? ' adv-btn-quiet' : ''}" data-done>${fresh ? 'Yay!' : 'Close'}</button></div>`);
+    pop.innerHTML = ki(`<div class="adv-reveal-card" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><div class="adv-reveal-prize">${prizeIcon(d.label)}</div><h3 id="advRevealT">${fresh ? 'You got' : 'Behind this door'}: ${esc(String(d.label).replace(/🛍️?\s*/gu, ''))}</h3><p>${esc(TREATS[d.n - 1])}</p>${fresh && /blind bag/i.test(d.label) ? '<button type="button" class="adv-btn adv-btn-bag" data-bag>${PACK}Open your blind bag</button>' : ''}<button type="button" class="adv-btn${fresh && /blind bag/i.test(d.label) ? ' adv-btn-quiet' : ''}" data-done>${fresh ? 'Yay!' : 'Close'}</button></div>`);
     const done = () => { pop.remove(); wrap?.querySelector(`[data-door="${d.n}"]`)?.focus(); };
     pop.addEventListener('click', e => {
       if (e.target.closest('[data-bag]')) { pop.remove(); openBagHere(); return; }
@@ -219,9 +222,9 @@
     });
     wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     document.body.append(wrap);
-    render(); refreshBags(); window.knoxBagStage?.preload?.();
+    render(); window.knoxBagStage?.preload?.();
     const screen = wrap;
-    await load();
+    await Promise.all([load(), refreshBags()]);
     if (wrap !== screen) return;
     render();
     wrap?.querySelector('.adv-door.is-ready, .adv-x')?.focus();
