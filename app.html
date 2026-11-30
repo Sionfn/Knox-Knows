@@ -5898,7 +5898,7 @@ function formatNumberedStep(text) {
   const step = String(text);
   const match = /^([^:*`\n]{2,55}):\s*(.*)$/.exec(step);
   if (!match || match[1].includes('**')) return formatInline(step);
-  return '<strong>' + formatInline(match[1]) + ':</strong>' + (match[2] ? ' ' + formatInline(match[2]) : '');
+  return '<strong class="kx-label">' + formatInline(match[1]) + ':</strong>' + (match[2] ? ' ' + formatInline(match[2]) : '');
 }
 
 function showChatThread() {
