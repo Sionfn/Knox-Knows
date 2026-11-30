@@ -1,7 +1,7 @@
 /* mode-bg.css — a background for each part of the web app (Ask Knox, Learn,
    Flashcards, Binder), picked in the Appearance menu (mode-bg.js). Knox
    colors with the flat Knox circles; in Dark mode the circles glow softly at
-   their edges. "White" and "Dark" are plain, with no circles. The choice
+   their edges. "Plain" (white in Light, near-black in Dark) has no circles. The choice
    shows behind the home screen and behind the chat. */
 
 /* ── The looks. The same attribute paints the page (body[data-mb]) and the
@@ -82,7 +82,7 @@ html[data-theme="dark"] .ktm-sw-art {
 .knox-theme-menu .ktm-custom > span:nth-child(2) { flex:1; display:flex; flex-direction:column; line-height:1.15; }
 .knox-theme-menu .ktm-custom small { font-size:11px; font-weight:700; color:var(--text-light); }
 .knox-theme-menu .ktm-custom[aria-pressed="true"] { border-color:var(--orange); box-shadow:0 3px 0 #CC5500; }
-.ktm-custom-art { width:30px; height:24px; flex-shrink:0; border-radius:8px; border:2px solid var(--border); background:radial-gradient(circle at 85% 12%, color-mix(in srgb, var(--mb-hex) 45%, #fff) 0 8px, transparent 8.5px), color-mix(in srgb, var(--mb-hex) 12%, #fff); }
+.ktm-custom-art { width:34px; height:26px; flex-shrink:0; border-radius:8px; border:2px solid var(--border); background:radial-gradient(circle at 82% 14%, var(--pv-c1) 0 9px, transparent 9.5px), radial-gradient(circle at 12% 92%, var(--pv-c2) 0 7px, transparent 7.5px), var(--pv-bg); } /* a little preview of your own colors */
 .ktm-mega { font-size:10.5px; font-weight:900; color:#8A5A00; background:#FFF4CC; border:1.5px solid #FFC800; border-radius:999px; padding:2px 7px; white-space:nowrap; }
 html[data-theme="dark"] .ktm-mega { color:#FFD45C; background:rgba(255,200,0,.14); }
 .knox-theme-menu .ktm-custom-edit { display:flex; flex-wrap:wrap; gap:6px; margin:8px 8px 0; }
@@ -119,3 +119,8 @@ html[data-theme="dark"] .knox-theme-menu .ktm-lock { background:rgba(255,200,0,.
 .knox-theme-menu .ktm-bg { max-width:264px; }
 
   background: radial-gradient(circle at 88% 10%, var(--mb-c1) 0 34px, var(--mb-g1) 34px, transparent 35px), radial-gradient(circle at 8% 92%, var(--mb-c2) 0 26px, var(--mb-g2) 26px, transparent 27px), var(--mb-bg); }
+
+/* "Use for all of Knox": copies this part's background to every part. */
+.knox-theme-menu .ktm-all { display:block; width:calc(100% - 16px); margin:8px 8px 0; padding:8px 10px; border-radius:12px; border:2px solid var(--border); background:var(--surface); box-shadow:0 2px 0 var(--border); color:var(--text); font:inherit; font-size:12.5px; font-weight:900; text-align:center; cursor:pointer; }
+.knox-theme-menu .ktm-all:hover, .knox-theme-menu .ktm-all:focus-visible { border-color:var(--orange); color:var(--orange); background:var(--surface); }
+.knox-theme-menu .ktm-all:active { transform:translateY(2px); box-shadow:none; }
