@@ -6,6 +6,9 @@
 /* Mega Knox steps: Mega's gold, with dark text on the gold button. */
 .kt-layer[data-color="gold"] { --kt: #F2B705; --kt-dark: #B38600; --kt-light: #FFF3C4; }
 .kt-layer[data-color="gold"] .kt-main { color: #4A3400; }
+.kt-layer[data-color="yellow"] { --kt: #FFC800; --kt-dark: #D9A300; --kt-light: #FFF6CC; }
+.kt-layer[data-color="yellow"] .kt-main { color: #4A3400; }
+.kt-layer[data-color="red"] { --kt: #E5383B; --kt-dark: #B3202A; --kt-light: #FFE1E1; }
 .kt-layer.kt-dim { background: rgba(20,12,4,.55); }
 .kt-spot { position: absolute; border-radius: 16px; box-shadow: 0 0 0 4px var(--kt), 0 0 0 9999px rgba(20,12,4,.55); pointer-events: none; transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease; animation: ktPulse 1.8s ease-in-out infinite; }
 @keyframes ktPulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--kt) 55%, transparent), 0 0 0 9999px rgba(20,12,4,.55); } }

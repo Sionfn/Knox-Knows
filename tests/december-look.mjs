@@ -35,3 +35,17 @@ test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe si
   assert.match(app, /input\.placeholder = learn \? \(home \? 'What do you want to learn\?'/);
   assert.doesNotMatch(src('advent.js'), /Anywhere on Earth/);
 });
+
+test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashcards, real pack everywhere, still tear, December What’s new', () => {
+  const sw = src('support-widget.js'), sc = src('support-widget.css');
+  assert.doesNotMatch(sw, /ks-beta|\(beta\)|👋/);
+  assert.doesNotMatch(sc, /gradient/);
+  assert.match(src('simlab.js'), /Your next “Whoa!” starts here\./);
+  assert.match(src('bags.js'), /bagPicUrl = '\/bags\/knox-pack\.webp'/);
+  assert.match(src('advent.js'), /\/\^🛍\/u\.test\(e\) \? PACK : e/);
+  assert.match(src('bags3d.js'), /const lean = tearing \|\| pressed \? 0 : 1;/);
+  const tour = src('tour.js');
+  assert.match(tour, /knoxWhatsNewDec2026/);
+  assert.match(tour, /today\(\) >= '2026-12-01' && today\(\) <= '2026-12-31'/);
+  assert.doesNotMatch(tour, /kt-emoji" aria-hidden="true">[^<$]/, 'no emoji icons in the tour');
+});

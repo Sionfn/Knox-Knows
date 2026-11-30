@@ -26,13 +26,7 @@ body.knox-flashcards #ksLauncher { display: none; }
   border: 2.5px solid var(--cream);
 }
 .ks-badge[hidden] { display: none; }
-.ks-beta {
-  display: inline-block; vertical-align: 2px; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
-  background: var(--purple-dark, #7C3AED); color: #fff; font-style: normal;
-  font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 15px;
-}
 .ks-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 900; }
-.ks-hero .ks-beta { background: rgba(255,255,255,.95); color: var(--orange-dark); }
 
 /* ── Panel ── */
 #ksPanel {
@@ -54,22 +48,15 @@ body.knox-flashcards #ksLauncher { display: none; }
 #ksPanel img { display: block; }
 #ksPanel button { font-family: inherit; }
 
-/* Home */
-.ks-hero {
-  position: relative; padding: 22px 22px 70px; color: #fff; flex-shrink: 0;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(206,130,255,.75) 0%, transparent 55%),
-    radial-gradient(100% 80% at 0% 10%, rgba(255,217,0,.45) 0%, transparent 60%),
-    linear-gradient(160deg, #FF8A2B 0%, var(--orange) 55%, #E85D00 100%);
-}
-.ks-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--ks-bg)); }
-.ks-hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
-.ks-hero-top img { width: 42px; height: 42px; border-radius: 12px; border: 2.5px solid rgba(255,255,255,.85); }
-.ks-hero .ks-x { color: #fff; }
-.ks-hero .ks-x:hover { background: rgba(255,255,255,.18); }
-.ks-hi { margin: 0; font-size: 27px; font-weight: 900; opacity: .78; letter-spacing: -.01em; }
-.ks-how { margin: 2px 0 0; font-size: 27px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
-.ks-cards { position: relative; z-index: 1; margin-top: -54px; padding: 0 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+/* Home: the Knox look (cream, a headline with an orange word, chunky white cards). */
+.ks-hero { position: relative; padding: 16px 18px 4px; color: var(--text); flex-shrink: 0; }
+.ks-hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.ks-hero-top img { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+.ks-hi { margin: 0; font-size: 15px; font-weight: 900; color: var(--text-light); }
+.ks-how { margin: 2px 0 0; font-size: 28px; font-weight: 900; letter-spacing: -.02em; line-height: 1.12; }
+.ks-how span { color: var(--orange); }
+.ks-sub { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--text-light); line-height: 1.45; }
+.ks-cards { position: relative; z-index: 1; margin-top: 14px; padding: 0 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .ks-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; width: 100%;
   padding: 15px 16px; border-radius: 18px; background: var(--ks-card); color: var(--text);
@@ -80,7 +67,7 @@ button.ks-card:hover, a.ks-card:hover { border-color: var(--orange); }
 .ks-card > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ks-card b { font-size: 15.5px; font-weight: 900; }
 .ks-card b + span { font-size: 13.5px; font-weight: 700; color: var(--text-light); }
-.ks-ask { border-color: var(--orange-light); }
+.ks-ask { border-color: var(--orange); box-shadow: 0 3px 0 var(--orange-dark); }
 .ks-ask-go { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: var(--orange); color: #fff; box-shadow: 0 3px 0 var(--orange-dark); }
 .ks-recent { flex-direction: column; align-items: stretch; gap: 8px; }
 .ks-card-label { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--text-light); }
@@ -212,12 +199,6 @@ html[data-theme="dark"] #ksPanel { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 24px 6
 html[data-theme="dark"] .ks-search-btn, html[data-theme="dark"] .ks-row:hover { background: rgba(255,255,255,.06); }
 html[data-theme="dark"] .ks-starters button { color: #FFB074; }
 html[data-theme="dark"] .ks-tag.wait { color: #FFB074; }
-html.knox-seasonal .ks-hero {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(201,120,55,.7) 0%, transparent 55%),
-    radial-gradient(100% 80% at 0% 10%, rgba(255,196,0,.4) 0%, transparent 60%),
-    linear-gradient(160deg, #F08A2C 0%, #D9621A 55%, #A9471A 100%);
-}
 
 /* Phones / narrow windows: full screen */
 @media (max-width: 640px) {

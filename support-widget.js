@@ -91,7 +91,7 @@
   const launcher = document.createElement('button');
   launcher.id = 'ksLauncher';
   launcher.type = 'button';
-  launcher.setAttribute('aria-label', 'Help & messages (beta)');
+  launcher.setAttribute('aria-label', 'Help & messages');
   launcher.innerHTML = `<span class="ks-l-icon ks-l-chat">${ICON.chat}</span><span class="ks-l-icon ks-l-down">${ICON.down}</span><span class="ks-badge" hidden></span>`;
   const panel = document.createElement('section');
   panel.id = 'ksPanel';
@@ -120,9 +120,10 @@
     const name = firstName(), recent = (st.chats || [])[0];
     const top = HELP.slice(0, 4).map((h, i) => `<button type="button" class="ks-row" data-help="${i}"><span>${esc(h[0])}</span>${ICON.arrow}</button>`).join('');
     return `<div class="ks-hero">
-        <div class="ks-hero-top"><span class="ks-brand">${LOGO}<span>Knox Support <i class="ks-beta">Beta</i></span></span><button type="button" class="ks-x" data-close aria-label="Close">${ICON.close}</button></div>
-        <p class="ks-hi">Hi ${name ? esc(name) : 'there'} 👋</p>
-        <h2 class="ks-how">How can we help?</h2>
+        <div class="ks-hero-top"><span class="ks-brand">${LOGO}<span>Knox Support</span></span><button type="button" class="ks-x" data-close aria-label="Close">${ICON.close}</button></div>
+        <p class="ks-hi">Hi ${name ? esc(name) : 'there'}!</p>
+        <h2 class="ks-how">How can we <span>help?</span></h2>
+        <p class="ks-sub">Knox answers right away, and the Knox team is here too.</p>
       </div>
       <div class="ks-cards">
         ${recent ? `<button type="button" class="ks-card ks-recent" data-chat="${esc(recent.id)}">
@@ -174,7 +175,7 @@
     if (c?.loading) {
       return `<header class="ks-head chat">
           <button type="button" class="ks-x" data-back aria-label="Back">${ICON.back}</button>
-          <span class="ks-head-who">${LOGO}<span><b>Knox Support <i class="ks-beta">Beta</i></b><span>${withTeam ? 'The Knox team will reply here' : 'The Knox team can step in'}</span></span></span>
+          <span class="ks-head-who">${LOGO}<span><b>Knox Support</b><span>${withTeam ? 'The Knox team will reply here' : 'The Knox team can step in'}</span></span></span>
           <button type="button" class="ks-x" data-close aria-label="Close">${ICON.close}</button>
         </header><div class="ks-thread" id="ksThread"><div class="ks-loading"><i></i><i></i><i></i></div>${st.error ? `<div class="ks-err">${esc(st.error)}</div>` : ''}</div>`;
     }
@@ -184,7 +185,7 @@
     const typing = st.busy && !withTeam ? `<div class="ks-msg them">${LOGO}<div><div class="ks-bubble ks-typing"><i></i><i></i><i></i></div></div></div>` : '';
     return `<header class="ks-head chat">
         <button type="button" class="ks-x" data-back aria-label="Back">${ICON.back}</button>
-        <span class="ks-head-who">${LOGO}<span><b>Knox Support <i class="ks-beta">Beta</i></b><span>${withTeam ? 'The Knox team will reply here' : 'The Knox team can step in'}</span></span></span>
+        <span class="ks-head-who">${LOGO}<span><b>Knox Support</b><span>${withTeam ? 'The Knox team will reply here' : 'The Knox team can step in'}</span></span></span>
         <button type="button" class="ks-x" data-close aria-label="Close">${ICON.close}</button>
       </header>
       <div class="ks-thread" id="ksThread">${greet}${msgs.map(msgHtml).join('')}${typing}${act}${starters}

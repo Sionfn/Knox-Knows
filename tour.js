@@ -1,6 +1,6 @@
 // tour.js — "Show me around": a short guided tour for new accounts, and a
-// one-time "What's new" walkthrough of the November 1 update for everyone
-// who already had an account (shown once, Nov 1–30).
+// one-time "What's new" walkthrough of the December 1 update for everyone
+// who already had an account (shown once, Dec 1–31).
 //
 // Starts on its own the first time a new account (made in the last 3 days)
 // opens the app, and replaces the old one-card welcome after sign-up. Each
@@ -19,7 +19,7 @@
   const seenKey = () => 'knoxTour.' + (window.currentUser?.uid || 'guest');
   const seen = () => { try { return localStorage.getItem(seenKey()) === '1'; } catch (e) { return false; } };
   const markSeen = () => { try { localStorage.setItem(seenKey(), '1'); } catch (e) {} };
-  const newsKey = () => 'knoxWhatsNewNov2026.' + (window.currentUser?.uid || 'guest');
+  const newsKey = () => 'knoxWhatsNewDec2026.' + (window.currentUser?.uid || 'guest');
   const newsSeen = () => { try { return localStorage.getItem(newsKey()) === '1'; } catch (e) { return false; } };
   const pad2 = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
@@ -30,6 +30,8 @@
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el).visibility !== 'hidden'; };
   // A sidebar tool you hid lives under "More", so point there instead.
   const pick = sel => [...document.querySelectorAll(sel)].find(visible) || (sel.includes('sidebar-quicknav-link') ? [...document.querySelectorAll('#rightSidebar .sq-more')].find(visible) : null) || null;
+  const kIcon = name => window.KI ? `<span class="kt-emoji" aria-hidden="true">${window.KI(name, { tint: false })}</span>` : '';
+  const PACK = '<img src="/bags/knox-pack.webp" alt="" style="object-fit:contain">';
   const navIcon = nav => { const i = document.querySelector(`.sidebar-quicknav-link${nav} .sq-icon`); return i ? i.outerHTML : ''; };
 
   function steps(name) {
@@ -49,39 +51,39 @@
         text: 'Make a deck from any topic or your notes, build your own, or import one. Knox brings cards back right when it’s time to review.' },
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Calculator',
         text: 'Basic and scientific. Got an answer you don’t understand? Tap Explain it and Learn shows you why.' },
-      { color: 'orange', target: '#sidebarControlsSlot .account-status-row, #headerUsage', icon: '<span class="kt-emoji" aria-hidden="true">🔥</span>', title: paid ? 'Your plan and streak' : 'Your questions and streak',
-        text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'The coin shows how many questions you have. You start with 10, and get 5 more every day (you can save up to 20).') + ' Study every day to grow your 🔥 streak.' + fest },
-      { color: 'orange', icon: '<span class="kt-emoji" aria-hidden="true">🎉</span>', title: 'You’re all set!',
+      { color: 'orange', target: '#sidebarControlsSlot .account-status-row, #headerUsage', icon: kIcon('flame'), title: paid ? 'Your plan and streak' : 'Your questions and streak',
+        text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'The coin shows how many questions you have. You start with 10, and get 5 more every day (you can save up to 20).') + ' Study every day to grow your streak.' + fest },
+      { color: 'orange', icon: kIcon('party'), title: 'You’re all set!',
         text: 'Need help later? Open your profile menu and choose Help & support, or Show me around to see this again.',
         next: 'Ask my first question', done: true },
     ];
   }
 
-  // The November 1 update, for students who already use Knox.
+  // The December 1 update, for students who already use Knox (shown once, Dec 1–31).
   function whatsNewSteps(name) {
-    const tier = window.userTier;
-    const fest = !!window.knoxFlameFest?.active?.();
-    const mega = tier === 'mega'
-      ? { text: 'You’re on Mega Knox. Thanks for being one of the first! Your private Mega lounge on Discord is open, and you get 40-card flashcard decks and the highest limits.' }
-      : { text: 'A new plan above Knox Plus: 40-card flashcard decks you can customize, the highest limits, early access to new features and a private Mega lounge on Discord.' + (tier === 'plus' || tier === 'paid' ? '' : ' Try it free for 3 days.'),
-          extra: { label: 'See Mega Knox', run: () => window.goToPricing?.() } };
+    const advent = !!window.knoxAdvent?.active?.();
     return [
-      { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: name === 'there' ? 'Big update!' : `Big update, ${esc(name)}!`,
-        text: 'Knox Knows just got a lot better. Here’s what’s new for November. It takes about 30 seconds.',
+      { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: name === 'there' ? 'The December update is here!' : `The December update is here, ${esc(name)}!`,
+        text: 'Simulations, a graphing calculator, an Advent Calendar and a lot more. It takes about 30 seconds.',
         next: 'Show me', skip: 'Later' },
-      { color: 'gold', target: '#appUpgradeBtn, #appAccountBtn', icon: '<span class="kt-emoji" aria-hidden="true">💎</span>', title: 'Meet Mega Knox', ...mega },
-      { color: 'purple', target: '.sidebar-quicknav-link[data-nav="learn"]', icon: navIcon('[data-nav="learn"]'), title: 'Learn got smarter',
-        text: 'Every lesson has a plan you can follow, Knox gives credit for the parts you got right, simple diagrams show the idea, and Review from your lessons brings back skills that were tricky.' },
-      { color: 'green', target: '.sidebar-quicknav-link.fc-nav', icon: navIcon('.fc-nav'), title: 'Flashcards for everyone',
-        text: 'On every plan now. Knox can make a deck from a topic, your notes, slides or photos, or you can build or import your own. Your decks follow you to any device.' },
-      { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Bring your files',
-        text: 'Upload a PDF, Word doc, PowerPoint or photo in Ask Knox and Learn, and Knox reads it with you.' },
-      fest
-        ? { id: 'fest', color: 'orange', target: '#streakPill', icon: '<span class="kt-emoji" aria-hidden="true">🔥</span>', title: 'Flame Fest is on!',
-            text: 'All November, every day you study lights a flame on your calendar. Hit each week’s goal for rewards, and light 20 flames for the grand prize.',
-            next: 'Open my calendar', skip: 'Done', finish: () => window.knoxFlameFest?.open() }
-        : { color: 'orange', icon: '<span class="kt-emoji" aria-hidden="true">🎉</span>', title: 'That’s the big stuff!',
-            text: 'There’s more, like gift codes and better answers in Ask Knox. See the full list any time on the What’s new page.',
+      { color: 'orange', target: '#inputOuter', icon: kIcon('sliders'), title: 'Answers you can play with',
+        text: 'When it helps, Knox adds a hands-on simulation right in the answer. Move the sliders and watch what happens. Learn has them too.' },
+      { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: kIcon('sliders'), title: 'The Simulation Lab',
+        text: 'Under More: have Knox build a simulation from your words, make your own from scratch, or play 23 made by Knox, each with challenges.' },
+      { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Graph anything',
+        text: 'The Calculator has a new Graph mode: type equations, drag sliders, and tap the curve to see where it crosses, peaks and dips.' },
+      { color: 'orange', target: '#inputOuter', icon: kIcon('globe'), title: 'Sources and better math',
+        text: 'Knox checks the web when a question needs it and shows its sources, makes MLA/APA citations you can copy, and draws fractions, powers and roots like your textbook.' },
+      { color: 'green', target: '.sidebar-quicknav-link.fc-nav', icon: navIcon('.fc-nav'), title: 'Flashcards: Quiz me and Community',
+        text: 'Quiz yourself with multiple choice, add decks other students made, and share any deck with a link.' },
+      { color: 'red', target: '#darkModeToggle', icon: kIcon('tree'), title: 'Christmas mode',
+        text: 'Red, green and a little snow. Pick Christmas or Christmas night from the look button all December.' },
+      advent
+        ? { color: 'red', icon: PACK, title: 'Open the Advent Calendar', // centered: the sidebar card rotates
+            text: 'Study each day to open that day’s door: bonus questions, Flame Shields, new flame looks and a Knox blind bag behind every door. Collect all 12 figures!',
+            next: 'Open my calendar', skip: 'Done', finish: () => window.knoxAdvent?.open() }
+        : { color: 'orange', icon: kIcon('party'), title: 'That’s the big stuff!',
+            text: 'See the full list any time on the What’s new page.',
             next: 'See everything new', skip: 'Done', finish: () => { location.href = '/updates'; } },
     ];
   }
@@ -204,7 +206,7 @@
     const made = Date.parse(u.metadata?.creationTime || '');
     const isNew = forced || (made && Date.now() - made < 3 * DAY && !seen());
     // Older accounts: once, during November, the "What's new" walkthrough instead.
-    const news = !forced && !(made && Date.now() - made < 3 * DAY) && today() >= '2026-11-01' && today() <= '2026-11-30' && !newsSeen();
+    const news = !forced && !(made && Date.now() - made < 3 * DAY) && today() >= '2026-12-01' && today() <= '2026-12-31' && !newsSeen();
     if (!isNew && !news) return;
     if (!forced && /[?&]open=/.test(location.search)) return; // came here for something specific
     whenReady(news ? { kind: 'news' } : {});

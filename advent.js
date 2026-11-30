@@ -97,7 +97,9 @@
     return 'later';
   }
   // The door's prize as one icon: its first emoji (bonus questions show a star).
-  const prizeIcon = label => (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['⭐'])[0];
+  // A blind bag prize shows the real Knox pack (not an emoji).
+  const PACK = '<img class="adv-pack" src="/bags/knox-pack.webp" alt="" draggable="false">';
+  const prizeIcon = label => { const e = (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['⭐'])[0]; return /^🛍/u.test(e) ? PACK : e; };
   function door(d) {
     const s = doorState(d), big = d.n === 25;
     const inner = s === 'open' ? `<span class="adv-prize">${prizeIcon(d.label)}</span><span class="adv-n">${d.n}</span>`
@@ -130,10 +132,10 @@
     const n = bags?.unlimited ? '∞' : bags?.unopened || 0, owned = bags ? Object.keys(bags.got || {}).length : 0;
     const pic = window.knoxBags.bagPicture?.();
     return `<div class="adv-bagbox${n ? ' has-bags' : ''}">
-      <div class="adv-bagpic" aria-hidden="true">${pic ? `<img src="${pic}" alt="" draggable="false">` : '<span>🛍️</span>'}${n ? `<b class="adv-bagn">${n === '∞' ? '∞' : '×' + n}</b>` : ''}</div>
+      <div class="adv-bagpic" aria-hidden="true">${pic ? `<img src="${pic}" alt="" draggable="false">` : PACK}${n ? `<b class="adv-bagn">${n === '∞' ? '∞' : '×' + n}</b>` : ''}</div>
       <div class="adv-bagcopy"><b>${!bags ? 'Your blind bags' : bags.unlimited ? 'Unlimited test bags!' : n ? `You have ${n} blind bag${n === 1 ? '' : 's'} to open!` : 'No blind bags right now'}</b>
         <span>${bags ? `${owned} of 12 Knox’s Christmas figures collected. ` : ''}Every door has a bag inside, and you earn one for every 10 questions too.</span></div>
-      <div class="adv-bagbtns"><button type="button" class="adv-btn adv-btn-bag" data-open-bag${n ? '' : ' disabled'}>🛍️ Open a bag</button><button type="button" class="adv-bags" data-bags>My collection</button></div>
+      <div class="adv-bagbtns"><button type="button" class="adv-btn adv-btn-bag" data-open-bag${n ? '' : ' disabled'}>${PACK}Open a bag</button><button type="button" class="adv-bags" data-bags>My collection</button></div>
     </div>`;
   }
   function refreshBags() {
@@ -158,7 +160,7 @@
   function reveal(d, fresh) {
     const pop = document.createElement('div');
     pop.className = 'adv-reveal';
-    pop.innerHTML = ki(`<div class="adv-reveal-card" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><div class="adv-reveal-prize">${prizeIcon(d.label)}</div><h3 id="advRevealT">${fresh ? 'You got' : 'Behind this door'}: ${esc(d.label)}</h3><p>${esc(TREATS[d.n - 1])}</p>${fresh && /blind bag/i.test(d.label) ? '<button type="button" class="adv-btn adv-btn-bag" data-bag>🛍️ Open your blind bag</button>' : ''}<button type="button" class="adv-btn${fresh && /blind bag/i.test(d.label) ? ' adv-btn-quiet' : ''}" data-done>${fresh ? 'Yay!' : 'Close'}</button></div>`);
+    pop.innerHTML = ki(`<div class="adv-reveal-card" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><div class="adv-reveal-prize">${prizeIcon(d.label)}</div><h3 id="advRevealT">${fresh ? 'You got' : 'Behind this door'}: ${esc(String(d.label).replace(/🛍️?\s*/gu, ''))}</h3><p>${esc(TREATS[d.n - 1])}</p>${fresh && /blind bag/i.test(d.label) ? '<button type="button" class="adv-btn adv-btn-bag" data-bag>🛍️ Open your blind bag</button>' : ''}<button type="button" class="adv-btn${fresh && /blind bag/i.test(d.label) ? ' adv-btn-quiet' : ''}" data-done>${fresh ? 'Yay!' : 'Close'}</button></div>`);
     const done = () => { pop.remove(); wrap?.querySelector(`[data-door="${d.n}"]`)?.focus(); };
     pop.addEventListener('click', e => {
       if (e.target.closest('[data-bag]')) { pop.remove(); openBagHere(); return; }
