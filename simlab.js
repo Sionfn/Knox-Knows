@@ -958,7 +958,7 @@
       // Home: the ways in (like Flashcards), then your saved sims as cards (like decks).
       const way = (t, flavor, icon, title, text) => `<button type="button" class="fc-way" data-tab="${t}" data-flavor="${flavor}"><span class="fc-way-icon" aria-hidden="true">${ki(icon, false)}</span><b>${title}</b><span>${text}</span></button>`;
       const max = SAVE_MAX[tier()];
-      html = `<div class="fc-wrap center sl-wrap">${head(`${ki('sliders', false)} Simulation Lab`, 'Play with<br><span class="accent">math &amp; science.</span>', 'Have Knox build one, make your own, or play one from Community — then move the sliders and watch what happens.')}
+      html = `<div class="fc-wrap center sl-wrap">${head(`<svg class="bdg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 17c3-9 11-9 14 0"/><circle cx="12" cy="9" r="2.2"/></svg> Simulation Lab`, 'Play with<br><span class="accent">math &amp; science.</span>', 'Have Knox build one, make your own, or play one from Community — then move the sliders and watch what happens.')}
         <div class="fc-ways${saved.length ? ' has-decks' : ''}">
           ${way('build', 'orange', 'spark', 'Knox builds it', 'Describe what you want to see, and Knox sets it up with your numbers.')}
           ${way('make', 'green', 'pencil', 'Make your own', 'Build one from scratch with balls, ramps, springs, targets, sliders and graphs.').replace('data-tab="make"', 'data-make="empty"')}

@@ -119,3 +119,30 @@ html[data-theme="dark"] .adv-door.is-missed { background: color-mix(in srgb, #8F
 .adv-door.is-open { background: var(--surface); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
 .adv-door.is-open .adv-n { color: var(--text-light); }
 .adv-reveal-card [data-bag] .adv-pack { height: 22px; margin-right: 7px; vertical-align: -6px; }
+
+/* A little Christmas drawing in each door's corner (advent.js DECO). */
+.adv-deco { position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; pointer-events: none; }
+.adv-door.is-missed .adv-deco { filter: grayscale(1); opacity: .45; }
+.adv-door.is-skel { cursor: default; }
+.adv-grid.is-loading .adv-door { animation: advSkel 1.2s ease-in-out infinite alternate; }
+@keyframes advSkel { to { opacity: .6; } }
+@media (max-width: 480px) { .adv-deco { top: 4px; right: 4px; width: 12px; height: 12px; } }
+
+/* The bag banner: calm when empty, bright when bags are waiting. */
+.adv-bagbox { border-color: var(--border); background: var(--surface); box-shadow: 0 3px 0 var(--border); }
+.adv-bagbox.has-bags { border-color: #E5383B; background: color-mix(in srgb, #E5383B 8%, var(--surface)); box-shadow: 0 4px 0 #B3202A; }
+.adv-bagbox:not(.has-bags) .adv-bagpic img { filter: grayscale(.35) drop-shadow(0 3px 0 rgba(0, 0, 0, .12)); opacity: .8; }
+.adv-bagbox.has-bags .adv-bagcopy b { color: #B3202A; }
+html[data-theme="dark"] .adv-bagbox.has-bags .adv-bagcopy b { color: #FF8A8C; }
+.adv-bagbox.is-loading .adv-bagcopy b { color: var(--text-light); }
+.adv-bagn { background: #E5383B; min-width: 28px; height: 28px; font-size: 13.5px; border-color: var(--surface); box-shadow: 0 2px 0 #B3202A; }
+.adv-bagbox.adv-bag-new { animation: advBagNew .9s ease-out; }
+@keyframes advBagNew { 0% { transform: scale(1); } 25% { transform: scale(1.03); box-shadow: 0 0 0 6px color-mix(in srgb, #E5383B 30%, transparent), 0 4px 0 #B3202A; } 100% { transform: scale(1); } }
+.adv-reveal-tip { margin: -6px 0 14px !important; font-size: 12.5px !important; font-weight: 800 !important; color: #B3202A !important; }
+html[data-theme="dark"] .adv-reveal-tip { color: #FF8A8C !important; }
+
+/* The "to open" count on the Advent square and the gift button, like a phone app badge. */
+.sidebar-advent-card .adv-card-icon, #adventPill { position: relative; }
+.adv-count { position: absolute; top: -8px; right: -9px; z-index: 2; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #E5383B; color: #fff; border: 2px solid var(--surface); font-family: inherit; font-size: 11px; font-weight: 900; line-height: 1; animation: advCountIn .35s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes advCountIn { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .adv-count, .adv-bagbox.adv-bag-new, .adv-grid.is-loading .adv-door { animation: none; } }

@@ -10,7 +10,8 @@
 //   window.knoxTour.start()   — run the tour now
 //   window.knoxTour.pending() — true while a tour is waiting or running
 //                               (Flame Fest's popup waits for it)
-//   window.knoxTour.whatsNew() — run the Nov 1 "What's new" walkthrough now
+//   window.knoxTour.whatsNew() — run the December "What's new" walkthrough now
+//                               (the owner's profile menu has a button for it)
 //   ?tour=1                   — always run it (for trying it out)
 (function () {
   if (window.knoxTour) return;
@@ -38,19 +39,22 @@
     const tier = window.userTier;
     const paid = tier === 'plus' || tier === 'mega' || tier === 'paid';
     const plan = tier === 'mega' ? '💎 Mega Knox' : '⚡ Knox Plus';
-    const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
+    const fest = window.knoxAdvent?.active?.() ? ' This month, studying also opens a door on your Advent Calendar.'
+      : window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
     return [
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
         text: 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
         next: 'Show me around', skip: 'Skip for now' },
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Ask Knox',
-        text: 'Ask about any subject. Type it, snap a photo of your homework, or upload a PDF or Word file. Knox walks you through it step by step.' },
+        text: 'Ask about any subject. Type it, snap a photo of your homework, or upload a PDF or Word file. Knox walks you through it step by step, and adds a simulation you can play with when it helps.' },
       { color: 'purple', target: '.sidebar-quicknav-link[data-nav="learn"]', icon: navIcon('[data-nav="learn"]'), title: 'Learn',
         text: 'Want to really get it? Learn teaches a topic one small step at a time and checks your answers as you go. It never just hands you the answer.' },
       { color: 'green', target: '.sidebar-quicknav-link.fc-nav', icon: navIcon('.fc-nav'), title: 'Flashcards',
-        text: 'Make a deck from any topic or your notes, build your own, or import one. Knox brings cards back right when it’s time to review.' },
+        text: 'Make a deck from any topic or your notes, quiz yourself with multiple choice, or add decks other students made. Knox brings cards back right when it’s time to review.' },
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Calculator',
-        text: 'Basic and scientific. Got an answer you don’t understand? Tap Explain it and Learn shows you why.' },
+        text: 'Basic, scientific and graphing. Type an equation to see its graph, or tap Explain it on any answer and Learn shows you why.' },
+      { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'Simulations',
+        text: 'Move sliders and watch math and science happen. Play ones Knox made, or have Knox build one from your words. Find it under More in the sidebar.' },
       { color: 'orange', target: '#sidebarControlsSlot .account-status-row, #headerUsage', icon: kIcon('flame'), title: paid ? 'Your plan and streak' : 'Your questions and streak',
         text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'The coin shows how many questions you have. You start with 10, and get 5 more every day (you can save up to 20).') + ' Study every day to grow your streak.' + fest },
       { color: 'orange', icon: kIcon('party'), title: 'You’re all set!',
@@ -66,9 +70,9 @@
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: name === 'there' ? 'The December update is here!' : `The December update is here, ${esc(name)}!`,
         text: 'Simulations, a graphing calculator, an Advent Calendar and a lot more. It takes about 30 seconds.',
         next: 'Show me', skip: 'Later' },
-      { color: 'orange', target: '#inputOuter', icon: kIcon('sliders'), title: 'Answers you can play with',
+      { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Answers you can play with',
         text: 'When it helps, Knox adds a hands-on simulation right in the answer. Move the sliders and watch what happens. Learn has them too.' },
-      { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: kIcon('sliders'), title: 'The Simulation Lab',
+      { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'The Simulation Lab',
         text: 'Under More: have Knox build a simulation from your words, make your own from scratch, or play 23 made by Knox, each with challenges.' },
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Graph anything',
         text: 'The Calculator has a new Graph mode: type equations, drag sliders, and tap the curve to see where it crosses, peaks and dips.' },

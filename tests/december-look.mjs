@@ -50,13 +50,38 @@ test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashc
   assert.doesNotMatch(tour, /kt-emoji" aria-hidden="true">[^<$]/, 'no emoji icons in the tour');
 });
 
-test('Advent Calendar: plain Knox door tiles (red / green / gold), the preview demo opens all 25, the pack fits, the bag banner waits for its count', () => {
+test('Advent Calendar: plain Knox door tiles (red / green / gold), the preview demo opens all 25, the pack fits, opens at once', () => {
   const js = src('advent.js'), css = src('advent.css');
   assert.match(js, /const rb = big \? 'gold' : d\.n % 2 \? 'red' : 'green';/);
   assert.match(js, /opened = \[\]; \/\/ the preview: every door closed and ready to open/);
-  assert.match(js, /await Promise\.all\(\[load\(\), refreshBags\(\)\]\)/);
+  assert.match(js, /await Promise\.all\(\[load\(\), refreshBags\(had\)\]\)/);
+  assert.match(js, /render\(\); \/\/ right away: the doors we already have, or the calendar's shape while they load/);
+  assert.match(js, /setTimeout\(\(\) => \{ if \(wrap === screen\) window\.knoxBagStage\?\.preload\?\.\(\); \}, 700\)/, 'three.js loads after the calendar is up');
+  assert.match(src('bags.js'), /loadBagPic\(\)\?\.catch\(\(\) => \{\}\); \/\/ in the background/, 'the bag picture never holds up the calendar');
   assert.doesNotMatch(js, /🛍️ Open/);
   assert.match(css, /\.adv-reveal-prize \.adv-pack \{ height: 76px; \}/);
   assert.match(css, /\.adv-bagbtns \{ display: flex; flex-direction: column; align-items: stretch; gap: 12px; \}/);
   assert.doesNotMatch(css, /adv-ribbon/);
+});
+
+test('Dec 1 last pass: Knox buttons (no Yay), bag count on the Advent square, a Christmas drawing on every door, no profile badges, owner-only walkthrough button, updated tour, sidebar icons on page badges', () => {
+  const adv = src('advent.js'), css = src('advent.css'), app = src('app.html'), tour = src('tour.js');
+  for (const f of ['advent.js', 'bags.js', 'bags3d.js']) assert.doesNotMatch(src(f), /Yay/, f);
+  assert.doesNotMatch(adv, /'[^'\n]*\$\{PACK\}[^'\n]*'/, 'no ${PACK} inside a plain string');
+  assert.doesNotMatch(adv, /data-bag>/, 'the prize card has one button');
+  assert.match(adv, />\$\{fresh \? 'Back to my calendar' : 'Close'\}</);
+  assert.equal((adv.match(/^    '<[^\n]*', \/\/ [a-z ]+$/gm) || []).length, 11, '11 Christmas drawings');
+  assert.match(adv, /\$\{deco\(d\.n\)\}\$\{inner\}/);
+  assert.match(adv, /addEventListener\('knox-studied'/);
+  assert.match(app, /dispatchEvent\(new Event\('knox-studied'\)\)/);
+  assert.match(adv, /dot\.className = 'adv-count'/);
+  assert.match(css, /\.adv-count \{ position: absolute;[^}]*background: #E5383B/);
+  assert.match(app, /\.sidebar-advent-card\.is-active\.adv-has-count/, 'the promo stays on Advent while something waits');
+  assert.doesNotMatch(app, /kbadge|renderProfileBadges|settings-badges|ddEarnedBadges/);
+  assert.match(app, /<div id="ddOwnerPreview" hidden>/);
+  assert.match(app, /if \(own\) own\.hidden = !window\.knoxIsOwner\?\.\(\);/);
+  assert.match(tour, /title: 'Simulations',/);
+  assert.match(tour, /'Basic, scientific and graphing\./);
+  assert.doesNotMatch(app, /kb-fox-wrap"><img/, 'Ask Knox badge uses its sidebar icon');
+  assert.match(src('simlab.js'), /head\(`<svg class="bdg-ic"[^`]*<path d="M5 17c3-9 11-9 14 0"\/>/);
 });

@@ -5,8 +5,8 @@
 // Nutcracker Knox (epic) and ✨ Golden Knox (secret). Bags are earned, never
 // sold: one behind every Advent Calendar door and one for every 10 questions
 // asked in December (up to 3 a day). 3 duplicates trade in for a new bag.
-// Collect all 12 for 30 days of Mega Knox (or a Mega month to gift), the
-// Collector badge and the Golden Flame. The server (api/flame-fest.js,
+// Collect all 12 for 30 days of Mega Knox (or a Mega month to gift) and the
+// Golden Flame. The server (api/flame-fest.js,
 // ?event=bags) keeps the bags and picks every figure.
 //
 //   window.knoxBags.open()   — the bag screen (Advent Calendar, Your flame)
@@ -134,7 +134,7 @@
         <div class="kb-stage-copy">
           <b>${state.unlimited ? 'Unlimited test bags!' : state.unopened ? `You have ${state.unopened} bag${state.unopened === 1 ? '' : 's'}!` : 'No bags right now'}</b>
           <span>${state.unopened ? 'Tear one open to find out who’s inside.' : `Earn them behind Advent Calendar doors and for every 10 questions you ask (${state.questions || 0}/10 toward the next).`}</span>
-          <button type="button" class="kb-btn" data-open${state.unopened ? '' : ' disabled'}>🛍️ Open a bag</button>
+          <button type="button" class="kb-btn" data-open${state.unopened ? '' : ' disabled'}><img class="kb-btn-pack" src="/bags/knox-pack.webp" alt="" draggable="false">Open a bag</button>
         </div>
       </div>
       <div class="kb-meta"><span><b>${owned}</b> of 12 collected</span>${state.dupes >= 3 ? '<button type="button" class="kb-trade" data-trade>Trade 3 duplicates for a bag</button>' : ''}</div>
@@ -142,7 +142,7 @@
       ${ladder()}
       ${oddsHtml()}
       <div class="kb-grid">${SERIES.map(slot).join('')}</div>
-      <p class="kb-note">Collect all 12 for 30 days of Mega Knox (a Mega month to gift if you have it), the Collector badge and the Golden Flame. 3 duplicates trade in for a new bag. Bags are always earned, never sold.${state.demo ? ' <b>Demo:</b> nothing is saved.' : ''}</p>`);
+      <p class="kb-note">Collect all 12 for 30 days of Mega Knox (a Mega month to gift if you have it) and the Golden Flame. 3 duplicates trade in for a new bag. Bags are always earned, never sold.${state.demo ? ' <b>Demo:</b> nothing is saved.' : ''}</p>`);
   }
   const head = () => `<button type="button" class="kb-x" data-close aria-label="Close">✕</button><div class="kb-head"><span class="kb-badge">🛍️ Blind bags · Series 1</span><h2 id="kbTitle">Knox’s <span>Christmas</span></h2><p>12 figures to collect, including a secret one.</p></div>`;
   function slot(c) {
@@ -170,7 +170,7 @@
     finally { if (!signal.aborted) busy = false; }
   }
   function reward(owned) {
-    if (state.claimed) return `<div class="kb-reward done">🏆 <span>Collection complete! ${state.giftCode ? `Your Mega month to gift: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a>` : '30 days of Mega Knox, the Collector badge and the Golden Flame are yours.'}</span></div>`;
+    if (state.claimed) return `<div class="kb-reward done">🏆 <span>Collection complete! ${state.giftCode ? `Your Mega month to gift: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a>` : '30 days of Mega Knox and the Golden Flame are yours.'}</span></div>`;
     return `<div class="kb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="${owned}" aria-label="Collection progress"><span style="width:${owned / 12 * 100}%"></span></div>`;
   }
 
@@ -240,7 +240,7 @@
       <span class="kb-rarity">${RARITY[c.rarity]}</span>
       <h3 id="kbRevealName">${esc(c.name)}</h3>
       <p>${isNew ? (c.rarity === 'secret' ? 'The secret figure! You found Golden Knox.' : 'Added to your collection.') : 'You already have this one. 3 duplicates trade in for a new bag.'}</p>
-      <button type="button" class="kb-btn" data-done>${state.unopened ? 'Open another' : 'Yay!'}</button>
+      <button type="button" class="kb-btn" data-done>${state.unopened ? 'Open another' : 'Done'}</button>
     </div>`);
     const done = again => { pop.remove(); render(); if (again && state.unopened) openBag(); else wrap?.querySelector('[data-open], .kb-x')?.focus(); };
     pop.addEventListener('click', e => { if (e.target.closest('[data-done]')) done(true); else if (e.target === pop) done(false); });
@@ -297,11 +297,12 @@
   function close() { if (!wrap) return; wrap.remove(); wrap = null; lastFocus?.focus?.(); }
   // For the Advent Calendar screen: your bags (count, collection) and opening
   // one right there with the 3D bag; you land back on the calendar after.
-  async function status() {
+  // fresh: re-read from the server (after studying, a bag may have been earned).
+  async function status(fresh) {
     if (!window.currentUser && !demo) return null;
     const signal = account.signal;
-    if (!state) await load();
-    await loadBagPic()?.catch(() => {});
+    if (!state || (fresh && !demo)) await load();
+    loadBagPic()?.catch(() => {}); // in the background: never hold up the calendar
     return signal.aborted ? null : state;
   }
   async function openHere({ done, pic } = {}) {
