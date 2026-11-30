@@ -209,7 +209,17 @@
       section.className = 'ktm-bg';
       section.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.part) { pick.part = b.dataset.part; pick.screen = b.dataset.part === part() ? screen() : 'home'; render(); return; }
+        if (b.dataset.part) {
+          // Picking a part also takes you there, so you see its background while you choose.
+          const id = b.dataset.part;
+          if (id !== part()) {
+            const sel = { ask: '[data-nav="chat"]', learn: '[data-nav="learn"]', calc: '[data-nav="calculator"]', cards: '.fc-nav', sims: '.sims-nav' }[id];
+            const link = document.querySelector('#rightSidebar .sidebar-quicknav-link' + sel) || document.querySelector('.sidebar-quicknav-link' + sel);
+            window._knoxKeepLookMenu = true;
+            try { link?.click(); } finally { window._knoxKeepLookMenu = false; }
+          }
+          pick.part = id; pick.screen = 'home'; render(); return;
+        }
         if (b.dataset.screen) { pick.screen = b.dataset.screen; render(); return; }
         if (b.classList.contains('ktm-all')) { useEverywhere(theme(), pick.part); return; }
         if (b.classList.contains('ktm-sw')) { save(theme(), pick.part, pick.screen, b.dataset.mb); apply(); return; }

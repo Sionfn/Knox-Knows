@@ -222,3 +222,8 @@ html.knox-christmas[data-theme="dark"] :is(.suggestion-chip, .sl-pick, .fc-way, 
    (each section is its own layer, and the snow sits at its back). */
 html.knox-christmas section:has(> .xmas-snow-sec), html.knox-christmas #home, html.knox-christmas .kl-final { isolation: isolate; }
 html.knox-christmas section > .xmas-snow-sec, html.knox-christmas #home > .xmas-deco, html.knox-christmas .kl-final > .xmas-deco { z-index: -1 !important; }
+
+/* Christmas looks: Knox's "thinking" dots (Ask Knox, Learn, Flashcards) are red, gold and green. */
+html.knox-christmas .thinking-dot:nth-child(1), html.knox-christmas .fc-dots span:nth-child(1) { background: #E5383B; }
+html.knox-christmas .thinking-dot:nth-child(2), html.knox-christmas .fc-dots span:nth-child(2) { background: #F2B705; }
+html.knox-christmas .thinking-dot:nth-child(3), html.knox-christmas .fc-dots span:nth-child(3) { background: #1FA45A; }
