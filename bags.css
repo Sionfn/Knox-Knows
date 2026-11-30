@@ -36,6 +36,7 @@ html[data-theme="dark"] .kb-stage { background: color-mix(in srgb, #FF6B00 10%, 
 .kb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #CC5500; }
 .kb-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .kb-btn .kk-ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: 2px; }
+.kb-btn .kb-btn-pack { height: 22px; width: auto; margin-right: 7px; vertical-align: -6px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
 .kb-odds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; border: 2px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 800; color: var(--text-light); }
 .kb-odds > b { color: var(--text); font-weight: 900; margin-right: 2px; }
 .kb-odd { --r: #1CB0F6; --rd: #0A85C2; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 2px solid var(--r); color: var(--rd); background: color-mix(in srgb, var(--r) 12%, var(--surface)); }

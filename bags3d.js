@@ -436,7 +436,7 @@
         <span class="kb3-rarity">${RARITY_NAME[picked.rarity]}${picked.rarity === 'secret' ? ' · 1%' : ''}</span>
         <h2>${picked.name}</h2>
         <p>${picked.isNew ? (picked.rarity === 'secret' ? 'The secret figure! You found Golden Knox.' : 'Added to your collection.') : 'You already have this one. 3 duplicates trade in for a new bag.'}</p>
-        <div class="kb3-actions">${picked.more ? '<button type="button" class="kb3-again">Open another</button>' : ''}<button type="button" class="kb3-done">${picked.more ? 'My collection' : 'Yay!'}</button></div>`);
+        <div class="kb3-actions">${picked.more ? '<button type="button" class="kb3-again">Open another</button>' : ''}<button type="button" class="kb3-done">${picked.more ? 'My collection' : 'Done'}</button></div>`);
       r.querySelector('.kb3-again')?.addEventListener('click', nextBag);
       r.querySelector('.kb3-done').addEventListener('click', () => end('done'));
       (r.querySelector('.kb3-again') || r.querySelector('.kb3-done')).focus({ preventScroll: true });

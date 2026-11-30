@@ -541,7 +541,8 @@
     .conn-btn.danger:hover { color: var(--red); border-color: var(--danger-border); background: var(--danger-bg); }
     .conn-btn:disabled { opacity: .6; cursor: default; }
     /* View as (owner only): preview the app as Free / Plus / Mega */
-    #ddViewAs { margin: 4px 8px 6px; padding: 10px; border: 2px dashed var(--border); border-radius: 14px; }
+    #ddViewAs, #ddOwnerPreview { margin: 4px 8px 6px; padding: 10px; border: 2px dashed var(--border); border-radius: 14px; }
+    #ddOwnerPreview .dd-viewas-preview { margin-top: 0; }
     .dd-viewas-title { font-size: 12px; font-weight: 900; color: var(--text); margin-bottom: 8px; }
     .dd-viewas-title span { font-weight: 700; color: var(--text-light); margin-left: 4px; }
     .dd-viewas-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--gray); }
@@ -562,54 +563,6 @@
     /* One look per plan, everywhere (app + landing): ⚡ Knox Plus green, 💎 Mega Knox gold with a dark gold outline.
        The small badges match the plan cards. */
     .dd-badge.paid { color: var(--green-dark); border-color: var(--green-dark); background: var(--green-light); }
-    /* Profile badges: round Knox badges like the iPhone app's You page (see knoxBadgeEmblem):
-       light tint, a ring in the badge's color with its darker edge underneath; locked ones are dashed gray. */
-    .dd-earned { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .dd-earned:empty { display: none; }
-    .kbadge { --kb: var(--orange); --kb-l: var(--orange-light); --kb-d: var(--orange-dark); --kb-ink: var(--orange-dark);
-      position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; margin-bottom: 2px;
-      border-radius: 50%; background: var(--kb-l); border: 2px solid var(--kb); box-shadow: 0 2px 0 var(--kb-d); cursor: pointer; outline: none; } /* not "help": that cursor is a ? */
-    .kbadge:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-    .kb-glyph { font-size: 14px; font-weight: 900; line-height: 1; color: var(--kb-ink); }
-    .kb-glyph.kb-long { font-size: 10.5px; letter-spacing: -.02em; }
-    .kbadge > .kk-ic, .kbadge > .kb-svg { width: 17px; height: 17px; color: var(--kb-ink); }
-    .kbadge > .kb-img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid var(--kb-d); }
-    .kb-locked > .kk-ic, .kb-locked > .kb-svg, .kb-locked > .kb-img { filter: grayscale(1); opacity: .55; }
-    .kbadge.kb-big > .kk-ic, .kbadge.kb-big > .kb-svg { width: 26px; height: 26px; }
-    .kbadge.kb-big > .kb-img { width: 36px; height: 36px; }
-    .kb-blue   { --kb: #1CB0F6; --kb-l: #D7F2FD; --kb-d: #0A85C2; --kb-ink: #0A85C2; }
-    .kb-gold   { --kb: #FFC800; --kb-l: #FFF4CC; --kb-d: #D9A300; --kb-ink: #B98500; }
-    .kb-orange { --kb: #FF6B00; --kb-l: #FFE0C2; --kb-d: #CC5500; --kb-ink: #CC5500; }
-    .kb-red    { --kb: #FF4B4B; --kb-l: #FFDFE0; --kb-d: #D33131; --kb-ink: #D33131; }
-    .kb-purple { --kb: #CE82FF; --kb-l: #F3E8FF; --kb-d: #7C3AED; --kb-ink: #7C3AED; }
-    .kb-blurple{ --kb: #5865F2; --kb-l: #E3E5FD; --kb-d: #3B45C4; --kb-ink: #3B45C4; }
-    html[data-theme="dark"]:not(.knox-seasonal) .kbadge:not(.kb-locked) { --kb-l: color-mix(in srgb, var(--kb) 18%, var(--surface)); --kb-ink: var(--kb); }
-    .kbadge.kb-locked { background: var(--surface); border: 2px dashed var(--border); box-shadow: none; opacity: .75; }
-    .kb-locked .kb-glyph { color: var(--text-light); filter: grayscale(1); opacity: .7; }
-    /* Hover / focus / tap: what it is and how to earn it */
-    .kb-tip { position: absolute; z-index: 60; top: calc(100% + 9px); left: 50%; transform: translate(-50%, -4px); width: 170px; padding: 9px 11px; border-radius: 12px; background: var(--surface); border: 2px solid var(--border); color: var(--text); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, transform .12s, visibility .12s; box-shadow: 0 3px 0 var(--border); }
-    .kb-tip::before { content: ""; position: absolute; top: -7px; left: 50%; width: 10px; height: 10px; background: var(--surface); border-left: 2px solid var(--border); border-top: 2px solid var(--border); transform: translateX(-50%) rotate(45deg); }
-    .kbadge:hover .kb-tip, .kbadge:focus .kb-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
-    .kb-tip b { display: block; font-size: 12.5px; font-weight: 900; }
-    .kb-tip small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; line-height: 1.35; color: var(--text-light); }
-    .kb-tip em { display: block; margin-top: 5px; font-style: normal; font-size: 10.5px; font-weight: 900; color: var(--green-dark); }
-    .kb-locked .kb-tip em { color: var(--text-light); }
-    .dd-earned .kbadge:first-child .kb-tip { left: 0; transform: translate(-4px, -4px); }
-    .dd-earned .kbadge:first-child:hover .kb-tip, .dd-earned .kbadge:first-child:focus .kb-tip { transform: translate(-4px, 0); }
-    .dd-earned .kbadge:first-child .kb-tip::before { left: 16px; }
-    /* Account & Plan: the app's 54px badges with a 3px ring */
-    .kbadge.kb-big { width: 54px; height: 54px; border-width: 3px; box-shadow: 0 3px 0 var(--kb-d); margin-bottom: 3px; }
-    .kbadge.kb-big.kb-locked { border-width: 2.5px; box-shadow: none; }
-    .kb-big .kb-glyph { font-size: 22px; }
-    .kb-big .kb-glyph.kb-long { font-size: 16px; }
-    .settings-badges { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .settings-badges-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
-    .settings-badges-count { font-size: 12px; font-weight: 800; color: var(--text-light); }
-    .settings-badges-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
-    .knox-badge { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-    .knox-badge > span:last-child { font-size: 11px; font-weight: 900; color: var(--text); line-height: 1.25; }
-    .knox-badge.locked > span:last-child { color: var(--text-light); }
-    @media (max-width: 380px) { .settings-badges-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     html[data-theme="dark"]:not(.knox-seasonal) :is(.dd-badge.paid, #appAccountPlanBadge.paid, #drawerAccountBadge.paid) { color: var(--green); border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--surface)); }
     /* 💎 Mega Knox badge: gold, everywhere the plan shows */
     /* 💎 Mega Knox badge: gold with a dark gold outline (same on the landing page) */
@@ -1433,6 +1386,8 @@
     }
     .welcome-accent { color: var(--orange); }
     /* Knox's own fox (his logo) on the welcome badge, instead of the phone's 🦊. */
+    /* Page badges use the section's own sidebar icon (Ask Knox, Learn, Simulations). */
+    .bdg-ic { width: 1.2em; height: 1.2em; flex-shrink: 0; vertical-align: -.25em; margin-right: 2px; }
     .kb-fox-wrap { position: relative; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -4px; }
     .kb-fox { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid var(--orange); display: block; }
     /* One badge recipe for every section — only the color changes: Ask Knox
@@ -2992,7 +2947,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           function start() {
             stop();
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            timer = setInterval(function() { if (!document.hidden) show((i + 1) % cards.length); }, 6000);
+            timer = setInterval(function() { if (!document.hidden && !rot.querySelector('.sidebar-advent-card.is-active.adv-has-count')) show((i + 1) % cards.length); }, 6000); // stays on the Advent card while something is waiting to open
           }
           rot.querySelector('.promo-dots').addEventListener('click', function(e) { var k = dots.indexOf(e.target.closest('button')); if (k >= 0) { show(k); start(); } });
           rot.addEventListener('mouseenter', stop);
@@ -3122,7 +3077,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="ddAvatar">?</span>
         <div class="dd-identity-copy"><p class="dd-name" id="ddName">—</p><span class="dd-email" id="ddEmail">—</span></div>
       </div>
-      <div class="dd-badges"><span class="dd-badge" id="ddTierBadge">🪙 Free plan</span><span class="dd-badge" id="ddStreakBadge" style="display:none;"></span></div><div class="dd-earned" id="ddEarnedBadges"></div>
+      <div class="dd-badges"><span class="dd-badge" id="ddTierBadge">🪙 Free plan</span><span class="dd-badge" id="ddStreakBadge" style="display:none;"></span></div>
       <div id="ddPlan"></div>
     </div>
     <button class="app-dropdown-item" onclick="openAppSettings(); closeUserDropdown()">
@@ -3141,8 +3096,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <button type="button" data-view-as="free">Free</button><button type="button" data-view-as="plus">⚡ Plus</button><button type="button" data-view-as="mega">💎 Mega</button>
       </div>
       <p class="dd-viewas-note" id="ddViewAsNote"></p>
-      <button type="button" class="dd-viewas-preview" onclick="closeUserDropdown(); window.knoxTour?.whatsNew()">🎉 Preview Nov 1 update</button>
-      <button type="button" class="dd-viewas-preview" onclick="closeUserDropdown(); window.knoxFlameFest?.previewIntro()">🔥 Preview Flame Fest popup</button>
+    </div>
+    <!-- Only the Knox owner's account sees this (knoxIsOwner), on every site. -->
+    <div id="ddOwnerPreview" hidden>
+      <div class="dd-viewas-title">Owner preview <span>only you see this</span></div>
+      <button type="button" class="dd-viewas-preview" onclick="closeUserDropdown(); window.knoxTour?.whatsNew()">See the December update walkthrough</button>
     </div>
     <button class="app-dropdown-item" onclick="window.knoxGifts?.openRedeem(); closeUserDropdown()">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
@@ -3196,7 +3154,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
           <!-- WELCOME -->
           <div id="welcomeScreen">
-            <div class="welcome-badge"><span class="season-hide"><span class="kb-fox-wrap"><img class="kb-fox" src="/knox-logo-square.jpg" alt="" aria-hidden="true"></span> Your AI study companion</span><span class="season-only">🍂 Cozy fall study buddy</span></div>
+            <div class="welcome-badge"><span class="season-hide"><svg class="bdg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg> Your AI study companion</span><span class="season-only">🍂 Cozy fall study buddy</span></div>
             <h1 class="welcome-title">What are we<br><span class="welcome-accent">tackling today?</span></h1>
             <p class="welcome-sub">Pick a topic below to get started — or type your own question in the box.</p>
 
@@ -3589,6 +3547,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     }
   }).catch(() => {});
   function syncViewAs() {
+    const own = document.getElementById('ddOwnerPreview');
+    if (own) own.hidden = !window.knoxIsOwner?.();
     const box = document.getElementById('ddViewAs');
     if (!box) return;
     box.hidden = !window.currentUser || !(window._testerPlans || window.knoxOwnerTools());
@@ -3633,6 +3593,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     await fetchPlan(window.currentUser.uid);
   });
   window.addEventListener('knox-plan-changed', syncViewAs);
+  window.addEventListener('knox-auth-changed', syncViewAs);
 
   async function fetchPlan(uid) {
     try {
@@ -4341,6 +4302,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     // The successful answer already advanced it in a server transaction.
     const previous = Number(document.getElementById('streakCount')?.textContent) || 0;
     const result = await loadStreak(uid);
+    dispatchEvent(new Event('knox-studied')); // the Advent Calendar's "to open" count (advent.js)
     if (window.currentUser?.uid === uid && result?.studiedToday && result.count > previous) window.knoxSound?.play('flame'); // today's flame lights
     if (window.currentUser?.uid === uid && result?.studiedToday && result.count > previous && STREAK_MILESTONES.includes(result.count)) celebrateStreak(result.count);
   }
@@ -4375,12 +4337,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       if (lastDay && daysBetween(lastDay, today) - 1 > (data.flameShields || 0) && daysBetween(lastDay, today) > 1) count = 0;
       window.knoxFlameFest?.applyFlameStyle(data.flameStyle || 'classic'); // never keep the last account's look
       syncDiscordCards(typeof data.discordId === 'string' && !!data.discordId);
-      window.knoxUserDoc = data; // profile badges (renderProfileBadges)
+      window.knoxUserDoc = data;
       // A saved day ahead of today's local date (e.g. from a different
       // timezone or the old UTC days) means today is already counted.
       const studiedToday = !!lastDay && lastDay >= today;
       renderStreak(count, studiedToday);
-      renderProfileBadges();
       return { count, studiedToday };
     } catch (e) { if (window.currentUser?.uid === uid) renderStreak(0, false); }
   }
@@ -4391,42 +4352,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     if (document.visibilityState === 'visible' && window.currentUser) loadStreak(window.currentUser.uid);
   });
 
-  // ── Profile badges ─────────────────────────────────────────────────────
-  // Earned from the account (join date) and server-only fields on the user doc
-  // (bestStreak, discordId, flameFest), so nobody can hand themselves one.
-  const BADGES = [
-    { id: 'joined', shape: 'circle', tier: 'blue', glyph: '', ki: 'paw', icon: '🐾', name: () => 'Joined ' + joinedLabel(), how: 'When you joined Knox Knows', earned: () => !!joinedAt() },
-    { id: 'founder', shape: 'star', tier: 'gold', glyph: '', img: '/knox-logo-square.jpg', icon: '🌟', name: () => 'Founding Member', how: 'Joined before Knox Knows 2.0 (November 1, 2026)', earned: () => { const t = joinedAt(); return !!t && t < Date.parse('2026-11-01T00:00:00'); } },
-    { id: 's3', shape: 'shield', tier: 'orange', glyph: '3',   icon: '🔥', name: () => '3-Day Streak',   how: 'Study 3 days in a row',   earned: () => best() >= 3 },
-    { id: 's7', shape: 'shield', tier: 'red', glyph: '7',   icon: '📅', name: () => 'Week Warrior',   how: 'Study 7 days in a row',   earned: () => best() >= 7 },
-    { id: 's30', shape: 'shield', tier: 'gold', glyph: '30',  icon: '🏆', name: () => 'Monthly Master', how: 'Study 30 days in a row',  earned: () => best() >= 30 },
-    { id: 's100', shape: 'shield', tier: 'purple', glyph: '100', icon: '💯', name: () => '100-Day Legend', how: 'Study 100 days in a row', earned: () => best() >= 100 },
-    { id: 'discord', shape: 'hex', tier: 'blurple', glyph: '', svg: 'discord', icon: '💬', name: () => 'Discord Member', how: 'Link your Discord with /link in the Knox server', earned: () => !!window.knoxUserDoc?.discordId },
-    { id: 'flamefest', shape: 'hex', tier: 'orange', glyph: '', ki: 'flame', icon: '🔥', name: () => 'Flame Fest 2026', how: 'Light a flame in Flame Fest (November 2026)', earned: () => (window.knoxUserDoc?.flameFest?.days || []).length > 0 },
-    { id: 'collector', shape: 'star', tier: 'gold', glyph: '', ki: 'trophy', icon: '🏆', name: () => 'Collector', how: 'Collect all 12 Knox’s Christmas blind bag figures', earned: () => window.knoxUserDoc?.knoxBags?.collector === true },
-  ];
-  function joinedAt() { const t = Date.parse(window.currentUser?.metadata?.creationTime || ''); return Number.isFinite(t) ? t : 0; }
-  function joinedLabel() { const t = joinedAt(); return t ? new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : ''; }
-  function best() { const d = window.knoxUserDoc || {}; return Math.max(Number(d.bestStreak) || 0, Number(d.streakCount) || 0); }
-  window.knoxBadges = () => BADGES.map(b => ({ id: b.id, icon: b.icon, shape: b.shape, tier: b.tier, glyph: b.glyph, ki: b.ki, img: b.img, svg: b.svg, name: b.name(), how: b.how, earned: !!window.currentUser && b.earned() }));
-  // Each badge's art: a Knox icon (knox-icons.js), Knox's own fox, the Discord
-  // logo, or the streak number. Never the phone's emoji.
-  const DISCORD_SVG = '<svg class="kb-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.84a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.43 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.92 1.53.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg>';
-  const badgeArt = b => b.img ? `<img class="kb-img" src="${b.img}" alt="">` : b.svg === 'discord' ? DISCORD_SVG
-    : b.ki && window.KI ? window.KI(b.ki, { tint: false }) : `<span class="kb-glyph${b.glyph.length > 2 && /\d/.test(b.glyph) ? ' kb-long' : ''}">${escHtml(b.glyph)}</span>`;
-  // A round badge in its color, like the iPhone app's (YouView badgeGrid).
-  // Hover, focus or tap shows what it is and how to earn it.
-  window.knoxBadgeEmblem = (b, size = '') => `<span class="kbadge kb-${b.earned ? b.tier : 'locked'}${size ? ' kb-' + size : ''}" tabindex="0" role="img" aria-label="${escHtml(b.name + ' — ' + (b.earned ? 'earned' : b.how))}">${badgeArt(b)}<span class="kb-tip"><b>${escHtml(b.name)}</b><small>${escHtml(b.how)}</small><em>${b.earned ? '✓ Earned' : 'Locked'}</em></span></span>`;
-  // Profile menu: the join date, the top streak badge, and any others earned.
-  function renderProfileBadges() {
-    const box = document.getElementById('ddEarnedBadges');
-    if (!box) return;
-    const earned = window.knoxBadges().filter(b => b.earned);
-    const streak = earned.filter(b => /^s\d/.test(b.id)).pop();
-    const shown = earned.filter(b => !/^s\d/.test(b.id) || b === streak);
-    box.innerHTML = shown.map(b => window.knoxBadgeEmblem(b)).join('');
-  }
-  window.renderProfileBadges = renderProfileBadges;
 
   function renderStreak(count, studiedToday) {
     const pill  = document.getElementById('streakPill');
@@ -5741,19 +5666,6 @@ window.appCopyAnswer = function(fbId, btn) {
     };
     getDoc(doc(db, 'users', u.uid)).then(snap => { if (window.currentUser?.uid === u.uid) showConn(!!snap.data()?.discordId); }).catch(() => showConn(false));
 
-    // Badges: earned ones in color, locked ones say how to earn them.
-    const all = window.knoxBadges?.() || [];
-    if (all.length) {
-      const sec = document.createElement('div'); sec.className = 'settings-badges';
-      const head = document.createElement('div'); head.className = 'settings-badges-head';
-      head.innerHTML = '<span class="settings-label">Badges</span><span class="settings-badges-count"></span>';
-      head.lastChild.textContent = all.filter(b => b.earned).length + ' of ' + all.length + ' earned';
-      const grid = document.createElement('div'); grid.className = 'settings-badges-grid';
-      grid.innerHTML = all.map(b => '<div class="knox-badge' + (b.earned ? '' : ' locked') + '">' + window.knoxBadgeEmblem(b, 'big') + '<span>' + escHtml(b.name) + '</span></div>').join('');
-      sec.append(head, grid);
-      el.appendChild(sec);
-    }
-
     // A Stripe customer record is created as soon as someone opens checkout,
     // so free users can have one too: give them billing access AND keep the
     // upgrade button.
@@ -6037,7 +5949,7 @@ window.openLearnMode = function() {
   const badge = document.querySelector('.welcome-badge');
   const title = document.querySelector('.welcome-title');
   const sub   = document.querySelector('.welcome-sub');
-  if (badge) badge.innerHTML = '🎓 Learn with Knox';
+  if (badge) badge.innerHTML = '<svg class="bdg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg> Learn with Knox'; // the sidebar's Learn icon
   if (title) title.innerHTML = 'What do you want<br><span class="welcome-accent">to learn today?</span>';
   if (sub)   sub.textContent = "I'll guide you to the answer instead of just handing it over — ask about anything you want to actually understand." +
     (window.currentUser ? '' : ' Sign up free to start a lesson.');
@@ -6072,7 +5984,7 @@ function resetWelcomeCopy() {
   const badge = document.querySelector('.welcome-badge');
   const title = document.querySelector('.welcome-title');
   const sub   = document.querySelector('.welcome-sub');
-  if (badge) badge.innerHTML = '<span class="season-hide"><span class="kb-fox-wrap"><img class="kb-fox" src="/knox-logo-square.jpg" alt="" aria-hidden="true"></span> Your AI study companion</span><span class="season-only">🍂 Cozy fall study buddy</span>';
+  if (badge) badge.innerHTML = '<span class="season-hide"><svg class="bdg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg> Your AI study companion</span><span class="season-only">🍂 Cozy fall study buddy</span>';
   if (title) title.innerHTML = 'What are we<br><span class="welcome-accent">tackling today?</span>';
   if (sub)   sub.textContent = 'Pick a topic below to get started — or type your own question in the box.';
   updateSuggestionChipsForMode(false);
