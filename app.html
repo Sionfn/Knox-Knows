@@ -334,9 +334,11 @@
     /* Advent Calendar gift button beside the 🔥 (December; advent.js shows it). */
     #adventPill:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 999px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); cursor: pointer; flex-shrink: 0; }
     #adventPill .kk-ic { width: 18px; height: 18px; }
-    /* Phones: the header is full (the question count must stay readable); the
-       Advent Calendar is in the side menu and in "Your flame" there. */
-    @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) { #adventPill { display: none !important; } }
+    /* Phones (Dec 2026): the Advent gift is a small red tile in the top bar, with the
+       "to open" count on it — like the desktop sidebar's. */
+    #appHeader #adventPill:not([hidden]) { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; border: 2px solid #E5383B; background: #FFE1E2; box-shadow: 0 2px 0 #B3202A; }
+    #appHeader #adventPill .sidebar-control-label { display: none; }
+    html[data-theme="dark"] #appHeader #adventPill:not([hidden]) { background: rgba(229,56,59,.18); }
     #streakPill {
       display: none;
       align-items: center;
