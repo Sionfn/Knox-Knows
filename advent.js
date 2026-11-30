@@ -76,6 +76,11 @@
     if (!r.ok) throw new Error(j.error || 'The Advent Calendar is busy right now. Please try again.');
     return j;
   }
+  // The last doors and bags, kept for this tab: reopening the calendar (or
+  // reloading the page) shows them at once, then quietly refreshes.
+  const cacheKey = kind => 'knoxAdvent.' + kind + '.' + (window.currentUser?.uid || 'guest');
+  const saveCache = (kind, v) => { try { if (v && !v.demo && window.currentUser) sessionStorage.setItem(cacheKey(kind), JSON.stringify(v)); } catch (e) {} };
+  const readCache = kind => { try { return window.currentUser ? JSON.parse(sessionStorage.getItem(cacheKey(kind)) || 'null') : null; } catch (e) { return null; } };
   // One request at a time, shared by the sidebar count and the calendar.
   let loading = null;
   function load() {
@@ -84,7 +89,7 @@
     const signal = account.signal;
     error = '';
     const p = loading = api('GET', undefined, signal)
-      .then(data => { if (!signal.aborted) state = data; }, e => { if (!signal.aborted) error = e.message; })
+      .then(data => { if (!signal.aborted) { state = data; saveCache('doors', data); } }, e => { if (!signal.aborted) error = e.message; })
       .finally(() => { if (loading === p) loading = null; });
     return p;
   }
@@ -160,7 +165,7 @@
   }
   function refreshBags(fresh) {
     const signal = account.signal;
-    return (window.knoxBags?.status?.(fresh) || Promise.resolve(null)).then(s => { if (!signal.aborted) { bags = s; render(); syncCount(); } }).catch(() => {});
+    return (window.knoxBags?.status?.(fresh) || Promise.resolve(null)).then(s => { if (!signal.aborted) { bags = s; saveCache('bags', s); render(); syncCount(); } }).catch(() => {});
   }
   // The pack art loads with the page, so it's ready the moment the calendar opens.
   try { new Image().src = '/bags/knox-pack.webp'; } catch (e) {}
@@ -220,7 +225,7 @@
       else {
         const data = await api('POST', { advent: 'open', door: n }, signal);
         if (signal.aborted) return;
-        state = data;
+        state = data; saveCache('doors', data);
         window.knoxRefreshPlan?.();
         window.knoxFlameFest?.applyFlameStyle?.(state.flameStyle);
       }
@@ -253,6 +258,10 @@
     wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     document.body.append(wrap);
     shown = '';
+    // Never a loading flash when we can avoid it: the demo is made right here, and
+    // a real calendar uses this tab's last copy while the fresh one loads.
+    if (!state) state = demo ? demoState() : readCache('doors');
+    if (!bags) bags = readCache('bags');
     render(); // right away: the doors we already have, or the calendar's shape while they load
     const screen = wrap, had = !!state;
     wrap.querySelector('.adv-door.is-ready, .adv-x')?.focus();
@@ -270,7 +279,7 @@
     state = bags = null; loading = null;
     error = ''; busy = 0;
     close(); syncCards(); syncCount();
-    setTimeout(prefetch, 2500); // after the app has settled
+    setTimeout(prefetch, 900); // soon after sign-in, so the calendar is ready before it's opened
   });
 
   // ── Where it shows up ────────────────────────────────────────────────────

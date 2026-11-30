@@ -174,3 +174,13 @@ test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a cl
   assert.match(src('advent.js'), /class="adv-prizes"/);
   assert.match(src('landing.css'), /\.kl-store:hover, \.kl-app \.kl-store:hover, html\[data-theme="dark"\] \.kl-store:hover \{/);
 });
+
+test('Advent opens instantly (demo made at once, real calendars from this tab’s copy), Background tabs take you there, Quiz me icon is a test paper, Christmas thinking dots', () => {
+  const adv = src('advent.js');
+  assert.match(adv, /if \(!state\) state = demo \? demoState\(\) : readCache\('doors'\);/);
+  assert.match(adv, /setTimeout\(prefetch, 900\)/);
+  assert.match(src('mode-bg.js'), /window\._knoxKeepLookMenu = true;/);
+  assert.match(src('theme.js'), /if \(window\._knoxKeepLookMenu\) return;/);
+  assert.match(src('knox-icons.js'), /quiz: '<rect x="4" y="2\.5" width="16" height="19" rx="3"\/><path d="M8 7\.5h8M8 11\.5h5"\/>/);
+  assert.match(src('christmas.css'), /html\.knox-christmas \.thinking-dot:nth-child\(1\), html\.knox-christmas \.fc-dots span:nth-child\(1\) \{ background: #E5383B; \}/);
+});

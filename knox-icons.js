@@ -33,9 +33,9 @@
     refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M8 16H3v5"/>',
     brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-    // Flashcards Quiz me: a card with a question mark; Multiple choice: a list with one ticked; Match: two cards joined.
+    // Flashcards Quiz me: a test paper with a check; Multiple choice: a list with one ticked; Match: two cards joined.
     device: '<rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
-    quiz: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 17.2h.01"/>',
+    quiz: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M8 7.5h8M8 11.5h5"/><path d="m8.3 16.2 2 2 4.2-4.2"/>', // a test paper with a check
     choices: '<rect x="3" y="3.5" width="5" height="5" rx="1.5"/><path d="M11.5 6h9.5"/><rect x="3" y="15.5" width="5" height="5" rx="1.5"/><path d="M11.5 18h9.5"/><path d="m4.3 6 1.2 1.2L7.6 5"/>',
     match: '<rect x="2.5" y="3" width="8" height="7" rx="2"/><rect x="13.5" y="14" width="8" height="7" rx="2"/><path d="M10.5 6.5H14a3.5 3.5 0 0 1 3.5 3.5v4"/><path d="m15.5 12 2 2 2-2"/>',
     cards: '<rect x="6" y="6" width="15" height="15" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11M10 11h7M10 15h5"/>',

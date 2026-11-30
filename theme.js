@@ -137,6 +137,7 @@
   document.addEventListener('click', e => {
     if (!menu || menu.hidden) return;
     if (menu.contains(e.target) || e.target.closest('#darkModeToggle, [onclick*="toggleDarkMode"]')) return;
+    if (window._knoxKeepLookMenu) return; // the Background tabs switch parts of Knox with the menu still open
     closeMenu(false);
   }, true);
   addEventListener('resize', place);
