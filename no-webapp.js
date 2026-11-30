@@ -8,7 +8,10 @@
   var cap = window.Capacitor;
   if (cap && cap.isNativePlatform && cap.isNativePlatform()) return;
   var mm = function (q) { try { return window.matchMedia && matchMedia(q).matches; } catch (e) { return false; } };
-  var standalone = navigator.standalone === true || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)');
+  // Only a real Home Screen / installed app: iOS's navigator.standalone, or display-mode
+  // standalone. Never "fullscreen" — a normal browser window in full-screen mode (the
+  // green button on a Mac, F11) reports that too, and must keep working.
+  var standalone = navigator.standalone === true || mm('(display-mode: standalone)');
   if (!standalone) return;
   var root = document.documentElement;
   root.classList.add('knox-no-webapp');
