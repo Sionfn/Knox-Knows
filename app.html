@@ -1880,8 +1880,11 @@
     }
     .knox-section-card strong { color: inherit; font-weight: 800; }
     /* Key words are blue; step titles stay orange so the outline stands out. */
-    .msg-knox-bubble strong { color: var(--blue-dark); font-weight: 800; }
-    html[data-theme="dark"]:not(.knox-seasonal) .msg-knox-bubble strong { color: #74D4FF; }
+    /* Key words are dark bold; only line-starting labels ("Step 1 – …:") are blue, so the steps stand out. */
+    .msg-knox-bubble strong { color: var(--text); font-weight: 800; }
+    .msg-knox-bubble strong.kx-label { color: var(--blue-dark); }
+    html[data-theme="dark"]:not(.knox-seasonal) .msg-knox-bubble strong { color: var(--text); }
+    html[data-theme="dark"]:not(.knox-seasonal) .msg-knox-bubble strong.kx-label { color: #74D4FF; }
     .msg-knox-bubble li > strong:first-child { color: var(--orange); }
     html[data-theme="dark"]:not(.knox-seasonal) .msg-knox-bubble li > strong:first-child { color: var(--orange); }
     /* Learn replies wear Learn's purple (stripe and key words); Ask Knox stays orange. */
@@ -5851,7 +5854,8 @@ function formatInline(text) {
       // ([site.com](https://…)) is a web search citation: a small quiet chip.
       .replace(/\(\[((?:[a-z0-9-]+\.)+[a-z]{2,})\]\((https?:\/\/[^\s()<>]+)\)\)/gi, (m, host, href) => '<a class="knox-cite" href="' + href + '" target="_blank" rel="noopener noreferrer">' + siteName(host) + '</a>')
       .replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s()<>]+)\)/g, '<a class="knox-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      // A bold label that starts the line and ends with ":" ("Step 1 – Find…:") stays blue; other bold words are dark bold.
+      .replace(/\*\*(.+?)\*\*/g, (m, inner, at, str) => '<strong' + (index === 0 && at === 0 && (/:\s*$/.test(inner) || str[at + m.length] === ':') ? ' class="kx-label"' : '') + '>' + inner + '</strong>')
       // *Title* → italics, only around words, so 5*2*3 and 2 * 3 stay math.
       .replace(/(^|[\s(“‘])\*(?=[A-Za-z])([^*\n]*?[^\s*])\*(?=$|[\s.,;:!?)”’—–-])/g, '$1<em>$2</em>')).map((html, index) => index % 2 ? html : stackFractions(drawPowersRoots(html))).join('');
 }
@@ -7271,7 +7275,23 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
     '</div>';
   thinking.replaceWith(row);
   settleLearnActions();
-  scrollChat();
+  scrollToAnswer(row);
+}
+// A new Ask Knox answer opens at its start (your question near the top), like
+// ChatGPT and Claude, so a long answer isn't read from the bottom up. Learn
+// replies are short and end with "Your turn" and the answer buttons, so Learn
+// (and any answer that fits on screen) still scrolls to the bottom.
+function scrollToAnswer(row) {
+  const t = $('chatThread');
+  if (!t || !row) return;
+  setTimeout(() => {
+    const learn = document.body.classList.contains('knox-learn-mode') || !!row.querySelector('.knox-response-heading.learn');
+    const ask = row.previousElementSibling?.classList.contains('msg-wrap') ? row.previousElementSibling : row;
+    const z = window.knoxZoom || 1;
+    const top = t.scrollTop + (ask.getBoundingClientRect().top - t.getBoundingClientRect().top) / z - 12;
+    if (learn || t.scrollHeight - top <= t.clientHeight) { t.scrollTop = t.scrollHeight; return; }
+    t.scrollTop = top;
+  }, 50);
 }
 
 // ── Render the upgrade card for rate-limit errors ──────────

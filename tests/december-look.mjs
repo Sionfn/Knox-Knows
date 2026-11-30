@@ -184,3 +184,11 @@ test('Advent opens instantly (demo made at once, real calendars from this tab’
   assert.match(src('knox-icons.js'), /quiz: '<rect x="4" y="2\.5" width="16" height="19" rx="3"\/><path d="M8 7\.5h8M8 11\.5h5"\/>/);
   assert.match(src('christmas.css'), /html\.knox-christmas \.thinking-dot:nth-child\(1\), html\.knox-christmas \.fc-dots span:nth-child\(1\) \{ background: #E5383B; \}/);
 });
+
+test('answers: only line-starting labels are blue (key words dark bold); Ask Knox answers land at their start, Learn stays at the bottom', () => {
+  const app = src('app.html');
+  assert.match(app, /' class="kx-label"'/);
+  assert.match(app, /\.msg-knox-bubble strong \{ color: var\(--text\); font-weight: 800; \}\n    \.msg-knox-bubble strong\.kx-label \{ color: var\(--blue-dark\); \}/);
+  assert.match(app, /function scrollToAnswer\(row\)/);
+  assert.match(app, /if \(learn \|\| t\.scrollHeight - top <= t\.clientHeight\) \{ t\.scrollTop = t\.scrollHeight; return; \}/);
+});
