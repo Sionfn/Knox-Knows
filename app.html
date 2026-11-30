@@ -1768,6 +1768,8 @@
     .knox-why p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.55; color: var(--text); }
     @media (max-width: 600px) { .knox-why { margin: 0 15px 15px; } }
     /* Citation box (Knox green): ready to paste into a Works Cited page */
+    .kcl-box { display: block; width: 100%; margin: 4px 0 14px; padding: 10px 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--gray, #F7F7F7); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; }
+    .kcl-box:focus { outline: none; border-color: var(--orange); }
     /* Citations are Knox orange, so they never look like the green Check. */
     .knox-citation { margin: 0 20px 18px; padding: 10px 14px 12px; border: 2px solid var(--orange); border-radius: 14px; background: var(--orange-light); box-shadow: 0 3px 0 var(--orange-dark); }
     .kcit-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -4413,8 +4415,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'streakToast';
-      toast.className = 'no-ki'; // celebrations keep real emoji
-      toast.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,#FF6B00,#FF9500);color:white;font-weight:900;font-size:14px;line-height:1.35;padding:12px 22px;border-radius:16px;box-shadow:0 8px 24px rgba(255,107,0,0.4);z-index:5000;opacity:0;transition:opacity 0.3s,transform 0.3s;pointer-events:none;font-family:inherit;max-width:min(420px,calc(100vw / var(--kz, 1) - 32px));text-align:center;';
+      // Knox look: a white card with an orange edge, and Knox icons (not the phone's emoji).
+      toast.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--surface);color:var(--text);border:2px solid var(--orange);font-weight:900;font-size:14px;line-height:1.35;padding:12px 22px;border-radius:16px;box-shadow:0 4px 0 var(--orange-dark);z-index:5000;opacity:0;transition:opacity 0.3s,transform 0.3s;pointer-events:none;font-family:inherit;max-width:min(420px,calc(100vw / var(--kz, 1) - 32px));text-align:center;';
       document.body.appendChild(toast);
     }
     toast.textContent = msg;
@@ -5206,6 +5208,34 @@ window.appCopyAnswer = function(fbId, btn) {
       fallbackCopyText(text);
       showCopied();
     }
+  };
+
+  // Copy a share link (Flashcards, Simulations). Some browsers (Safari after a
+  // wait, or with copying blocked) refuse — then the link shows in a box with
+  // its own Copy button, since a fresh tap is always allowed. Never an error.
+  window.knoxCopyLink = async function (url, onCopied) {
+    try { await navigator.clipboard.writeText(url); onCopied?.(); return true; } catch (_) {}
+    return new Promise(resolve => {
+      const prev = document.activeElement;
+      const wrap = document.createElement('div');
+      wrap.className = 'fc-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'kclTitle');
+      wrap.innerHTML = '<div class="fc-modal-card"><img src="/knox-logo-square.jpg" alt=""><h2 id="kclTitle">Your link is ready</h2><input class="kcl-box" readonly aria-label="Share link"><div class="fc-modal-actions"><button type="button" class="fc-btn" data-r="0">Close</button><button type="button" class="fc-btn primary" data-r="1">Copy link</button></div></div>';
+      const box = wrap.querySelector('.kcl-box'); box.value = url;
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); } };
+      const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); prev?.focus?.({ preventScroll: true }); resolve(v); };
+      wrap.addEventListener('click', async e => {
+        const b = e.target.closest('[data-r]');
+        if (!b) { if (e.target === wrap) done(false); return; }
+        if (b.dataset.r !== '1') { done(false); return; }
+        let ok = false;
+        try { await navigator.clipboard.writeText(url); ok = true; } catch (_) { box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch (_) {} }
+        if (ok) { onCopied?.(); done(true); } else { box.focus(); box.select(); b.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy'; }
+      });
+      document.addEventListener('keydown', onKey, true);
+      document.body.append(wrap);
+      box.addEventListener('focus', () => box.select());
+      wrap.querySelector('[data-r="1"]').focus();
+    });
   };
 
   // The small row of icons right under a Knox answer (like ChatGPT/Claude):
@@ -7020,7 +7050,7 @@ window.appHandleAsk = async function() {
         const debugLine = data.debug
           ? '<div style="margin-top:8px;font-size:12px;font-weight:600;color:#999;word-break:break-all;">DEBUG: ' + escHtml(data.debug) + '</div>'
           : '';
-        replaceThinking(thinkId, '<p style="color:var(--red);font-weight:800;"><span class="no-ki">😬</span> ' + escHtml(errMsg) + '</p>' + debugLine);
+        replaceThinking(thinkId, '<p style="color:var(--red);font-weight:800;">😬 ' + escHtml(errMsg) + '</p>' + debugLine);
       }
       return;
     }
@@ -7330,7 +7360,7 @@ function learnExtrasHtml(x, tone) {
   const btn = (cls, attrs, inner) => '<button type="button" class="' + cls + '" ' + attrs + '>' + inner + '</button>';
   if (x.recap) {
     return '<div class="learn-actions"><div class="learn-recap">' +
-      '<div class="learn-recap-title"><span class="no-ki">🎉</span> What you learned' + (x.topic ? ' · ' + escHtml(x.topic) : '') + '</div>' +
+      '<div class="learn-recap-title">🎉 What you learned' + (x.topic ? ' · ' + escHtml(x.topic) : '') + '</div>' +
       '<p>' + formatInline(x.recap) + '</p>' +
       (x.watch ? '<p class="learn-recap-watch"><b>Watch out:</b> ' + formatInline(x.watch) + '</p>' : '') +
       '<div class="learn-recap-buttons">' +
@@ -7386,7 +7416,7 @@ function learnHeadingHtml(text, progress, finished, practice, assessment = '') {
   const opening = t.slice(0, 80).toLowerCase().replace(/[’]/g, "'");
   const tone = learnTone(t, assessment);
   let cls = '', icon = '◆', label = 'Lesson'; // a teaching step (not feedback on an answer)
-  if (finished) { cls = ' good'; icon = '<span class="no-ki">🎉</span>'; label = 'Lesson complete'; }
+  if (finished) { cls = ' good'; icon = '🎉'; label = 'Lesson complete'; }
   else if (tone === 'retry') {
     cls = ' retry'; icon = '↺'; label = assessment === 'partial' ? 'Partly right' : 'Not quite';
   } else if (tone === 'good') {

@@ -167,7 +167,7 @@ function makeView(){
         ${makeOpts.reading?btn('Reading file…','doc-pick',{cls:'small',attrs:'disabled'}):makeOpts.files.length<MAX_MAKE_FILES?btn(makeOpts.files.length?'+ Add another':'📎 Add your notes, slides or photos','doc-pick',{cls:'small'}):''}
         <input type="file" id="fcDocInput" accept="${MAKE_ACCEPT}" multiple hidden></div>
       <p class="fc-doc-hint">PDF, Word, PowerPoint, text files or photos of your notes (up to ${PHOTO_LIMIT[tier]}) — or drag them here.</p>
-      <div class="fc-examples no-ki">${EXAMPLES.map(([ic,label,text])=>chip(`${ic} ${label}`,'make-example',false,`data-text="${esc(text)}"`)).join('')}</div>
+      <div class="fc-examples">${EXAMPLES.map(([ic,label,text])=>chip(`${ic} ${label}`,'make-example',false,`data-text="${esc(text)}"`)).join('')}</div>
       <div class="fc-make-opts">
         <div><span class="fc-field-label">How many cards?</span><div class="fc-chips">${[10,15,20,30,40].map(n=>n>MAX_CARDS[tier]?chip(`${n} ${tierTag(n>MAX_CARDS.plus?'mega':'plus')}`,'upgrade',false,`title="${n>MAX_CARDS.plus?'Mega Knox makes decks up to 40 cards':'Knox Plus makes decks up to 15 cards'}"`):chip(String(n),'make-count',makeOpts.count===n,`data-count="${n}"`)).join('')}</div></div>
         <div><span class="fc-field-label">Card style</span><div class="fc-chips">${chip('Question → answer','make-style',makeOpts.style==='qa','data-style="qa"')}${chip('Term → definition','make-style',makeOpts.style==='term','data-style="term"')}${[['fill','Fill in the blank'],['tf','True or false']].map(([id,label])=>mega?chip(label,'make-style',makeOpts.style===id,`data-style="${id}"`):chip(`${label} ${tierTag('mega')}`,'upgrade',false,'title="Mega Knox: more card styles"')).join('')}</div></div>
@@ -275,7 +275,7 @@ function renderDecks(query){
       <div class="fc-deck-top"><div class="fc-deck-icon" aria-hidden="true">${ICONS[i%4]}</div>
         <div style="min-width:0"><h2 class="fc-deck-name">${esc(d.title)}</h2>
         <div class="fc-pills"><span class="fc-pill">${d.cards.length} card${d.cards.length===1?'':'s'}</span>${due?`<span class="fc-pill due">${due} due</span>`:'<span class="fc-pill done">✓ Caught up</span>'}</div></div></div>
-      <div class="fc-deck-actions">${btn('Review due','due',{cls:'primary small',attrs:`data-id="${esc(d.id)}" ${due?'':'disabled'}`})}${btn('Practice all','practice',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}${btn('🎯 Quiz me','quiz',{cls:'small fc-quiz-btn',attrs:`data-id="${esc(d.id)}"`})}</div>
+      <div class="fc-deck-actions">${btn('Review due','due',{cls:'primary small',attrs:`data-id="${esc(d.id)}" ${due?'':'disabled'}`})}${btn('Practice all','practice',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}${btn('❓ Quiz me','quiz',{cls:'small fc-quiz-btn',attrs:`data-id="${esc(d.id)}"`})}</div>
       <div class="fc-deck-more">${btn('Edit','edit',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Share','share',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Export','export',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Delete','delete',{cls:'ghost small danger',attrs:`data-id="${esc(d.id)}"`})}</div>
     </article>`;}).join('');
 }
@@ -439,7 +439,7 @@ function study(){
   if(!s.queue.length){
     const gotIt=s.reviewed-s.again;
     if(s.reviewed&&!s.doneSound){s.doneSound=true;window.knoxSound?.play('deck');}
-    frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">Session <span class="accent">complete!</span> <span class="no-ki">🎉</span></h1>
+    frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">Session <span class="accent">complete!</span> 🎉</h1>
       <p class="fc-sub">Nice work on <b>${esc(d.title)}</b>. Your schedule is saved — Knox will bring cards back when they’re due.</p>
       <div class="fc-stats"><div class="fc-stat orange"><b>${s.reviewed}</b><span>Reviews</span></div><div class="fc-stat green"><b>${gotIt}</b><span>Got it</span></div><div class="fc-stat red"><b>${s.again}</b><span>Again</span></div></div>
       <div class="fc-toolbar">${btn('Back to decks','back',{cls:'primary'})}${btn('Practice again','practice',{attrs:`data-id="${esc(d.id)}"`})}</div></div>`,true);
@@ -517,7 +517,7 @@ function quizMenu(id){
   const d=quizDeck();if(!d){home();return;}
   const canMc=d.cards.length>=4||!!window.currentUser, canMatch=matchable(d).length>=3, n=d.cards.length;
   const choice=(action,flavor,icon,title,text,ok,why)=>`<button type="button" class="fc-way" data-action="${action}" data-flavor="${flavor}"${ok?'':' disabled'}><span class="fc-way-icon" aria-hidden="true">${icon}</span><b>${title}</b><span>${ok?text:why}</span></button>`;
-  frame({badge:'<span class="fc-badge">🎯 Quiz me</span>',title:`Quiz me on <span class="accent">${esc(d.title)}</span>`,
+  frame({badge:'<span class="fc-badge">❓ Quiz me</span>',title:`Quiz me on <span class="accent">${esc(d.title)}</span>`,
     sub:'Pick a game. Quizzes are just for practice: your Review due schedule stays the same.'},
    `<div class="fc-topbar">${btn('← Decks','back',{cls:'ghost'})}</div>
     <div class="fc-ways fc-quiz-ways">
@@ -585,6 +585,7 @@ function quizQuestion(){
 function quizPick(k){
   const it=quiz.items[quiz.at];if(it.picked!==null)return;
   it.picked=k;const ok=it.options[k]===it.right;if(ok)quiz.right++;
+  const tally=panel.querySelector('.fc-progress-text span:last-child');if(tally)tally.textContent=quiz.right+' right'; // the count goes up right away
   panel.querySelectorAll('.fc-opt').forEach((b,j)=>{b.disabled=true;b.classList.toggle('right',it.options[j]===it.right);b.classList.toggle('wrong',j===k&&!ok);});
   const c=quizDeck()?.cards[it.i],last=quiz.at===quiz.items.length-1;
   const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
@@ -598,7 +599,7 @@ function quizNext(){
   if(++quiz.at<quiz.items.length){quizQuestion();return;}
   const d=quizDeck(),n=quiz.items.length,missed=quiz.items.filter(x=>x.options[x.picked]!==x.right),score=Math.round(quiz.right/n*100);
   if(n>=3)window.knoxFlameFest?.studied();
-  frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">${score>=90?'Quiz <span class="accent">crushed!</span> <span class="no-ki">🏆</span>':score>=70?'Nice <span class="accent">work!</span> <span class="no-ki">🎉</span>':'Quiz <span class="accent">done!</span>'}</h1>
+  frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">${score>=90?'Quiz <span class="accent">crushed!</span> 🏆':score>=70?'Nice <span class="accent">work!</span> 🎉':'Quiz <span class="accent">done!</span>'}</h1>
     <p class="fc-sub">${score>=90?`You really know <b>${esc(d.title)}</b>.`:missed.length?'Study the ones you missed, then try again.':''}</p>
     <div class="fc-stats"><div class="fc-stat orange"><b>${score}%</b><span>Score</span></div><div class="fc-stat green"><b>${quiz.right}</b><span>Right</span></div><div class="fc-stat red"><b>${missed.length}</b><span>Missed</span></div></div>
     ${missed.length?`<div class="fc-missed"><span class="fc-field-label">To study</span>${missed.map(x=>`<div class="fc-missed-row"><b>${esc(x.q)}</b><span>${esc(x.right)}</span></div>`).join('')}</div>`:''}
@@ -647,7 +648,7 @@ function matchDone(){
   const newBest=!best||ms<best;
   if(newBest)try{localStorage.setItem(bestKey(d.id),String(ms));}catch{}
   if(quiz.pairs.length>=3)window.knoxFlameFest?.studied();
-  frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">${newBest&&best?'New <span class="accent">best time!</span> <span class="no-ki">🏆</span>':'All <span class="accent">matched!</span> <span class="no-ki">🎉</span>'}</h1>
+  frame(null,`<div class="fc-done"><img src="${FOX}" alt=""><h1 class="fc-title" tabindex="-1">${newBest&&best?'New <span class="accent">best time!</span> 🏆':'All <span class="accent">matched!</span> 🎉'}</h1>
     <p class="fc-sub">${best&&!newBest?`Your best on this deck is ${fmtTime(best)}.`:'Play again with new cards from this deck.'}</p>
     <div class="fc-stats"><div class="fc-stat orange"><b>${fmtTime(ms)}</b><span>Time</span></div><div class="fc-stat green"><b>${quiz.pairs.length}</b><span>Matched</span></div><div class="fc-stat red"><b>${quiz.mistakes}</b><span>Misses</span></div></div>
     <div class="fc-toolbar">${btn('Play again','quiz-match',{cls:'primary'})}${btn('Other games','quiz-menu')}${btn('Back to decks','back')}</div></div>`,true);
@@ -796,7 +797,7 @@ async function shareDeck(d,b){
   if(!data.url)throw Error('Knox couldn’t make a link. Please try again.');
   const url=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&data.id?new URL('/deck/'+data.id,location.origin).href:data.url;
   if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({title:d.title,text:'Study my Knox Knows flashcards: '+d.title,url});}catch{}}
-  else{await navigator.clipboard.writeText(url);if(window.currentUser?.uid===user.uid)message('Link copied! Anyone with it can add “'+d.title+'” to their decks.','ok');}
+  else{const ok='Link copied! Anyone with it can add “'+d.title+'” to their decks.';await window.knoxCopyLink(url,()=>{if(window.currentUser?.uid===user.uid)message(ok,'ok');});}
  }catch(err){if(window.currentUser?.uid===user.uid)message(err.message||'The deck couldn’t be shared. Please try again.');}
  finally{b.disabled=false;b.textContent=label;}
 }

@@ -123,3 +123,17 @@ test('narrow computer windows keep the desktop layout, zoomed; phones and tablet
   assert.match(app, /@media \(min-width: 901px\), \(min-width: 769px\) and \(hover: hover\) and \(pointer: fine\) \{/);
   for (const [f, w] of [['calc.css', 820], ['simlab.css', 860]]) assert.match(src(f), new RegExp(`@media \\(max-width: 768px\\), \\(max-width: ${w}px\\) and \\(hover: none\\)`), f);
 });
+
+test('Knox icons, not phone emoji: Quiz me and its games, example chips, fox, Sims note, celebrations; quiz score counts at once; links copy safely; deck links span Quiz me', () => {
+  const ki = src('knox-icons.js'), fc = src('flashcards.js'), app = src('app.html');
+  for (const k of ["'❓': 'quiz'", "'🔤': 'choices'", "'🧩': 'match'", "'🦊': 'fox'", "'💻': 'device'", "'⏱': 'clock'", "'🔎': 'search'", "'🙋': 'person'"]) assert.ok(ki.includes(k), k);
+  assert.doesNotMatch(fc, /🎯|class="no-ki"|fc-examples no-ki/);
+  assert.match(fc, /tally\.textContent=quiz\.right\+' right'/);
+  assert.match(fc, /await window\.knoxCopyLink\(url,/);
+  assert.match(src('simlab.js'), /await window\.knoxCopyLink\(url,/);
+  assert.match(src('simlab.js'), /💻 Your sims save on this device/);
+  assert.match(app, /window\.knoxCopyLink = async function \(url, onCopied\)/);
+  assert.doesNotMatch(app, /celebrations keep real emoji|class="no-ki">🎉/);
+  assert.doesNotMatch(app, /linear-gradient\(135deg,#FF6B00,#FF9500\)/, 'the streak toast is flat Knox orange');
+  assert.match(src('flashcards.css'), /\.fc-deck \.fc-deck-more \{ display: flex; justify-content: space-between;/);
+});

@@ -32,6 +32,11 @@
     refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M8 16H3v5"/>',
     brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    // Flashcards Quiz me: a card with a question mark; Multiple choice: a list with one ticked; Match: two cards joined.
+    device: '<rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
+    quiz: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 17.2h.01"/>',
+    choices: '<rect x="3" y="3.5" width="5" height="5" rx="1.5"/><path d="M11.5 6h9.5"/><rect x="3" y="15.5" width="5" height="5" rx="1.5"/><path d="M11.5 18h9.5"/><path d="m4.3 6 1.2 1.2L7.6 5"/>',
+    match: '<rect x="2.5" y="3" width="8" height="7" rx="2"/><rect x="13.5" y="14" width="8" height="7" rx="2"/><path d="M10.5 6.5H14a3.5 3.5 0 0 1 3.5 3.5v4"/><path d="m15.5 12 2 2 2-2"/>',
     cards: '<rect x="6" y="6" width="15" height="15" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11M10 11h7M10 15h5"/>',
     video: '<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',
     flask: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
@@ -71,6 +76,11 @@
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     triangle: '<path d="M4 20h16V4Z"/><path d="M15 20v-5h5"/>',
     dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',
+    chat: '<path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    person: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 3v4"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    check: '<circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
   };
   const F = {
@@ -78,6 +88,9 @@
     flamePurple: flame('#A855F7', '#E9C3FF', '#7C3AED'),
     flameBlue: flame('#2BA8F2', '#BDE8FF', '#0A78C2'),
     flameGold: flame('#F2B705', '#FFF1A8', '#B98500'),
+    flameGreen: flame('#58CC02', '#D7F3C1', '#46A302'),
+    // Knox himself, wherever the app used the phone's fox emoji.
+    fox: '<img class="kk-ic kk-fox" src="/knox-logo-square.jpg" alt="" aria-hidden="true">',
     gem: FILL('<path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/>', 'kk-gem'),
     // The credits coin: the same yellow as the credits dot, with a rim.
     coin: FILL('<circle cx="12" cy="12" r="9.5" fill="#FFD900" stroke="#B38600" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="none" stroke="#E0A100" stroke-width="1.4"/><path d="M12 8.6v6.8" stroke="#B38600" stroke-width="1.8" stroke-linecap="round"/><path d="M7.6 8.4a5.6 5.6 0 0 1 2.6-2.2" stroke="#FFF6B8" stroke-width="1.4" stroke-linecap="round" fill="none"/>', 'kk-coin'),
@@ -106,10 +119,12 @@
     '🦅': 'crown', '📚': 'book', '🍎': 'apple', '🧬': 'dna', '🏛': 'columns', '🫀': 'heart', '📥': 'inbox',
     '📤': 'outbox', '📊': 'chart', '📋': 'clip', '🖼': 'image', '📎': 'paperclip', '☁': 'cloud', '🗑': 'trash',
     '✏': 'pencil', '☀': 'sun', '🌙': 'moon', '🧮': 'calc', '🎛': 'sliders', '💰': 'tag', '⏰': 'clock', '🔒': 'lock', '🆓': 'spark',
+    '💻': 'device', '❓': 'quiz', '🦊': 'fox', '🟢': 'flameGreen', '🌌': 'flamePurple', '⏱': 'clock', '📒': 'book', '☑': 'choices', '💬': 'chat',
+    '💸': 'card', '✋': 'xcircle', '🔎': 'search', '🙋': 'person', '👀': 'eye', '🎒': 'cap', '✅': 'check', '🔤': 'choices', '🧩': 'match',
     '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'dice', '🔗': 'link', '♥': 'heartRed',
   };
   // Line icons get a color of their own where there's no better one around.
-  const TINT = { sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', scissors: '#FF6B00' };
+  const TINT = { check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', scissors: '#FF6B00' };
 
   function KI(name, opts = {}) {
     if (F[name]) return F[name];
