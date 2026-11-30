@@ -1121,8 +1121,8 @@ export default async function handler(req, res) {
   if (image && (!ALLOWED_IMAGE_TYPES.includes(imageType) || !/^[A-Za-z0-9+/]+={0,2}$/.test(image))) {
     return res.status(400).json({ error: "Unsupported image type." });
   }
-  // Mega Knox: up to 5 photos in one message (a multi-page worksheet). `image`
-  // is page 1; `pages` holds pages 2–5. Everyone else sends one photo.
+  // Several photos in one message (a multi-page worksheet): Free 1, Knox Plus 2,
+  // Mega Knox 5. `image` is page 1; `pages` holds the rest.
   if (pages != null) {
     if (!Array.isArray(pages) || !image || pages.length > 4 || pages.some(p => !p || typeof p.data !== 'string' || !ALLOWED_IMAGE_TYPES.includes(p.type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(p.data))) {
       return res.status(400).json({ error: "Those pages couldn't be read. Try adding them again." });
@@ -1130,7 +1130,8 @@ export default async function handler(req, res) {
     if (image.length + pages.reduce((n, p) => n + p.data.length, 0) > 4_300_000) {
       return res.status(400).json({ error: "Those pages are too large together. Try fewer pages." });
     }
-    if (pages.length && tier !== 'mega') return res.status(403).json({ error: "Sending several pages at once is a Mega Knox feature." });
+    const extraAllowed = { free: 0, plus: 1, mega: 4 }[tier] ?? 0;
+    if (pages.length > extraAllowed) return res.status(403).json({ error: tier === 'plus' ? "Knox Plus sends up to 2 photos at once — Mega Knox sends 5." : tier === 'mega' ? "Mega Knox sends up to 5 photos at once." : "The Free plan sends one photo at a time — Knox Plus sends 2, Mega Knox 5." });
   }
 
   // ── Question length guard ──

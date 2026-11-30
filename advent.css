@@ -146,3 +146,26 @@ html[data-theme="dark"] .adv-reveal-tip { color: #FF8A8C !important; }
 .adv-count { position: absolute; top: -8px; right: -9px; z-index: 2; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #E5383B; color: #fff; border: 2px solid var(--surface); font-family: inherit; font-size: 11px; font-weight: 900; line-height: 1; animation: advCountIn .35s cubic-bezier(.2, .9, .3, 1.4); }
 @keyframes advCountIn { from { transform: scale(0); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .adv-count, .adv-bagbox.adv-bag-new, .adv-grid.is-loading .adv-door { animation: none; } }
+
+/* The prize card, Dec 2026: "You got:" then one row per prize (Knox icon + what
+   it is), then the door's winter fact or study tip in its own box, then one button. */
+.adv-reveal-card { width: min(380px, 100%); text-align: left; }
+.adv-reveal-card .adv-reveal-n { display: table; margin: 0 auto; }
+.adv-reveal-card h3 { margin: 12px 2px 10px; font-size: 18px; text-align: left; }
+.adv-prizes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.adv-prize-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); box-shadow: 0 2px 0 var(--border); }
+.adv-prize-row.is-bag { border-color: #E5383B; background: color-mix(in srgb, #E5383B 7%, var(--surface)); box-shadow: 0 2px 0 #B3202A; }
+.adv-prize-ic { flex: 0 0 42px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #E9F7EE; border: 2px solid #1FA45A; font-size: 22px; line-height: 1; }
+.adv-prize-ic .kk-ic { width: 24px; height: 24px; }
+.adv-prize-row.is-bag .adv-prize-ic { background: #FFE1E2; border-color: #E5383B; }
+.adv-prize-ic .adv-pack { height: 34px; }
+html[data-theme="dark"] .adv-prize-ic { background: color-mix(in srgb, #1FA45A 18%, var(--surface)); }
+html[data-theme="dark"] .adv-prize-row.is-bag .adv-prize-ic { background: color-mix(in srgb, #E5383B 18%, var(--surface)); }
+.adv-prize-txt { min-width: 0; }
+.adv-prize-txt b { display: block; font-size: 15px; font-weight: 900; color: var(--text); line-height: 1.3; }
+.adv-prize-txt small { display: block; margin-top: 2px; font-size: 12px; font-weight: 800; color: #B3202A; }
+html[data-theme="dark"] .adv-prize-txt small { color: #FF8A8C; }
+.adv-fact { margin: 0 0 16px; padding: 10px 12px; border-radius: 14px; background: var(--gray, #F7F7F7); }
+.adv-fact-label { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; color: #1CB0F6; }
+.adv-reveal-card .adv-fact p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--text-light); text-align: left; }
+.adv-reveal-card > .adv-btn { display: block; width: 100%; }

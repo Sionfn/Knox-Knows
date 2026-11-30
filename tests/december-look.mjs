@@ -158,3 +158,18 @@ test('phones: light Knox top bars (app and landing), 2×2 topics, Advent count o
   assert.match(app, /#learnModeBar \.lmb-more \{ display: none; \}/);
   assert.doesNotMatch(app, /linear-gradient/);
 });
+
+test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a clear "can’t add more" note, plan cards and pricing say so; tidy prize card; gift after Pricing; App Store hover', () => {
+  const app = src('app.html'), ask = src('api/ask.js'), index = src('index.html');
+  assert.match(app, /const PHOTOS_PER_MESSAGE = \{ free: 1, plus: 2, mega: 5 \};/);
+  assert.match(app, /You can’t add any more photos/);
+  assert.match(app, /pages:     sendImage && image && sendImage\.data === image\.data && pages\.length/);
+  assert.match(app, /<input type="file" id="appFileInput" multiple /);
+  assert.match(ask, /const extraAllowed = \{ free: 0, plus: 1, mega: 4 \}\[tier\] \?\? 0;/);
+  assert.match(ask, /\.\.\.extraPages\.map\(p => \(\{ type: "image_url"/);
+  assert.match(app, /<li><strong>Up to 5 photos in one message<\/strong>/);
+  assert.match(index, /Photos in one message<small>/);
+  assert.ok(index.indexOf('id="gift-christmas"') > index.indexOf('<section id="pricing"'), 'the gift section comes after Pricing');
+  assert.match(src('advent.js'), /class="adv-prizes"/);
+  assert.match(src('landing.css'), /\.kl-store:hover, \.kl-app \.kl-store:hover, html\[data-theme="dark"\] \.kl-store:hover \{/);
+});
