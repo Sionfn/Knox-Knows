@@ -150,7 +150,9 @@ test('phones: light Knox top bars (app and landing), 2×2 topics, Advent count o
   assert.match(index, /#main-header \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/);
   for (const f of [app, index]) assert.match(f, /<meta name="theme-color" content="#FFFFFF">/);
   assert.match(app, /\.suggestion-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 10px; \}/);
-  assert.match(src('advent.js'), /tag\(document\.getElementById\('mobileHistoryBtn'\)\);/);
+  assert.match(src('app.html'), /#appHeader #adventPill:not\(\[hidden\]\) \{ width: 36px;/, 'the Advent gift tile is in the phone top bar');
+  assert.match(src('app.html'), /body:not\(\.app-guest\) #appHeader #darkModeToggle \{ display: none; \}/);
+  assert.match(src('theme.js'), /window\.knoxOpenLook = function/);
   const drawer = app.slice(app.indexOf('id="mobileAdventCard"'), app.indexOf('id="drawerAccountBtn"'));
   assert.doesNotMatch(drawer, /chromewebstore/, 'no Chrome extension card on phones');
   assert.match(app, /#learnModeBar \.lmb-more \{ display: none; \}/);

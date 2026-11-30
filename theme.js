@@ -141,6 +141,13 @@
   }, true);
   addEventListener('resize', place);
   window.knoxPlaceThemeMenu = place; // mode-bg.js: the menu grew (Custom opened)
+  // "Appearance" in the profile menu (phones keep the top bar clear): opens the
+  // look picker under the look button on desktop, or under the profile button on a phone.
+  window.knoxOpenLook = function () {
+    const desk = window.knoxDeskLayout ? window.knoxDeskLayout() : innerWidth > 900;
+    const btn = desk ? document.getElementById('darkModeToggle') : (document.getElementById('appAccountBtn') || document.getElementById('darkModeToggle'));
+    setTimeout(() => openMenu(btn), 0); // after the profile menu has closed
+  };
   addEventListener('scroll', place, true);
 
   // ── Fall decorations ────────────────────────────────────────────────────
