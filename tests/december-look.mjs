@@ -111,6 +111,7 @@ test('Explain it uses the Learn book (not a gold bulb on purple); no home-screen
   for (const f of ['app.html', 'index.html']) { assert.doesNotMatch(src(f), /web-app-capable|rel="manifest"/, f); }
   for (const f of ['app.html', 'index.html', 'deck.html']) assert.match(src(f), /<script src="\/no-webapp\.js"><\/script>/, f);
   assert.match(src('no-webapp.js'), /navigator\.standalone === true \|\| mm\('\(display-mode: standalone\)'\)/);
+  assert.doesNotMatch(src('no-webapp.js'), /mm\('\(display-mode: (fullscreen|minimal-ui)\)'\)/, 'a full-screen browser window is never blocked');
   assert.match(src('no-webapp.js'), /if \(cap && cap\.isNativePlatform && cap\.isNativePlatform\(\)\) return;/, 'the real iPhone app is never blocked');
 });
 
