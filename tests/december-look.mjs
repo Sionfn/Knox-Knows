@@ -94,3 +94,14 @@ test('Appearance backgrounds: one per part, one pick for Light and Dark, Use for
   assert.doesNotMatch(js, /'Ember'|'Galaxy'|\['dark', 'Dark'\]|Each part keeps its own/);
   assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Classic'\], \['dark', 'Plain'\]/);
 });
+
+test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Check label centered, citations orange, white look icon on the phone header, landing Sims icon yellow', () => {
+  const sim = src('simlab.js'), app = src('app.html');
+  assert.match(sim, /function integrate\(init, step, tEnd, dt = 1 \/ 240, stop, edge\)/);
+  assert.match(sim, /\}, 600, 1 \/ 240, p => p\.y < 0, p => p\.y\);/);
+  assert.match(app, /\.knox-check \{ display: flex; align-items: center;/);
+  assert.match(app, /\.knox-citation \{[^}]*border: 2px solid var\(--orange\)/);
+  assert.match(app, /#appHeader #darkModeToggle \.kk-ic \{ color: #fff !important; \}/);
+  assert.match(src('index.html'), /<span class="kl-pill-ic is-sims">/);
+  assert.match(src('landing.css'), /\.kl-pill \.kl-pill-ic\.is-sims \{ background:#FFF4CC; color:#B98500;/);
+});

@@ -306,6 +306,8 @@
       transition: background 0.15s, transform 0.15s;
     }
     #darkModeToggle:hover { background: rgba(255,255,255,0.28); transform: translateY(-1px); }
+    /* On the colored phone header the look icon is white (its gold sun disappeared on orange). */
+    #appHeader #darkModeToggle .kk-ic { color: #fff !important; }
     #headerUsage {
       display: none;
       align-items: center;
@@ -1749,7 +1751,7 @@
     .krad { white-space: nowrap; }
     .krad-in { display: inline-block; border-top: 1.6px solid currentColor; padding: .08em .12em 0 .06em; margin-left: .02em; line-height: 1.2; }
     /* "Check:" — the answer plugged back in (Knox green, the same row shape as Answer) */
-    .knox-check { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 20px 14px; padding: 8px 14px; border: 1px solid var(--green); border-left: 4px solid var(--green); border-radius: 12px; background: var(--green-light); color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.5; }
+    .knox-check { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0 20px 14px; padding: 8px 14px; border: 1px solid var(--green); border-left: 4px solid var(--green); border-radius: 12px; background: var(--green-light); color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.5; }
     .knox-check-label { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--green-dark); font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
     html[data-theme="dark"] .knox-check-label { color: var(--green); }
     /* "All answers:" — every result in one card (3+ problems), Answer-box blue */
@@ -1768,12 +1770,13 @@
     .knox-why p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.55; color: var(--text); }
     @media (max-width: 600px) { .knox-why { margin: 0 15px 15px; } }
     /* Citation box (Knox green): ready to paste into a Works Cited page */
-    .knox-citation { margin: 0 20px 18px; padding: 10px 14px 12px; border: 2px solid var(--green); border-radius: 14px; background: var(--green-light); box-shadow: 0 3px 0 var(--green-dark); }
+    /* Citations are Knox orange, so they never look like the green Check. */
+    .knox-citation { margin: 0 20px 18px; padding: 10px 14px 12px; border: 2px solid var(--orange); border-radius: 14px; background: var(--orange-light); box-shadow: 0 3px 0 var(--orange-dark); }
     .kcit-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-    .kcit-label { font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; color: var(--green-dark); }
-    html[data-theme="dark"] .kcit-label { color: var(--green); }
+    .kcit-label { font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; color: var(--orange-dark); }
+    html[data-theme="dark"] .kcit-label { color: var(--orange); }
     .kcit-copy { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 900; box-shadow: 0 2px 0 var(--border); cursor: pointer; }
-    .kcit-copy:hover { border-color: var(--green); }
+    .kcit-copy:hover { border-color: var(--orange); }
     .kcit-copy:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--border); }
     .kcit-copy.done { border-color: var(--green); color: var(--green-dark); }
     html[data-theme="dark"] .kcit-copy.done { color: var(--green); }

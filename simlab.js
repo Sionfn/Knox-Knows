@@ -96,9 +96,19 @@
   function arrow(g, x1, y1, x2, y2, col) { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 10 * Math.cos(a - .45), y2 - 10 * Math.sin(a - .45)); g.lineTo(x2 - 10 * Math.cos(a + .45), y2 - 10 * Math.sin(a + .45)); g.closePath(); g.fill(); g.restore(); }
   function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   // Precomputed motion: run step(state, dt) to tEnd; at(t) reads it back.
-  function integrate(init, step, tEnd, dt = 1 / 240, stop) {
+  // edge (optional): a value that is 0 exactly where the run stops (like the
+  // height for a ball hitting the ground). The last step is pulled back to that
+  // point, so the readout matches the math (35.3 m, not one step past it).
+  function integrate(init, step, tEnd, dt = 1 / 240, stop, edge) {
     const pts = [{ t: 0, ...init }]; let st = { ...init }, t = 0;
-    while (t < tEnd) { st = step(st, dt, t); t += dt; pts.push({ t, ...st }); if (stop && stop(st)) break; }
+    while (t < tEnd) {
+      const prev = st; st = step(st, dt, t); t += dt;
+      if (stop && stop(st)) {
+        if (edge) { const a = edge(prev), b = edge(st), f = a === b ? 1 : clamp(a / (a - b), 0, 1); const mid = {}; for (const k in st) mid[k] = typeof st[k] === 'number' ? prev[k] + (st[k] - prev[k]) * f : st[k]; st = mid; t = t - dt + dt * f; }
+        pts.push({ t, ...st }); break;
+      }
+      pts.push({ t, ...st });
+    }
     return { pts, end: t, at(tt) { const i = clamp(Math.round(tt / dt), 0, pts.length - 1); return pts[i]; } };
   }
   const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
@@ -418,8 +428,8 @@
         const gr = PLANETS[s.planet]?.[0] || 9.81, k = s.drag ? .02 : 0, a = s.angle * Math.PI / 180;
         return integrate({ x: 0, y: s.height, vx: s.speed * Math.cos(a), vy: s.speed * Math.sin(a) }, (p, dt) => {
           const v = Math.hypot(p.vx, p.vy), ax = -k * v * p.vx, ay = -gr - k * v * p.vy;
-          return { x: p.x + p.vx * dt, y: p.y + p.vy * dt, vx: p.vx + ax * dt, vy: p.vy + ay * dt };
-        }, 600, 1 / 240, p => p.y < 0);
+          return { x: p.x + p.vx * dt + ax * dt * dt / 2, y: p.y + p.vy * dt + ay * dt * dt / 2, vx: p.vx + ax * dt, vy: p.vy + ay * dt }; // exact for a steady pull
+        }, 600, 1 / 240, p => p.y < 0, p => p.y);
       },
       duration(s) { return this.model(s).end; },
       draw(g, s, c, t) {
