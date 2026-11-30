@@ -30,7 +30,9 @@
 
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(el).visibility !== 'hidden'; };
   // A sidebar tool you hid lives under "More", so point there instead.
-  const pick = sel => [...document.querySelectorAll(sel)].find(visible) || (sel.includes('sidebar-quicknav-link') ? [...document.querySelectorAll('#rightSidebar .sq-more')].find(visible) : null) || null;
+  // On phones the sidebar lives in the menu (☰): point at the menu button.
+  const pick = sel => [...document.querySelectorAll(sel)].find(visible) || (sel.includes('sidebar-quicknav-link') ? [...document.querySelectorAll('#rightSidebar .sq-more, #mobileHistoryBtn')].find(visible) : null) || null;
+  const phone = () => !(window.knoxDeskLayout ? window.knoxDeskLayout() : innerWidth > 900);
   const kIcon = name => window.KI ? `<span class="kt-emoji" aria-hidden="true">${window.KI(name, { tint: false })}</span>` : '';
   const PACK = '<img src="/bags/knox-pack.webp" alt="" style="object-fit:contain">';
   const navIcon = nav => { const i = document.querySelector(`.sidebar-quicknav-link${nav} .sq-icon`); return i ? i.outerHTML : ''; };
@@ -54,7 +56,7 @@
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Calculator',
         text: 'Basic, scientific and graphing. Type an equation to see its graph, or tap Explain it on any answer and Learn shows you why.' },
       { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'Simulations',
-        text: 'Move sliders and watch math and science happen. Play ones Knox made, or have Knox build one from your words. Find it under More in the sidebar.' },
+        text: 'Move sliders and watch math and science happen. Play ones Knox made, or have Knox build one from your words. ' + (phone() ? 'Find it in the menu, under More.' : 'Find it under More in the sidebar.') },
       { color: 'orange', target: '#sidebarControlsSlot .account-status-row, #headerUsage', icon: kIcon('flame'), title: paid ? 'Your plan and streak' : 'Your questions and streak',
         text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'The coin shows how many questions you have. You start with 10, and get 5 more every day (you can save up to 20).') + ' Study every day to grow your streak.' + fest },
       { color: 'orange', icon: kIcon('party'), title: 'You’re all set!',
@@ -73,7 +75,7 @@
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Answers you can play with',
         text: 'When it helps, Knox adds a hands-on simulation right in the answer. Move the sliders and watch what happens. Learn has them too.' },
       { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'The Simulation Lab',
-        text: 'Under More: have Knox build a simulation from your words, make your own from scratch, or play 23 made by Knox, each with challenges.' },
+        text: (phone() ? 'In the menu, under More: ' : 'Under More: ') + 'have Knox build a simulation from your words, make your own from scratch, or play 23 made by Knox, each with challenges.' },
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Graph anything',
         text: 'The Calculator has a new Graph mode: type equations, drag sliders, and tap the curve to see where it crosses, peaks and dips.' },
       { color: 'orange', target: '#inputOuter', icon: kIcon('globe'), title: 'Sources and better math',

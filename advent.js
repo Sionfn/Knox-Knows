@@ -323,8 +323,9 @@
     });
     const pill = document.getElementById('adventPill');
     tag(pill);
-    // Phones: the menu button gets the count too, so it's easy to tell something is waiting.
-    tag(document.getElementById('mobileHistoryBtn'));
+    // Phones without the gift button (signed out): the menu button carries the count instead.
+    const menu = document.getElementById('mobileHistoryBtn');
+    if (pill && !pill.hidden) menu?.querySelector('.adv-count')?.remove(); else tag(menu);
     pill?.setAttribute('aria-label', 'Open the Advent Calendar' + (c.n ? ` (${line.replace(/!$/, '')})` : ''));
   }
   // Signed in during December: check the doors and bags once, quietly, for the count.

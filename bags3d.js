@@ -193,7 +193,7 @@
       <div class="kb3-spot" aria-hidden="true"></div>
       <canvas class="kb3-canvas"></canvas>
       <div class="kb3-tearline" aria-hidden="true"><span class="kb3-scissors">${scissors}</span></div>
-      <div class="kb3-hint"><b>Hold and drag across the dotted line</b><span>Start from either side · mouse, trackpad or finger</span></div>
+      <div class="kb3-hint"><b>Hold and drag across the dotted line</b><span>Start from either side · ${matchMedia('(pointer: coarse)').matches ? 'use your finger' : 'mouse, trackpad or finger'}</span></div>
       <button type="button" class="kb3-tear-btn">${scissors}<span>Tear it open</span></button>
       <button type="button" class="kb3-sound" aria-pressed="false"></button>
       <button type="button" class="kb3-close" aria-label="Close">✕</button>

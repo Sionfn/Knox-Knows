@@ -475,3 +475,10 @@ html[data-theme="dark"] .fc-match.ans.sel { color:var(--green); }
    sit on its edges with the same inset, and the gaps between them are even. */
 .fc-deck .fc-deck-more { display: flex; justify-content: space-between; gap: 4px; margin-top: -4px; }
 .fc-deck .fc-deck-more .fc-btn { width: auto; flex: none; padding-left: 10px; padding-right: 10px; }
+
+/* Phones: Community decks on its own row (full width), then "Try a sample deck"
+   and "Export all" side by side — instead of a ragged wrap. */
+@media (max-width: 560px) {
+  .fc-toolbar-quiet { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .fc-toolbar-quiet .fc-cm-entry { grid-column: 1 / -1; margin-right: 0; width: 100%; }
+}
