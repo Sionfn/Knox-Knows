@@ -203,7 +203,7 @@ html[data-theme="dark"] .sl-chal-row.now > span:last-child { color: var(--green)
 
 /* ── Tablets and phones ── */
 @media (max-width: 1000px) { .sl-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sl-main { grid-template-columns: minmax(0, 1fr) 290px; } }
-@media (max-width: 860px) {
+@media (max-width: 768px), (max-width: 860px) and (hover: none), (max-width: 860px) and (pointer: coarse), (max-width: 860px) and (pointer: none) {
   .sl-main { grid-template-columns: 1fr; }
   .sl-stage { position: relative; }
   .sl-canvas { height: 300px; }

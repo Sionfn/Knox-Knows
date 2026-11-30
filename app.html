@@ -45,7 +45,7 @@
     html.knox-restoring .sidebar-quicknav-link.sidebar-nav-active { background: transparent; color: var(--text-light); }
     </style>
   <meta charset="UTF-8">
-<script src="/desktop-fit.js"></script>
+<script src="/desktop-fit.js" data-narrow="desktop"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Knox Knows — AI Homework Helper</title>
   <meta name="description" content="Knox Knows — ask any homework question and get a step-by-step answer from Knox the fox.">
@@ -357,7 +357,7 @@
     #adventPill .kk-ic { width: 18px; height: 18px; }
     /* Phones: the header is full (the question count must stay readable); the
        Advent Calendar is in the side menu and in "Your flame" there. */
-    @media (max-width: 900px) { #adventPill { display: none !important; } }
+    @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) { #adventPill { display: none !important; } }
     #streakPill {
       display: none;
       align-items: center;
@@ -994,7 +994,8 @@
     .sidebar-control-label { display: none; }
     .account-status-row, .account-dock { display: contents; }
     #sidebarSettingsBtn, #appAccountPlanBadge { display: none; }
-    @media (min-width: 901px) {
+    /* Phone layout only on phones/tablets (touch) or under 769px; a narrow window on a computer keeps the desktop layout, zoomed (desktop-fit.js). */
+    @media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
       #appHeader { display: none; }
       #sidebarHistoryList { min-height: 0; }
       .sidebar-quicknav-link { padding-top: 8px; padding-bottom: 8px; }
@@ -2600,7 +2601,7 @@
        link is redundant there — hidden by default, restored below 900px
        where the sidebar is hidden and the logo needs a home. */
     .app-logo-link { display: none; }
-    @media (max-width: 900px) {
+    @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
       #rightSidebar { display: none; }
       #mobileHistoryBtn { display: flex; }
       .app-logo-link { display: flex; }
@@ -5915,7 +5916,7 @@ function showChatThread() {
 // One set of account/theme controls: sidebar on desktop, compact header on mobile.
 function placeAppControls() {
   const controls = document.querySelector('.header-right');
-  const destination = !window.knoxAppShell && window.innerWidth > 900 ? $('sidebarControlsSlot') : $('appHeader');
+  const destination = !window.knoxAppShell && window.knoxDeskLayout() ? $('sidebarControlsSlot') : $('appHeader');
   if (controls && destination && controls.parentElement !== destination) {
     destination.appendChild(controls);
     window.closeUserDropdown?.();
@@ -5929,7 +5930,7 @@ function placeAppControls() {
     // profile button). Desktop guests: no dock is shown, so keep the toggle
     // in the status row on the same line as the credit pill. Mobile: status row.
     const isGuest = document.body.classList.contains('app-guest');
-    const themeDestination = (!window.knoxAppShell && window.innerWidth > 900 && !isGuest) ? dock : status;
+    const themeDestination = (!window.knoxAppShell && window.knoxDeskLayout() && !isGuest) ? dock : status;
     if (theme && themeDestination && theme.parentElement !== themeDestination) themeDestination.appendChild(theme);
     if (settings && status && settings.parentElement !== status) status.appendChild(settings);
   }
@@ -6171,7 +6172,7 @@ window.toggleUserDropdown = function() {
   if (!dd) return;
   if (dd.style.display === 'block') { dd.style.display = 'none'; return; }
   dd.style.display = 'block';
-  if (window.innerWidth > 900) {
+  if (window.knoxDeskLayout()) {
     // Pop UP from the profile button, aligned to its left edge — like
     // Claude's account menu sitting just above the profile pill — rather
     // than flying out to the right. Falls back to below the button only if
