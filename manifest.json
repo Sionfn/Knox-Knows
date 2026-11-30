@@ -5,7 +5,7 @@
   "start_url": "/app?source=pwa",
   "id": "/app",
   "scope": "/",
-  "display": "standalone",
+  "display": "browser",
   "orientation": "portrait-primary",
   "background_color": "#FF6B00",
   "theme_color": "#FF6B00",

@@ -73,7 +73,7 @@
       if (cap.getPlatform && cap.getPlatform() === 'ios') document.documentElement.classList.add('native-ios');
     })();
   </script>
-  <link rel="manifest" href="/manifest.json">
+  <!-- No home-screen web app any more (Dec 2026): the iPhone app is coming, so Add to Home Screen just makes a bookmark. -->
   <!-- Standard favicons -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=4">
@@ -85,11 +85,8 @@
        the status bar and sizes the app to fit; the orange root background
        (see the max-width: 900px rule) tints that strip to match the header. -->
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Knox Knows">
-  <!-- Android/Chrome "Add to Home Screen" standalone mode -->
-  <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>

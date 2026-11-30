@@ -236,7 +236,7 @@
         <div class="kg-sliders"></div>
         <div class="kg-acts">
           <button type="button" class="kc-act kc-act-ask" data-act="ask">➤ Ask Knox</button>
-          <button type="button" class="kc-act kc-act-main kc-act-learn" data-act="explain">💡 Explain it</button>
+          <button type="button" class="kc-act kc-act-main kc-act-learn" data-act="explain"><svg class="kc-learn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/></svg>Explain it</button>
         </div>
       </div>
       <div class="kg-stage">
