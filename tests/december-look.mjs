@@ -137,3 +137,7 @@ test('Knox icons, not phone emoji: Quiz me and its games, example chips, fox, Si
   assert.doesNotMatch(app, /linear-gradient\(135deg,#FF6B00,#FF9500\)/, 'the streak toast is flat Knox orange');
   assert.match(src('flashcards.css'), /\.fc-deck \.fc-deck-more \{ display: flex; justify-content: space-between;/);
 });
+
+test('Flashcards pop-ups (on the page body) bring their own button colors', () => {
+  assert.match(src('flashcards.css'), /\.fc-modal \{ --fc-acc:var\(--green\); --fc-acc-dark:var\(--green-dark\); --fc-acc-light:var\(--green-light\);/);
+});
