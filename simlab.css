@@ -306,3 +306,10 @@ html[data-theme="dark"] .sl-knox { background: rgba(255, 200, 0, .16); color: #F
 
 /* The empty-home banner: the same size as Flashcards' (640px wide, one row), with the note under it. */
 #simsPanel .sl-start { width: 100%; box-sizing: border-box; margin: 18px auto 0; }
+
+/* "← Back to answer" wears the color of where you came from: Ask Knox orange or Learn purple. */
+#simsPanel .fc-btn.sl-back-ans[data-from="ask"] { background: var(--orange-light); color: var(--orange-dark); border-color: var(--orange); box-shadow: 0 3px 0 var(--orange-dark); }
+#simsPanel .fc-btn.sl-back-ans[data-from="learn"] { background: var(--purple-light); color: var(--purple-dark); border-color: var(--purple); box-shadow: 0 3px 0 var(--purple-dark); }
+#simsPanel .fc-btn.sl-back-ans:hover { filter: brightness(1.03); transform: none; }
+html[data-theme="dark"] #simsPanel .fc-btn.sl-back-ans[data-from="ask"] { background: color-mix(in srgb, var(--orange) 16%, var(--surface)); color: #FFB27A; }
+html[data-theme="dark"] #simsPanel .fc-btn.sl-back-ans[data-from="learn"] { background: color-mix(in srgb, var(--purple) 18%, var(--surface)); color: #D9B3FF; }

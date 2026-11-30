@@ -1522,7 +1522,11 @@
       background: var(--cream);
       /* Keep iOS Safari from bouncing into a white edge while scrolling */
       overscroll-behavior: contain;
+      /* The conversation never slides side to side (a trackpad swipe moved it when
+         something inside was a hair too wide); long words and links wrap instead. */
+      overflow-x: hidden;
     }
+    .msg-knox-bubble, .msg-user-bubble { max-width: 100%; overflow-wrap: anywhere; }
     #chatThread::-webkit-scrollbar { width: 8px; }
     #chatThread::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
     #chatThread.hidden { display: none; }
