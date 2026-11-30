@@ -62,7 +62,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://www.knoxknowsapp.com/knox-share.jpg">
   <meta name="twitter:site" content="@KnoxKnowsApp">
-  <meta name="theme-color" content="#FF6B00">
+  <meta name="theme-color" content="#FFFFFF">
   <script>
     // Inside the Knox Knows iPhone/Android app (Capacitor). The app hides
     // purchase paths (store rules) and uses native Google/Apple sign-in.
@@ -297,8 +297,6 @@
       transition: background 0.15s, transform 0.15s;
     }
     #darkModeToggle:hover { background: rgba(255,255,255,0.28); transform: translateY(-1px); }
-    /* On the colored phone header the look icon is white (its gold sun disappeared on orange). */
-    #appHeader #darkModeToggle .kk-ic { color: #fff !important; }
     #headerUsage {
       display: none;
       align-items: center;
@@ -451,6 +449,26 @@
     }
     .header-signup-btn:hover { background: #fff; filter: brightness(0.97); }
 
+    /* ═══ PHONE TOP BAR (Dec 2026) ═══════════════════════════
+       The Knox look, like the desktop sidebar: a light bar with a border and a
+       soft ledge, Knox-chip buttons — not the old solid orange bar. (#appHeader
+       only shows in the phone layout.) */
+    #appHeader { background: var(--surface); border-bottom: 2px solid var(--border); box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 55%, transparent); }
+    #appHeader .app-logo-link, #appHeader .app-logo-text { color: var(--text); text-shadow: none; }
+    #appHeader .app-logo-img { border: 2px solid var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+    #appHeader #mobileHistoryBtn, #appHeader #darkModeToggle, #appHeader #streakPill, #appHeader #headerUsage, #appHeader #appAccountBtn {
+      background: var(--surface); border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border); color: var(--text);
+    }
+    #appHeader #mobileHistoryBtn { position: relative; color: var(--orange); }
+    #appHeader #mobileHistoryBtn:hover, #appHeader #darkModeToggle:hover, #appHeader #streakPill:hover, #appHeader #headerUsage:hover, #appHeader #appAccountBtn:hover { background: var(--surface); border-color: var(--orange); }
+    #appHeader #headerUsage.unlimited { background: #FFF4CC; border-color: #F2B705; box-shadow: 0 2px 0 #D9A300; color: #8A5A00; }
+    html[data-theme="dark"] #appHeader #headerUsage.unlimited { background: rgba(242,183,5,.14); color: #FFD45C; }
+    #appHeader #appAccountIcon { background: var(--orange); color: #fff; }
+    #appHeader .header-login-btn { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
+    #appHeader .header-login-btn:active { box-shadow: 0 1px 0 var(--border); }
+    #appHeader .header-signup-btn { background: var(--orange); color: #fff; border-color: var(--orange-dark); box-shadow: 0 3px 0 var(--orange-dark); }
+    #appHeader .header-signup-btn:active { box-shadow: 0 1px 0 var(--orange-dark); }
+
     /* ═══ ACCOUNT DROPDOWN ════════════════════════════════ */
     #appAccountDropdown {
       position: fixed;
@@ -559,12 +577,12 @@
     html[data-theme="dark"]:not(.knox-seasonal) :is(.dd-badge.paid, #appAccountPlanBadge.paid, #drawerAccountBadge.paid) { color: var(--green); border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--surface)); }
     /* 💎 Mega Knox badge: gold, everywhere the plan shows */
     /* 💎 Mega Knox badge: gold with a dark gold outline (same on the landing page) */
-    .dd-badge.mega, #appAccountPlanBadge.mega, #drawerAccountBadge.mega { color: #8A5A00 !important; border-color: #B98500 !important; background: linear-gradient(135deg, #FFF3C4, #FFE08A) !important; }
+    .dd-badge.mega, #appAccountPlanBadge.mega, #drawerAccountBadge.mega { color: #8A5A00 !important; border-color: #B98500 !important; background: #FFF1B8 !important; }
     html[data-theme="dark"]:not(.knox-seasonal) :is(.dd-badge.mega, #appAccountPlanBadge.mega, #drawerAccountBadge.mega) { color: #FFD45C !important; background: rgba(242,183,5,.16) !important; border-color: #B98500 !important; }
-    body.knox-mega #headerUsage.unlimited { background: linear-gradient(135deg, rgba(255,217,0,.28), rgba(255,170,0,.22)); border-color: #F2B705; }
-    .dd-plan-card.dd-plan-mega { background: linear-gradient(135deg, #FFF3C4, #FFE08A); border-color: #B98500; box-shadow: 0 2px 0 #8A6200; }
+    body.knox-mega #headerUsage.unlimited { background: rgba(255,200,0,.24); border-color: #F2B705; }
+    .dd-plan-card.dd-plan-mega { background: #FFF1B8; border-color: #B98500; box-shadow: 0 2px 0 #8A6200; }
     .dd-plan-mega .plan-name, .dd-plan-mega .plan-tag { color: #5C3D00; }
-    .badge-mega { background: linear-gradient(135deg, #FFF3C4, #FFE08A); color: #8A5A00; border-color: #B98500; }
+    .badge-mega { background: #FFF1B8; color: #8A5A00; border-color: #B98500; }
     .app-dropdown-header .dd-name {
       font-size: 15px; font-weight: 900; color: var(--text);
       margin-bottom: 2px; word-break: break-word;
@@ -606,7 +624,7 @@
     .dd-plan-super  { background: var(--green-light); border-color: var(--green-dark);             box-shadow: 0 2px 0 var(--green-dark); }
     .dd-plan-super  .plan-name { color: var(--text); }
     .dd-plan-super  .plan-tag  { color: var(--text); }
-    .dd-plan-max    { background: linear-gradient(135deg, var(--orange-light), var(--orange-dark)); border-color: var(--orange); box-shadow: 0 2px 0 var(--orange-light); }
+    .dd-plan-max    { background: var(--orange-light); border-color: var(--orange); box-shadow: 0 2px 0 var(--orange-light); }
     .dd-plan-max    .plan-name { color: var(--orange-dark); }
     .dd-plan-max    .plan-tag  { color: var(--orange-dark); }
     .app-dropdown-item {
@@ -633,7 +651,7 @@
     }
     .badge-free  { background: var(--gray);          color: var(--text-light); border-color: var(--border); }
     .badge-super { background: var(--green-light);   color: var(--green-dark); border-color: var(--green-dark); }
-    .badge-max   { background: linear-gradient(135deg, #FFF3C4, #FFE08A); color: #8A5A00; border-color: var(--orange); }
+    .badge-max   { background: #FFF1B8; color: #8A5A00; border-color: var(--orange); }
 
     /* ═══ MAIN AREA ═══════════════════════════════════════ */
     /* SIDEBAR */
@@ -968,7 +986,7 @@
     .sidebar-discord-card .sidebar-extension-copy span, .sidebar-discord-card .sidebar-extension-arrow { color: var(--discord); }
     /* "Free Slime Flame" badge on the Discord card's top edge, like the plans' savings badges. */
     .sidebar-discord-card { position: relative; }
-    .discord-slime-badge { position: absolute; top: -16px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 5px; border-radius: 999px; background: linear-gradient(135deg, #7BE33A, #46A302); color: #fff; border: 2px solid var(--surface); box-shadow: 0 2px 0 #2F7A00; font-size: 9.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+    .discord-slime-badge { position: absolute; top: -16px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 5px; border-radius: 999px; background: #58CC02; color: #fff; border: 2px solid var(--surface); box-shadow: 0 2px 0 #2F7A00; font-size: 9.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
     .discord-slime-badge .knox-flame { font-size: 12px; line-height: 1; }
     html[data-theme="dark"] .sidebar-discord-card .sidebar-extension-copy span, html[data-theme="dark"] .sidebar-discord-card .sidebar-extension-arrow { color: #8C95FF; }
     #mobileHistoryDrawer .sidebar-discord-card { margin-bottom: 0; margin-top: 22px; }
@@ -1008,7 +1026,7 @@
       /* It advertises Mega Knox now, so it wears Mega's gold. */
       #sidebarUpgradeCard { border-color: #F2B705; background: color-mix(in srgb, #F2B705 14%, var(--surface)); box-shadow: 0 3px 0 color-mix(in srgb, #F2B705 60%, transparent); }
       #sidebarUpgradeCard:hover, #sidebarUpgradeCard:focus-visible { box-shadow: 0 5px 0 #C99404; }
-      #sidebarUpgradeCard .plus-icon { background: linear-gradient(135deg, #FFD84D, #F2B705); box-shadow: 0 2px 0 #C99404; }
+      #sidebarUpgradeCard .plus-icon { background: #FFC800; box-shadow: 0 2px 0 #C99404; }
       #sidebarUpgradeCard .sidebar-extension-copy span, #sidebarUpgradeCard .sidebar-extension-arrow { color: #9A6B00; }
       html[data-theme="dark"]:not(.knox-seasonal) #sidebarUpgradeCard .sidebar-extension-copy span, html[data-theme="dark"]:not(.knox-seasonal) #sidebarUpgradeCard .sidebar-extension-arrow { color: #FFD45C; }
       /* Knox Plus members: the Mega card takes a turn in the rotating slot instead
@@ -1016,7 +1034,7 @@
          Same gold as the standalone card, also in Fall (harvest.css tints cards blue). */
       html .sidebar-promo-rotator > .sidebar-mega-card.sidebar-extension-card { font: inherit; text-align: left; cursor: pointer; color: var(--text); border-color: #F2B705; background: color-mix(in srgb, #F2B705 14%, var(--surface)); box-shadow: 0 3px 0 color-mix(in srgb, #F2B705 60%, transparent); }
       html .sidebar-promo-rotator > .sidebar-mega-card.sidebar-extension-card:hover, html .sidebar-promo-rotator > .sidebar-mega-card.sidebar-extension-card:focus-visible { box-shadow: 0 5px 0 #C99404; }
-      .sidebar-mega-card .plus-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: linear-gradient(135deg, #FFD84D, #F2B705); box-shadow: 0 2px 0 #C99404; }
+      .sidebar-mega-card .plus-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: #FFC800; box-shadow: 0 2px 0 #C99404; }
       .sidebar-mega-card .sidebar-extension-copy span, .sidebar-mega-card .sidebar-extension-arrow { color: #9A6B00; }
       html[data-theme="dark"]:not(.knox-seasonal) .sidebar-mega-card .sidebar-extension-copy span, html[data-theme="dark"]:not(.knox-seasonal) .sidebar-mega-card .sidebar-extension-arrow { color: #FFD45C; }
       #sidebarControlsSlot .header-right { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -1256,7 +1274,7 @@
     @media (display-mode: standalone) and (max-width: 900px) {
       #statusTint {
         display: block; position: fixed; top: 0; left: 0; right: 0;
-        height: 64px; background: var(--orange); z-index: 100; pointer-events: none;
+        height: 64px; background: var(--surface); z-index: 100; pointer-events: none;
       }
       #appHeader { position: relative; z-index: 101; }
     }
@@ -1922,7 +1940,7 @@
     /* LIMIT REACHED UPSELL CARD */
     .limit-card {
       /* Both ends follow the theme (a fixed light cream washed out in dark mode). */
-      background: linear-gradient(135deg, var(--orange-cream), color-mix(in srgb, var(--orange) 12%, var(--surface)));
+      background: color-mix(in srgb, var(--orange) 8%, var(--surface));
       border: 2px solid var(--orange-light);
       border-radius: 18px;
       padding: 20px 22px;
@@ -1955,7 +1973,7 @@
       font-family: inherit;
     }
     .limit-card-btn:hover { filter: brightness(1.07); box-shadow: 0 5px 0 var(--orange-dark); }
-    .limit-card-btn.mega { background: linear-gradient(135deg, #FFD84D, #F2B705); color: #4A3300; box-shadow: 0 4px 0 #C99404; }
+    .limit-card-btn.mega { background: #FFC800; color: #4A3300; box-shadow: 0 4px 0 #C99404; }
 
     /* USAGE INFO PANEL — opens when the header question-counter is tapped */
     .usage-info-overlay {
@@ -1968,20 +1986,20 @@
     .usage-info-overlay.open { display: flex; }
     /* Plan label at the top, and the gold Mega Knox version of the card */
     .usage-info-plan { display: inline-block; margin: 0 auto 8px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 900; color: var(--orange); background: var(--orange-cream); border: 2px solid var(--orange); }
-    .usage-info-plan.mega { color: #8A5A00; background: linear-gradient(135deg, #FFF3C4, #FFE08A); border-color: #F2B705; }
+    .usage-info-plan.mega { color: #8A5A00; background: #FFF1B8; border-color: #F2B705; }
     html[data-theme="dark"]:not(.knox-seasonal) .usage-info-plan.mega { color: #FFD45C; background: rgba(242,183,5,.16); }
-    .usage-info-card.mega { background: linear-gradient(180deg, #FFF3C4 0%, var(--surface) 42%); border-color: #F2B705; box-shadow: 0 6px 0 #C99404, 0 20px 50px rgba(0,0,0,.18); }
-    html[data-theme="dark"]:not(.knox-seasonal) .usage-info-card.mega { background: linear-gradient(180deg, rgba(242,183,5,.16) 0%, transparent 42%), var(--surface); } /* tint over a solid card, never see-through */
+    .usage-info-card.mega { background: #FFFBEA; border-color: #F2B705; box-shadow: 0 6px 0 #C99404, 0 20px 50px rgba(0,0,0,.18); }
+    html[data-theme="dark"]:not(.knox-seasonal) .usage-info-card.mega { background: color-mix(in srgb, #F2B705 9%, var(--surface)); } /* tint over a solid card, never see-through */
     .usage-info-card.mega ul li strong { color: #9A6B00; }
     html[data-theme="dark"]:not(.knox-seasonal) .usage-info-card.mega ul li strong { color: #FFD45C; }
     .usage-info-card ul li a { color: inherit; font-weight: 800; text-decoration: underline; }
-    .usage-info-upgrade.mega { background: linear-gradient(135deg, #FFD84D, #F2B705) !important; color: #4A3300 !important; box-shadow: 0 4px 0 #C99404 !important; }
+    .usage-info-upgrade.mega { background: #FFC800 !important; color: #4A3300 !important; box-shadow: 0 4px 0 #C99404 !important; }
     .usage-info-card {
       position: relative;
       /* Token-based gradient so it works in light AND dark. The old hardcoded
          `white` at 45% stayed white in dark mode, making the text unreadable.
          var(--surface) is white in light, dark card color in dark. */
-      background: linear-gradient(180deg, var(--orange-cream) 0%, var(--surface) 42%);
+      background: color-mix(in srgb, var(--orange) 5%, var(--surface));
       /* Solid orange sticker border (was pale --orange-light, invisible on
          the cream background). */
       border: 3px solid var(--orange);
@@ -2597,7 +2615,15 @@
       #welcomeScreen { padding: 24px 16px; justify-content: flex-start; }
       /* Hide decorative welcome circles on mobile — they make the bg feel busy */
       #welcomeScreen::before, #welcomeScreen::after { display: none; }
-      .suggestion-grid { grid-template-columns: 1fr; }
+      /* Phones: the four topics as a 2×2 grid of compact cards, so all four fit above the message box. */
+      #learnModeBar { padding: 8px 12px !important; }
+      #learnModeBar .lmb-more { display: none; } /* phones: just "Learn Mode" + Back to Knox, on one line */
+      .suggestion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .suggestion-chip { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 16px; }
+      .suggestion-chip .chip-circle { width: 38px; height: 38px; font-size: 19px; border-width: 2px !important; box-shadow: 0 2px 0 var(--chip-ledge) !important; }
+      .suggestion-chip .chip-circle .kk-ic { width: 20px; height: 20px; }
+      .suggestion-chip .chip-text { font-size: 13px; overflow-wrap: anywhere; }
+      .suggestion-chip .chip-sub { font-size: 11.5px; line-height: 1.3; }
       #chatThread { padding: 16px 16px 12px; }
       #inputArea { padding: 12px 14px 14px; }
       #appAccountDropdown { right: 14px; top: 68px; min-width: 240px; max-width: calc(100vw / var(--kz, 1) - 28px); }
@@ -3139,7 +3165,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
                was missing — the welcome badge alone disappears the moment
                you send your first message. -->
           <div id="learnModeBar" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--purple-light);border-bottom:2px solid var(--purple-dark);padding:10px 16px;flex-shrink:0;">
-            <span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--purple-on-tint);">🎓 Learn Mode — Knox will guide you, not just answer</span>
+            <span class="lmb-text" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--purple-on-tint);">🎓 Learn Mode<span class="lmb-more">&nbsp;— Knox will guide you, not just answer</span></span>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               <button onclick="window.appStartNewChat()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:var(--purple-dark);color:white;border:none;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0;transition:opacity 0.15s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -3313,11 +3339,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             <a class="sidebar-extension-card sidebar-discord-card" href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer" aria-label="Join the Knox Discord — get the free Slime Flame and become a Knox Ambassador" onclick="window.knoxFlameFest?.discordHint()">
         <span class="discord-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.84a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.43 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.92 1.53.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg></span>
         <span class="sidebar-extension-copy"><strong>Join the Knox Discord</strong><span>Join, then type /link to unlock it</span></span><span class="discord-slime-badge"><span class="knox-flame" data-look="slime" aria-hidden="true">🔥</span>Free Slime Flame</span>
-        <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
-      </a>
-      <a class="sidebar-extension-card" href="https://chromewebstore.google.com/detail/knox-knows-%E2%80%94-ai-homework/pjhciemclfgmgfapnecoageieniegfnp" target="_blank" rel="noopener noreferrer" aria-label="Get the Knox Knows Chrome extension from the Chrome Web Store">
-        <img src="/knox-logo-square.jpg" alt="" loading="lazy">
-        <span class="sidebar-extension-copy"><strong>Knox in your browser</strong><span>Get the Chrome extension</span></span>
         <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
       </a>
 
@@ -6406,7 +6427,8 @@ if (_ci) {
   if (!input) return;
   const set = () => {
     const learn = document.body.classList.contains('knox-learn-mode'), home = !ws || ws.style.display !== 'none';
-    input.placeholder = learn ? (home ? 'What do you want to learn?' : 'Answer Knox or ask a question…') : 'Ask Knox anything...';
+    const narrow = window.matchMedia && matchMedia('(max-width: 480px)').matches; // phones: short enough to fit beside the buttons
+    input.placeholder = learn ? (home ? (narrow ? 'What will you learn?' : 'What do you want to learn?') : (narrow ? 'Answer or ask…' : 'Answer Knox or ask a question…')) : 'Ask Knox anything...';
   };
   new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   if (ws) new MutationObserver(set).observe(ws, { attributes: true, attributeFilter: ['style'] });
