@@ -23,10 +23,10 @@ test('Knox Plus credits start Dec 1 (preview builds earlier); earlier subscriber
   } finally { if (env === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = env; }
 });
 
-test('Multi-page photos are Mega only, at most 5 pages, and bounded in size', () => {
+test('Several photos per message: Free 1, Plus 2, Mega 5, at most 5 pages, and bounded in size', () => {
   const ask = readFileSync(new URL('../api/ask.js', import.meta.url), 'utf8');
   assert.match(ask, /pages\.length > 4/);
-  assert.match(ask, /pages\.length && tier !== 'mega'/);
+  assert.match(ask, /const extraAllowed = \{ free: 0, plus: 1, mega: 4 \}\[tier\] \?\? 0;/);
   assert.match(ask, /> 4_300_000/);
 });
 

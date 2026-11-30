@@ -164,7 +164,7 @@ test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a cl
   const app = src('app.html'), ask = src('api/ask.js'), index = src('index.html');
   assert.match(app, /const PHOTOS_PER_MESSAGE = \{ free: 1, plus: 2, mega: 5 \};/);
   assert.match(app, /You can’t add any more photos/);
-  assert.match(app, /pages:     sendImage && image && sendImage\.data === image\.data && pages\.length/);
+  assert.match(app, /pages:     (sendImage && image && sendImage\.data === image\.data && pages\.length|pages\.length && sendImage === source)/);
   assert.match(app, /<input type="file" id="appFileInput" multiple /);
   assert.match(ask, /const extraAllowed = \{ free: 0, plus: 1, mega: 4 \}\[tier\] \?\? 0;/);
   assert.match(ask, /\.\.\.extraPages\.map\(p => \(\{ type: "image_url"/);
