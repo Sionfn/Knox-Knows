@@ -1,9 +1,10 @@
 // mode-bg.js — a background for each part of the web app, picked in the
 // Appearance menu (theme.js calls window.knoxModeBgMenu(menu) when it opens).
-// Ask Knox and Learn have two: the home screen and the chat with Knox.
-// Saved on this device, for Light and Dark separately:
-//   localStorage 'knoxModeBg.v1' = { light: { ask: { home, chat }, learn: { home, chat }, cards, calc, sims }, dark: { … } }
-//   (an older plain string for ask/learn means the same look on both screens)
+// Dec 2026: one background per part (no separate home / chat), and one pick
+// works in Light and Dark both. "Use for all of Knox" copies it to every part.
+// Saved on this device:
+//   localStorage 'knoxModeBg.v1' = { light: { ask, learn, cards, calc, sims }, dark: { … } }
+//   (older { home, chat } saves for ask/learn use the home pick)
 //   plus { custom: { 'light|ask|home': { color } } } for Mega Knox's own color;
 //   Mega's own photos live in IndexedDB ('knoxModeBg' › 'photos', same key).
 // mode-bg.css paints body[data-mb] behind whatever is showing.
@@ -11,11 +12,13 @@
 (function () {
   const KEY = 'knoxModeBg.v1';
   const PARTS = [['ask', 'Ask Knox'], ['learn', 'Learn'], ['cards', 'Flashcards'], ['calc', 'Calculator'], ['sims', 'Simulations']];
-  const TWO_SCREENS = { ask: true, learn: true };
+  const TWO_SCREENS = {}; // one background per part now
+  // The same names in Light and Dark, since one pick is used in both ("Plain" is white or near-black).
   const LOOKS = {
-    light: [['classic', 'Classic'], ['white', 'White'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
-    dark:  [['classic', 'Classic'], ['dark', 'Dark'], ['orange', 'Ember'], ['purple', 'Galaxy'], ['green', 'Forest'], ['blue', 'Ocean'], ['yellow', 'Gold'], ['red', 'Berry']],
+    light: [['classic', 'Classic'], ['white', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
+    dark:  [['classic', 'Classic'], ['dark', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
   };
+  const twin = (k, th) => k === 'white' || k === 'dark' ? (th === 'dark' ? 'dark' : 'white') : k; // Plain in the other look
   const $ = id => document.getElementById(id);
   try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if (v && v.stickers) { delete v.stickers; localStorage.setItem(KEY, JSON.stringify(v)); } } catch (_) {}
   const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
@@ -54,6 +57,7 @@
       url: key => urls[key] ? Promise.resolve(urls[key]) : run('readonly', st => st.get(key)).then(v => v && v.data ? (urls[key] = URL.createObjectURL(new Blob([v.data], { type: v.type || 'image/jpeg' }))) : null).catch(() => null),
       put: (key, blob) => blob.arrayBuffer().then(data => run('readwrite', st => st.put({ type: blob.type, data }, key))).then(() => { if (urls[key]) URL.revokeObjectURL(urls[key]); delete urls[key]; }),
       del: key => run('readwrite', st => st.delete(key)).then(() => { if (urls[key]) URL.revokeObjectURL(urls[key]); delete urls[key]; }),
+      copy: (from, to) => run('readonly', st => st.get(from)).then(v => v && run('readwrite', st => st.put(v, to))).then(() => { if (urls[to]) URL.revokeObjectURL(urls[to]); delete urls[to]; }),
     };
   })();
   // A photo is shrunk to at most 1600px so it stays light.
@@ -70,17 +74,30 @@
     const k = v && typeof v === 'object' ? v[TWO_SCREENS[p] ? s : 'home'] : v;
     return valid(t, k) ? k : 'classic';
   }
-  function save(t, p, s, k) {
+  // A preset is saved for Light and Dark both; Custom (its own colors) only for the look you're in.
+  function save(t, p, s, k, parts = [p]) {
     const all = read();
-    const mine = Object.assign({}, all[t]);
-    if (TWO_SCREENS[p]) {
-      const old = mine[p];
-      const both = old && typeof old === 'object' ? Object.assign({}, old) : { home: old || 'classic', chat: old || 'classic' };
-      both[s] = k; mine[p] = both;
-    } else mine[p] = k;
-    all[t] = mine;
+    for (const th of k === 'custom' ? [t] : ['light', 'dark']) {
+      const mine = Object.assign({}, all[th]);
+      for (const q of parts) mine[q] = twin(k, th);
+      all[th] = mine;
+    }
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (_) { /* still applies for this visit */ }
   }
+  // "Use for all of Knox": the part's pick (and its Custom colors and photo) on every part.
+  function useEverywhere(t, p) {
+    const k = lookFor(t, p, 'home'), others = PARTS.map(x => x[0]).filter(q => q !== p);
+    if (k === 'custom') {
+      const from = slot(t, p, 'home'), c = customOf(from);
+      for (const q of others) {
+        saveCustom(slot(t, q, 'home'), c);
+        if (c.photo) photos.copy(from, slot(t, q, 'home')).then(apply).catch(() => {});
+      }
+    }
+    save(t, p, 'home', k, others);
+    apply();
+  }
+  const allSame = (t, p) => { const k = lookFor(t, p, 'home'); return k !== 'custom' && PARTS.every(([q]) => lookFor(t, q, 'home') === k); };
 
   // ── Paint what's showing ──
   let applyTicket = 0;
@@ -120,7 +137,8 @@
       '<div class="ktm-swatches" role="group" aria-label="Background for ' + name + (TWO_SCREENS[p] ? (s === 'chat' ? ' chat' : ' home screen') : '') + '">' +
       LOOKS[t].map(([k, n]) => '<button type="button" class="ktm-sw" data-mb="' + k + '" aria-pressed="' + (k === cur) + '" title="' + n + '"><span class="ktm-sw-art" aria-hidden="true"></span>' + n + '</button>').join('') +
       '</div>' + customRow(t, p, s, cur === 'custom') +
-      '<p class="ktm-note">Saved for ' + (t === 'dark' ? 'Dark' : 'Light') + ' mode. Each part keeps its own.</p>';
+      (allSame(t, p) ? '' : '<button type="button" class="ktm-all">Use for all of Knox</button>') +
+      '<p class="ktm-note">' + (cur === 'custom' ? 'Your Custom colors are for ' + (t === 'dark' ? 'Dark' : 'Light') + ' mode. Pick Custom in ' + (t === 'dark' ? 'Light' : 'Dark') + ' mode too to use it there.' : 'Works in Light and Dark. Each part can have its own.') + '</p>';
     window.knoxPlaceThemeMenu?.();
   }
   function renderLocked() {
@@ -129,8 +147,8 @@
     if (row && !section.querySelector('.ktm-lock')) row.insertAdjacentHTML('afterend', '<div class="ktm-lock">Custom backgrounds come with Mega Knox.<button type="button" class="ktm-see-mega">See Mega Knox</button></div>');
   }
   function customRow(t, p, s, on) {
-    const c = customOf(slot(t, p, s));
-    let html = '<button type="button" class="ktm-custom" aria-pressed="' + on + '"><span class="ktm-custom-art" aria-hidden="true" style="--mb-hex:' + c.color + '"></span><span><b>Custom</b><small>Your own colors or a photo</small></span><span class="ktm-mega" aria-hidden="true">💎 Mega</span></button>';
+    const c = customOf(slot(t, p, s)), pv = partColors(t, c);
+    let html = '<button type="button" class="ktm-custom" aria-pressed="' + on + '"><span class="ktm-custom-art" aria-hidden="true" style="--pv-bg:' + pv.bg + ';--pv-c1:' + pv.c1 + ';--pv-c2:' + pv.c2 + '"></span><span><b>Custom</b><small>Your own colors or a photo</small></span><span class="ktm-mega" aria-hidden="true">💎 Mega</span></button>';
     if (!on) return html;
     if (!mega()) return html + '<div class="ktm-lock">Custom backgrounds come with Mega Knox.<button type="button" class="ktm-see-mega">See Mega Knox</button></div>';
     const cur = partColors(t, c), cp = pick.cpart || 'bg', val = cur[cp], hs = toHsl(val);
@@ -193,6 +211,7 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.part) { pick.part = b.dataset.part; pick.screen = b.dataset.part === part() ? screen() : 'home'; render(); return; }
         if (b.dataset.screen) { pick.screen = b.dataset.screen; render(); return; }
+        if (b.classList.contains('ktm-all')) { useEverywhere(theme(), pick.part); return; }
         if (b.classList.contains('ktm-sw')) { save(theme(), pick.part, pick.screen, b.dataset.mb); apply(); return; }
         if (b.classList.contains('ktm-custom')) {
           if (mega()) { save(theme(), pick.part, pick.screen, 'custom'); apply(); }

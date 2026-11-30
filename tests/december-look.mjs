@@ -85,3 +85,12 @@ test('Dec 1 last pass: Knox buttons (no Yay), bag count on the Advent square, a 
   assert.doesNotMatch(app, /kb-fox-wrap"><img/, 'Ask Knox badge uses its sidebar icon');
   assert.match(src('simlab.js'), /head\(`<svg class="bdg-ic"[^`]*<path d="M5 17c3-9 11-9 14 0"\/>/);
 });
+
+test('Appearance backgrounds: one per part, one pick for Light and Dark, Use for all of Knox, same names in both looks', () => {
+  const js = src('mode-bg.js');
+  assert.match(js, /const TWO_SCREENS = \{\};/);
+  assert.match(js, /for \(const th of k === 'custom' \? \[t\] : \['light', 'dark'\]\)/);
+  assert.match(js, /Use for all of Knox/);
+  assert.doesNotMatch(js, /'Ember'|'Galaxy'|\['dark', 'Dark'\]|Each part keeps its own/);
+  assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Classic'\], \['dark', 'Plain'\]/);
+});
