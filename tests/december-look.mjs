@@ -201,3 +201,9 @@ test('Back to answer wears Ask/Learn color; tour pack fits; no hover lift that f
   assert.doesNotMatch(src('advent.css'), /\.adv-door\.is-ready:hover \{ transform/);
   assert.match(src('app.html'), /overflow-x: hidden;\n    \}\n    \.msg-knox-bubble, \.msg-user-bubble \{ max-width: 100%; overflow-wrap: anywhere; \}/);
 });
+
+test('Learn mode mentions use Learn’s book icon; the sidebar folds itself in smaller windows', () => {
+  assert.match(src('knox-icons.js'), /'🎓': 'learn',/);
+  assert.match(src('app.html'), /const narrow = desk && innerWidth \/ \(window\.knoxZoom \|\| 1\) < 1100;/);
+  assert.match(src('app.html'), /window\._knoxSidebarManual\?\.\(\);/);
+});

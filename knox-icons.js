@@ -34,6 +34,8 @@
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
     // Flashcards Quiz me: a test paper with a check; Multiple choice: a list with one ticked; Match: two cards joined.
     device: '<rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
+    // Learn's own icon (the open book in the sidebar): every 🎓 / "Learn mode" mention uses it.
+    learn: '<path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/>',
     quiz: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M8 7.5h8M8 11.5h5"/><path d="m8.3 16.2 2 2 4.2-4.2"/>', // a test paper with a check
     choices: '<rect x="3" y="3.5" width="5" height="5" rx="1.5"/><path d="M11.5 6h9.5"/><rect x="3" y="15.5" width="5" height="5" rx="1.5"/><path d="M11.5 18h9.5"/><path d="m4.3 6 1.2 1.2L7.6 5"/>',
     match: '<rect x="2.5" y="3" width="8" height="7" rx="2"/><rect x="13.5" y="14" width="8" height="7" rx="2"/><path d="M10.5 6.5H14a3.5 3.5 0 0 1 3.5 3.5v4"/><path d="m15.5 12 2 2 2-2"/>',
@@ -112,7 +114,7 @@
   const MAP = {
     '🔥': 'flame', '💜': 'flamePurple', '💙': 'flameBlue', '👑': 'crown', '🟡': 'flameGold', '💎': 'gem', '⚡': 'bolt', '🪙': 'coin',
     '🛡': 'shield', '🛍': 'bag', '❄': 'snowflake', '❤': 'heartRed', '🎁': 'gift', '🎄': 'tree', '🏆': 'trophy', '🌟': 'star', '⭐': 'star', '🎉': 'party',
-    '🎓': 'cap', '👍': 'up', '👎': 'down', '📄': 'doc', '📷': 'camera', '📸': 'camera',
+    '🎓': 'learn', '👍': 'up', '👎': 'down', '📄': 'doc', '📷': 'camera', '📸': 'camera',
     '📐': 'math', '🌿': 'leaf', '🍂': 'leaf', '🍁': 'leaf', '🌍': 'globe', '🌐': 'globe', '⚠': 'warn', '🚀': 'rocket',
     '💫': 'spark', '✨': 'spark', '😬': 'grimace', '💡': 'bulb', '🤔': 'think', '📝': 'note', '🔄': 'refresh',
     '🧠': 'brain', '🎯': 'target', '📇': 'cards', '🗂': 'cards', '🎥': 'video', '🧪': 'flask', '🪵': 'logs',
@@ -124,7 +126,7 @@
     '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'dice', '🔗': 'link', '♥': 'heartRed',
   };
   // Line icons get a color of their own where there's no better one around.
-  const TINT = { check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', scissors: '#FF6B00' };
+  const TINT = { learn: '#7C3AED', check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', scissors: '#FF6B00' };
 
   function KI(name, opts = {}) {
     if (F[name]) return F[name];

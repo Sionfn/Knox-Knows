@@ -4172,6 +4172,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       button.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
     }
     try { localStorage.setItem('knoxAppSidebarCollapsed', collapsed ? '1' : '0'); } catch(e) {}
+    window._knoxSidebarManual?.(); // your choice wins over the automatic fold
   }
   window.toggleAppSidebar = toggleAppSidebar;
   (function restoreAppSidebarState() {
@@ -4182,6 +4183,24 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         if (button) { button.setAttribute('aria-label', 'Expand sidebar'); button.title = 'Expand sidebar'; }
       }
     } catch(e) {}
+  })();
+  // Smaller windows: the sidebar folds down to its icon strip by itself, and opens
+  // again when the window is wide enough (unless you folded or opened it yourself).
+  (function autoFoldSidebar() {
+    let auto = false, lastNarrow = null;
+    const label = folded => { const b = document.querySelector('.sidebar-collapse-btn'); if (b) { b.setAttribute('aria-label', folded ? 'Expand sidebar' : 'Collapse sidebar'); b.title = folded ? 'Expand sidebar' : 'Collapse sidebar'; } };
+    function fit() {
+      const desk = window.knoxDeskLayout?.() ?? true; // desktop-fit.js (loaded first) decides the layout
+      const narrow = desk && innerWidth / (window.knoxZoom || 1) < 1100;
+      if (narrow === lastNarrow) return;
+      lastNarrow = narrow;
+      const body = document.body, folded = body.classList.contains('app-sidebar-collapsed');
+      if (narrow && !folded) { body.classList.add('app-sidebar-collapsed'); auto = true; label(true); }
+      else if (!narrow && auto && folded) { body.classList.remove('app-sidebar-collapsed'); auto = false; label(false); }
+    }
+    window._knoxSidebarManual = () => { auto = false; };
+    window.addEventListener('resize', fit);
+    fit();
   })();
 
   // Re-render usage text on resize so the compact/full label switches
