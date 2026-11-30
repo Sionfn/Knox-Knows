@@ -1070,3 +1070,18 @@ html[data-theme="dark"] #pricing .kp-bg .b3 { background: rgba(88, 204, 2, .1); 
 
 /* The Family plan card waits for January (index.html: #familyPlan hidden). */
 #pricing .kp-family[hidden] { display: none !important; }
+
+/* ═══ Dec 2026: the "Coming soon to the App Store" button ═══════════════
+   Hover was a 6% brighten — invisible on the light card and in Dark. Now it
+   gets the Knox orange edge and a light tint, and in Dark a slightly lighter
+   base so it stands apart from the section behind it. It does scroll to the
+   iPhone section, so it keeps the pointer. */
+.kl-store.soon { cursor:pointer; }
+html[data-theme="dark"] .kl-store { background:color-mix(in srgb, #fff 7%, var(--surface)); }
+@media (hover:hover) {
+  .kl-store:hover, .kl-app .kl-store:hover, html[data-theme="dark"] .kl-store:hover {
+    filter:none; border-color:var(--orange); --edge:var(--orange-dark);
+    background:color-mix(in srgb, var(--orange) 10%, var(--surface)); box-shadow:0 5px 0 var(--orange-dark);
+  }
+}
+.kl-store:focus-visible { outline:3px solid var(--orange); outline-offset:3px; }

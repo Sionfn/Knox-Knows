@@ -1544,6 +1544,12 @@
     /* In Learn, your messages use Learn's purple — the same pair as Ask Knox's
        orange: the main color with its darker shade as the ledge. */
     body.knox-learn-mode .msg-user-bubble { background: var(--purple); box-shadow: 0 3px 0 var(--purple-dark); }
+    .msg-user-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 8px; width: min(300px, 70vw); }
+    .msg-user-imgs img { width: 100%; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
+    .kx-photo-note { margin: 6px 4px 0; padding: 7px 11px; border-radius: 10px; background: var(--orange-light); color: var(--orange-dark); font-size: 12.5px; font-weight: 800; line-height: 1.4; }
+    .kx-photo-note[hidden] { display: none; }
+    .kx-photo-note button { margin-left: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 900; text-decoration: underline; cursor: pointer; }
+    html[data-theme="dark"] .kx-photo-note { background: color-mix(in srgb, var(--orange) 16%, var(--surface)); color: #FFB27A; }
     .msg-user-img {
       max-width: 220px;
       max-height: 220px;
@@ -3275,7 +3281,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
               aria-label="Ask Knox a question"></textarea>
 
             <div class="input-tools">
-              <input type="file" id="appFileInput" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,text/plain,.txt,.md" style="display:none;">
+              <input type="file" id="appFileInput" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,text/plain,.txt,.md" style="display:none;">
               <button class="input-icon-btn calc-btn" onclick="openCalc()" title="Calculator" aria-label="Open calculator">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M9 7h6M9 12h.01M15 12h.01M9 17h.01M15 17h.01"/></svg>
               </button>
@@ -4045,8 +4051,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">💎</span><div><span class="ui-name">Mega Knox</span><span class="ui-tag">Everything Knox has${window.userAmbassador ? ' · Ambassador' : ''}</span></div></div>
         <p class="ui-lead">Unlimited questions, no daily cap, no waiting, plus the most Knox can do.</p>
         <ul class="ui-list">
-          <li><strong>Flashcard decks up to 40 cards</strong> — pick the difficulty, fill-in-the-blank or true/false cards.</li>
-          <li><strong>The highest limits</strong> — files twice as long, 10 photos per deck, the longest Learn sessions.</li>
+          <li><strong>Everything in Knox Plus</strong> — unlimited questions, photos and files.</li>
+          <li><strong>Up to 5 photos in one message</strong> — send a whole worksheet at once.</li>
+          <li><strong>Flashcard decks up to 40 cards</strong>, made from up to 10 photos — pick the difficulty, plus fill-in-the-blank and true/false cards.</li>
+          <li><strong>The longest Learn lessons</strong> — up to 50 replies (Plus: 30).</li>
+          <li><strong>Unlimited saved simulations</strong> in the Simulation Lab.</li>
+          <li><strong>Files twice as long</strong> for Ask Knox and Flashcards.</li>
+          <li><strong>Custom backgrounds</strong> — your own colors or a photo, for every part of Knox.</li>
           <li><strong>Early access</strong> to new features before anyone else.</li>
           <li><strong>Fastest support</strong> and the private Mega lounge on <a href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer">Discord</a> — talk to the founder and vote on what's next.</li>
         </ul>
@@ -4057,9 +4068,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">⚡</span><div><span class="ui-name">Knox Plus</span><span class="ui-tag">Unlimited, for real</span></div></div>
         <p class="ui-lead">Ask as much as you need, whenever you need it. No daily cap, no waiting.</p>
         <ul class="ui-list">
-          <li><strong>Unlimited questions</strong>, photos and files.</li>
-          <li><strong>Flashcard decks up to 15 cards</strong>, made by Knox.</li>
+          <li><strong>Unlimited questions</strong>, photos and files — up to 2 photos in one message.</li>
+          <li><strong>Flashcard decks up to 15 cards</strong>, made by Knox from up to 5 photos — 40 decks a day.</li>
           <li><strong>Longer Learn lessons</strong> — up to 30 replies (Free: 20).</li>
+          <li><strong>Save up to 25 simulations</strong> in the Simulation Lab (Free: 3).</li>
           <li><strong>Faster support</strong> when you need help.</li>
           <li><strong>The Knox Plus lounge</strong> on <a href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer">Discord</a> — a members-only space for Plus.</li>
         </ul>
@@ -4086,6 +4098,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           <li>A typed question costs <strong>1 credit</strong>; a photo costs <strong>${PHOTO_CREDIT_COST}</strong>, since it takes more work to read.</li>
           <li>🎓 <strong>Learn mode</strong> only charges once per topic — starting one costs 1 credit (even with a photo), and the whole guided back-and-forth after that is free.</li>
           <li>Casual chit-chat with Knox doesn't use any credits — only real homework help does.</li>
+          <li>Also on Free, with the same AI as paid: <strong>Learn</strong>, <strong>Flashcards</strong> (10-card decks from up to 5 photos), <strong>Simulations</strong> (save 3) and the <strong>Calculator</strong> with graphing.</li>
         </ul>
         ${window.knoxNativeApp ? '' : `<button class="usage-info-upgrade ui-btn-mega" onclick="closeUsageInfo(); goToPricing();">${window.knoxMegaPitch()?.button || '💎 See Mega Knox'}</button>
         <p class="usage-info-fine">Mega Knox: unlimited questions, 40-card decks, the longest Learn sessions and early access.</p>`}
@@ -6218,8 +6231,8 @@ window.closeMobileHistory = function() {
 // as one picked with the upload button — same size cap, same error
 // message, same attached-pill UI.
 let imageSelectionVersion = 0;
-async function fitImageForUpload(file) {
-  if (file.size <= 2_900_000) return file;
+async function fitImageForUpload(file, maxBytes = 2_900_000) {
+  if (file.size <= maxBytes) return file;
   const objectUrl = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -6230,7 +6243,7 @@ async function fitImageForUpload(file) {
     });
     // Most phone photos are larger than Vercel's safe JSON body size once
     // base64-encoded. Resize only those photos; leave smaller originals intact.
-    for (const maxEdge of [2600, 2200, 1800]) {
+    for (const maxEdge of [2600, 2200, 1800, 1500, 1200]) {
       const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -6238,7 +6251,7 @@ async function fitImageForUpload(file) {
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.9, 0.82, 0.72]) {
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-        if (blob && blob.size <= 2_900_000) {
+        if (blob && blob.size <= maxBytes) {
           const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
           return new File([blob], name, { type: 'image/jpeg' });
         }
@@ -6250,8 +6263,62 @@ async function fitImageForUpload(file) {
   }
 }
 
+// Photos in one message: Free 1, Knox Plus 2, Mega Knox 5 (a multi-page worksheet).
+// The first photo is window._appImage; the others are window._appPages. When
+// there are several, each is kept small enough that they all fit in one request.
+const PHOTOS_PER_MESSAGE = { free: 1, plus: 2, mega: 5 };
+const MULTI_PHOTO_BYTES = 600_000;
+window._appPages = [];
+function photoPlan() { const t = window.userTier; return t === 'mega' ? 'mega' : (t === 'plus' || t === 'paid') ? 'plus' : 'free'; }
+window.knoxPhotoLimit = () => window.currentUser ? PHOTOS_PER_MESSAGE[photoPlan()] : 1;
+function photoCount() { return (window._appImage ? 1 : 0) + (window._appPages?.length || 0); }
+function showPhotoNote(text) {
+  const pill = $('appImagePill'); if (!pill) return;
+  let note = $('appPhotoNote');
+  if (!note) { note = document.createElement('div'); note.id = 'appPhotoNote'; note.className = 'kx-photo-note'; note.setAttribute('role', 'status'); pill.after(note); }
+  note.innerHTML = text; note.hidden = false;
+  clearTimeout(showPhotoNote.t); showPhotoNote.t = setTimeout(() => { note.hidden = true; }, 6000);
+}
+function photoLimitNote() {
+  const plan = window.currentUser ? photoPlan() : 'guest', n = window.knoxPhotoLimit();
+  const more = plan === 'mega' ? '' : plan === 'plus' ? ' <button type="button" onclick="goToPricing()">Mega Knox sends 5</button>' : ' <button type="button" onclick="goToPricing()">Knox Plus sends 2, Mega Knox 5</button>';
+  showPhotoNote(`You can’t add any more photos — ${n === 1 ? 'one photo' : n + ' photos'} per message on ${plan === 'mega' ? 'Mega Knox' : plan === 'plus' ? 'Knox Plus' : 'the Free plan'}. Tap × to start over.${more}`);
+}
+function updatePhotoPill() {
+  const n = photoCount(), name = $('appImagePillName');
+  if (name && n > 1) name.textContent = n + ' photos';
+}
+async function addMorePhoto(file) {
+  if (photoCount() >= window.knoxPhotoLimit()) { photoLimitNote(); return; }
+  const version = imageSelectionVersion;
+  let small;
+  try { small = await fitImageForUpload(file, MULTI_PHOTO_BYTES); } catch (e) {}
+  if (version !== imageSelectionVersion || !window._appImage) return;
+  if (!small) { showPhotoNote('That photo couldn’t be added. Try a different one.'); return; }
+  if (photoCount() >= window.knoxPhotoLimit()) { photoLimitNote(); return; }
+  const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = e => res(String(e.target.result)); r.readAsDataURL(small); });
+  if (version !== imageSelectionVersion || !window._appImage) return;
+  window._appPages.push({ data: dataUrl.split(',')[1], type: small.type, dataUrl });
+  // The first photo shrinks too, so all of them fit together.
+  const first = window._appImage;
+  if (first.data.length * 0.75 > MULTI_PHOTO_BYTES) {
+    try {
+      const blob = await (await fetch(first.dataUrl)).blob();
+      const fitted = await fitImageForUpload(new File([blob], 'page1.jpg', { type: blob.type }), MULTI_PHOTO_BYTES);
+      if (fitted && window._appImage === first) {
+        const url = await new Promise(res => { const r = new FileReader(); r.onload = e => res(String(e.target.result)); r.readAsDataURL(fitted); });
+        if (window._appImage === first) Object.assign(first, { data: url.split(',')[1], type: fitted.type, dataUrl: url });
+      }
+    } catch (e) {}
+  }
+  updatePhotoPill();
+  if (photoCount() >= window.knoxPhotoLimit() && window.knoxPhotoLimit() > 1) showPhotoNote(`That’s ${photoCount()} photos — the most one message can send.`);
+}
+
 async function handleImageFile(file, displayName, keepVersion) {
   if (!file) return;
+  // A photo is already attached: this one is another page (up to the plan's limit).
+  if (!keepVersion && window._appImage && !window._appDoc) return addMorePhoto(file);
   const selectionVersion = keepVersion || ++imageSelectionVersion;
   const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -6266,12 +6333,13 @@ async function handleImageFile(file, displayName, keepVersion) {
     alert('Could not prepare this photo. Try a closer crop of the question or a different image.');
     return;
   }
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    if (selectionVersion !== imageSelectionVersion) return;
-    const dataUrl = String(ev.target.result);
+  // Wait for the photo to be read, so a second photo picked with it is added, not swapped in.
+  const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = ev => res(String(ev.target.result)); r.onerror = () => res(''); r.readAsDataURL(uploadFile); });
+  {
+    if (!dataUrl || selectionVersion !== imageSelectionVersion) return;
     const base64  = dataUrl.split(',')[1];
     window._appImage = { data: base64, type: uploadFile.type, name: displayName || uploadFile.name, dataUrl };
+    window._appPages = [];
     window._appDoc = null;
     const pill  = $('appImagePill');
     if (pill) pill.classList.remove('is-doc', 'is-reading');
@@ -6280,8 +6348,7 @@ async function handleImageFile(file, displayName, keepVersion) {
     if (thumb) thumb.src = dataUrl;
     if (name)  name.textContent  = displayName || uploadFile.name;
     if (pill)  pill.style.display = 'inline-flex';
-  };
-  reader.readAsDataURL(uploadFile);
+  }
 }
 window.handleImageFile = handleImageFile;
 
@@ -6293,6 +6360,7 @@ async function handleDocFile(file) {
   const selectionVersion = ++imageSelectionVersion;
   const pill = $('appImagePill'), name = $('appImagePillName');
   window._appImage = null;
+  window._appPages = [];
   window._appDoc = null;
   if (pill) { pill.classList.add('is-doc', 'is-reading'); pill.style.display = 'inline-flex'; }
   if (name) name.textContent = 'Reading ' + file.name + '…';
@@ -6327,10 +6395,10 @@ window.handleAttachment = handleAttachment;
 
 const _fi = $('appFileInput');
 if (_fi) {
-  _fi.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    handleAttachment(file);
+  _fi.addEventListener('change', async (e) => {
+    const files = [...e.target.files];
     e.target.value = '';
+    for (const file of files) await handleAttachment(file); // several photos: the first, then more pages
   });
 }
 
@@ -6405,7 +6473,9 @@ window.appClearImage = function() {
   // can reappear after the student removes it or sends a different message.
   imageSelectionVersion++;
   window._appImage = null;
+  window._appPages = [];
   window._appDoc = null;
+  const note = $('appPhotoNote'); if (note) note.hidden = true;
   const pill = $('appImagePill');
   if (pill) { pill.style.display = 'none'; pill.classList.remove('is-doc', 'is-reading'); }
 };
@@ -6922,7 +6992,13 @@ window.appHandleAsk = async function() {
     span.textContent = q;
     userInner.appendChild(span);
   }
-  if (window._appImage?.dataUrl) {
+  if (window._appImage?.dataUrl && window._appPages?.length) {
+    // Several photos: a small grid of all of them, in order.
+    const grid = document.createElement('div');
+    grid.className = 'msg-user-imgs';
+    [window._appImage, ...window._appPages].forEach((p, i) => { const img = document.createElement('img'); img.src = p.dataUrl; img.alt = 'Photo ' + (i + 1); grid.appendChild(img); });
+    userInner.appendChild(grid);
+  } else if (window._appImage?.dataUrl) {
     const img = document.createElement('img');
     img.className = 'msg-user-img';
     img.src       = window._appImage.dataUrl;
@@ -6959,6 +7035,7 @@ window.appHandleAsk = async function() {
   scrollChat();
 
   const image = window._appImage;
+  const pages = (window._appPages || []).slice(); // Plus / Mega: more photos with the first
   const doc = window._appDoc;
   const historyPhoto = image?.dataUrl && requestUid ? window.knoxHistoryPhoto(image.dataUrl) : null;
   window.appClearImage();
@@ -6990,8 +7067,9 @@ window.appHandleAsk = async function() {
     }
     if (image && !window._appImage && imageSelectionVersion === clearedImageVersion) {
       window._appImage = image;
+      window._appPages = pages;
       $('appImagePillThumb').src = image.dataUrl;
-      $('appImagePillName').textContent = image.name || 'Image attached';
+      $('appImagePillName').textContent = pages.length ? (pages.length + 1) + ' photos' : (image.name || 'Image attached');
       $('appImagePill').style.display = 'flex';
     }
   }
@@ -7021,6 +7099,7 @@ window.appHandleAsk = async function() {
         question:  q,
         image:     sendImage?.data,
         imageType: sendImage?.type,
+        pages:     sendImage && image && sendImage.data === image.data && pages.length ? pages.map(p => ({ data: p.data, type: p.type })) : undefined,
         document:  sendDocument ? { name: sendDocument.name, text: sendDocument.text } : undefined,
         history,
         learnMode: requestLearnMode,

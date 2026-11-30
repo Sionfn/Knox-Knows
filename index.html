@@ -2568,30 +2568,6 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 </section>
 
 <!-- ===================== HOW IT WORKS ===================== -->
-<!-- Holiday gifting (December): give Knox Plus or Mega Knox as a gift code (gift.js). -->
-<section id="gift-christmas" class="kl-section kgx" hidden>
-  <div class="kl-wrap">
-    <div class="kgx-card reveal">
-      <svg class="kgx-box" viewBox="0 0 160 150" aria-hidden="true" focusable="false"><ellipse cx="80" cy="142" rx="60" ry="6" fill="#000" opacity=".08"/><rect x="22" y="62" width="116" height="76" rx="10" fill="#E5383B" stroke="#B3202A" stroke-width="4"/><rect x="14" y="44" width="132" height="26" rx="8" fill="#FF4F57" stroke="#B3202A" stroke-width="4"/><rect x="70" y="44" width="20" height="94" fill="#FFC800" stroke="#D9A300" stroke-width="3"/><path d="M80 44C70 22 46 14 42 28s20 16 38 16C98 44 122 42 118 28S90 22 80 44Z" fill="#FFC800" stroke="#D9A300" stroke-width="4" stroke-linejoin="round"/><g transform="translate(96 86) scale(.36)"><ellipse cx="60" cy="56" rx="35" ry="29" fill="#FF8A3D" stroke="#CC5500" stroke-width="4"/><path d="M30 44 24 12 52 32Z M90 44 96 12 68 32Z" fill="#FF8A3D" stroke="#CC5500" stroke-width="4" stroke-linejoin="round"/><path d="M32 62c8 14 18 20 28 20s20-6 28-20c-8 4-18 2-28 2s-20 2-28-2Z" fill="#fff"/><circle cx="47" cy="54" r="5" fill="#3C3C3C"/><circle cx="73" cy="54" r="5" fill="#3C3C3C"/><ellipse cx="60" cy="66" rx="5" ry="4" fill="#3C3C3C"/></g><rect x="30" y="92" width="52" height="30" rx="6" fill="#fff" stroke="#E6DCD8" stroke-width="3" transform="rotate(-6 56 107)"/><text x="56" y="112" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="11" fill="#B3202A" transform="rotate(-6 56 107)">FOR YOU</text></svg>
-      <div class="kgx-copy">
-        <span class="kl-eyebrow">Holiday gift</span>
-        <h2 class="kl-h2">Give Knox Knows <em>this Christmas</em></h2>
-        <p class="kl-sub">A gift code for 1, 3 or 12 months of Knox Plus or Mega Knox. One payment that never renews, and they can start studying the moment they open it.</p>
-        <ul class="kgx-points"><li>Arrives by email</li><li>Works once, never expires</li><li>They’re never charged</li></ul>
-        <div class="kgx-cta">
-          <button type="button" class="kl-btn kl-btn-orange" onclick="window.knoxGifts ? window.knoxGifts.openBuy() : (location.href='/app?buy_gift=1')">🎁 Give a gift</button>
-          <button type="button" class="kgx-redeem" onclick="window.knoxGifts ? window.knoxGifts.openRedeem() : (location.href='/redeem')">Got a code? Redeem it</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<script>
-  // Show the holiday gift section from December 1 to January 5 (always on the preview).
-  (function () { var d = new Date(), k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    if ((k >= 20261201 && k <= 20270105) || /preview|localhost|127\.0\.0\.1/.test(location.hostname)) document.getElementById('gift-christmas').hidden = false; })();
-</script>
-
 <section id="how-it-works" class="kl-section kl-alt">
   <div class="kl-wrap">
     <header class="kl-head reveal">
@@ -2897,7 +2873,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <ul class="kp-list">
           <li><i aria-hidden="true">✓</i>Everything in Free</li>
           <li><i aria-hidden="true">✓</i><span id="kpPlusQuestions">Unlimited questions</span></li>
-          <li><i aria-hidden="true">✓</i><span id="kpPlusPhotos">Unlimited photos and files</span></li>
+          <li><i aria-hidden="true">✓</i><span id="kpPlusPhotos">Unlimited photos and files, 2 photos per message</span></li>
           <li><i aria-hidden="true">✓</i>15 cards per Knox deck, 40 decks a day</li>
           <li><i aria-hidden="true">✓</i>Learn lessons up to 30 replies</li>
           <li><i aria-hidden="true">✓</i>Faster support</li>
@@ -2917,6 +2893,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <ul class="kp-list">
           <li><i aria-hidden="true">✓</i>Everything in Knox Plus</li>
           <li><i aria-hidden="true">✓</i>Unlimited questions, photos and files</li>
+          <li><i aria-hidden="true">✓</i>Up to 5 photos in one message (a whole worksheet)</li>
           <li><i aria-hidden="true">✓</i>40 cards per deck, decks from 10 photos</li>
           <li><i aria-hidden="true">✓</i>Fill-in-the-blank and true/false cards</li>
           <li><i aria-hidden="true">✓</i>Pick how hard your cards are</li>
@@ -2960,6 +2937,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <div class="pt-row"><div class="pt-label">Photos &amp; files<small>Snap a worksheet, or add a PDF, Word or PowerPoint file.</small></div><div><span class="pt-text free">2 credits each</span></div><div><span class="pt-text plus">Unlimited</span></div><div><span class="pt-text mega">Unlimited</span></div></div>
       <div class="pt-row"><div class="pt-label">Flashcards Knox makes for you<small>How many cards go in each deck Knox writes.</small></div><div><span class="pt-text free">10 cards · 2 credits</span></div><div><span class="pt-text plus">15 cards</span></div><div><span class="pt-text mega">40 cards</span></div></div>
       <div class="pt-row"><div class="pt-label">Learn lessons<small>How long one guided lesson can go.</small></div><div><span class="pt-text free">Up to 20 replies</span></div><div><span class="pt-text plus">Up to 30 replies</span></div><div><span class="pt-text mega">Up to 50 replies</span></div></div>
+      <div class="pt-row"><div class="pt-label">Photos in one message<small>Send a multi-page worksheet together.</small></div><div><span class="pt-text free">1</span></div><div><span class="pt-text plus">2</span></div><div><span class="pt-text mega">5</span></div></div>
       <div class="pt-row"><div class="pt-label">Saved simulations<small>Simulations you build or keep in the Simulation Lab.</small></div><div><span class="pt-text free">3</span></div><div><span class="pt-text plus">25</span></div><div><span class="pt-text mega">Unlimited</span></div></div>
       <div class="pt-row"><div class="pt-label">Help from the Knox team<small>How fast we answer when you need us.</small></div><div><span class="pt-text free">Email</span></div><div><span class="pt-text plus">Faster replies</span></div><div><span class="pt-text mega">Fastest replies</span></div></div>
       <div class="pt-row"><div class="pt-label">Knox Knows on Discord**<small>Study and hang out with other students. Paid plans get their own lounge.</small></div><div><span class="pt-text free">Community</span></div><div><span class="pt-text plus">Plus lounge</span></div><div><span class="pt-text mega pt-list">Mega lounge<br>Early-access channel<br>Voice hangout<br>Chat with the founder</span></div></div>
@@ -2977,8 +2955,8 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <p><svg class="kk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Cancel anytime · Secure Stripe checkout · 7-day money back</p>
     </div>
 
-    <!-- Gift Knox Plus: gift.js opens the gift window right here -->
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:36px auto 0;max-width:720px;padding:18px 22px;border-radius:20px;background:var(--orange-cream);border:2px solid var(--orange);box-shadow:0 4px 0 var(--orange-light);">
+    <!-- Gift Knox Plus: gift.js opens the gift window right here (hidden while the bigger holiday gift section shows) -->
+    <div id="kpGiftRow" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:36px auto 0;max-width:720px;padding:18px 22px;border-radius:20px;background:var(--orange-cream);border:2px solid var(--orange);box-shadow:0 4px 0 var(--orange-light);">
       <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 300px;text-align:left;">
         <span aria-hidden="true" style="display:flex;width:52px;height:52px;border-radius:15px;background:var(--orange-light);color:var(--orange);border:2px solid var(--orange);box-shadow:0 4px 0 var(--orange-dark);align-items:center;justify-content:center;flex-shrink:0;"><svg class="kk-ic" style="width:28px;height:28px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span>
         <div>
@@ -2991,6 +2969,31 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 
   </div>
 </section>
+
+<!-- Holiday gifting (December), right after Pricing: give Knox Plus or Mega Knox as a gift code (gift.js). -->
+<section id="gift-christmas" class="kl-section kgx" hidden>
+  <div class="kl-wrap">
+    <div class="kgx-card reveal">
+      <svg class="kgx-box" viewBox="0 0 160 150" aria-hidden="true" focusable="false"><ellipse cx="80" cy="142" rx="60" ry="6" fill="#000" opacity=".08"/><rect x="22" y="62" width="116" height="76" rx="10" fill="#E5383B" stroke="#B3202A" stroke-width="4"/><rect x="14" y="44" width="132" height="26" rx="8" fill="#FF4F57" stroke="#B3202A" stroke-width="4"/><rect x="70" y="44" width="20" height="94" fill="#FFC800" stroke="#D9A300" stroke-width="3"/><path d="M80 44C70 22 46 14 42 28s20 16 38 16C98 44 122 42 118 28S90 22 80 44Z" fill="#FFC800" stroke="#D9A300" stroke-width="4" stroke-linejoin="round"/><g transform="translate(96 86) scale(.36)"><ellipse cx="60" cy="56" rx="35" ry="29" fill="#FF8A3D" stroke="#CC5500" stroke-width="4"/><path d="M30 44 24 12 52 32Z M90 44 96 12 68 32Z" fill="#FF8A3D" stroke="#CC5500" stroke-width="4" stroke-linejoin="round"/><path d="M32 62c8 14 18 20 28 20s20-6 28-20c-8 4-18 2-28 2s-20 2-28-2Z" fill="#fff"/><circle cx="47" cy="54" r="5" fill="#3C3C3C"/><circle cx="73" cy="54" r="5" fill="#3C3C3C"/><ellipse cx="60" cy="66" rx="5" ry="4" fill="#3C3C3C"/></g><rect x="30" y="92" width="52" height="30" rx="6" fill="#fff" stroke="#E6DCD8" stroke-width="3" transform="rotate(-6 56 107)"/><text x="56" y="112" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="11" fill="#B3202A" transform="rotate(-6 56 107)">FOR YOU</text></svg>
+      <div class="kgx-copy">
+        <span class="kl-eyebrow">Holiday gift</span>
+        <h2 class="kl-h2">Give Knox Knows <em>this Christmas</em></h2>
+        <p class="kl-sub">A gift code for 1, 3 or 12 months of Knox Plus or Mega Knox. One payment that never renews, and they can start studying the moment they open it.</p>
+        <ul class="kgx-points"><li>Arrives by email</li><li>Works once, never expires</li><li>They’re never charged</li></ul>
+        <div class="kgx-cta">
+          <button type="button" class="kl-btn kl-btn-orange" onclick="window.knoxGifts ? window.knoxGifts.openBuy() : (location.href='/app?buy_gift=1')">🎁 Give a gift</button>
+          <button type="button" class="kgx-redeem" onclick="window.knoxGifts ? window.knoxGifts.openRedeem() : (location.href='/redeem')">Got a code? Redeem it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  // Show the holiday gift section from December 1 to January 5 (always on the preview).
+  (function () { var d = new Date(), k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    if ((k >= 20261201 && k <= 20270105) || /preview|localhost|127\.0\.0\.1/.test(location.hostname)) { document.getElementById('gift-christmas').hidden = false; var row = document.getElementById('kpGiftRow'); if (row) row.style.display = 'none'; } })();
+</script>
+
 
 
 <!-- ===================== FAQ ===================== -->

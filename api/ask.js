@@ -1083,7 +1083,7 @@ export default async function handler(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ error: 'Invalid request.' });
   }
-  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, language } = req.body;
+  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, language, pages } = req.body;
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (language != null && (typeof language !== 'string' || !Object.hasOwn(ANSWER_LANGUAGES, language))) return res.status(400).json({ error: 'Invalid request.' });
@@ -1118,6 +1118,18 @@ export default async function handler(req, res) {
   const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
   if (image && (!ALLOWED_IMAGE_TYPES.includes(imageType) || !/^[A-Za-z0-9+/]+={0,2}$/.test(image))) {
     return res.status(400).json({ error: "Unsupported image type." });
+  }
+  // Several photos in one message (a multi-page worksheet): Free 1, Knox Plus 2,
+  // Mega Knox 5. `image` is page 1; `pages` holds the rest.
+  if (pages != null) {
+    if (!Array.isArray(pages) || !image || pages.length > 4 || pages.some(p => !p || typeof p.data !== 'string' || !ALLOWED_IMAGE_TYPES.includes(p.type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(p.data))) {
+      return res.status(400).json({ error: "Those pages couldn't be read. Try adding them again." });
+    }
+    if (image.length + pages.reduce((n, p) => n + p.data.length, 0) > 4_300_000) {
+      return res.status(400).json({ error: "Those pages are too large together. Try fewer pages." });
+    }
+    const extraAllowed = { free: 0, plus: 1, mega: 4 }[tier] ?? 0;
+    if (pages.length > extraAllowed) return res.status(403).json({ error: tier === 'plus' ? "Knox Plus sends up to 2 photos at once — Mega Knox sends 5." : tier === 'mega' ? "Mega Knox sends up to 5 photos at once." : "The Free plan sends one photo at a time — Knox Plus sends 2, Mega Knox 5." });
   }
 
   // ── Question length guard ──
@@ -1332,10 +1344,13 @@ export default async function handler(req, res) {
   }
 
   if (image) {
+    const extraPages = Array.isArray(pages) ? pages : [];
     messages.push({
       role: "user",
       content: [
         { type: "image_url", image_url: { url: `data:${imageType || "image/jpeg"};base64,${image}`, detail: "high" } },
+        ...extraPages.map(p => ({ type: "image_url", image_url: { url: `data:${p.type};base64,${p.data}`, detail: "high" } })),
+        ...(extraPages.length ? [{ type: "text", text: `These are ${extraPages.length + 1} pages of the same assignment, in order. Treat them as one worksheet.` }] : []),
         { type: "text", text: trimmedQuestion || (learnMode
           ? "Here's my homework. Help me learn how to do it — guide me step by step instead of solving it."
           : "Please look at this photo and help — solve it, check it, or explain it, whichever fits what I'm asking.") },
