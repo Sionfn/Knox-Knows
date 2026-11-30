@@ -189,7 +189,9 @@ html[data-theme="dark"] .sidebar-quicknav-link.fc-nav:hover, html[data-theme="da
 @keyframes fcRowIn { from { opacity:0; transform:translateY(10px); } }
 
 /* ── Knox-style confirm dialog ── */
-.fc-modal { position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(16,12,20,.55); animation:fcFade .15s ease-out; }
+/* Pop-ups sit on the page body, outside #flashcardsPanel, so they bring their own colors
+   (without these the main button was invisible: white text, no background). */
+.fc-modal { --fc-acc:var(--green); --fc-acc-dark:var(--green-dark); --fc-acc-light:var(--green-light); position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(16,12,20,.55); animation:fcFade .15s ease-out; }
 .fc-modal-card { width:100%; max-width:400px; text-align:center; background:var(--surface); color:var(--text); border:2px solid var(--border); border-radius:24px; box-shadow:0 6px 0 var(--border), 0 24px 60px rgba(0,0,0,.3); padding:26px 22px 22px; animation:fcPop .2s cubic-bezier(.2,.9,.3,1.2); font-family:inherit; }
 .fc-modal-card img { width:64px; height:64px; border-radius:50%; object-fit:cover; border:3px solid var(--orange); box-shadow:0 4px 0 var(--orange-dark); margin-bottom:12px; }
 .fc-modal-card h2 { font-size:21px; font-weight:900; margin:0 0 8px; }
