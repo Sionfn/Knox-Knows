@@ -45,6 +45,7 @@
     html.knox-restoring .sidebar-quicknav-link.sidebar-nav-active { background: transparent; color: var(--text-light); }
     </style>
   <meta charset="UTF-8">
+<script src="/no-webapp.js"></script>
 <script src="/desktop-fit.js" data-narrow="desktop"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Knox Knows — AI Homework Helper</title>
@@ -77,16 +78,9 @@
   <!-- Standard favicons -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=4">
-  <!-- iOS "Add to Home Screen" — iOS doesn't reliably read manifest icons,
-       needs this explicit link. status-bar-style
-       "default" with no viewport-fit=cover: iOS 18 home-screen apps ignored
-       black-translucent and reported a window one status bar short, which
-       left a blank band at the bottom. With the default style iOS reserves
-       the status bar and sizes the app to fit; the orange root background
-       (see the max-width: 900px rule) tints that strip to match the header. -->
+  <!-- The bookmark icon (iOS). Knox is not a Home Screen web app any more: no-webapp.js
+       shows "open Knox in your browser" if it is opened from a Home Screen icon. -->
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Knox Knows">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>

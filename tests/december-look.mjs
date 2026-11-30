@@ -109,7 +109,9 @@ test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Chec
 test('Explain it uses the Learn book (not a gold bulb on purple); no home-screen web app mode', () => {
   for (const f of ['calc.js', 'calc-graph.js']) { assert.doesNotMatch(src(f), /💡 Explain it/, f); assert.match(src(f), /<svg class="kc-learn-ic"[^]*?<\/svg>Explain it/, f); }
   for (const f of ['app.html', 'index.html']) { assert.doesNotMatch(src(f), /web-app-capable|rel="manifest"/, f); }
-  assert.match(src('manifest.json'), /"display": "browser"/);
+  for (const f of ['app.html', 'index.html', 'deck.html']) assert.match(src(f), /<script src="\/no-webapp\.js"><\/script>/, f);
+  assert.match(src('no-webapp.js'), /navigator\.standalone === true \|\| mm\('\(display-mode: standalone\)'\)/);
+  assert.match(src('no-webapp.js'), /if \(cap && cap\.isNativePlatform && cap\.isNativePlatform\(\)\) return;/, 'the real iPhone app is never blocked');
 });
 
 test('narrow computer windows keep the desktop layout, zoomed; phones and tablets keep the phone layout; the landing page is untouched', () => {
