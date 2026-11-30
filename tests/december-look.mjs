@@ -105,3 +105,9 @@ test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Chec
   assert.match(src('index.html'), /<span class="kl-pill-ic is-sims">/);
   assert.match(src('landing.css'), /\.kl-pill \.kl-pill-ic\.is-sims \{ background:#FFF4CC; color:#B98500;/);
 });
+
+test('Explain it uses the Learn book (not a gold bulb on purple); no home-screen web app mode', () => {
+  for (const f of ['calc.js', 'calc-graph.js']) { assert.doesNotMatch(src(f), /💡 Explain it/, f); assert.match(src(f), /<svg class="kc-learn-ic"[^]*?<\/svg>Explain it/, f); }
+  for (const f of ['app.html', 'index.html']) { assert.doesNotMatch(src(f), /web-app-capable|rel="manifest"/, f); }
+  assert.match(src('manifest.json'), /"display": "browser"/);
+});

@@ -290,3 +290,6 @@ html[data-theme="dark"] .kg-slider b { color: var(--blue); }
 /* An imported lesson graph has its own temporary workspace. */
 .kg-import:not([hidden]) { display: grid; gap: 5px; margin-bottom: 8px; font-size: .8rem; font-weight: 800; color: var(--text-light); }
 .kg-import .kg-add { justify-self: start; }
+
+/* Explain it: the Learn book in white (the gold bulb was hard to see on purple). */
+.kc-act-learn .kc-learn-ic { width: 17px; height: 17px; margin-right: 6px; vertical-align: -3px; flex-shrink: 0; }

@@ -211,7 +211,7 @@
         <div class="kc-actions">
           <button type="button" class="kc-act" data-k="copy" disabled>📋 Copy</button>
           <button type="button" class="kc-act kc-act-ask" data-k="send" disabled title="Put this answer in Ask Knox">➤ Send to Knox</button>
-          <button type="button" class="kc-act kc-act-main kc-act-learn" data-k="explain" disabled title="Learn how to work it out, step by step">💡 Explain it</button>
+          <button type="button" class="kc-act kc-act-main kc-act-learn" data-k="explain" disabled title="Learn how to work it out, step by step"><svg class="kc-learn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/></svg>Explain it</button>
         </div>
       </section>
       <aside class="kc-history" aria-label="History">
