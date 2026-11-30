@@ -32,7 +32,7 @@ test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe si
   for (const page of [index, app]) assert.match(page, /Keep Tab \/ Shift\+Tab inside the open sign-in dialog/);
   assert.match(tour, /\.adv-wrap, \.kb-wrap, \.kb3-stage/);
   assert.match(landing, /if \(reduced\) return; \/\/ less motion: the poster stays/);
-  assert.match(app, /input\.placeholder = learn \? \(home \? 'What do you want to learn\?'/);
+  assert.match(app, /input\.placeholder = learn \? \(home \? \(narrow \? 'What will you learn\?' : 'What do you want to learn\?'\)/);
   assert.doesNotMatch(src('advent.js'), /Anywhere on Earth/);
 });
 
@@ -101,7 +101,7 @@ test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Chec
   assert.match(sim, /\}, 600, 1 \/ 240, p => p\.y < 0, p => p\.y\);/);
   assert.match(app, /\.knox-check \{ display: flex; align-items: center;/);
   assert.match(app, /\.knox-citation \{[^}]*border: 2px solid var\(--orange\)/);
-  assert.match(app, /#appHeader #darkModeToggle \.kk-ic \{ color: #fff !important; \}/);
+  assert.match(app, /#appHeader \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/, 'the phone top bar is the light Knox bar');
   assert.match(src('index.html'), /<span class="kl-pill-ic is-sims">/);
   assert.match(src('landing.css'), /\.kl-pill \.kl-pill-ic\.is-sims \{ background:#FFF4CC; color:#B98500;/);
 });
@@ -109,7 +109,9 @@ test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Chec
 test('Explain it uses the Learn book (not a gold bulb on purple); no home-screen web app mode', () => {
   for (const f of ['calc.js', 'calc-graph.js']) { assert.doesNotMatch(src(f), /💡 Explain it/, f); assert.match(src(f), /<svg class="kc-learn-ic"[^]*?<\/svg>Explain it/, f); }
   for (const f of ['app.html', 'index.html']) { assert.doesNotMatch(src(f), /web-app-capable|rel="manifest"/, f); }
-  assert.match(src('manifest.json'), /"display": "browser"/);
+  for (const f of ['app.html', 'index.html', 'deck.html']) assert.match(src(f), /<script src="\/no-webapp\.js"><\/script>/, f);
+  assert.match(src('no-webapp.js'), /navigator\.standalone === true \|\| mm\('\(display-mode: standalone\)'\)/);
+  assert.match(src('no-webapp.js'), /if \(cap && cap\.isNativePlatform && cap\.isNativePlatform\(\)\) return;/, 'the real iPhone app is never blocked');
 });
 
 test('narrow computer windows keep the desktop layout, zoomed; phones and tablets keep the phone layout; the landing page is untouched', () => {
@@ -140,4 +142,17 @@ test('Knox icons, not phone emoji: Quiz me and its games, example chips, fox, Si
 
 test('Flashcards pop-ups (on the page body) bring their own button colors', () => {
   assert.match(src('flashcards.css'), /\.fc-modal \{ --fc-acc:var\(--green\); --fc-acc-dark:var\(--green-dark\); --fc-acc-light:var\(--green-light\);/);
+});
+
+test('phones: light Knox top bars (app and landing), 2×2 topics, Advent count on the menu button, no Chrome extension card in the phone menu, one-line Learn banner, no Mega gradients', () => {
+  const app = src('app.html'), index = src('index.html');
+  assert.match(app, /#appHeader \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/);
+  assert.match(index, /#main-header \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/);
+  for (const f of [app, index]) assert.match(f, /<meta name="theme-color" content="#FFFFFF">/);
+  assert.match(app, /\.suggestion-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 10px; \}/);
+  assert.match(src('advent.js'), /tag\(document\.getElementById\('mobileHistoryBtn'\)\);/);
+  const drawer = app.slice(app.indexOf('id="mobileAdventCard"'), app.indexOf('id="drawerAccountBtn"'));
+  assert.doesNotMatch(drawer, /chromewebstore/, 'no Chrome extension card on phones');
+  assert.match(app, /#learnModeBar \.lmb-more \{ display: none; \}/);
+  assert.doesNotMatch(app, /linear-gradient/);
 });

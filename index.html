@@ -36,6 +36,7 @@
     })();
   </script>
   <meta charset="UTF-8">
+<script src="/no-webapp.js"></script>
 <script src="/desktop-fit.js"></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css">
@@ -76,9 +77,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
   <!-- No home-screen web app any more (Dec 2026): the iPhone app is coming, so Add to Home Screen just makes a bookmark. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#FF6B00">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Knox Knows">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Knox Knows — Stop Guessing. Start Knowing.</title>
   <meta name="description" content="Knox Knows is your AI study companion. Get instant answers or learn step-by-step with Knox the Fox — from K-12 through college.">
   <meta name="keywords" content="homework help, AI tutor, study helper, Knox Knows, math solver, learning app">
@@ -855,6 +854,24 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
        Sign up button beside it when signed out. */
     #accountBtn { display:inline-flex; align-items:center; gap:9px; height:48px; padding:4px 12px 4px 4px; background:#fff; color:#3C2A1E; border:2px solid #fff; border-radius:14px; font-family:inherit; cursor:pointer; box-shadow:0 3px 0 var(--orange-dark); transition:filter 0.15s; }
     #accountBtn:hover { filter:brightness(0.97); }
+    /* ═══ TOP BAR (Dec 2026) ═══════════════════════════════════
+       The Knox look, like the app: a light bar with a border and a soft ledge,
+       Knox-chip buttons and the orange Sign up — not the old solid orange bar. */
+    #main-header { background: var(--surface); border-bottom: 2px solid var(--border); box-shadow: 0 2px 0 color-mix(in srgb, var(--border) 55%, transparent); }
+    #main-header .header-logo, #main-header .header-logo-text { color: var(--text); text-shadow: none; }
+    #main-header .header-logo-img { border: 2px solid var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+    #main-header .header-nav-link { color: var(--text); opacity: .8; }
+    #main-header .header-nav-link:hover { opacity: 1; background: var(--orange-light); color: var(--orange-dark); }
+    #main-header .header-login { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
+    #main-header .header-login:hover { background: var(--surface); border-color: var(--orange); filter: none; }
+    #main-header .header-login:active { box-shadow: 0 1px 0 var(--border); }
+    #main-header .header-login.header-signup { background: var(--orange); color: #fff; border-color: var(--orange-dark); box-shadow: 0 3px 0 var(--orange-dark); }
+    #main-header .header-login.header-signup:active { box-shadow: 0 1px 0 var(--orange-dark); }
+    #main-header .header-open-knox { background: var(--orange); color: #fff; border: 2px solid var(--orange-dark); box-shadow: 0 3px 0 var(--orange-dark); }
+    #main-header #accountBtn { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
+    #main-header #hamburgerBtn { background: var(--surface) !important; border: 2px solid var(--border) !important; box-shadow: 0 2px 0 var(--border); color: var(--orange) !important; }
+    html.knox-christmas #main-header { border-bottom-color: var(--border); }
+
     #accountBtn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--orange-dark); }
     #accountIcon { width:36px; height:36px; border-radius:50%; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--orange); color:white; font-size:15px; font-weight:900; box-shadow:0 0 0 2px var(--orange-light, #FFE0C2); }
     #accountIcon img { width:100%; height:100%; object-fit:cover; display:block; }
