@@ -111,3 +111,15 @@ test('Explain it uses the Learn book (not a gold bulb on purple); no home-screen
   for (const f of ['app.html', 'index.html']) { assert.doesNotMatch(src(f), /web-app-capable|rel="manifest"/, f); }
   assert.match(src('manifest.json'), /"display": "browser"/);
 });
+
+test('narrow computer windows keep the desktop layout, zoomed; phones and tablets keep the phone layout; the landing page is untouched', () => {
+  const fit = src('desktop-fit.js'), app = src('app.html');
+  assert.match(fit, /var DESK = '\(min-width: 901px\), \(min-width: 769px\) and \(hover: hover\) and \(pointer: fine\)';/);
+  assert.match(fit, /if \(narrowOK && desk && innerWidth < REF_WIDTH\) z = Math\.min\(z, innerWidth \/ REF_WIDTH\);/);
+  assert.match(app, /<script src="\/desktop-fit\.js" data-narrow="desktop"><\/script>/);
+  assert.match(src('index.html'), /<script src="\/desktop-fit\.js"><\/script>/, 'the landing page keeps its own phone layout');
+  assert.doesNotMatch(app, /innerWidth > 900/);
+  assert.doesNotMatch(app, /@media \(max-width: 900px\) \{/);
+  assert.match(app, /@media \(min-width: 901px\), \(min-width: 769px\) and \(hover: hover\) and \(pointer: fine\) \{/);
+  for (const [f, w] of [['calc.css', 820], ['simlab.css', 860]]) assert.match(src(f), new RegExp(`@media \\(max-width: 768px\\), \\(max-width: ${w}px\\) and \\(hover: none\\)`), f);
+});

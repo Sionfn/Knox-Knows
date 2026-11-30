@@ -90,7 +90,7 @@ body.app-sidebar-collapsed .sidebar-top > .xmas-lights-mini { display: none !imp
 .xmas-snowman { position: absolute; right: calc(2% + 190px); bottom: 28px; width: 84px; }
 .xmas-gifts { position: absolute; right: 2%; bottom: 22px; width: 170px; }
 @media (max-width: 1100px) { .xmas-pines { display: none; } .xmas-tree { left: 2%; } .xmas-canes { left: calc(2% + 120px); } .xmas-stocking { display: none; } }
-@media (max-width: 900px) {
+@media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
   .xmas-ground { height: 120px; } .xmas-hills { height: 70px; }
   .xmas-tree { width: 84px; } .xmas-canes { left: calc(2% + 84px); width: 34px; }
   .xmas-snowman { width: 60px; right: calc(2% + 120px); } .xmas-gifts { width: 116px; }
