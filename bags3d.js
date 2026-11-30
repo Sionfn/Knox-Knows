@@ -491,8 +491,11 @@
         }
       }
       bag.position.set(bx, by, 0); bag.scale.setScalar(sc);
-      bag.rotation.y += ((px - .5) * .7 - bag.rotation.y) * .08;
-      bag.rotation.x += ((py - .5) * .35 - bag.rotation.x) * .08;
+      // The bag leans toward the pointer, but holds still and faces you while you tear,
+      // so the tear stays right under your finger even at the far ends of the line.
+      const lean = tearing || pressed ? 0 : 1;
+      bag.rotation.y += (lean * (px - .5) * .7 - bag.rotation.y) * (lean ? .08 : .2);
+      bag.rotation.x += (lean * (py - .5) * .35 - bag.rotation.x) * (lean ? .08 : .2);
       bag.rotation.z = rz;
       bag.updateMatrixWorld();
       sheen.position.set((px - .5) * 5, (.5 - py) * 4, 3);

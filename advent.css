@@ -107,3 +107,16 @@ html[data-theme="dark"] .adv-bags { background: color-mix(in srgb, #FF6B00 16%, 
   .adv-bagbtns { grid-column: 1 / -1; flex-direction: row; }
   .adv-bagbtns > * { flex: 1; }
 }
+
+/* Dec 2026 polish: future doors are little wrapped presents (red / green ribbons),
+   and bag prizes show the real Knox pack. */
+.adv-door.is-later { border-style: solid; background: var(--surface); box-shadow: 0 3px 0 var(--border); overflow: hidden; --rb: #E5383B; }
+.adv-door.is-later:nth-child(even) { --rb: #1FA45A; }
+.adv-door.is-later::before, .adv-door.is-later::after { content: ''; position: absolute; background: var(--rb); opacity: .16; pointer-events: none; }
+.adv-door.is-later::before { left: 50%; top: 0; bottom: 0; width: 18%; transform: translateX(-50%); }
+.adv-door.is-later::after { top: 50%; left: 0; right: 0; height: 18%; transform: translateY(-50%); }
+.adv-door.is-later .adv-n { position: relative; z-index: 1; }
+.adv-pack { width: auto; height: 30px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
+.adv-door .adv-prize .adv-pack { height: 34px; }
+.adv-btn-bag .adv-pack { height: 20px; margin-right: 6px; vertical-align: -5px; }
+.adv-reveal-prize .adv-pack { height: 96px; }

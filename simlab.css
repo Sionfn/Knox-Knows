@@ -303,3 +303,6 @@ html[data-theme="dark"] .sl-knox { background: rgba(255, 200, 0, .16); color: #F
 /* The Lab never scrolls sideways (only up and down). */
 #simsPanel .nb-scroll.bs-scroll { overflow-x: hidden; overscroll-behavior: contain; }
 #simsPanel .fc-wrap { min-width: 0; }
+
+/* The empty-home banner: the same size as Flashcards' (640px wide, one row), with the note under it. */
+#simsPanel .sl-start { width: 100%; box-sizing: border-box; margin: 18px auto 0; }

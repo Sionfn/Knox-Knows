@@ -119,7 +119,7 @@
   const oddsHtml = () => `<div class="kb-odds" aria-label="Odds per bag"><b>Odds per bag</b>${['common', 'rare', 'epic', 'secret'].map(k => `<span class="kb-odd r-${k}">${RARITY[k]} <em>${ODDS[k]}%</em></span>`).join('')}<small>Within each rarity, you always get one you’re missing before a duplicate.</small></div>`;
 
   // ── The screen ──────────────────────────────────────────────────────────
-  let wrap = null, lastFocus = null, bagPicUrl = '', afterStage = null;
+  let wrap = null, lastFocus = null, bagPicUrl = '/bags/knox-pack.webp', afterStage = null; // the real pack art, ready on the first open
   // The pack picture (the same Christmas print as the 3D bag, bags3d.js).
   const bagArt = () => bagPicUrl ? `<img class="kb-bag-img" src="${bagPicUrl}" alt="" draggable="false">` : BAG;
   const loadBagPic = () => window.knoxBagStage?.bagImage?.().then(u => { if (u && u !== bagPicUrl) { bagPicUrl = u; render(); afterStage?.pic?.(u); } });

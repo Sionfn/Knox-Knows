@@ -966,11 +966,11 @@
         </div>
         <div class="fc-toolbar fc-toolbar-quiet">${B(`${PI.dice} Surprise me`, 'data-surprise', 'ghost small')}</div>
         <p class="fc-sync-note">Your sims save on this device${max === Infinity ? '' : ` · ${saved.length} of ${max} saved`}.</p>
-        <div style="height:22px"></div>
         ${saved.length ? `<section class="sl-cm-sec sl-mine"><div class="sl-sec-head"><h2>My sims</h2><span class="fc-pill">${saved.length}</span></div>
             <div class="sl-picks">${saved.map((x, i) => `<div class="sl-card-wrap">${pick(`data-saved="${i}"`, flavorOf(x.type), iconOf(x.type), esc(x.title), `${esc(kindOf(x.type))} · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)}
               <span class="sl-menu-wrap sl-dots-wrap"><button type="button" class="sl-dots" data-menu="saved" data-i="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(x.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></span></div>`).join('')}</div></section>`
-          : `<div class="fc-empty fc-empty-start"><img src="/knox-logo-square.jpg" alt=""><div><h2>Your first simulation starts here.</h2><p class="fc-sub">Pick a way above. When you press Save, it shows up here.</p></div></div>`}
+          : `<div class="fc-empty fc-empty-start sl-start"><img src="/knox-logo-square.jpg" alt=""><div><h2>Your next “Whoa!” starts here.</h2><p class="fc-sub">Pick a way to make your first simulation above, or tap Surprise me to see one in action.</p></div></div>`}
+        <p class="fc-note">Sims stay in this browser. Copy a link or publish one to Community to keep it somewhere else too.</p>
         </div>`;
     }
     setWay(tab === 'build' ? 'build' : tab === 'community' ? 'community' : '');
