@@ -192,3 +192,12 @@ test('answers: only line-starting labels are blue (key words dark bold); Ask Kno
   assert.match(app, /function scrollToAnswer\(row\)/);
   assert.match(app, /if \(learn \|\| t\.scrollHeight - top <= t\.clientHeight\) \{ t\.scrollTop = t\.scrollHeight; return; \}/);
 });
+
+test('Back to answer wears Ask/Learn color; tour pack fits; no hover lift that flashes; chat never slides sideways', () => {
+  assert.match(src('simlab.js'), /'ghost sl-back-ans'/);
+  assert.match(src('simlab.css'), /\.sl-back-ans\[data-from="learn"\] \{ background: var\(--purple-light\);/);
+  assert.match(src('tour.css'), /\.kt-icon img\[src\*="knox-pack"\] \{ width: auto; height: 34px;/);
+  assert.doesNotMatch(src('tour.css'), /\.kt-main:hover \{ transform/);
+  assert.doesNotMatch(src('advent.css'), /\.adv-door\.is-ready:hover \{ transform/);
+  assert.match(src('app.html'), /overflow-x: hidden;\n    \}\n    \.msg-knox-bubble, \.msg-user-bubble \{ max-width: 100%; overflow-wrap: anywhere; \}/);
+});

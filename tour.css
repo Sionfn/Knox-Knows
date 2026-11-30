@@ -19,6 +19,8 @@
 .kt-head { display: flex; align-items: center; gap: 11px; margin: 0 26px 8px 0; }
 .kt-icon { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--kt) 14%, var(--surface)); overflow: hidden; }
 .kt-icon img { width: 100%; height: 100%; object-fit: cover; }
+/* The blind bag pack is tall: the whole pack fits inside the tile. */
+.kt-icon img[src*="knox-pack"] { width: auto; height: 34px; max-width: 100%; object-fit: contain; }
 /* Section steps: the same icon tile as the sidebar, a bit bigger (the sidebar's sizing is scoped to it). */
 .kt-icon:has(.sq-icon) { background: none; overflow: visible; }
 .kt-icon .sq-icon { width: 40px; height: 40px; margin: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--kt); color: var(--kt); background: var(--kt-light); box-shadow: 0 3px 0 var(--kt-dark); }
@@ -36,7 +38,7 @@
 .kt-btns { display: flex; gap: 8px; margin-left: auto; }
 .kt-btn { padding: 9px 15px; border-radius: 12px; font: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; white-space: nowrap; transition: transform .12s, box-shadow .12s; }
 .kt-main { border: 2px solid var(--kt-dark); background: var(--kt); color: #fff; box-shadow: 0 3px 0 var(--kt-dark); }
-.kt-main:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--kt-dark); }
+.kt-main:hover { filter: brightness(1.05); } /* no lift: lifting moved the button off the cursor at its edge, so it flashed */
 .kt-main:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--kt-dark); }
 .kt-ghost { border: 2px solid var(--border); background: var(--surface); color: var(--text); box-shadow: 0 3px 0 var(--border); }
 .kt-btn:focus-visible, .kt-x:focus-visible { outline: 3px solid color-mix(in srgb, var(--kt) 60%, transparent); outline-offset: 2px; }
@@ -47,3 +49,5 @@
 .kt-foot.kt-wide .kt-btn { flex: 1; }
 @media (max-width: 420px) { .kt-foot { flex-wrap: wrap; } .kt-btns { width: 100%; } .kt-btns .kt-btn { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { .kt-spot, .kt-card { animation: none; transition: none; } }
+
+.kt-ghost:hover { border-color: var(--kt); }

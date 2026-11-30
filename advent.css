@@ -111,7 +111,7 @@ html[data-theme="dark"] .adv-bags { background: color-mix(in srgb, #FF6B00 16%, 
 .adv-door.is-ready { background: var(--rb-l); border-color: var(--rb); box-shadow: 0 4px 0 var(--rb-d); color: var(--rb-d); cursor: pointer; }
 .adv-door.is-ready .adv-cta { margin-top: 4px; padding: 2px 8px; border-radius: 8px; background: var(--rb); color: #fff; font-size: 11px; }
 .adv-door.is-ready.rb-gold .adv-cta { color: #4A3400; }
-.adv-door.is-ready:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--rb-d); }
+.adv-door.is-ready:hover { filter: brightness(1.04); box-shadow: 0 5px 0 var(--rb-d); } /* no lift: it flashed at the edge */
 .adv-door.is-ready:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rb-d); }
 html[data-theme="dark"] .adv-door:is(.is-today, .is-ready) { color: var(--rb); }
 html[data-theme="dark"] .adv-door.is-missed { background: color-mix(in srgb, #8FA7BB 12%, var(--surface)); border-color: color-mix(in srgb, #8FA7BB 40%, var(--surface)); }
