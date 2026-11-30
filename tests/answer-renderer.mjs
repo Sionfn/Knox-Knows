@@ -158,8 +158,8 @@ test('a solved result follows the steps, including for previously saved replies'
 test('numbered step labels have the same emphasis with or without model-supplied bold', () => {
   const plain = context.renderAnswerHtml('1. Identify the coefficients: a = 3.\nAnswer: x = 1');
   const bold = context.renderAnswerHtml('1. **Identify the coefficients:** a = 3.\nAnswer: x = 1');
-  assert.match(plain, /<strong>Identify the coefficients:<\/strong> a = 3/);
-  assert.match(bold, /<strong>Identify the coefficients:<\/strong> a = 3/);
+  assert.match(plain, /<strong class="kx-label">Identify the coefficients:<\/strong> a = 3/);
+  assert.match(bold, /<strong class="kx-label">Identify the coefficients:<\/strong> a = 3/);
   assert.doesNotMatch(context.renderAnswerHtml('1. <img src=x>: unsafe'), /<img/);
 });
 
