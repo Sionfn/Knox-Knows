@@ -204,10 +204,16 @@
     pop.className = 'adv-reveal';
     // Each prize on its own row (icon + what it is), then the door's fact or study tip in its own box.
     const prizes = String(d.label).split(/\s\+\s/).map(x => x.trim()).filter(Boolean);
+    // A 24-hour pass says it's on and when it ends.
+    const passNote = item => {
+      if (!/24 hours/.test(item)) return '';
+      const until = /unlimited/i.test(item) ? state?.passes?.unlimitedUntil : state?.passes?.halfUntil;
+      return until > Date.now() ? `<small>On now · ends ${esc(window.knoxPassEndText ? window.knoxPassEndText(until) : new Date(until).toLocaleString())}</small>` : '';
+    };
     const row = item => {
       const bagItem = /blind bag/i.test(item);
       const text = item.replace(/\p{Extended_Pictographic}️?\s*/gu, '').trim();
-      return `<li class="adv-prize-row${bagItem ? ' is-bag' : ''}"><span class="adv-prize-ic" aria-hidden="true">${bagItem ? PACK : prizeIcon(item)}</span><span class="adv-prize-txt"><b>${esc(bagItem ? (/\d/.test(text) ? text : 'A Knox blind bag') : text)}</b>${bagItem && fresh ? '<small>Waiting for you at the top of the calendar</small>' : ''}</span></li>`;
+      return `<li class="adv-prize-row${bagItem ? ' is-bag' : ''}"><span class="adv-prize-ic" aria-hidden="true">${bagItem ? PACK : prizeIcon(item)}</span><span class="adv-prize-txt"><b>${esc(bagItem ? (/\d/.test(text) ? text : 'A Knox blind bag') : text)}</b>${bagItem && fresh ? '<small>Waiting for you at the top of the calendar</small>' : passNote(item)}</span></li>`;
     };
     const treat = TREATS[d.n - 1], tip = /^Study tip:\s*/i.test(treat);
     pop.innerHTML = ki(`<div class="adv-reveal-card rv-${doorColor(d.n)}" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><h3 id="advRevealT">${fresh ? (prizes.length > 1 ? 'You got:' : 'You got') : 'Behind this door:'}</h3><ul class="adv-prizes">${prizes.map(row).join('')}</ul><div class="adv-fact"><span class="adv-fact-label">${tip ? 'Study tip' : d.n === 25 ? 'From Knox' : 'Winter fact'}</span><p>${esc(treat.replace(/^Study tip:\s*/i, ''))}</p></div><button type="button" class="adv-btn" data-done>${fresh ? 'Back to my calendar' : 'Close'}</button></div>`);
