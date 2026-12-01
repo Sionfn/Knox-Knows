@@ -229,3 +229,9 @@ test('Christmas night landing uses the Christmas light colors, made dark, and mo
   assert.match(x, /html\.knox-christmas\[data-theme="dark"\] #learn\.kl-section::before \{ background: rgba\(165, 96, 242, \.19\); \}/);
   assert.match(x, /fill='%23D9E5F1'/);
 });
+
+test('Dark mode landing is Light’s colors made dark (Dark only)', () => {
+  const l = src('landing.css');
+  assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) \.kl-app \{ background: color-mix\(in srgb, #FF8A2B 11%, var\(--cream\)\); \}/);
+  assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) #streaks\.kl-section::before \{ background: rgba\(255, 75, 75, \.16\); \}/);
+});
