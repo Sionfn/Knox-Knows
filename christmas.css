@@ -229,18 +229,30 @@ html.knox-christmas .thinking-dot:nth-child(1), html.knox-christmas .fc-dots spa
 html.knox-christmas .thinking-dot:nth-child(2), html.knox-christmas .fc-dots span:nth-child(2) { background: #F2B705; }
 html.knox-christmas .thinking-dot:nth-child(3), html.knox-christmas .fc-dots span:nth-child(3) { background: #1FA45A; }
 
-
-/* ═══ Christmas night landing (Dec 2026): night colors, not Dark mode's ═══
-   Dark mode tints each section with its own color and pairs orange/blue circles;
-   under the Christmas night sky that read as stray orange and mismatched glows.
-   Here every section is the night sky with just a hint of its color, the soft
-   circles are Christmas red and green, and the iPhone panel is a deep cranberry
-   instead of bright orange. */
-html.knox-christmas[data-theme="dark"] #ask.kl-section { background: color-mix(in srgb, #FF6B00 6%, var(--cream)); }
-html.knox-christmas[data-theme="dark"] #learn.kl-section { background: color-mix(in srgb, #A560F2 8%, var(--cream)); }
-html.knox-christmas[data-theme="dark"] #flashcards.kl-section { background: color-mix(in srgb, #1FA45A 7%, var(--cream)); }
-html.knox-christmas[data-theme="dark"] #streaks.kl-section { background: color-mix(in srgb, #E5383B 7%, var(--cream)); }
-html.knox-christmas[data-theme="dark"] :is(#ask, #learn, #flashcards, #streaks).kl-section::before { background: rgba(229, 56, 59, .13); }
-html.knox-christmas[data-theme="dark"] :is(#ask, #learn, #flashcards, #streaks).kl-section::after { background: rgba(31, 164, 90, .12); }
-html.knox-christmas[data-theme="dark"] .kl-app { background: color-mix(in srgb, #B3202A 34%, var(--cream)); }
-html.knox-christmas[data-theme="dark"] .kl-app::before, html.knox-christmas[data-theme="dark"] .kl-app::after { background: rgba(255, 255, 255, .06); }
+/* ═══ Christmas night landing (Dec 2026) ══════════════════════════════════
+   The same colors as the Christmas (light) look, section by section, made
+   dark: each section is the night sky with a hint of its light-mode tint, and
+   its two soft circles are the same pair of colors as in light mode (Ask peach +
+   blue, Learn lavender + blue, Flashcards mint + gold, Streaks pink + peach, the
+   top icy blue with red + lavender). White sections in light are plain night sky. */
+html.knox-christmas[data-theme="dark"] #home.kl-hero { background: color-mix(in srgb, #1CB0F6 5%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #home.kl-hero::before { background: rgba(229, 56, 59, .16); }
+html.knox-christmas[data-theme="dark"] #home.kl-hero::after { background: rgba(165, 96, 242, .14); }
+html.knox-christmas[data-theme="dark"] :is(#how-it-works, #faq) { background: color-mix(in srgb, #FF6B6B 6%, var(--cream)) !important; }
+html.knox-christmas[data-theme="dark"] #ask.kl-section { background: color-mix(in srgb, #FF8A2B 10%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #ask.kl-section::before { background: rgba(255, 138, 43, .17); }
+html.knox-christmas[data-theme="dark"] #ask.kl-section::after { background: rgba(28, 176, 246, .12); }
+html.knox-christmas[data-theme="dark"] #learn.kl-section { background: color-mix(in srgb, #A560F2 12%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #learn.kl-section::before { background: rgba(165, 96, 242, .19); }
+html.knox-christmas[data-theme="dark"] #learn.kl-section::after { background: rgba(28, 176, 246, .12); }
+html.knox-christmas[data-theme="dark"] #flashcards.kl-section { background: color-mix(in srgb, #58CC02 9%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #flashcards.kl-section::before { background: rgba(88, 204, 2, .15); }
+html.knox-christmas[data-theme="dark"] #flashcards.kl-section::after { background: rgba(255, 200, 0, .11); }
+html.knox-christmas[data-theme="dark"] #streaks.kl-section { background: color-mix(in srgb, #FF4B4B 10%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #streaks.kl-section::before { background: rgba(255, 75, 75, .16); }
+html.knox-christmas[data-theme="dark"] #streaks.kl-section::after { background: rgba(255, 138, 43, .13); }
+html.knox-christmas[data-theme="dark"] .kl-app { background: color-mix(in srgb, #FF8A2B 11%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] .kl-app::before { background: rgba(255, 138, 43, .17); }
+html.knox-christmas[data-theme="dark"] .kl-app::after { background: rgba(28, 176, 246, .12); }
+html.knox-christmas[data-theme="dark"] #pricing.kl-pricing { background: color-mix(in srgb, #1CB0F6 11%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] :is(#tools, #subjects, #reviews, #gift-christmas, .kl-final) { background: var(--cream) !important; }
