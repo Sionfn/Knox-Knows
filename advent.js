@@ -61,7 +61,7 @@
   let account = new AbortController();
   function demoState() {
     const studied = Array.from({ length: 25 }, (_, k) => k + 1), opened = []; // the preview: every door closed and ready to open
-    const label = n => ({ 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 A week of Knox Plus' }[n] || '+5 bonus questions') + ' + 🛍️ Blind bag';
+    const label = n => ({ 4: '⏰ Half-price questions for 24 hours', 9: '🛍️ 3 blind bags', 16: '⚡ Unlimited questions for 24 hours', 19: '🛍️ 3 blind bags', 23: '🛍️ 3 blind bags', 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 A week of Knox Plus' }[n] || '+5 bonus questions') + ([9, 19, 23].includes(n) ? '' : ' + 🛍️ Blind bag');
     return { demo: true, tier: 'free', shields: 1, giftCode: '', doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1; return { n, day: `2026-12-${pad(n)}`, studied: studied.includes(n), opened: opened.includes(n), label: label(n) }; }) };
   }
   async function api(method, body, signal = account.signal) {
@@ -84,6 +84,8 @@
   const cacheKey = kind => 'knoxAdvent.' + kind + '.' + (window.currentUser?.uid || 'guest');
   const saveCache = (kind, v) => { try { if (v && !v.demo && window.currentUser) sessionStorage.setItem(cacheKey(kind), JSON.stringify(v)); } catch (e) {} };
   const readCache = kind => { try { return window.currentUser ? JSON.parse(sessionStorage.getItem(cacheKey(kind)) || 'null') : null; } catch (e) { return null; } };
+  // Active 24-hour passes (doors 4 and 16) show on the credits pill.
+  const notePasses = () => { if (!state?.passes) return; window._knoxPass = state.passes; window.updateUsageIndicator?.(); };
   // One request at a time, shared by the sidebar count and the calendar.
   let loading = null;
   function load() {
@@ -93,7 +95,7 @@
     const signal = account.signal;
     error = '';
     const p = loading = api('GET', undefined, signal)
-      .then(data => { if (!signal.aborted) { state = data; saveCache('doors', data); } }, e => { if (!signal.aborted) error = e.message; })
+      .then(data => { if (!signal.aborted) { state = data; saveCache('doors', data); notePasses(); } }, e => { if (!signal.aborted) error = e.message; })
       .finally(() => { if (loading === p) loading = null; });
     return p;
   }
@@ -205,7 +207,7 @@
     const row = item => {
       const bagItem = /blind bag/i.test(item);
       const text = item.replace(/\p{Extended_Pictographic}️?\s*/gu, '').trim();
-      return `<li class="adv-prize-row${bagItem ? ' is-bag' : ''}"><span class="adv-prize-ic" aria-hidden="true">${bagItem ? PACK : prizeIcon(item)}</span><span class="adv-prize-txt"><b>${esc(bagItem ? 'A Knox blind bag' : text)}</b>${bagItem && fresh ? '<small>Waiting for you at the top of the calendar</small>' : ''}</span></li>`;
+      return `<li class="adv-prize-row${bagItem ? ' is-bag' : ''}"><span class="adv-prize-ic" aria-hidden="true">${bagItem ? PACK : prizeIcon(item)}</span><span class="adv-prize-txt"><b>${esc(bagItem ? (/\d/.test(text) ? text : 'A Knox blind bag') : text)}</b>${bagItem && fresh ? '<small>Waiting for you at the top of the calendar</small>' : ''}</span></li>`;
     };
     const treat = TREATS[d.n - 1], tip = /^Study tip:\s*/i.test(treat);
     pop.innerHTML = ki(`<div class="adv-reveal-card rv-${doorColor(d.n)}" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><h3 id="advRevealT">${fresh ? (prizes.length > 1 ? 'You got:' : 'You got') : 'Behind this door:'}</h3><ul class="adv-prizes">${prizes.map(row).join('')}</ul><div class="adv-fact"><span class="adv-fact-label">${tip ? 'Study tip' : d.n === 25 ? 'From Knox' : 'Winter fact'}</span><p>${esc(treat.replace(/^Study tip:\s*/i, ''))}</p></div><button type="button" class="adv-btn" data-done>${fresh ? 'Back to my calendar' : 'Close'}</button></div>`);
@@ -240,7 +242,7 @@
       else {
         const data = await api('POST', { advent: 'open', door: n }, signal);
         if (signal.aborted) return;
-        state = data; saveCache('doors', data);
+        state = data; saveCache('doors', data); notePasses();
         window.knoxRefreshPlan?.();
         window.loadStreak?.(window.currentUser?.uid); // new Flame Shields / flame look show at once
         window.knoxFlameFest?.applyFlameStyle?.(state.flameStyle);

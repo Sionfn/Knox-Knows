@@ -30,6 +30,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS } from "./_plans.js";
+import { passesOf } from "./_december.js";
 import { advanceStudyStreak, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 
 if (!getApps().length) {
@@ -143,6 +144,13 @@ function status(data, tester = false) {
 const ADVENT = { name: "Advent Calendar", start: ADVENT_START, end: ADVENT_END, openUntil: "2026-12-31", closesAt: "2027-01-01T12:00:00Z" };
 const adventDay = n => `2026-12-${String(n).padStart(2, "0")}`;
 const BIG = {
+  // Door 4: a half-price day; door 16 (finals week): an unlimited day — 24 hours from opening (api/_december.js).
+  4:  { free: { gives: { halfDay: 1 }, label: "⏰ Half-price questions for 24 hours" }, plus: { gives: { halfDay: 1 }, label: "⏰ Half-price photos for 24 hours" }, mega: { gives: { bag: 1 }, label: "🛍️ 2 blind bags" } },
+  // Doors 9, 19 and 23: no credits, a pile of bags instead (3 with the door's own).
+  9:  { all: { gives: { bag: 2 }, label: "🛍️ 3 blind bags" } },
+  16: { free: { gives: { unlimitedDay: 1 }, label: "⚡ Unlimited questions for 24 hours" }, plus: { gives: { unlimitedDay: 1 }, label: "⚡ Unlimited photos for 24 hours" }, mega: { gives: { bag: 1 }, label: "🛍️ 2 blind bags" } },
+  19: { all: { gives: { bag: 2 }, label: "🛍️ 3 blind bags" } },
+  23: { all: { gives: { bag: 2 }, label: "🛍️ 3 blind bags" } },
   6:  { free: { gives: { shields: 1 }, label: "🛡️ Flame Shield" }, plus: { gives: { shields: 1 }, label: "🛡️ Flame Shield" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
   7:  { all: { gives: { style: "frost" }, label: "❄️ Frost Flame" } },
   13: { free: { gives: { bonus: 10, shields: 1 }, label: "+10 bonus questions + 🛡️ Flame Shield" }, plus: { gives: { photo: 20, shields: 2 }, label: "+20 photo credits + 🛡️🛡️ 2 Flame Shields" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
@@ -161,7 +169,8 @@ const adventPrize = (n, tier) => {
   const base = b ? (b.all || (tier === "mega" && b.mega) || (tier === "free" ? b.free : b.plus))
     : tier === "free" ? { gives: { bonus: 5 }, label: "+5 bonus questions" }
     : tier === "plus" ? { gives: { photo: 10 }, label: "+10 photo credits" } : { gives: {}, label: "" };
-  return { gives: { ...base.gives, bag: 1 }, label: base.label ? base.label + " + 🛍️ Blind bag" : "🛍️ A Knox blind bag" };
+  const bags = (base.gives.bag || 0) + 1; // every door has its own bag; some add more
+  return { gives: { ...base.gives, bag: bags }, label: bags > 1 ? base.label : base.label ? base.label + " + 🛍️ Blind bag" : "🛍️ A Knox blind bag" };
 };
 function adventStatus(data, tester = false) {
   const adv = data.advent && typeof data.advent === "object" ? data.advent : {};
@@ -173,6 +182,8 @@ function adventStatus(data, tester = false) {
     doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1, day = adventDay(n); return { n, day, studied: tester || days.has(day), opened: !!opened[n], label: adventPrize(n, tier).label }; }),
     shields: base.shields, flameStyle: base.flameStyle, flameStyles: base.flameStyles,
     giftCode: typeof adv.giftCode === "string" ? adv.giftCode : "", megaUntil: base.megaUntil,
+    // Active 24-hour passes from doors 4 and 16 (the app shows them on the credits pill).
+    passes: (({ halfUntil, unlimitedUntil }) => ({ halfUntil, unlimitedUntil }))(passesOf(data)),
     ...(tester ? { tester: true } : {}),
   };
 }
@@ -356,6 +367,10 @@ export default async function handler(req, res) {
         if (g.shields) update.flameShields = st.shields + g.shields;
         if (g.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), g.style])]; update.flameStyle = g.style; }
         if (g.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + g.megaDays * DAY_MS;
+        if (g.halfDay || g.unlimitedDay) { // a 24-hour pass, starting now
+          const pass = data.adventPass && typeof data.adventPass === "object" ? data.adventPass : {};
+          update.adventPass = { ...pass, ...(g.halfDay ? { halfUntil: Date.now() + DAY_MS } : {}), ...(g.unlimitedDay ? { unlimitedUntil: Date.now() + DAY_MS } : {}) };
+        }
         if (g.plusDays) {
           // A week of Knox Plus (door 25, Free). It's new Plus time, so it uses photo
           // credits; any Plus time from before Dec 1 keeps its unlimited photos.

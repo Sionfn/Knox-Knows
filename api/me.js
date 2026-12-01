@@ -20,6 +20,7 @@ import simBuild from "./_sim-build.js";
 import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
+import { bankMax } from "./_december.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -203,6 +204,7 @@ export default async function handler(req, res) {
       // "starts now" countdown, which is why the timer looked like it kept
       // resetting to 24h — it genuinely was, because nothing was ever saved.
       const bank = BANKS[plusCredits ? "plus" : "free"];
+      const max = bankMax(bank, now); // Free saves up to 30 in December
       const bankRef = userRef.collection("usage").doc(bank.doc);
       // The read and any regeneration must be atomic with /api/ask's spend;
       // otherwise a simultaneous page refresh can overwrite a new charge.
@@ -217,14 +219,14 @@ export default async function handler(req, res) {
         let lastRegenAt = d.lastRegenAt || now;
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
-          balance = Math.max(balance, Math.min(bank.max, balance + daysElapsed * bank.regen)); // keeps Flame Fest bonus questions
+          balance = Math.max(balance, Math.min(max, balance + daysElapsed * bank.regen)); // keeps Flame Fest bonus questions
           lastRegenAt += daysElapsed * oneDayMs();
           tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
         }
         return { balance, lastRegenAt };
       });
       remaining = balance;
-      limit     = bank.max;
+      limit     = max;
       used      = Math.max(0, limit - balance);
       resetInMs = balance < limit ? Math.max(0, (lastRegenAt + oneDayMs()) - now) : 0;
     }
