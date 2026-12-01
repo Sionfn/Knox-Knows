@@ -21,7 +21,7 @@ import simBuild from "./_sim-build.js";
 import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
-import { bankMax } from "./_december.js";
+import { bankMax, refill } from "./_december.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -202,7 +202,7 @@ export default async function handler(req, res) {
         let lastRegenAt = d.lastRegenAt || now;
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
-          balance = Math.max(balance, Math.min(max, balance + daysElapsed * bank.regen)); // keeps Flame Fest bonus questions
+          balance = refill(balance, lastRegenAt, daysElapsed, bank, oneDayMs()); // keeps bonus questions; pre-December days stop at 20
           lastRegenAt += daysElapsed * oneDayMs();
           tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
         }

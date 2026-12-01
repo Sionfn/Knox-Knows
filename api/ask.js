@@ -10,7 +10,7 @@ import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-rev
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
-import { bankMax, passesOf, halfCharge } from "./_december.js";
+import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -137,7 +137,7 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
           // Never lowers a balance that's above the cap (Flame Fest bonus questions).
-          balance = Math.max(balance, Math.min(max, balance + daysElapsed * bank.regen));
+          balance = refill(balance, lastRegenAt, daysElapsed, bank, oneDayMs()); // never lowers a bonus balance
           lastRegenAt = lastRegenAt + daysElapsed * oneDayMs();
         }
       }

@@ -137,3 +137,12 @@ test('the practice calendar shows your own plan\'s prizes (same as the server)',
   assert.match(a, /mega: \{ 4: '🛍️ 2 blind bags', 6: '🛡️🛡️ 2 Flame Shields'/);
   assert.match(a, /25: '🎁 A Mega Knox week to gift a friend'/);
 });
+
+test('December refills: days before December stop at 20; only December refills save up to 30', async () => {
+  const { refill } = await import('../api/_december.js');
+  const bank = { max: 20, regen: 5, doc: 'bank' }, D = 86400000;
+  const nov20 = Date.parse('2026-11-20T08:00:00Z');
+  assert.equal(refill(20, nov20, 12, bank, D), 20 + 5 * 1); // 11 pre-December days add nothing at 20; 1 December day adds 5
+  assert.equal(refill(28, Date.parse('2026-12-05T08:00:00Z'), 3, bank, D), 30);
+  assert.equal(refill(45, nov20, 3, bank, D), 45); // bonus balances are never lowered
+});

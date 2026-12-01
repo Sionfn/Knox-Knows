@@ -19,6 +19,18 @@ export const inDecember = (now = Date.now()) => now >= DEC_START && now < DEC_EN
 export const bankMax = (bank, now = Date.now()) =>
   bank?.doc === "bank" && inDecember(now) ? Math.max(bank.max, DECEMBER_FREE_MAX) : bank.max;
 
+// Daily refills for days that passed: days before December still stop at the
+// normal cap (20), so an old unused balance never jumps to 30 at once — only
+// refills from December on can save up past 20.
+export function refill(balance, lastRegenAt, days, bank, dayMs) {
+  const max = bankMax(bank, lastRegenAt + days * dayMs);
+  const before = max > bank.max ? Math.max(0, Math.min(days, Math.floor((DEC_START - lastRegenAt) / dayMs))) : 0;
+  let b = balance;
+  if (before) b = Math.max(b, Math.min(bank.max, b + before * bank.regen));
+  if (days - before) b = Math.max(b, Math.min(max, b + (days - before) * bank.regen));
+  return b;
+}
+
 // The account's active Advent passes.
 export function passesOf(user, now = Date.now()) {
   const p = user?.adventPass && typeof user.adventPass === "object" ? user.adventPass : {};
