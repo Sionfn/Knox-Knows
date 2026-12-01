@@ -5,7 +5,7 @@
 // Fest, gifts, flashcards, the calculator…), so every screen gets the same
 // look without each module changing its strings. It never touches what
 // people type: inputs, textareas, editable areas and the student's own
-// messages are skipped, the 🦊 and 🍪 stay real emoji, and plain-text places (alerts, the tab title,
+// messages are skipped, and plain-text places (alerts, the tab title,
 // copied answers) keep their emoji, and so does the AI's own writing.
 (function () {
   if (window.KI) return;
@@ -75,6 +75,7 @@
     xcircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
     frown: '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2M9 9h.01M15 9h.01"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    mail: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     triangle: '<path d="M4 20h16V4Z"/><path d="M15 20v-5h5"/>',
     dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',
@@ -107,6 +108,9 @@
     crown: FILL('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z" fill="#FFD45C" stroke="#E07800" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.4" fill="#E07800"/>', 'kk-crown'),
     trophy: FILL('<path d="M7 3h10v6a5 5 0 0 1-10 0Z" fill="#FFD45C" stroke="#E07800" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6v3H9Z" fill="none" stroke="#E07800" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', 'kk-trophy'),
     star: FILL('<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z" fill="#FFD23F" stroke="#E0A100" stroke-width="1.6" stroke-linejoin="round"/>', 'kk-star'),
+    // The cookie notice and the old Halloween entries on What's New.
+    cookie: FILL('<circle cx="12" cy="12" r="9.5" fill="#E8B06A" stroke="#B9773A" stroke-width="1.6"/><circle cx="8.5" cy="9" r="1.4" fill="#6B3F1D"/><circle cx="14.5" cy="8" r="1.2" fill="#6B3F1D"/><circle cx="15.5" cy="14.5" r="1.5" fill="#6B3F1D"/><circle cx="9.5" cy="15" r="1.2" fill="#6B3F1D"/><circle cx="12" cy="11.8" r=".9" fill="#6B3F1D"/>', 'kk-cookie'),
+    pumpkin: FILL('<path d="M12 6.5c-1-2.2-.4-3.8 1.2-4.5" fill="none" stroke="#3D8C00" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="7.6" cy="14" rx="5" ry="7" fill="#FF8A2B" stroke="#CC5500" stroke-width="1.5"/><ellipse cx="16.4" cy="14" rx="5" ry="7" fill="#FF8A2B" stroke="#CC5500" stroke-width="1.5"/><ellipse cx="12" cy="14" rx="4.4" ry="7.3" fill="#FF6B00" stroke="#CC5500" stroke-width="1.5"/>', 'kk-pumpkin'),
     party: FILL('<path d="M3 21 8 7l9 9Z" fill="#FF8A2B" stroke="#CC5500" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3c0 2-1 3-1 3M19 9s1.2-1 3-1M17 4l-1.5 3M20 13l-3-1" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="20" cy="4" r="1.3" fill="#1CB0F6"/><circle cx="11" cy="3" r="1" fill="#58CC02"/><circle cx="21" cy="17" r="1" fill="#F2B705"/>', 'kk-party'),
   };
 
@@ -124,9 +128,10 @@
     '💻': 'device', '❓': 'quiz', '🦊': 'fox', '🟢': 'flameGreen', '🌌': 'flamePurple', '⏱': 'clock', '📒': 'book', '☑': 'choices', '💬': 'ask',
     '💸': 'card', '✋': 'xcircle', '🔎': 'search', '🙋': 'person', '👀': 'eye', '🎒': 'cap', '✅': 'check', '🔤': 'choices', '🧩': 'match',
     '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'dice', '🔗': 'link', '♥': 'heartRed',
+    '🃏': 'cards', '🍪': 'cookie', '🔑': 'lock', '⏳': 'clock', '📧': 'mail', '📈': 'chart', '🎃': 'pumpkin',
   };
   // Line icons get a color of their own where there's no better one around.
-  const TINT = { learn: '#7C3AED', check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', scissors: '#FF6B00' };
+  const TINT = { learn: '#7C3AED', check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', mail: '#1CB0F6', chart: '#58CC02', scissors: '#FF6B00' };
 
   function KI(name, opts = {}) {
     if (F[name]) return F[name];

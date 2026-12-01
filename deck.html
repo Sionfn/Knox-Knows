@@ -59,6 +59,7 @@
     .more a { color:var(--orange); }
     @media (max-width:560px) { .item { grid-template-columns:1fr; } .item > div + div { border-left:0; border-top:2px solid var(--border); } .actions .btn { flex:1 1 100%; } }
   </style>
+<script src="/knox-icons.js" defer></script>
 </head>
 <body>
   <header><a href="/about"><img src="/knox-logo-square.jpg" alt="">Knox Knows</a></header>
@@ -79,7 +80,7 @@
       }).then(function (deck) {
         document.title = deck.title + ' · Knox Knows flashcards';
         var n = deck.cardCount || deck.cards.length;
-        var html = '<section class="card head"><span class="tag">🃏 Flashcard deck</span><h1>' + esc(deck.title) + '</h1>' +
+        var html = '<section class="card head"><span class="tag">📇 Flashcard deck</span><h1>' + esc(deck.title) + '</h1>' +
           '<div class="meta">' + n + ' card' + (n === 1 ? '' : 's') + (deck.by ? ' · shared by ' + esc(deck.by) : '') + '</div>' +
           '<div class="actions"><a class="btn btn-green" href="/app?add_deck=' + encodeURIComponent(id) + '">Add to my decks</a>' +
           (isApple ? '<a class="btn btn-dark" href="knoxknows://deck/' + encodeURIComponent(id) + '">Open in the Knox Knows app</a>' : '') +
