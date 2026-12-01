@@ -7,14 +7,14 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import crypto from "crypto";
-import { tierOf, LIMITS, MEGA_PLAN } from "./_plans.js";
+import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, plusCreditsOn, PLUS_CREDITS_START } from "./_plans.js";
 import discordLink from "./_discord-link.js";
 import testerPlan from "./_tester-plan.js";
 import support from "./_support.js";
 import { learnReviewRoute } from "./_learn-review.js";
+import transcribe from "./_transcribe.js";
 import notes from "./_notes.js";
 import shareDeck from "./_share-deck.js";
-import transcribe from "./_transcribe.js";
 import family from "./_family.js";
 import simBuild from "./_sim-build.js";
 import simCommunity from "./_sim-community.js";
@@ -98,6 +98,8 @@ export default async function handler(req, res) {
   if (req.query?.route === "tester-plan") return testerPlan(req, res);
   // Knox Support chat + the team's inbox (see api/_support.js).
   if (req.query?.route === "support") return support(req, res);
+  // Talk to Knox: a short recording becomes text (see api/_transcribe.js).
+  if (req.query?.route === "transcribe") return transcribe(req, res, { db, auth: adminAuth });
   // The Binder's notes (see api/_notes.js).
   if (req.query?.route === "notes") return notes(req, res);
   // The Family plan: invite, join, remove, leave (see api/_family.js).
@@ -109,8 +111,6 @@ export default async function handler(req, res) {
   if (req.query?.route === "community-admin") return communityAdmin(req, res, { db, auth: adminAuth });
   // Flashcard decks shared by link (see api/_share-deck.js).
   if (req.query?.route === "share-deck") return shareDeck(req, res);
-  // Talk to Knox: a short recording becomes text (see api/_transcribe.js).
-  if (req.query?.route === "transcribe") return transcribe(req, res, { db, auth: adminAuth });
   // The iPhone app opening the website signed in as the same account (see api/_handoff.js).
   if (req.query?.route === "handoff" || req.query?.route === "handoff-redeem") {
     const { default: handoff } = await import("./_handoff.js");
@@ -161,7 +161,28 @@ export default async function handler(req, res) {
 
     let used, limit, remaining, resetInMs;
 
-    if (tier === "paid") {
+    // Knox Plus moves to credits (Dec 1): the first time someone who already had
+    // Plus opens Knox after the switch, look up when their paid time ends (their
+    // next renewal in Stripe, or the end of their gift) and keep them unlimited
+    // until then. If Stripe can't be reached, they stay unlimited and it retries.
+    if (planTierName === "plus" && plusCreditsOn(now) && !userData.plusLegacyChecked) {
+      try {
+        let until = 0;
+        if (userData.stripeSubscription && process.env.STRIPE_SECRET_KEY) {
+          const { default: Stripe } = await import("stripe");
+          const sub = await new Stripe(process.env.STRIPE_SECRET_KEY).subscriptions.retrieve(userData.stripeSubscription);
+          const end = Number(sub.items?.data?.[0]?.current_period_end || sub.current_period_end) * 1000;
+          if (Number(sub.start_date) * 1000 < PLUS_CREDITS_START && end > now) until = end;
+        } else if (Number(userData.plusUntil) > now) until = Number(userData.plusUntil);
+        if (!userData.stripeSubscription || process.env.STRIPE_SECRET_KEY) {
+          const patch = { plusLegacyChecked: true, ...(until ? { plusLegacyUntil: until } : {}) };
+          await userRef.set(patch, { merge: true });
+          Object.assign(userData, patch);
+        }
+      } catch (e) { console.error("Plus legacy check failed:", uid, e.message); }
+    }
+    const plusCredits = planTierName === "plus" && plusUsesCredits(userData, now);
+    if (tier === "paid" && !plusCredits) {
       const usageSnap = await userRef.collection("usage").doc("rolling").get();
       const log    = usageSnap.exists ? (usageSnap.data().log || []) : [];
       const recent = log.filter(ts => now - ts < PLUS_WINDOW_MS);
@@ -181,28 +202,29 @@ export default async function handler(req, res) {
       // every page load with no existing record would invent a fresh
       // "starts now" countdown, which is why the timer looked like it kept
       // resetting to 24h — it genuinely was, because nothing was ever saved.
-      const bankRef = userRef.collection("usage").doc("bank");
+      const bank = BANKS[plusCredits ? "plus" : "free"];
+      const bankRef = userRef.collection("usage").doc(bank.doc);
       // The read and any regeneration must be atomic with /api/ask's spend;
       // otherwise a simultaneous page refresh can overwrite a new charge.
       const { balance, lastRegenAt } = await db.runTransaction(async tx => {
         const bankSnap = await tx.get(bankRef);
         if (!bankSnap.exists) {
-          tx.set(bankRef, { balance: FREE_STARTING_BALANCE, lastRegenAt: now, updatedAt: new Date().toISOString() });
-          return { balance: FREE_STARTING_BALANCE, lastRegenAt: now };
+          tx.set(bankRef, { balance: bank.start, lastRegenAt: now, updatedAt: new Date().toISOString() });
+          return { balance: bank.start, lastRegenAt: now };
         }
         const d = bankSnap.data();
-        let balance = typeof d.balance === 'number' ? d.balance : FREE_STARTING_BALANCE;
+        let balance = typeof d.balance === 'number' ? d.balance : bank.start;
         let lastRegenAt = d.lastRegenAt || now;
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
-          balance = Math.max(balance, Math.min(FREE_MAX_BALANCE, balance + daysElapsed * FREE_DAILY_REGEN)); // keeps Flame Fest bonus questions
+          balance = Math.max(balance, Math.min(bank.max, balance + daysElapsed * bank.regen)); // keeps Flame Fest bonus questions
           lastRegenAt += daysElapsed * oneDayMs();
           tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
         }
         return { balance, lastRegenAt };
       });
       remaining = balance;
-      limit     = FREE_MAX_BALANCE;
+      limit     = bank.max;
       used      = Math.max(0, limit - balance);
       resetInMs = balance < limit ? Math.max(0, (lastRegenAt + oneDayMs()) - now) : 0;
     }
@@ -225,7 +247,7 @@ export default async function handler(req, res) {
       tier: planTierName, // 'free' | 'plus' | 'mega'
       planStatus: userData.planStatus || "none",
       trialDenied: userData.trialDenied || null, // a repeat free trial was refused (see webhook.js)
-      usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" },
+      usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" || plusCredits, plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen },
       streak,
       studiedToday,
     });

@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { GIFTS, newGiftCode, formatCode, giftEmail } from "./_gifts.js";
-import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice } from "./_plans.js";
+import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice, plusCreditsOn } from "./_plans.js";
 import { syncFamily, familyUntilOf } from "./_family.js";
 
 if (!getApps().length) {
@@ -70,7 +70,7 @@ async function getRawBody(req) {
 // into one paid tier — existing subscribers keep their old price IDs but
 // see the unified brand name in every email going forward.
 const PLAN_NAMES = {
-  super: { name: "Knox Plus", perks: "unlimited questions, unlimited photo and file uploads, and faster support" },
+  super: { name: "Knox Plus", perks: "unlimited typed questions, 50 photo and file credits a day (saving up to 200), and faster support" },
   family: { name: "Knox Family plan", perks: "Knox Plus for you and up to 3 more students. Invite them from Account & Plan on knoxknowsapp.com" },
   max:   { name: "Mega Knox", perks: "unlimited questions, the biggest flashcard decks you can customize, early access to new features, the highest limits everywhere, and a direct line to me on Discord" },
 };
@@ -300,6 +300,8 @@ async function applyActiveSubscription(uid, subscription, options = {}) {
       stripeCustomerId: subscription.customer,
       stripeSubscription: subscription.id,
       ...(options.checkout ? { planActivatedAt: new Date().toISOString() } : { planRenewedAt: new Date().toISOString() }),
+      // A subscription started after the switch to Plus credits never had unlimited Plus.
+      ...(options.checkout && plusCreditsOn() ? { plusLegacyChecked: true } : {}),
     }, { merge: true });
     if (options.notification) tx.set(options.eventRef, { notification: options.notification, notificationCustomer: subscription.customer }, { merge: true });
     return true;

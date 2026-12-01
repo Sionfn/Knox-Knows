@@ -334,9 +334,10 @@
       const sub = card.querySelector('.sidebar-extension-copy span');
       if (sub) sub.textContent = line;
       card.setAttribute('aria-label', 'Open the Knox Advent Calendar' + (c.n ? ` (${line.replace(/!$/, '')})` : ''));
-      // Something's waiting: bring the Advent card to the front of the rotating promo.
+      // Something new is waiting: show the Advent card once (the cards keep rotating after).
       const rot = card.closest('.sidebar-promo-rotator');
-      if (c.n && rot?.knoxShow && !card.classList.contains('is-active')) rot.knoxShow([...rot.querySelectorAll('.sidebar-extension-card')].indexOf(card));
+      if (c.n && c.n !== card._knoxShownFor && rot?.knoxShow && !card.classList.contains('is-active')) rot.knoxShow([...rot.querySelectorAll('.sidebar-extension-card')].indexOf(card));
+      card._knoxShownFor = c.n;
     });
     const pill = document.getElementById('adventPill');
     tag(pill);

@@ -3,7 +3,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { advanceStudyStreak, countQuestionForBags } from "./_streak.js";
-import { tierOf, LIMITS, MEGA_PLAN } from "./_plans.js";
+import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits } from "./_plans.js";
 import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLearnLesson, correctedLessonState } from "./_learn-progress.js";
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
@@ -76,8 +76,9 @@ function planTier(plan) {
 // credits — 1 for a text question, PHOTO_CREDIT_COST for a photo — from
 // the SAME pool, rather than a separate daily photo cap. A Firestore
 // transaction keeps concurrent requests from double-spending.
-async function checkAndIncrementUsage(uid, plan, cost = 1) {
-  const tier = planTier(plan);
+async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
+  const tier = bankName ? 'bank' : planTier(plan);
+  const bank = BANKS[bankName || 'free'];
   // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
   const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
@@ -104,26 +105,26 @@ async function checkAndIncrementUsage(uid, plan, cost = 1) {
     }
   }
 
-  // FREE — daily-bank system, shared pool for questions and photos
-  const bankRef = db.collection("users").doc(uid).collection("usage").doc("bank");
+  // FREE and KNOX PLUS — daily-bank system, shared pool for questions and photos
+  const bankRef = db.collection("users").doc(uid).collection("usage").doc(bank.doc);
   try {
     const result = await db.runTransaction(async (tx) => {
       const snap = await tx.get(bankRef);
       let balance, lastRegenAt;
       if (!snap.exists) {
         // First-ever question from a brand-new free account.
-        balance = FREE_STARTING_BALANCE;
+        balance = bank.start;
         lastRegenAt = now;
       } else {
         const d = snap.data();
-        balance = typeof d.balance === "number" ? d.balance : FREE_STARTING_BALANCE;
+        balance = typeof d.balance === "number" ? d.balance : bank.start;
         lastRegenAt = d.lastRegenAt || now;
         // Regenerate once per full day elapsed since the last regen —
         // e.g. 3 days unused = +15 (capped), not an infinite backlog.
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
           // Never lowers a balance that's above the cap (Flame Fest bonus questions).
-          balance = Math.max(balance, Math.min(FREE_MAX_BALANCE, balance + daysElapsed * FREE_DAILY_REGEN));
+          balance = Math.max(balance, Math.min(bank.max, balance + daysElapsed * bank.regen));
           lastRegenAt = lastRegenAt + daysElapsed * oneDayMs();
         }
       }
@@ -132,12 +133,12 @@ async function checkAndIncrementUsage(uid, plan, cost = 1) {
         // Next regen lands 1 day after lastRegenAt.
         const retryAfterMs = Math.max(0, (lastRegenAt + oneDayMs()) - now);
         tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
-        return { allowed: false, remaining: balance, limit: FREE_MAX_BALANCE, retryAfterMs, isDailyBank: true };
+        return { allowed: false, remaining: balance, limit: bank.max, regen: bank.regen, retryAfterMs, isDailyBank: true, bankName: bankName || 'free' };
       }
 
       balance -= cost;
       tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
-      return { allowed: true, remaining: balance, limit: FREE_MAX_BALANCE, isDailyBank: true, charge: { kind: 'free', cost } };
+      return { allowed: true, remaining: balance, limit: bank.max, isDailyBank: true, charge: { kind: bankName || 'free', cost } };
     });
     return result;
   } catch (err) {
@@ -148,7 +149,7 @@ async function checkAndIncrementUsage(uid, plan, cost = 1) {
 
 async function refundUsage(uid, charge) {
   if (!charge) return;
-  const usageRef = db.collection('users').doc(uid).collection('usage').doc(charge.kind === 'paid' ? 'rolling' : 'bank');
+  const usageRef = db.collection('users').doc(uid).collection('usage').doc(charge.kind === 'paid' ? 'rolling' : (BANKS[charge.kind] || BANKS.free).doc);
   await db.runTransaction(async tx => {
     const snap = await tx.get(usageRef);
     if (!snap.exists) return;
@@ -1034,7 +1035,7 @@ export default async function handler(req, res) {
   if (isBot && !isValidBotKey(req.headers['x-knox-bot-key'])) return res.status(401).json({ error: "Unauthorized" });
   const authHeader = isBot ? "" : (req.headers.authorization || "");
   if (typeof authHeader !== "string" || (authHeader && !authHeader.startsWith("Bearer "))) return res.status(401).json({ error: "Please sign in again." });
-  let uid, email, plan = "free", tier = "free";
+  let uid, email, plan = "free", tier = "free", plusCredits = false;
 
   if (authHeader.startsWith("Bearer ")) {
     try {
@@ -1057,6 +1058,7 @@ export default async function handler(req, res) {
         // Free / Knox Plus / Mega Knox — including comped accounts and gift or
         // Flame Fest time (api/_plans.js). Mega is plan 'max'.
         tier = tierOf(d);
+        plusCredits = tier === "plus" && plusUsesCredits(d);
         plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(d.plan) === "paid" ? d.plan : "plus") : "free";
       }
     } catch {
@@ -1278,8 +1280,12 @@ export default async function handler(req, res) {
   }
   if (uid && !casual) {
     if (!isLearnFollowUp) {
-      const cost = learnMode ? 1 : ((image || doc) ? PHOTO_CREDIT_COST : 1);
-      const usage = await checkAndIncrementUsage(uid, plan, cost);
+      // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
+      const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
+      // Knox Plus: typed questions are unlimited; only photos and files use its
+      // 50-a-day credit bank. Typed questions stay on the normal Plus fair-use limit.
+      const usePlusBank = plusCredits && !!(image || doc);
+      const usage = await checkAndIncrementUsage(uid, plan, cost, usePlusBank ? 'plus' : null);
       if (usage.unavailable) return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
       if (!usage.allowed) {
         const minutes = Math.max(1, Math.ceil((usage.retryAfterMs || 0) / 60000));
@@ -1287,10 +1293,14 @@ export default async function handler(req, res) {
           ? `about ${Math.ceil(minutes / 60)} hour${minutes >= 120 ? 's' : ''}`
           : `about ${minutes} minute${minutes === 1 ? '' : 's'}`;
         let message;
-        if (usage.isDailyBank && (image || doc) && !learnMode) {
-          message = `A ${doc ? 'file' : 'photo'} costs ${PHOTO_CREDIT_COST} credits and you've only got ${usage.remaining} left — more opens up in ${waitMsg}. Knox Plus gets unlimited photos, files and questions.`;
+        if (usage.bankName === 'plus') {
+          message = !learnMode && usage.remaining > 0
+            ? `A ${doc ? 'file' : 'photo'} costs ${PHOTO_CREDIT_COST} credits and you've got ${usage.remaining} left — ${usage.regen} more come in ${waitMsg}. Typed questions are still unlimited.`
+            : `You've used your photo credits for now — ${usage.regen} more come in ${waitMsg}. Typed questions are still unlimited.`;
+        } else if (usage.isDailyBank && (image || doc) && !learnMode) {
+          message = `A ${doc ? 'file' : 'photo'} costs ${PHOTO_CREDIT_COST} credits and you've only got ${usage.remaining} left — more opens up in ${waitMsg}. Knox Plus gets unlimited typed questions and 50 photo credits a day.`;
         } else if (usage.isDailyBank) {
-          message = `You're out of free credits for now — you'll get ${FREE_DAILY_REGEN} more in ${waitMsg}. Knox Plus gets unlimited questions.`;
+          message = `You're out of free credits for now — you'll get ${FREE_DAILY_REGEN} more in ${waitMsg}. Knox Plus gets unlimited typed questions.`;
         } else {
           message = `You're all caught up for now — more opens back up in ${waitMsg}.`;
         }

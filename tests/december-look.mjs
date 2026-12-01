@@ -76,7 +76,7 @@ test('Dec 1 last pass: Knox buttons (no Yay), bag count on the Advent square, a 
   assert.match(app, /dispatchEvent\(new Event\('knox-studied'\)\)/);
   assert.match(adv, /dot\.className = 'adv-count'/);
   assert.match(css, /\.adv-count \{ position: absolute;[^}]*background: #E5383B/);
-  assert.match(app, /\.sidebar-advent-card\.is-active\.adv-has-count/, 'the promo stays on Advent while something waits');
+  assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : c\.classList\.contains\('adv-has-count'\) \? 10000 : 6000/, 'every card rotates; Mega stays longest');
   assert.doesNotMatch(app, /kbadge|renderProfileBadges|settings-badges|ddEarnedBadges/);
   assert.match(app, /<div id="ddOwnerPreview" hidden>/);
   assert.match(app, /if \(own\) own\.hidden = !window\.knoxIsOwner\?\.\(\);/);
@@ -206,4 +206,19 @@ test('Learn mode mentions use Learn’s book icon; the sidebar folds itself in s
   assert.match(src('knox-icons.js'), /'🎓': 'learn',/);
   assert.match(src('app.html'), /const narrow = desk && innerWidth \/ \(window\.knoxZoom \|\| 1\) < 1100;/);
   assert.match(src('app.html'), /window\._knoxSidebarManual\?\.\(\);/);
+});
+
+test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions unlimited; earlier Plus stays unlimited until renewal; pricing and plan card say so', () => {
+  const plans = src('api/_plans.js'), me = src('api/me.js'), ask = src('api/ask.js'), index = src('index.html'), app = src('app.html');
+  assert.match(plans, /plus: \{ regen: 50, max: 200, start: 50, doc: "plusBank" \}/);
+  assert.match(plans, /if \(!d\?\.plusLegacyChecked && \(d\?\.stripeSubscription \|\| Number\(d\?\.plusUntil\) > now\)\) return false;/);
+  assert.match(me, /subscriptions\.retrieve\(userData\.stripeSubscription\)/);
+  assert.match(ask, /const usePlusBank = plusCredits && !!\(image \|\| doc\);/);
+  assert.match(ask, /PHOTO_CREDIT_COST \* \(1 \+ \(Array\.isArray\(pages\) \? pages\.length : 0\)\)/);
+  assert.match(src('api/webhook.js'), /options\.checkout && plusCreditsOn\(\) \? \{ plusLegacyChecked: true \}/);
+  assert.match(src('api/redeem.js'), /field === 'plusUntil' && plusCreditsOn\(\) \? \{ plusLegacyChecked: true \}/);
+  assert.match(index, /<span id="kpPlusPhotos">50 credits a day for photos and files \(save up to 200\), 2 photos per message<\/span>/);
+  assert.match(index, /<span class="pt-text plus">50 credits a day\*<\/span>/);
+  assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
+  assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
 });

@@ -76,3 +76,5 @@ html.knox-promo-hidden .sidebar-promo-rotator > .sidebar-extension-card:not(.sid
 html.knox-promo-hidden .sidebar-promo-rotator .promo-dots,
 html.knox-promo-hidden .sidebar-promo-rotator .promo-hide { display:none !important; }
 html.knox-promo-hidden .sidebar-promo-rotator > .sidebar-mega-card { opacity:1; transform:none; pointer-events:auto; }
+/* Phone menu: no "Edit" next to Your tools (More › "Edit your tools" still changes them). */
+#mobileHistoryDrawer .sq-edit { display:none; }
