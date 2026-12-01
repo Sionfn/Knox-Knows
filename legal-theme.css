@@ -131,3 +131,13 @@ html.knox-seasonal[data-theme="dark"] #pageLoading { --loader-page:#FBF3E5; --lo
 #pageLoading .page-loading-status { color:var(--loader-muted); }
 #pageLoading .page-loading-spinner { border-color:var(--loader-border); border-top-color:#FF6B00; }
 @media (prefers-reduced-motion: reduce) { #pageLoading .page-loading-spinner { border-color:#FF6B00; } }
+
+/* ── Top bar (Dec 2026): the light Knox bar, like the website and the app
+   (not the old solid orange). Dark looks use the page's dark card color. ── */
+header { background:#FFFFFF !important; border-bottom:2px solid #E5E5E5 !important; box-shadow:0 2px 0 rgba(229,229,229,.6); }
+header .logo-text { color:#3C3C3C !important; text-shadow:none !important; }
+header .logo-img { border:2px solid #FF6B00 !important; box-shadow:0 2px 0 #CC5500; }
+header .back-btn { background:#FF6B00 !important; color:#fff !important; border:2px solid #CC5500 !important; box-shadow:0 3px 0 #CC5500 !important; }
+header .back-btn:hover { transform:none !important; filter:brightness(1.05); }
+html[data-theme="dark"] header { background:var(--lg-card) !important; border-bottom-color:var(--lg-border) !important; box-shadow:0 2px 0 rgba(0,0,0,.35); }
+html[data-theme="dark"] header .logo-text { color:var(--lg-text) !important; }

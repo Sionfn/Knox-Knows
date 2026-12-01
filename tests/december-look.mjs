@@ -235,3 +235,11 @@ test('Dark mode landing is Light’s colors made dark (Dark only)', () => {
   assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) \.kl-app \{ background: color-mix\(in srgb, #FF8A2B 11%, var\(--cream\)\); \}/);
   assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) #streaks\.kl-section::before \{ background: rgba\(255, 75, 75, \.16\); \}/);
 });
+
+test('What’s New has the full December 1 entry (incl. the Plus credits change); info pages use the light Knox top bar', () => {
+  const u = src('updates.html');
+  const dec = u.slice(u.indexOf('version-badge">v1.6'), u.indexOf('version-badge">v1.5'));
+  for (const t of ['The Simulation Lab', 'Graph anything', 'The Knox Advent Calendar', 'Knox’s Christmas blind bags', 'Christmas looks', 'Answers that check the web', 'Several photos in one message', 'Flashcards: Quiz me', 'Flashcards: Community and share links', 'Knox Plus: unlimited typed questions + 50 photo credits a day', 'Knox for iPhone is coming']) assert.ok(dec.includes(t), t);
+  assert.match(dec, /stays fully unlimited until your next renewal/);
+  assert.match(src('legal-theme.css'), /header \{ background:#FFFFFF !important; border-bottom:2px solid #E5E5E5 !important;/);
+});
