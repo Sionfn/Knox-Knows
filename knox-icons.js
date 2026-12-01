@@ -95,6 +95,9 @@
     flameBlue: flame('#2BA8F2', '#BDE8FF', '#0A78C2'),
     flameGold: flame('#F2B705', '#FFF1A8', '#B98500'),
     flameGreen: flame('#58CC02', '#D7F3C1', '#46A302'),
+    // The Advent Calendar's flames (door 7 and door 17), in the colors of the real flame looks.
+    flameFrost: flame('#8CCFFF', '#FFFFFF', '#4BA6E0'),
+    flameRuby: flame('#E8333F', '#FFB347', '#A3141E'),
     // Knox himself, wherever the app used the phone's fox emoji.
     fox: '<img class="kk-ic kk-fox" src="/knox-logo-square.jpg" alt="" aria-hidden="true">',
     gem: FILL('<path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/>', 'kk-gem'),
@@ -196,7 +199,9 @@
   css.textContent = '.kk-ic{width:1.15em;height:1.15em;display:inline-block;vertical-align:-0.2em;flex-shrink:0}' +
     'img.kk-fox{border-radius:50%;object-fit:cover}' +
     // Inside a pill badge, line icons match the badge text (e.g. the fall leaf).
-    ':is(.fc-badge,.kc-badge,.welcome-badge,.hero-badge,.ff-badge) .kk-line{color:inherit!important}';
+    ':is(.fc-badge,.kc-badge,.welcome-badge,.hero-badge,.ff-badge) .kk-line{color:inherit!important}' +
+    // Inside a Flashcards / Simulation Lab button, a line icon matches the button's text (e.g. Quiz me).
+    '.fc-btn .kk-line{color:inherit!important}';
   document.head.appendChild(css);
   const start = () => KI.watch(document.body);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

@@ -61,7 +61,7 @@
   let account = new AbortController();
   function demoState() {
     const studied = Array.from({ length: 25 }, (_, k) => k + 1), opened = []; // the preview: every door closed and ready to open
-    const label = n => ({ 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 5 days of Mega Knox' }[n] || '+5 bonus questions') + ' + 🛍️ Blind bag';
+    const label = n => ({ 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 A week of Knox Plus' }[n] || '+5 bonus questions') + ' + 🛍️ Blind bag';
     return { demo: true, tier: 'free', shields: 1, giftCode: '', doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1; return { n, day: `2026-12-${pad(n)}`, studied: studied.includes(n), opened: opened.includes(n), label: label(n) }; }) };
   }
   async function api(method, body, signal = account.signal) {
@@ -111,7 +111,13 @@
   // The door's prize as one icon: its first emoji (bonus questions show the credits coin).
   // A blind bag prize shows the real Knox pack (not an emoji).
   const PACK = '<img class="adv-pack" src="/bags/knox-pack.webp" alt="" draggable="false">';
-  const prizeIcon = label => { const e = (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['🪙'])[0]; return /^🛍/u.test(e) ? PACK : e; };
+  const prizeIcon = label => {
+    // The two flame prizes show the flame itself, in its color (not a snowflake or a heart).
+    // The real animated flame (flamefest.js draws it): snow for Frost, a cut gem for Ruby.
+    if (/Frost Flame/.test(label)) return '<span class="knox-flame" data-look="frost" aria-hidden="true">🔥</span>';
+    if (/Ruby Flame/.test(label)) return '<span class="knox-flame" data-look="ruby" aria-hidden="true">🔥</span>';
+    const e = (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['🪙'])[0]; return /^🛍/u.test(e) ? PACK : e;
+  };
   // A little Christmas drawing in the corner of every door (flat Knox colors, no emoji).
   const DECO = [
     '<g fill="none" stroke="#1CB0F6" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.6 4.6 12 6.6l2.4-2M9.6 19.4 12 17.4l2.4 2"/></g>', // snowflake
@@ -156,6 +162,7 @@
       `<div class="adv-grid">${doors.map(door).join('')}</div>` +
       (state.giftCode ? `<p class="adv-gift">🎁 Your Mega Knox week for a friend: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a></p>` : '') +
       `<p class="adv-note">Ask Knox a question or do a Learn step from December 1–25 to open that day’s door. Open your doors by December 31. Missed a day? A 🛡️ Flame Shield saves it.</p>`));
+    window.knoxFlameFest?.applyFlameStyle?.(); // the Frost / Ruby flame prizes on opened doors
   }
   // Your blind bags live here: every door has one, and you tear them open
   // right on the calendar (the 3D bag, bags.js / bags3d.js).
@@ -210,6 +217,7 @@
       if (box) { box.classList.remove('adv-bag-new'); void box.offsetWidth; box.classList.add('adv-bag-new'); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); box.querySelector('[data-open-bag]')?.focus({ preventScroll: true }); }
       else wrap?.querySelector(`[data-door="${d.n}"]`)?.focus();
     };
+    window.knoxFlameFest?.applyFlameStyle?.(); // draws the Frost / Ruby flame prizes
     pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('[data-done]')) done(); });
     pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } });
     wrap.append(pop);

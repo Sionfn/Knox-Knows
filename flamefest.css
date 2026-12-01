@@ -113,8 +113,7 @@
 /* Blue / Golden flame on the 🔥 streak pill (Flame Fest rewards) */
 :is(#streakFlame, .knox-flame).flame-blue { filter: hue-rotate(190deg) saturate(1.5) brightness(1.1); }
 /* ❄️ Frost and ❤️ Ruby (Advent Calendar, December 2026) */
-:is(#streakFlame, .knox-flame).flame-frost { filter: hue-rotate(185deg) saturate(.45) brightness(1.55) contrast(1.05); }
-:is(#streakFlame, .knox-flame).flame-ruby { filter: hue-rotate(-28deg) saturate(1.9) brightness(.92); }
+/* Frost and Ruby are drawn flames (flamefest.js FROST / RUBY) with their own animations, below. */
 :is(#streakFlame, .knox-flame).flame-gold { filter: sepia(1) saturate(3.5) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 4px rgba(242,183,5,.8)); animation: goldShimmer 2.2s ease-in-out infinite; }
 @keyframes goldShimmer {
   0%, 100% { filter: sepia(1) saturate(3.5) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 3px rgba(242,183,5,.7)); }
@@ -251,14 +250,12 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
 .fp-layer:not(.fp-depth) .knox-flame { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--fp-glow) 70%, transparent)); }
 /* Every layer gets the look's color (the darker depth copies too), or the plain
    red 🔥 behind shows through and Diamond/Gold look like a normal flame. */
-.fp-layer :is(.flame-purple, .flame-blue, .flame-gold, .flame-diamond, .flame-frost, .flame-ruby) { filter: var(--fp-look) !important; animation: none; }
-.fp-layer:not(.fp-depth) :is(.flame-purple, .flame-blue, .flame-gold, .flame-diamond, .flame-frost, .flame-ruby) { filter: var(--fp-look) drop-shadow(0 0 10px color-mix(in srgb, var(--fp-glow) 70%, transparent)) !important; }
+.fp-layer :is(.flame-purple, .flame-blue, .flame-gold, .flame-diamond) { filter: var(--fp-look) !important; animation: none; }
+.fp-layer:not(.fp-depth) :is(.flame-purple, .flame-blue, .flame-gold, .flame-diamond) { filter: var(--fp-look) drop-shadow(0 0 10px color-mix(in srgb, var(--fp-glow) 70%, transparent)) !important; }
 .fp-layer .flame-gold { --fp-look: sepia(1) saturate(3.5) hue-rotate(5deg) brightness(1.15); }
 .fp-layer .flame-purple { --fp-look: hue-rotate(250deg) saturate(1.6) brightness(1.05); }
 .fp-layer .flame-blue { --fp-look: hue-rotate(190deg) saturate(1.5) brightness(1.1); }
 .fp-layer .flame-diamond { --fp-look: hue-rotate(165deg) saturate(.75) brightness(1.45) contrast(1.05); }
-.fp-layer .flame-frost { --fp-look: hue-rotate(185deg) saturate(.45) brightness(1.55) contrast(1.05); }
-.fp-layer .flame-ruby { --fp-look: hue-rotate(-28deg) saturate(1.9) brightness(.92); }
 /* Slime already wobbles and drips on its own; it shouldn't flicker like fire. */
 .fp-layer .flame-slime > svg { animation: none; }
 .fp-embers i { position: absolute; left: 50%; bottom: 26px; width: var(--s); height: var(--s); margin-left: var(--x); border-radius: 50%; background: var(--fp-glow); box-shadow: 0 0 6px var(--fp-glow); opacity: 0; animation: fpEmber 2.4s ease-out infinite; animation-delay: var(--d); }
@@ -374,3 +371,27 @@ html[data-theme="dark"]:not(.knox-seasonal) .ff-rarity { color:var(--r); }
 .ff-bags-link { margin-top: 8px; border-color: #FF6B00; box-shadow: 0 3px 0 #CC5500; }
 .ff-bags-link .ff-advent-ic { background: #FFF2E5; border-color: #FF6B00; }
 .ff-bags-link .ff-advent-go { color: #FF6B00; }
+
+/* ❄️ Frost Flame: an icy flame that sways in a cold breeze while snowflakes drift down and spin around it. */
+.frost-flame { width: 1.05em; height: 1.4em; overflow: visible; vertical-align: -.3em; filter: drop-shadow(0 0 .14em rgba(120,195,255,.55)); }
+.frost-flame .frost-body { transform-box: fill-box; transform-origin: 50% 100%; animation: frostSway 3s ease-in-out infinite; }
+.frost-flame .fs { transform-box: fill-box; transform-origin: center; animation: frostFall 3.2s linear infinite; opacity: 0; }
+.frost-flame .f2 { animation-delay: -.8s; animation-duration: 3.6s; }
+.frost-flame .f3 { animation-delay: -1.7s; animation-duration: 2.9s; }
+.frost-flame .f4 { animation-delay: -2.4s; animation-duration: 3.4s; }
+@keyframes frostSway { 0%, 100% { transform: rotate(-2deg) scale(1, 1); } 50% { transform: rotate(2deg) scale(.98, 1.03); } }
+@keyframes frostFall { 0% { transform: translate(0, -3px) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(1.5px, 13px) rotate(150deg); opacity: 0; } }
+/* ❤️ Ruby Flame: a cut ruby — facets catch the light, a shine sweeps across and gem glints sparkle around it. */
+.ruby-flame { width: 1.05em; height: 1.4em; overflow: visible; vertical-align: -.3em; filter: drop-shadow(0 0 .12em rgba(224,24,46,.45)); }
+.ruby-flame .ruby-body { transform-box: fill-box; transform-origin: 50% 100%; animation: rubyFlicker 1.6s ease-in-out infinite; }
+.ruby-flame .ruby-shine { animation: rubyShine 2.4s ease-in-out infinite; }
+.ruby-flame .rg { transform-box: fill-box; transform-origin: center; animation: rubyGlint 2.2s ease-in-out infinite; opacity: 0; }
+.ruby-flame .rg2 { animation-delay: .55s; } .ruby-flame .rg3 { animation-delay: 1.1s; } .ruby-flame .rg4 { animation-delay: 1.65s; }
+@keyframes rubyFlicker { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(1.03, .96); } 70% { transform: scale(.98, 1.04); } }
+@keyframes rubyShine { 0%, 100% { opacity: .2; } 45% { opacity: 1; } }
+@keyframes rubyGlint { 0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 20% { transform: scale(1.15) rotate(45deg); opacity: 1; } 40% { transform: scale(0) rotate(90deg); opacity: 0; } }
+.slime-flame, .galaxy-flame, .frost-flame, .ruby-flame { will-change: transform; }
+/* In the 3D peek they keep their own animations (no fire flicker on top), and the flame-look picker stays still. */
+.fp-layer :is(.flame-frost, .flame-ruby) > svg { animation: none; }
+.ff-style :is(.frost-flame, .ruby-flame) { filter: none; }
+@media (prefers-reduced-motion: reduce) { .frost-flame *, .ruby-flame * { animation: none !important; } .frost-flame .fs { opacity: .9; } .ruby-flame .rg { opacity: 0; } }
