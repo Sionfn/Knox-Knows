@@ -1,5 +1,5 @@
 /* Shared by static pages and dynamically inserted Knox avatars. */
-img[src*="knox-logo"] {
+:where(html:not([data-knox-logo-only])) img[src*="knox-logo"] {
   vertical-align:middle;
   flex-shrink:0;
   aspect-ratio:1;
@@ -7,7 +7,7 @@ img[src*="knox-logo"] {
 
 /* Light mode: every logo shows knox-logo-original.jpg (the original square
    art, full resolution) with object-fit:cover, matching the pages' inline styles. */
-html:not([data-theme="dark"]) img[src*="knox-logo"] {
+html:where(:not([data-knox-logo-only])):not([data-theme="dark"]) img[src*="knox-logo"] {
   content:url('/knox-logo-original.jpg');
   object-fit:cover !important;
   object-position:center !important;
@@ -15,7 +15,7 @@ html:not([data-theme="dark"]) img[src*="knox-logo"] {
 
 /* Dark and Fall modes: the same Knox fox (knox-logo-square.jpg /
    knox-logo.jpg), framed like the light logo, so it uses cover too. */
-html[data-theme="dark"] img[src*="knox-logo"] {
+html:where(:not([data-knox-logo-only]))[data-theme="dark"] img[src*="knox-logo"] {
   object-fit:cover !important;
   object-position:center !important;
 }
@@ -25,6 +25,13 @@ html[data-theme="dark"] img[src*="knox-logo"] {
    rule fall mode also matches. */
 html.knox-seasonal img[src*="knox-logo"] {
   content:url('/knox-logo-fall.webp?v=5');
+  object-fit:cover !important;
+  object-position:center !important;
+}
+
+/* Both Christmas looks use the same artwork, including icons inserted later. */
+html:is(.knox-christmas, [data-christmas-logo]) img[src*="knox-logo"] {
+  content:url('/knox-logo-christmas.webp?v=2');
   object-fit:cover !important;
   object-position:center !important;
 }

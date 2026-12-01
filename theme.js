@@ -44,7 +44,6 @@
     if (mode === 'christmas' || mode === 'christmas-night') requestAnimationFrame(() => { christmasDecorate(); document.querySelectorAll('.xmas-lights-host').forEach(drawLights); });
     try { localStorage.setItem('knoxTheme', mode); } catch (e) { /* best effort */ }
     syncIcons();
-    syncFavicon();
     syncMenu();
     void root.offsetHeight;
     setTimeout(() => root.classList.remove('knox-theme-switching'), 60);
@@ -259,15 +258,6 @@
     document.body.appendChild(n);
     setTimeout(() => n.remove(), 7000);
   }
-  // Browser tab icon: Knox's fall face while fall mode is on (legal-navigation.js does the same on the legal pages).
-  function syncFavicon() {
-    const fall = root.classList.contains('knox-seasonal');
-    document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(l => {
-      if (!l.dataset.normal) l.dataset.normal = l.getAttribute('href');
-      const fallHref = l.rel === 'apple-touch-icon' ? '/apple-touch-icon-fall.png?v=5' : /16/.test(l.sizes?.value || '') ? '/favicon-fall-16.png?v=5' : '/favicon-fall-32.png?v=5';
-      l.setAttribute('href', fall ? fallHref : l.dataset.normal);
-    });
-  }
   // ── Christmas decorations (christmas.css shows them only in Christmas) ──
   // Flat Knox shapes: a tree, presents, hanging ornaments and slow snow.
   const XMAS_TREE = '<svg class="xmas-tree" viewBox="0 0 150 190" aria-hidden="true" focusable="false"><rect x="64" y="160" width="22" height="26" rx="4" fill="#A5673A" stroke="#7A4A27" stroke-width="3"/><path d="M75 20 128 92H22Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 58 138 140H12Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 96 146 170H4Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 4l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1Z" fill="#FFC800" stroke="#D9A300" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="2.5"><circle cx="58" cy="82" r="6" fill="#E5383B" stroke="#B3202A"/><circle cx="96" cy="122" r="6" fill="#FFC800" stroke="#D9A300"/><circle cx="46" cy="132" r="6" fill="#1CB0F6" stroke="#0A85C2"/><circle cx="106" cy="160" r="6" fill="#E5383B" stroke="#B3202A"/><circle cx="62" cy="160" r="6" fill="#FFC800" stroke="#D9A300"/><circle cx="88" cy="74" r="5" fill="#CE82FF" stroke="#7C3AED"/></g></svg>';
@@ -409,6 +399,6 @@
     let saved = null; try { saved = localStorage.getItem('knoxTheme'); } catch (e) {}
     if ((saved === 'christmas' || saved === 'christmas-night') && !christmasSeason()) window.knoxSetTheme(saved === 'christmas-night' ? 'dark' : 'light');
   }
-  function ready() { fallResting(); christmasResting(); syncIcons(); syncFavicon(); decorate(); arrangeHarvest(); christmasDecorate(); if (fallSeason()) tip(); else if (christmasSeason()) christmasTip(); }
+  function ready() { fallResting(); christmasResting(); syncIcons(); decorate(); arrangeHarvest(); christmasDecorate(); if (fallSeason()) tip(); else if (christmasSeason()) christmasTip(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
