@@ -505,6 +505,10 @@
     .kbg-orange { --kbg: #FF6B00; --kbg-l: #FFF1E6; } .kbg-blue { --kbg: #1CB0F6; --kbg-l: #E7F6FE; } .kbg-purple { --kbg: #7C3AED; --kbg-l: #F1EBFE; }
     .kbg-gold { --kbg: #F2B705; --kbg-l: #FFF6D6; } .kbg-red { --kbg: #E5383B; --kbg-l: #FFE9EA; } .kbg-green { --kbg: #1FA45A; --kbg-l: #E6F6EC; } .kbg-blurple { --kbg: #5865F2; --kbg-l: #ECEEFE; }
     .kbg-locked { --kbg: #D2D2D2; --kbg-l: #F5F5F5; }
+    /* Christmas 2026 badges wear a little snow cap on their top edge. */
+    .kbg-set-xmas:not(.kbg-locked)::before { content: ''; position: absolute; left: 3px; right: 3px; top: -5px; height: 8px; border-radius: 6px 6px 5px 5px; background: #fff; box-shadow: 0 1px 0 #D6E4EF; clip-path: polygon(0 0, 100% 0, 100% 55%, 88% 100%, 76% 60%, 62% 100%, 48% 62%, 34% 100%, 22% 58%, 10% 100%, 0 60%); }
+    .kbg-sm.kbg-set-xmas:not(.kbg-locked)::before { top: -4px; height: 6px; left: 2px; right: 2px; }
+    .kbg .kk-advent { width: 30px; height: 30px; } .kbg-sm .kk-advent { width: 20px; height: 20px; }
     .kbg-locked .kk-ic, .kbg-locked img { filter: grayscale(1); opacity: .4; }
     html[data-theme="dark"] .kbg { --kbg-l: color-mix(in srgb, var(--kbg) 16%, var(--surface)); }
     html[data-theme="dark"] .kbg-locked { --kbg: #4A4A4A; }
@@ -4501,7 +4505,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   const figuresOf = () => { const g = window.knoxUserDoc?.knoxBags?.got; return g && typeof g === 'object' ? g : {}; };
   const BADGES = [
     // Christmas 2026
-    { id: 'advent', set: 'xmas', color: 'green', icon: 'tree', name: 'Advent 2026', how: 'Open a door in the Advent Calendar', earned: () => Object.keys(adventOf().opened || {}).length > 0 },
+    { id: 'advent', set: 'xmas', color: 'red', icon: 'advent26', name: 'Advent 2026', how: 'Open a door in the Advent Calendar', earned: () => Object.keys(adventOf().opened || {}).length > 0 },
     { id: 'advent25', set: 'xmas', color: 'red', icon: 'gift', name: 'All 25 Doors', how: 'Open all 25 Advent Calendar doors', earned: () => Object.keys(adventOf().opened || {}).length >= 25 },
     { id: 'xmasday', set: 'xmas', color: 'blue', icon: 'snowflake', name: 'Christmas Day', how: 'Study on December 25, 2026', earned: () => (adventOf().days || []).includes('2026-12-25') },
     { id: 'collector', set: 'xmas', color: 'red', icon: 'trophy', name: 'Collector 2026', how: 'Collect all 12 Christmas figures', earned: () => !!window.knoxUserDoc?.knoxBags?.collector || Object.keys(figuresOf()).filter(k => figuresOf()[k] > 0).length >= 12 },
@@ -4520,7 +4524,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // One badge tile. size 'sm' for the profile menu.
   window.knoxBadgeTile = (b, size = '') => {
     const label = b.name + (b.earned ? '' : ' — locked. ' + b.how);
-    return `<span class="kbg kbg-${b.earned ? b.color : 'locked'}${size ? ' kbg-' + size : ''}" role="img" aria-label="${escHtml(label)}" title="${escHtml(b.earned ? b.name + ' · ' + b.how : 'Locked · ' + b.how)}">${window.KI ? window.KI(b.icon, { tint: false }) : ''}${b.num ? `<b class="kbg-n">${b.num}</b>` : ''}</span>`;
+    return `<span class="kbg kbg-${b.earned ? b.color : 'locked'} kbg-set-${b.set}${size ? ' kbg-' + size : ''}" role="img" aria-label="${escHtml(label)}" title="${escHtml(b.earned ? b.name + ' · ' + b.how : 'Locked · ' + b.how)}">${window.KI ? window.KI(b.icon, { tint: false }) : ''}${b.num ? `<b class="kbg-n">${b.num}</b>` : ''}</span>`;
   };
   // Profile menu: earned badges in a row (only the best streak one), tap to see them all.
   function renderProfileBadges() {
