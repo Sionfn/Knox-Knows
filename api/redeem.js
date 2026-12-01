@@ -12,7 +12,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { normalizeCode } from "./_gifts.js";
-import { MEGA_PLAN } from "./_plans.js";
+import { MEGA_PLAN, plusCreditsOn } from "./_plans.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -106,7 +106,8 @@ export default async function handler(req, res) {
       const field = giftTier === "mega" ? "megaUntil" : "plusUntil";
       const until = Math.max(Date.now(), Number(data[field]) || 0) + days * DAY_MS; // stacks with time left
       markUsed();
-      tx.set(userRef, { [field]: until, ...(flameLink ? { giftRedeemedAt: at } : {}) }, { merge: true });
+      // Plus gift time redeemed after the switch to credits uses credits (only earlier Plus time stays unlimited).
+      tx.set(userRef, { [field]: until, ...(flameLink ? { giftRedeemedAt: at } : {}), ...(field === 'plusUntil' && plusCreditsOn() ? { plusLegacyChecked: true } : {}) }, { merge: true });
       return { until, days, tier: giftTier };
     });
     if (out.error) return res.status(out.code).json({ error: out.error });

@@ -2869,11 +2869,11 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <div class="kp-plan"><span class="kp-ic" aria-hidden="true"><svg class="kk-ic kk-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" fill="#FFD900" stroke="#B38600" stroke-width="1.8" stroke-linejoin="round"/></svg></span><div class="pt-name">Knox Plus</div></div>
         <div class="pt-price"><span id="proPrice">$9.99</span><em id="proPeriod">/mo</em></div>
         <div class="yearly-note pt-sub" id="proYearlyNote" style="display:none;">Billed $79.99 once a year</div>
-        <div class="pt-sub" id="proSubline">Unlimited questions · cancel anytime</div>
+        <div class="pt-sub" id="proSubline">Unlimited typed questions · cancel anytime</div>
         <ul class="kp-list">
           <li><i aria-hidden="true">✓</i>Everything in Free</li>
-          <li><i aria-hidden="true">✓</i><span id="kpPlusQuestions">Unlimited questions</span></li>
-          <li><i aria-hidden="true">✓</i><span id="kpPlusPhotos">Unlimited photos and files, 2 photos per message</span></li>
+          <li><i aria-hidden="true">✓</i><span id="kpPlusQuestions">Unlimited typed questions</span></li>
+          <li><i aria-hidden="true">✓</i><span id="kpPlusPhotos">50 credits a day for photos and files (save up to 200), 2 photos per message</span></li>
           <li><i aria-hidden="true">✓</i>15 cards per Knox deck, 40 decks a day</li>
           <li><i aria-hidden="true">✓</i>Learn lessons up to 30 replies</li>
           <li><i aria-hidden="true">✓</i>Faster support</li>
@@ -4113,7 +4113,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       const cfg = tier === 'mega'
                 ? { cls: 'mega',  icon: '💎', name: 'Mega Knox', tag: window.userAmbassador ? 'Knox Ambassador · everything Knox has' : 'Everything Knox has' }
                 : tier === 'plus'
-                ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited questions' }
+                ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited typed questions' }
                 : { cls: 'free',  icon: '🪙', name: 'Free',      tag: '5 free/day, up to 20 saved' };
       dPlan.innerHTML = '';
       const card = document.createElement('div');
@@ -4546,7 +4546,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     const $ = id => document.getElementById(id);
     if ($('proPrice'))  $('proPrice').textContent  = yearly ? '$6.67' : '$9.99';
     if ($('proPeriod')) $('proPeriod').textContent = yearly ? '/mo, billed yearly' : '/mo';
-    if ($('proSubline')) $('proSubline').textContent = 'Unlimited questions · cancel anytime';
+    if ($('proSubline')) $('proSubline').textContent = 'Unlimited typed questions · cancel anytime';
     if ($('megaPrice'))  $('megaPrice').textContent  = yearly ? '$8.33' : '$12.99';
     if ($('megaPeriod')) $('megaPeriod').textContent = yearly ? '/mo, billed yearly' : '/mo';
     if ($('megaSubline')) $('megaSubline').textContent = 'Everything Knox has · cancel anytime';

@@ -1280,7 +1280,8 @@ export default async function handler(req, res) {
   }
   if (uid && !casual) {
     if (!isLearnFollowUp) {
-      const cost = learnMode ? 1 : ((image || doc) ? PHOTO_CREDIT_COST : 1);
+      // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
+      const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
       // Knox Plus: typed questions are unlimited; only photos and files use its
       // 50-a-day credit bank. Typed questions stay on the normal Plus fair-use limit.
       const usePlusBank = plusCredits && !!(image || doc);

@@ -3000,11 +3000,14 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             cards.forEach(function(c, k) { c.tabIndex = k === i ? 0 : -1; c.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
             dots.forEach(function(d, k) { d.classList.toggle('is-active', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); });
           }
-          function stop() { clearInterval(timer); timer = null; }
+          function stop() { clearTimeout(timer); timer = null; }
+          // Every card takes its turn. The Mega Knox card stays longest (14s), the
+          // Advent card 10s while something is waiting to open, the rest 6s.
+          function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : c.classList.contains('adv-has-count') ? 10000 : 6000; }
           function start() {
             stop();
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            timer = setInterval(function() { if (!document.hidden && !rot.querySelector('.sidebar-advent-card.is-active.adv-has-count')) show((i + 1) % cards.length); }, 6000); // stays on the Advent card while something is waiting to open
+            (function next() { timer = setTimeout(function() { if (!document.hidden && cards.length > 1) show((i + 1) % cards.length); next(); }, dwell()); })();
           }
           rot.querySelector('.promo-dots').addEventListener('click', function(e) { var k = dots.indexOf(e.target.closest('button')); if (k >= 0) { show(k); start(); } });
           rot.addEventListener('mouseenter', stop);
@@ -3809,7 +3812,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         const cfg = window.userTier === 'mega'
           ? { cls: 'mega',  icon: '💎', name: 'Mega Knox', tag: window.userAmbassador ? 'Knox Ambassador · everything Knox has' : 'Everything Knox has' }
           : planTier(plan) === 'paid'
-          ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited questions' }
+          ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited typed questions' }
           : { cls: 'free',  icon: '🪙', name: 'Free',      tag: '5 free/day, up to 20 saved' };
         ddPlan.innerHTML = '';
         const card = document.createElement('div');
@@ -4109,23 +4112,21 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <p class="usage-info-fine">A very high fair-use ceiling exists purely to stop automated abuse. Real studying never gets anywhere near it.</p>
       `;
     } else if (tier === 'paid' && window._knoxUsageState?.tier === 'plus') {
-      // Knox Plus with daily credits (from Dec 1).
+      // Knox Plus with daily credits (from Dec 1): typed questions stay unlimited.
       const st = window._knoxUsageState;
       const atMax = st.left >= st.max;
       html = `
-        <img class="usage-info-icon" src="/knox-logo-square.jpg" alt="Knox">
-        <span class="usage-info-plan">⚡ Knox Plus</span>
-        <h3>${st.left} photo credit${st.left === 1 ? '' : 's'} left</h3>
-        <p class="usage-info-next">${atMax ? `You're at your max saved balance.` : `+${st.regen} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
-        <div class="usage-info-divider"></div>
-        <p><strong>How this works:</strong></p>
-        <ul>
+        <div class="ui-head"><span class="ui-ic" aria-hidden="true">⚡</span><div><span class="ui-name">Knox Plus</span><span class="ui-tag">Unlimited typed questions</span></div></div>
+        <div class="ui-big"><b>${st.left}</b><span>photo credit${st.left === 1 ? '' : 's'} left</span></div>
+        <p class="usage-info-next ui-next">${atMax ? `You're at your max saved balance.` : `+${st.regen} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
+        <p class="ui-how">How this works</p>
+        <ul class="ui-list">
           <li><strong>Typed questions are unlimited</strong> — they never use credits.</li>
-          <li>Photos and files use credits: each one costs <strong>${PHOTO_CREDIT_COST}</strong>.</li>
-          <li>You get <strong>${st.regen} credits every 24 hours</strong> — exactly 24h after your last refill.</li>
-          <li>Unused credits save up, up to <strong>${st.max} total</strong> (4 days' worth) — so you have plenty for a big test night.</li>
-          <li>🎓 <strong>Learn mode</strong>: typed lessons are free, and a lesson started from a photo costs just 1 credit.</li>
-          <li>Flashcard decks up to 15 cards, longer Learn lessons and faster support.</li>
+          <li>Photos and files use credits: <strong>${PHOTO_CREDIT_COST} each</strong> (up to 2 photos in one message).</li>
+          <li>You get <strong>${st.regen} credits every 24 hours</strong>, and unused ones save up to <strong>${st.max}</strong> — plenty for a big test night.</li>
+          <li>🎓 <strong>Learn mode</strong>: typed lessons are free; a lesson started from a photo costs just 1 credit.</li>
+          <li><strong>Flashcard decks up to 15 cards</strong>, made by Knox from up to 5 photos — 40 decks a day.</li>
+          <li><strong>Longer Learn lessons</strong> (30 replies), <strong>25 saved simulations</strong>, faster support and the Plus lounge on <a href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer">Discord</a>.</li>
         </ul>
         ${window.knoxNativeApp ? '' : '<button class="usage-info-upgrade ui-btn-mega" onclick="closeUsageInfo(); goToPricing();">💎 Mega Knox is unlimited — see Mega</button>'}
       `;

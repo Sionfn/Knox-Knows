@@ -103,9 +103,14 @@
   function syncMenu() {
     menu?.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === current())));
   }
-  function place() {
+  function place(keep) {
     if (!menu || menu.hidden || !anchor) return;
     const r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 8;
+    // Redrawn while open (a Background tab or a swatch): stay put, only nudge back on screen.
+    if (keep === true && menu.style.top) {
+      menu.style.top = Math.max(8, Math.min(parseFloat(menu.style.top) || 8, innerHeight - 8 - h)) + 'px';
+      return;
+    }
     let top = r.bottom + gap;
     if (top + h > innerHeight - 8 && r.top - gap - h > 8) top = r.top - gap - h; // no room below: open upward
     const left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
@@ -141,7 +146,7 @@
     closeMenu(false);
   }, true);
   addEventListener('resize', place);
-  window.knoxPlaceThemeMenu = place; // mode-bg.js: the menu grew (Custom opened)
+  window.knoxPlaceThemeMenu = () => place(true); // mode-bg.js redrew the menu: keep it where it is
   // "Appearance" in the profile menu (phones keep the top bar clear): opens the
   // look picker under the look button on desktop, or under the profile button on a phone.
   window.knoxOpenLook = function () {

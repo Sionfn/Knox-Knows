@@ -7,7 +7,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import crypto from "crypto";
-import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits } from "./_plans.js";
+import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, plusCreditsOn, PLUS_CREDITS_START } from "./_plans.js";
 import discordLink from "./_discord-link.js";
 import testerPlan from "./_tester-plan.js";
 import support from "./_support.js";
@@ -161,6 +161,26 @@ export default async function handler(req, res) {
 
     let used, limit, remaining, resetInMs;
 
+    // Knox Plus moves to credits (Dec 1): the first time someone who already had
+    // Plus opens Knox after the switch, look up when their paid time ends (their
+    // next renewal in Stripe, or the end of their gift) and keep them unlimited
+    // until then. If Stripe can't be reached, they stay unlimited and it retries.
+    if (planTierName === "plus" && plusCreditsOn(now) && !userData.plusLegacyChecked) {
+      try {
+        let until = 0;
+        if (userData.stripeSubscription && process.env.STRIPE_SECRET_KEY) {
+          const { default: Stripe } = await import("stripe");
+          const sub = await new Stripe(process.env.STRIPE_SECRET_KEY).subscriptions.retrieve(userData.stripeSubscription);
+          const end = Number(sub.items?.data?.[0]?.current_period_end || sub.current_period_end) * 1000;
+          if (Number(sub.start_date) * 1000 < PLUS_CREDITS_START && end > now) until = end;
+        } else if (Number(userData.plusUntil) > now) until = Number(userData.plusUntil);
+        if (!userData.stripeSubscription || process.env.STRIPE_SECRET_KEY) {
+          const patch = { plusLegacyChecked: true, ...(until ? { plusLegacyUntil: until } : {}) };
+          await userRef.set(patch, { merge: true });
+          Object.assign(userData, patch);
+        }
+      } catch (e) { console.error("Plus legacy check failed:", uid, e.message); }
+    }
     const plusCredits = planTierName === "plus" && plusUsesCredits(userData, now);
     if (tier === "paid" && !plusCredits) {
       const usageSnap = await userRef.collection("usage").doc("rolling").get();

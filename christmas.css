@@ -215,8 +215,9 @@ html.knox-xmas-night .xmas-flake { border-color: #FFFFFF; }
 html.knox-xmas-night .xmas-flake.is-flake svg g { stroke: #DCEBFA; }
 /* Snow caps and section edges stay white (frosting on dark cards) */
 html.knox-xmas-night .kb-fox { border-color: var(--orange); }
-/* Christmas night: Dark's card backgrounds would drop the snow caps; keep them. */
-html.knox-christmas[data-theme="dark"] :is(.suggestion-chip, .sl-pick, .fc-way, .fc-deck, .kl-card, .kl-review, .sidebar-extension-card, .bs-tile, .fc-quiz-q) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H24V6Q18 13 12 7Q6 13 0 6Z' fill='%23fff'/%3E%3Cpath d='M0 6Q6 13 12 7Q18 13 24 6' fill='none' stroke='%23D3E4F0' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: repeat-x; background-position: top left; background-size: 24px 13px; }
+/* Christmas night: Dark's card backgrounds would drop the snow caps; keep them — in a
+   moonlit blue-white, so they read as snow on the box, not as a light. */
+html.knox-christmas[data-theme="dark"] :is(.suggestion-chip, .sl-pick, .fc-way, .fc-deck, .kl-card, .kl-review, .sidebar-extension-card, .bs-tile, .fc-quiz-q) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H24V6Q18 13 12 7Q6 13 0 6Z' fill='%23D9E5F1'/%3E%3Cpath d='M0 6Q6 13 12 7Q18 13 24 6' fill='none' stroke='%23AFC4D8' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: repeat-x; background-position: top left; background-size: 24px 13px; }
 
 /* Landing: the snow falls behind the words and cards, never over them
    (each section is its own layer, and the snow sits at its back). */
@@ -227,3 +228,19 @@ html.knox-christmas section > .xmas-snow-sec, html.knox-christmas #home > .xmas-
 html.knox-christmas .thinking-dot:nth-child(1), html.knox-christmas .fc-dots span:nth-child(1) { background: #E5383B; }
 html.knox-christmas .thinking-dot:nth-child(2), html.knox-christmas .fc-dots span:nth-child(2) { background: #F2B705; }
 html.knox-christmas .thinking-dot:nth-child(3), html.knox-christmas .fc-dots span:nth-child(3) { background: #1FA45A; }
+
+
+/* ═══ Christmas night landing (Dec 2026): night colors, not Dark mode's ═══
+   Dark mode tints each section with its own color and pairs orange/blue circles;
+   under the Christmas night sky that read as stray orange and mismatched glows.
+   Here every section is the night sky with just a hint of its color, the soft
+   circles are Christmas red and green, and the iPhone panel is a deep cranberry
+   instead of bright orange. */
+html.knox-christmas[data-theme="dark"] #ask.kl-section { background: color-mix(in srgb, #FF6B00 6%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #learn.kl-section { background: color-mix(in srgb, #A560F2 8%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #flashcards.kl-section { background: color-mix(in srgb, #1FA45A 7%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] #streaks.kl-section { background: color-mix(in srgb, #E5383B 7%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] :is(#ask, #learn, #flashcards, #streaks).kl-section::before { background: rgba(229, 56, 59, .13); }
+html.knox-christmas[data-theme="dark"] :is(#ask, #learn, #flashcards, #streaks).kl-section::after { background: rgba(31, 164, 90, .12); }
+html.knox-christmas[data-theme="dark"] .kl-app { background: color-mix(in srgb, #B3202A 34%, var(--cream)); }
+html.knox-christmas[data-theme="dark"] .kl-app::before, html.knox-christmas[data-theme="dark"] .kl-app::after { background: rgba(255, 255, 255, .06); }
