@@ -336,7 +336,7 @@
     const el = document.createElement('div');
     el.className = 'fall-tip adv-intro';
     el.setAttribute('role', 'note');
-    el.innerHTML = ki('<span aria-hidden="true">🎄</span><span class="ft-text">The Knox Advent Calendar is open! Study each day to open a door.</span><button type="button" class="ft-btn">Open it</button><button type="button" class="ft-x" aria-label="Hide this note" title="Hide">×</button>');
+    el.innerHTML = ki('<span aria-hidden="true">🎄</span><span class="ft-text"><span class="adv-intro-wide">The Knox Advent Calendar is open! Study each day to open a door.</span><span class="adv-intro-narrow">Study to open a door.</span></span><button type="button" class="ft-btn" aria-label="Open the Knox Advent Calendar"><span class="adv-intro-wide">Open it</span><span class="adv-intro-narrow">Advent</span></button><button type="button" class="ft-x" aria-label="Hide this note" title="Hide">×</button>');
     const hide = () => { el.remove(); try { localStorage.setItem('knoxAdventIntro', '1'); } catch (e) {} };
     el.querySelector('.ft-btn').addEventListener('click', () => { hide(); open(); });
     el.querySelector('.ft-x').addEventListener('click', hide);

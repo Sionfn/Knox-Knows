@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VerificationStatus } from '@apple/app-store-server-library';
 import apple, { appleAccountToken, appleState, APPLE_BUNDLE_ID } from '../api/_apple.js';
-import { tierOf } from '../api/_plans.js';
+import { PLUS_CREDITS_START, plusUsesCredits, tierOf } from '../api/_plans.js';
 
 const NOW = 1_800_000_000_000;
 const day = 86400000;
@@ -13,6 +13,20 @@ const receipt = (uid, extra = {}) => ({
   transactionId: '101', purchaseDate: NOW - day, signedDate: NOW - day,
   expiresDate: NOW + day, appAccountToken: appleAccountToken(uid),
   environment: 'Production', ...extra,
+});
+
+test('verified App Store periods retain legacy Plus only through the first renewal', async () => {
+  const cutoff = PLUS_CREDITS_START;
+  const now = cutoff + day;
+  const { data, sync } = setup({ now });
+  const first = receipt('amy', { productId: plus, purchaseDate: cutoff - day, signedDate: cutoff - day, expiresDate: now + day });
+  assert.equal((await sync('amy', first)).code, 200);
+  assert.equal(data.get('users/amy').applePlusLegacyUntil, first.expiresDate);
+  assert.equal(plusUsesCredits(data.get('users/amy'), now), false);
+  const renewal = { ...first, transactionId: '102', purchaseDate: first.expiresDate, signedDate: first.expiresDate, expiresDate: first.expiresDate + 30 * day };
+  assert.equal((await sync('amy', renewal)).code, 200);
+  assert.equal(data.get('users/amy').applePlusLegacyUntil, 0);
+  assert.equal(plusUsesCredits(data.get('users/amy'), renewal.purchaseDate), true);
 });
 
 function setup(overrides = {}) {

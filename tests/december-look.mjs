@@ -32,7 +32,7 @@ test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe si
   for (const page of [index, app]) assert.match(page, /Keep Tab \/ Shift\+Tab inside the open sign-in dialog/);
   assert.match(tour, /\.adv-wrap, \.kb-wrap, \.kb3-stage/);
   assert.match(landing, /if \(reduced\) return; \/\/ less motion: the poster stays/);
-  assert.match(app, /input\.placeholder = learn \? \(home \? \(narrow \? 'What will you learn\?' : 'What do you want to learn\?'\)/);
+  assert.match(app, /input\.placeholder = learn \? \(home \? \(narrow \? 'Learn about…' : 'What do you want to learn\?'\)/);
   assert.doesNotMatch(src('advent.js'), /Anywhere on Earth/);
 });
 
@@ -176,7 +176,7 @@ test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a cl
   const app = src('app.html'), ask = src('api/ask.js'), index = src('index.html');
   assert.match(app, /const PHOTOS_PER_MESSAGE = \{ free: 1, plus: 2, mega: 5 \};/);
   assert.match(app, /You can’t add any more photos/);
-  assert.match(app, /pages:     (sendImage && image && sendImage\.data === image\.data && pages\.length|pages\.length && sendImage === source)/);
+  assert.match(app, /pages:\s+sendPages\?\.length \? sendPages : undefined/);
   assert.match(app, /<input type="file" id="appFileInput" multiple /);
   assert.match(ask, /const extraAllowed = \{ free: 0, plus: 1, mega: 4 \}\[tier\] \?\? 0;/);
   assert.match(ask, /\.\.\.extraPages\.map\(p => \(\{ type: "image_url"/);
@@ -223,12 +223,10 @@ test('Learn mode mentions use Learn’s book icon; the sidebar folds itself in s
 test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions unlimited; earlier Plus stays unlimited until renewal; pricing and plan card say so', () => {
   const plans = src('api/_plans.js'), me = src('api/me.js'), ask = src('api/ask.js'), index = src('index.html'), app = src('app.html');
   assert.match(plans, /plus: \{ regen: 50, max: 200, start: 50, doc: "plusBank" \}/);
-  assert.match(plans, /if \(!d\?\.plusLegacyChecked && \(d\?\.stripeSubscription \|\| Number\(d\?\.plusUntil\) > now\)\) return false;/);
-  assert.match(me, /subscriptions\.retrieve\(userData\.stripeSubscription\)/);
-  assert.match(ask, /const usePlusBank = plusCredits && !!\(image \|\| doc\);/);
+  assert.match(me, /resolvePlusRollover\(db, userRef, userData, now\)/);
+  assert.match(ask, /const usePlusBank = tier === "plus" && !!\(image \|\| doc\)/);
   assert.match(ask, /PHOTO_CREDIT_COST \* \(1 \+ \(Array\.isArray\(pages\) \? pages\.length : 0\)\)/);
-  assert.match(src('api/webhook.js'), /options\.checkout && plusCreditsOn\(\) \? \{ plusLegacyChecked: true \}/);
-  assert.match(src('api/redeem.js'), /field === 'plusUntil' && plusCreditsOn\(\) \? \{ plusLegacyChecked: true \}/);
+  assert.match(src('api/redeem.js'), /field === 'plusUntil' && plusCreditsOn\(\) \? \{ plusGiftLegacyUntil: giftPlusLegacyUntil\(data\) \}/);
   assert.match(index, /<span id="kpPlusPhotos">50 credits a day for photos and files \(save up to 200\), 2 photos per message<\/span>/);
   assert.match(index, /<span class="pt-text plus">50 credits a day\*<\/span>/);
   assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        \$\{passBanner\('plus'\)\}\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);

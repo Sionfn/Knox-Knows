@@ -2725,6 +2725,8 @@
     }
     /* Even tinier — give credit pill room by trimming label */
     @media (max-width: 380px) {
+      .suggestion-chip { padding: 10px; }
+      .suggestion-chip .chip-text { font-size: 11.5px; }
       #headerUsage {
         padding: 4px 8px;
         font-size: 10px;
@@ -2735,6 +2737,15 @@
          the streak pill, usage pill, and account button are all fighting
          for the same narrow row. */
       .header-right { gap: 4px; }
+    }
+    @media (max-width: 380px) and (max-height: 760px) {
+      #welcomeScreen { padding-block: 10px 14px; }
+      #welcomeScreen .welcome-title { margin-block: 8px 6px; }
+      #welcomeScreen .welcome-sub { margin-bottom: 8px; }
+      #welcomeScreen .suggestion-grid { row-gap: 8px; }
+      #welcomeScreen .suggestion-chip { padding: 7px 8px; gap: 6px; }
+      #welcomeScreen .suggestion-chip .chip-circle { width: 32px; height: 32px; }
+      #welcomeScreen .suggestion-chip .chip-circle .kk-ic { width: 18px; height: 18px; }
     }
     /* Small phones (360–400px): the guest row — menu, logo, theme, credit
        pill, Sign up — overflowed the screen edge. Trim the logo, the gap
@@ -5048,6 +5059,19 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     } catch {}
     return null;
   };
+  window.knoxAppendSentPhotos = (bubble, urls) => {
+    if (!urls.length) return;
+    const grid = urls.length > 1 ? document.createElement('div') : null;
+    if (grid) grid.className = 'msg-user-imgs';
+    urls.forEach((url, i) => {
+      const img = document.createElement('img');
+      if (!grid) img.className = 'msg-user-img';
+      img.alt = grid ? 'Photo ' + (i + 1) : 'Attached image';
+      img.src = url;
+      (grid || bubble).appendChild(img);
+    });
+    if (grid) bubble.appendChild(grid);
+  };
   async function saveHistory(question, answer, context = {}) {
     const uid = context.uid || window.currentUser?.uid;
     if (!uid || window.currentUser?.uid !== uid) return false;
@@ -5093,38 +5117,41 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         }
       });
       if (window.currentUser?.uid === uid && (context.viewVersion === undefined || context.viewVersion === window._appViewVersion)) window._currentConversationId = conversationId;
-      // Every photo sent keeps a smaller copy, so a reopened chat shows all of them.
-      if (context.photo) {
-        const savePhoto = async () => {
+      // Store the ordered photo set together after its message is saved.
+      if (context.photos) {
+        const savePhotos = async () => {
           let notice;
           try {
-            const photo = await context.photo;
+            const photos = await context.photos;
             if (window.currentUser?.uid !== uid || deletedHistory.has(uid + '/' + conversationId)) return;
-            if (!photo) throw new Error('Photo could not be prepared.');
-            const photoRef = doc(collection(convRef, 'photos'), context.messageId);
+            if (photos.some(photo => !photo)) throw new Error('A photo could not be prepared.');
+            const refs = photos.map((_, i) => doc(collection(convRef, 'photos'), i ? context.messageId + '-' + i : context.messageId));
             // A timed-out successful write can be retried without trying to
             // update an immutable photo document.
             await runTransaction(db, async tx => {
-              const saved = await tx.get(photoRef);
+              const saved = await Promise.all(refs.map(ref => tx.get(ref)));
               if (window.currentUser?.uid !== uid || deletedHistory.has(uid + '/' + conversationId)) throw new Error('Account or conversation changed.');
-              if (saved.exists()) {
-                if (saved.data().type !== photo.type || saved.data().data !== photo.data) throw new Error('Saved photo differs.');
-                return;
-              }
-              tx.set(photoRef, photo);
+              photos.forEach((photo, i) => {
+                if (saved[i].exists()) {
+                  const prior = saved[i].data();
+                  if (prior.type !== photo.type || prior.data !== photo.data) throw new Error('Saved photo differs.');
+                } else {
+                  tx.set(refs[i], i ? { ...photo, messageId: context.messageId, page: i } : photo);
+                }
+              });
             });
           } catch (error) {
             if (window.currentUser?.uid !== uid || deletedHistory.has(uid + '/' + conversationId) ||
                 window._currentConversationId !== conversationId) return;
             notice = document.createElement('div');
             notice.setAttribute('role', 'status');
-            notice.textContent = 'Your answer is saved, but its photo is not. Retry saving the photo, or reattach it before leaving this page. ';
-            const retry = document.createElement('button'); retry.textContent = 'Retry photo';
-            retry.onclick = () => { notice.remove(); void savePhoto(); };
+            notice.textContent = 'Your answer is saved. Retry saving its photo attachments or attach them again before leaving. ';
+            const retry = document.createElement('button'); retry.textContent = 'Retry photo save';
+            retry.onclick = () => { notice.remove(); void savePhotos(); };
             notice.appendChild(retry); document.getElementById('chatThread')?.appendChild(notice);
           }
         };
-        void savePhoto();
+        void savePhotos();
       }
       loadSidebarHistory();
       return true;
@@ -5233,21 +5260,21 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         const userRow = document.createElement('div');
         userRow.className = 'msg-wrap';
         const span = document.createElement('span');
-        // Photos aren't stored in history; older saves used a bare "[image]" placeholder.
+        // Older saves used a bare "[image]" placeholder.
         span.textContent = (d.question === '[image]' ? '📷 Photo' : d.question) || '';
         const userInner = document.createElement('div');
         userInner.className = 'msg-user-bubble';
         userInner.appendChild(span);
-        const photo = photos.get(s.id);
-        if (photo?.type === 'image/jpeg' && /^[A-Za-z0-9+/]+={0,2}$/.test(photo.data || '')) {
+        const photoUrls = [s.id, ...[1, 2, 3, 4].map(i => s.id + '-' + i)]
+          .map(id => photos.get(id))
+          .filter(photo => photo?.type === 'image/jpeg' && /^[A-Za-z0-9+/]+={0,2}$/.test(photo.data || ''))
+          .map(photo => 'data:image/jpeg;base64,' + photo.data);
+        if (photoUrls.length) {
           if (/^(?:📷 Photo|\[image\])$/.test(d.question || '')) span.remove();
           else if ((d.question || '').startsWith('📷 ')) span.textContent = d.question.slice(2).trim();
-          const img = document.createElement('img');
-          img.className = 'msg-user-img'; img.alt = 'Attached image';
-          img.src = 'data:image/jpeg;base64,' + photo.data;
-          userInner.appendChild(img);
+          window.knoxAppendSentPhotos(userInner, photoUrls);
         }
-        userBubbles.push({ q: d.question || '', inner: userInner, span, hasPhoto: photos.has(s.id) });
+        userBubbles.push({ q: d.question || '', inner: userInner, span, hasPhoto: photoUrls.length > 0 });
         const userBubble = document.createElement('div');
         userBubble.className = 'msg-user';
         userBubble.appendChild(userInner);
@@ -5292,10 +5319,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         } else {
           if (/^(?:📷 Photo|\[image\])$/.test(target.q)) target.span.remove();
           else if (target.q.startsWith('📷 ')) target.span.textContent = target.q.slice(2).trim();
-          const img = document.createElement('img');
-          img.className = 'msg-user-img'; img.alt = 'Attached image';
-          img.src = 'data:' + src.type + ';base64,' + src.data; // type and data are checked in learn-source.js
-          target.inner.appendChild(img);
+          // Type and data are checked in learn-source.js.
+          window.knoxAppendSentPhotos(target.inner, [src, ...(src.pages || [])].map(photo => 'data:' + photo.type + ';base64,' + photo.data));
         }
       }
       if (window._learnModeActive && !materials.source && (materials.failed || snaps.docs.some(s => /^(?:📄|📷|\[image\])/.test(s.data().question || '')))) {
@@ -6714,13 +6739,15 @@ if (_ci) {
 (function () {
   const input = document.getElementById('appChatInput'), ws = document.getElementById('welcomeScreen');
   if (!input) return;
+  const phone = window.matchMedia?.('(max-width: 480px)');
   const set = () => {
     const learn = document.body.classList.contains('knox-learn-mode'), home = !ws || ws.style.display !== 'none';
-    const narrow = window.matchMedia && matchMedia('(max-width: 480px)').matches; // phones: short enough to fit beside the buttons
-    input.placeholder = learn ? (home ? (narrow ? 'What will you learn?' : 'What do you want to learn?') : (narrow ? 'Answer or ask…' : 'Answer Knox or ask a question…')) : 'Ask Knox anything...';
+    const narrow = phone?.matches;
+    input.placeholder = learn ? (home ? (narrow ? 'Learn about…' : 'What do you want to learn?') : (narrow ? 'Answer or ask…' : 'Answer Knox or ask a question…')) : (narrow ? 'Ask Knox…' : 'Ask Knox anything...');
   };
   new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   if (ws) new MutationObserver(set).observe(ws, { attributes: true, attributeFilter: ['style'] });
+  phone?.addEventListener('change', set);
   set();
 })();
 // Keep Tab / Shift+Tab inside the open sign-in dialog (never behind it).
@@ -7203,18 +7230,8 @@ window.appHandleAsk = async function() {
     span.textContent = q;
     userInner.appendChild(span);
   }
-  if (window._appImage?.dataUrl && window._appPages?.length) {
-    // Several photos: a small grid of all of them, in order.
-    const grid = document.createElement('div');
-    grid.className = 'msg-user-imgs';
-    [window._appImage, ...window._appPages].forEach((p, i) => { const img = document.createElement('img'); img.src = p.dataUrl; img.alt = 'Photo ' + (i + 1); grid.appendChild(img); });
-    userInner.appendChild(grid);
-  } else if (window._appImage?.dataUrl) {
-    const img = document.createElement('img');
-    img.className = 'msg-user-img';
-    img.src       = window._appImage.dataUrl;
-    img.alt       = 'Attached image';
-    userInner.appendChild(img);
+  if (window._appImage?.dataUrl) {
+    window.knoxAppendSentPhotos(userInner, [window._appImage, ...window._appPages].map(photo => photo.dataUrl));
   }
   if (window._appDoc) {
     const chip = document.createElement('div');
@@ -7248,7 +7265,8 @@ window.appHandleAsk = async function() {
   const image = window._appImage;
   const pages = (window._appPages || []).slice(); // Plus / Mega: more photos with the first
   const doc = window._appDoc;
-  const historyPhoto = image?.dataUrl && requestUid ? window.knoxHistoryPhoto(image.dataUrl) : null;
+  const historyPhotos = image?.dataUrl && requestUid
+    ? Promise.all([image, ...pages].map(photo => window.knoxHistoryPhoto(photo.dataUrl))) : null;
   window.appClearImage();
   // What this message is called in history and the sidebar.
   const askLabel = q || (doc ? '📄 ' + doc.name : '📷 Photo');
@@ -7258,9 +7276,10 @@ window.appHandleAsk = async function() {
   // Learn follow-ups re-attach the session's homework photo (not shown again)
   // so Knox can keep checking answers against it. Signed-in only: Learn
   // follow-ups are free for them, but a guest photo would use their quota.
-  const source = window.selectLearnSource({ image, document: doc, cached: window._learnSource,
+  const source = window.selectLearnSource({ image, pages, document: doc, cached: window._learnSource,
     uid: requestUid, sessionId: requestLearnSessionId, learn: requestLearnMode });
   const sendImage = source?.kind === 'image' ? source : null;
+  const sendPages = image ? sendImage?.pages : sendImage?.pages?.slice(0, window.knoxPhotoLimit() - 1);
   const sendDocument = source?.kind === 'document' ? source : null;
   const newLessonSource = requestLearnMode && (image || doc) ? source : null;
   const clearedImageVersion = imageSelectionVersion;
@@ -7310,7 +7329,7 @@ window.appHandleAsk = async function() {
         question:  q,
         image:     sendImage?.data,
         imageType: sendImage?.type,
-        pages:     sendImage && image && sendImage.data === image.data && pages.length ? pages.map(p => ({ data: p.data, type: p.type })) : undefined,
+        pages:     sendPages?.length ? sendPages : undefined,
         document:  sendDocument ? { name: sendDocument.name, text: sendDocument.text } : undefined,
         history,
         learnMode: requestLearnMode,
@@ -7335,7 +7354,7 @@ window.appHandleAsk = async function() {
           uid: requestUid, conversationId: requestConversationId,
           learnMode: requestLearnMode, sessionId: requestLearnSessionId,
           viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
-          source: newLessonSource, photo: historyPhoto,
+          source: newLessonSource, photos: historyPhotos,
         });
       }
       return;
@@ -7398,7 +7417,7 @@ window.appHandleAsk = async function() {
             uid: requestUid, conversationId: requestConversationId,
             learnMode: requestLearnMode, sessionId: requestLearnSessionId,
             viewVersion: requestView, model: 'knox-chat',
-            source: newLessonSource, photo: historyPhoto,
+            source: newLessonSource, photos: historyPhotos,
           });
         }
         return;
@@ -7431,7 +7450,7 @@ window.appHandleAsk = async function() {
         uid: requestUid, conversationId: requestConversationId,
         learnMode: requestLearnMode, sessionId: requestLearnSessionId,
         viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
-        source: newLessonSource, photo: historyPhoto,
+        source: newLessonSource, photos: historyPhotos,
       });
     }
     if (window.updateUsageIndicator) window.updateUsageIndicator();

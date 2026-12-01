@@ -33,6 +33,14 @@
 .adv-gift a { color: #B3202A; }
 .adv-note { margin: 14px 4px 2px; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--text-light); text-align: center; transition: color .2s; }
 .adv-note.adv-flash { color: #B3202A; }
+.adv-intro-narrow { display: none; }
+@media (max-width: 480px) {
+  .fall-tip.adv-intro { flex-wrap: nowrap; gap: 6px; margin-bottom: 12px; padding: 5px 6px 5px 10px; }
+  .fall-tip.adv-intro .ft-text { flex: 1 1 auto; font-size: 12px; }
+  .fall-tip.adv-intro .ft-btn { padding: 7px 10px; }
+  .adv-intro-wide { display: none; }
+  .adv-intro-narrow { display: inline; }
+}
 .adv-actions { display: flex; justify-content: center; margin-top: 10px; }
 .adv-btn { padding: 11px 22px; border-radius: 14px; border: 2px solid #B3202A; background: #E5383B; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #B3202A; }
 .adv-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #B3202A; }

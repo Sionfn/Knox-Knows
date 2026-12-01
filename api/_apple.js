@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Environment, SignedDataVerifier, VerificationStatus } from "@apple/app-store-server-library";
+import { applePlusLegacyEnd } from "./_plans.js";
 
 export const APPLE_BUNDLE_ID = "com.knoxknowsapp.app";
 const APPLE_APP_ID = 6833644500;
@@ -81,6 +82,7 @@ function project(chains, now) {
   return {
     appleTier: best?.tier || null, appleUntil: best?.until || 0,
     applePlusUntil: plus?.until || 0, appleMegaUntil: mega?.until || 0,
+    applePlusLegacyUntil: applePlusLegacyEnd(chains),
     appleProductId: best?.productId || "", appleOriginalTransactionId: best?.originalTransactionId || "",
     appleEnvironment: best?.environment || "", appleUpdatedAt: now,
   };

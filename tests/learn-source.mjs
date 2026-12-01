@@ -6,8 +6,9 @@ import { SOURCE_CHUNKS, encodeLearnSource, decodeLearnSource, selectLearnSource 
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const document = { kind: 'document', name: 'notes.docx', text: 'Original page: 7x + 11 = 46. 🌻'.repeat(1200) };
 const image = { kind: 'image', type: 'image/png', data: 'a'.repeat(4000000) };
+const worksheet = { ...image, pages: [{ type: 'image/jpeg', data: 'b'.repeat(300000) }] };
 test('full original documents and maximum-sized photos round-trip without truncation', () => {
-  for (const source of [document, image]) {
+  for (const source of [document, image, worksheet]) {
     const chunks = encodeLearnSource(source, 'message-1');
     assert.ok(chunks.length <= SOURCE_CHUNKS);
     assert.ok(chunks.every(c => Buffer.byteLength(JSON.stringify(c)) < 1000000));
@@ -17,7 +18,7 @@ test('full original documents and maximum-sized photos round-trip without trunca
 test('incomplete, mixed, duplicate and oversized source chunks cannot restore a wrong worksheet', () => {
   const chunks = encodeLearnSource(image, 'message-1');
   for (const rows of [chunks.slice(1), [...chunks, chunks[0]], chunks.map((c,i)=>i?c:{...c,materialId:'other'}),
-    chunks.map((c,i)=>i?c:{...c,index:1}), [{...chunks[0],data:'x'.repeat(700001)}], [{...chunks[0],total:7}]]) {
+    chunks.map((c,i)=>i?c:{...c,index:1}), [{...chunks[0],data:'x'.repeat(700001)}], [{...chunks[0],total:SOURCE_CHUNKS+1}]]) {
     assert.throws(() => decodeLearnSource(rows));
   }
   assert.equal(decodeLearnSource([]), null);
@@ -30,6 +31,9 @@ test('new documents replace old photos, and cached files never cross account/ses
   assert.equal(selectLearnSource(input), image);
   assert.deepEqual(selectLearnSource({...input,document}), document);
   assert.deepEqual(selectLearnSource({...input,image}), image);
+  const upload = { ...input, image, pages: worksheet.pages.map(page => ({ ...page, dataUrl:'preview' })) };
+  const restored = decodeLearnSource(encodeLearnSource(selectLearnSource(upload), 'message-2'));
+  assert.deepEqual(selectLearnSource({...input,cached:{...input.cached,source:restored}}), worksheet);
   for (const override of [{uid:'b'},{sessionId:'other'},{learn:false},{uid:null}]) assert.equal(selectLearnSource({...input,...override}), null);
 });
 
@@ -63,7 +67,7 @@ test('history saves the answer and all photo chunks atomically; replacement remo
   assert.equal(writes[0].filter(([op,p])=>op==='set'&&p.includes('/sourceMaterials/')).length,6);
   assert.equal(writes[0].filter(([op,p])=>op==='set'&&p.includes('/messages/')).length,1);
   assert.equal(await context.saveHistory('notes','new source',{...base,messageId:'second',source:document}),true);
-  assert.equal(writes[1].filter(([op,p])=>op==='delete'&&p.includes('/sourceMaterials/')).length,5);
+  assert.equal(writes[1].filter(([op,p])=>op==='delete'&&p.includes('/sourceMaterials/')).length,SOURCE_CHUNKS-1);
   const rows=[...store].filter(([p])=>p.includes('/sourceMaterials/')).map(([,v])=>v);
   assert.deepEqual(decodeLearnSource(rows),document);
   const before=writes.length;
@@ -75,24 +79,32 @@ test('conversation deletion drains source material before deleting the parent an
   const commits=[];let reset=0;
   const context={SOURCE_CHUNKS,window:{currentUser:{uid:'u1'},_currentConversationId:'c',appStartNewChat(){reset++;}},db:{},deletedHistory:new Set(),
     doc:(_, ...parts)=>parts.join('/'),collection:(p,n)=>p+'/'+n,query:x=>x,limit:n=>n,updateDoc:async()=>{},
-    getDocs:async path=>({docs:path.endsWith('sourceMaterials')?[{ref:'source0'},{ref:'source1'}]:path.endsWith('photos')?[{ref:'photo0'}]:[{ref:'message'}]}),
+    getDocs:async path=>({docs:path.endsWith('sourceMaterials')?[{ref:'source0'},{ref:'source1'}]:path.endsWith('photos')?[{ref:'photo0'},{ref:'photo0-1'}]:[{ref:'message'}]}),
     writeBatch:()=>{const refs=[];return {delete:r=>refs.push(r),commit:async()=>commits.push(refs)};}};
   const code=app.slice(app.indexOf('async function deleteConversation('),app.indexOf('window.deleteConversation ='));
   runInNewContext(code,context);await context.deleteConversation('c');
-  assert.deepEqual(commits,[['source0','source1'],['photo0'],['message','users/u1/conversations/c']]);assert.equal(reset,1);
+  assert.deepEqual(commits,[['source0','source1'],['photo0','photo0-1'],['message','users/u1/conversations/c']]);assert.equal(reset,1);
   context.getDocs=async()=>{throw Error('offline');};
   await assert.rejects(context.deleteConversation('c2'),/offline/);assert.equal(reset,1);
 });
-test('each sent photo saves its own immutable copy after its message', async () => {
+test('all sent photos save together in order after their message, and retry is idempotent', async () => {
   const {context,store}=historyHarness();
   const photo={type:'image/jpeg',data:'abc='};
-  const opts={uid:'u1',conversationId:null,savedConversationId:'c1',messageId:'m1',viewVersion:1,photo:Promise.resolve(photo)};
+  const other={type:'image/jpeg',data:'def='};
+  const opts={uid:'u1',conversationId:null,savedConversationId:'c1',messageId:'m1',viewVersion:1,photos:Promise.resolve([photo,other])};
+  const first='users/u1/conversations/c1/photos/m1';
+  const second=first+'-1';
   assert.equal(await context.saveHistory('📷 Photo','ok',opts),true);
   await new Promise(r=>setTimeout(r));
-  assert.deepEqual(store.get('users/u1/conversations/c1/photos/m1'),photo);
+  assert.deepEqual(store.get(first),photo);
+  assert.equal(store.get(second).messageId,'m1');
+  assert.equal(store.get(second).page,1);
+  assert.equal(store.get(second).data,other.data);
+  const photosBeforeRetry=[store.get(first),store.get(second)];
   assert.equal(await context.saveHistory('📷 Photo','ok',opts),true);
   await new Promise(r=>setTimeout(r));
-  assert.deepEqual(store.get('users/u1/conversations/c1/photos/m1'),photo);
+  assert.equal(store.get(first),photosBeforeRetry[0]);
+  assert.equal(store.get(second),photosBeforeRetry[1]);
 });
 test('a failed photo save shows a retry without claiming the saved answer is lost', async () => {
   const {context,store}=historyHarness();let notice;
@@ -100,8 +112,8 @@ test('a failed photo save shows a retry without claiming the saved answer is los
   const transaction=context.runTransaction;let failPhoto=true;
   context.runTransaction=async(db,fn)=>transaction(db,tx=>fn({...tx,get:async ref=>{if(ref.includes('/photos/')&&failPhoto)throw Error('offline');return tx.get(ref);}}));
   const photo={type:'image/jpeg',data:'abc='};
-  assert.equal(await context.saveHistory('📷 Photo','ok',{uid:'u1',conversationId:null,savedConversationId:'c1',messageId:'m1',viewVersion:1,photo}),true);
-  await new Promise(r=>setTimeout(r));assert.match(notice.textContent,/answer is saved, but its photo is not/);
+  assert.equal(await context.saveHistory('📷 Photo','ok',{uid:'u1',conversationId:null,savedConversationId:'c1',messageId:'m1',viewVersion:1,photos:[photo]}),true);
+  await new Promise(r=>setTimeout(r));assert.match(notice.textContent,/Your answer is saved\. Retry saving its photo attachments/);
   failPhoto=false;notice.children[0].onclick();await new Promise(r=>setTimeout(r));
   assert.equal(notice.removed,true);assert.deepEqual(store.get('users/u1/conversations/c1/photos/m1'),photo);
 });

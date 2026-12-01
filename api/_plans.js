@@ -53,20 +53,43 @@ export const BANKS = {
   free: { regen: 5,  max: 20,  start: 10, doc: "bank" },
   plus: { regen: 50, max: 200, start: 50, doc: "plusBank" },
 };
-// Knox Plus moves to credits on Dec 1, 2026 (straight away on preview builds, to
-// test). Anyone who already had Knox Plus keeps unlimited until their next
-// renewal (or until their gift time runs out): api/me.js looks that date up once
-// (Stripe for subscribers) and saves it as `plusLegacyUntil`, then sets
-// `plusLegacyChecked`. Until that check has run, an existing subscriber is
-// treated as unlimited, so nobody is charged credits too early. New checkouts and
-// gift codes redeemed after the switch are marked checked straight away.
+// Keep the remaining pre-cutoff paid period or gift time. These can overlap,
+// so each source has its own cutoff and cannot reset another source's window.
 export const PLUS_CREDITS_START = Date.parse("2026-12-01T08:00:00Z");
 export const plusCreditsOn = (now = Date.now()) => now >= PLUS_CREDITS_START || process.env.VERCEL_ENV === "preview";
+
+export function giftPlusLegacyUntil(d) {
+  const until = Number(d?.plusUntil) || 0;
+  // Compatibility with gift time already recorded by the first preview build.
+  const old = d?.plusLegacyChecked ? (d.stripeSubscription ? 0 : d.plusLegacyUntil) : until;
+  return Math.min(until, Number(d?.plusGiftLegacyUntil ?? old) || 0);
+}
+
+export function applePlusUntil(d) {
+  return Math.max(Number(d?.applePlusUntil) || 0, d?.appleTier === "plus" ? Number(d.appleUntil) || 0 : 0);
+}
+
+export function applePlusLegacyEnd(chains) {
+  const periods = Object.values(chains || {});
+  return Math.max(0, ...periods.filter(p => p.tier === "plus" &&
+    (!p.purchaseDate || p.purchaseDate < PLUS_CREDITS_START)).map(p => Number(p.until) || 0));
+}
+
+export function stripePlusPeriodPending(d) {
+  return !!d?.stripeSubscription && (d.plan === PLUS_PLAN || d.plan === "plus") &&
+    d.plusStripeLegacy?.subscriptionId !== d.stripeSubscription;
+}
+
+export function plusLegacyUntil(d) {
+  const appleUntil = applePlusUntil(d);
+  const stripeUntil = d?.stripeSubscription && d.plusStripeLegacy?.subscriptionId === d.stripeSubscription &&
+    (d.plan === PLUS_PLAN || d.plan === "plus") ? Number(d.plusStripeLegacy.until) || 0 : 0;
+  return Math.max(giftPlusLegacyUntil(d), Math.min(appleUntil, Number(d?.applePlusLegacyUntil ?? appleUntil) || 0), stripeUntil);
+}
+
 export function plusUsesCredits(d, now = Date.now()) {
-  if (!plusCreditsOn(now)) return false;
-  if (Number(d?.plusLegacyUntil) > now) return false;
-  if (!d?.plusLegacyChecked && (d?.stripeSubscription || Number(d?.plusUntil) > now)) return false; // not looked up yet
-  return true;
+  // Protect existing Stripe subscribers while the provider check is unavailable.
+  return plusCreditsOn(now) && !stripePlusPeriodPending(d) && plusLegacyUntil(d) <= now;
 }
 
 // The plan value a comped account falls back to when a subscription of theirs ends.

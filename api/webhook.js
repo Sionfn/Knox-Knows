@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { GIFTS, newGiftCode, formatCode, giftEmail } from "./_gifts.js";
-import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice, plusCreditsOn } from "./_plans.js";
+import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice } from "./_plans.js";
 import { syncFamily, familyUntilOf } from "./_family.js";
 
 if (!getApps().length) {
@@ -300,8 +300,6 @@ async function applyActiveSubscription(uid, subscription, options = {}) {
       stripeCustomerId: subscription.customer,
       stripeSubscription: subscription.id,
       ...(options.checkout ? { planActivatedAt: new Date().toISOString() } : { planRenewedAt: new Date().toISOString() }),
-      // A subscription started after the switch to Plus credits never had unlimited Plus.
-      ...(options.checkout && plusCreditsOn() ? { plusLegacyChecked: true } : {}),
     }, { merge: true });
     if (options.notification) tx.set(options.eventRef, { notification: options.notification, notificationCustomer: subscription.customer }, { merge: true });
     return true;

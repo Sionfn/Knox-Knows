@@ -7,7 +7,8 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import crypto from "crypto";
-import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, plusCreditsOn, PLUS_CREDITS_START } from "./_plans.js";
+import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, plusLegacyUntil } from "./_plans.js";
+import { resolvePlusRollover } from "./_plus-rollover.js";
 import discordLink from "./_discord-link.js";
 import testerPlan from "./_tester-plan.js";
 import support from "./_support.js";
@@ -152,37 +153,19 @@ export default async function handler(req, res) {
   try {
     const userRef = db.collection("users").doc(uid);
     const userSnap = await userRef.get();
-    const userData = userSnap.exists ? userSnap.data() : {};
+    const now = Date.now();
+    let userData = userSnap.exists ? userSnap.data() : {};
     // Free / Knox Plus / Mega Knox, including comps and gift or Flame Fest
     // time (api/_plans.js). Mega is plan 'max' (paid everywhere, extension too).
-    const planTierName = tierOf(userData);
+    const planTierName = tierOf(userData, now);
+    if (planTierName === "plus") userData = await resolvePlusRollover(db, userRef, userData, now);
     const plan     = planTierName === "mega" ? MEGA_PLAN : planTierName === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
     const tier     = planTier(plan);
-    const now      = Date.now();
 
     let used, limit, remaining, resetInMs;
 
-    // Knox Plus moves to credits (Dec 1): the first time someone who already had
-    // Plus opens Knox after the switch, look up when their paid time ends (their
-    // next renewal in Stripe, or the end of their gift) and keep them unlimited
-    // until then. If Stripe can't be reached, they stay unlimited and it retries.
-    if (planTierName === "plus" && plusCreditsOn(now) && !userData.plusLegacyChecked) {
-      try {
-        let until = 0;
-        if (userData.stripeSubscription && process.env.STRIPE_SECRET_KEY) {
-          const { default: Stripe } = await import("stripe");
-          const sub = await new Stripe(process.env.STRIPE_SECRET_KEY).subscriptions.retrieve(userData.stripeSubscription);
-          const end = Number(sub.items?.data?.[0]?.current_period_end || sub.current_period_end) * 1000;
-          if (Number(sub.start_date) * 1000 < PLUS_CREDITS_START && end > now) until = end;
-        } else if (Number(userData.plusUntil) > now) until = Number(userData.plusUntil);
-        if (!userData.stripeSubscription || process.env.STRIPE_SECRET_KEY) {
-          const patch = { plusLegacyChecked: true, ...(until ? { plusLegacyUntil: until } : {}) };
-          await userRef.set(patch, { merge: true });
-          Object.assign(userData, patch);
-        }
-      } catch (e) { console.error("Plus legacy check failed:", uid, e.message); }
-    }
     const plusCredits = planTierName === "plus" && plusUsesCredits(userData, now);
+    const legacyUntil = planTierName === "plus" ? plusLegacyUntil(userData) : 0;
     if (tier === "paid" && !plusCredits) {
       const usageSnap = await userRef.collection("usage").doc("rolling").get();
       const log    = usageSnap.exists ? (usageSnap.data().log || []) : [];
@@ -251,7 +234,7 @@ export default async function handler(req, res) {
       trialDenied: userData.trialDenied || null, // a repeat free trial was refused (see webhook.js)
       usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" || plusCredits, plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen,
         // Plus from before Dec 1: photos stay unlimited until this time (the app says so).
-        plusLegacyUntil: planTierName === "plus" && !plusCredits ? (Number(userData.plusLegacyUntil) || 0) : 0 },
+        plusLegacyUntil: legacyUntil > now ? legacyUntil : 0 },
       streak,
       studiedToday,
     });

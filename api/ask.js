@@ -4,6 +4,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { advanceStudyStreak, countQuestionForBags } from "./_streak.js";
 import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits } from "./_plans.js";
+import { resolvePlusRollover } from "./_plus-rollover.js";
 import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLearnLesson, correctedLessonState } from "./_learn-progress.js";
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
@@ -1049,7 +1050,7 @@ export default async function handler(req, res) {
   if (isBot && !isValidBotKey(req.headers['x-knox-bot-key'])) return res.status(401).json({ error: "Unauthorized" });
   const authHeader = isBot ? "" : (req.headers.authorization || "");
   if (typeof authHeader !== "string" || (authHeader && !authHeader.startsWith("Bearer "))) return res.status(401).json({ error: "Please sign in again." });
-  let uid, email, plan = "free", tier = "free", plusCredits = false;
+  let uid, email, plan = "free", tier = "free", userRef, userData;
 
   if (authHeader.startsWith("Bearer ")) {
     try {
@@ -1066,13 +1067,13 @@ export default async function handler(req, res) {
 
   if (uid) {
     try {
-      const userDoc = await db.collection("users").doc(uid).get();
+      userRef = db.collection("users").doc(uid);
+      const userDoc = await userRef.get();
       if (userDoc.exists) {
-        const d = userDoc.data();
+        const d = userData = userDoc.data();
         // Free / Knox Plus / Mega Knox — including comped accounts and gift or
         // Flame Fest time (api/_plans.js). Mega is plan 'max'.
         tier = tierOf(d);
-        plusCredits = tier === "plus" && plusUsesCredits(d);
         plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(d.plan) === "paid" ? d.plan : "plus") : "free";
       }
     } catch {
@@ -1298,7 +1299,9 @@ export default async function handler(req, res) {
       const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
       // Knox Plus: typed questions are unlimited; only photos and files use its
       // 50-a-day credit bank. Typed questions stay on the normal Plus fair-use limit.
-      const usePlusBank = plusCredits && !!(image || doc);
+      const now = Date.now();
+      const usePlusBank = tier === "plus" && !!(image || doc) &&
+        plusUsesCredits(await resolvePlusRollover(db, userRef, userData, now), now);
       const usage = await checkAndIncrementUsage(uid, plan, cost, usePlusBank ? 'plus' : null);
       if (usage.unavailable) return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
       if (!usage.allowed) {

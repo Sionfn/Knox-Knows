@@ -1273,6 +1273,63 @@ test('Card pictures skip animal pictures for a human card and prefer files that 
 
 // A Date that pretends "now" is the given time (for the November event).
 const fakeDate = iso => { const t = Date.parse(iso); return class extends Date { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; };
+
+test('Plus migration preserves the Stripe period already paid for and ends at its first renewal', async () => {
+  const cutoff = Date.parse('2026-12-01T08:00:00Z');
+  const day = 86400000;
+  const clock = fakeDate('2026-12-03T08:00:00Z');
+  for (const [periodStart, periodEnd, usesCredits] of [
+    [cutoff - day, cutoff + 7 * day, false],
+    [cutoff + day, cutoff + 31 * day, true],
+    [cutoff, cutoff + 30 * day, true],
+  ]) {
+    const { db, store } = memoryDb();
+    store.set('users/u1', { plan: 'super', stripeSubscription: 'sub_existing' });
+    let lookups = 0;
+    const stripe = { subscriptions: { retrieve: async id => {
+      assert.equal(id, 'sub_existing');
+      lookups++;
+      return { start_date: (cutoff - 300 * day) / 1000, items: { data: [{
+        current_period_start: periodStart / 1000, current_period_end: periodEnd / 1000,
+      }] } };
+    } } };
+    // The first photo after renewal may be sent straight from a long-open tab.
+    const ask = await load('api/ask.js', { db, stripe, date: clock, fetch: askFetch() });
+    const answer = response();
+    await ask(askRequest({ question: 'Solve this photo.', image: 'aGVsbG8=', imageType: 'image/jpeg' }), answer);
+    assert.equal(answer.code, 200);
+    assert.equal(store.get('users/u1/usage/plusBank')?.balance, usesCredits ? 48 : undefined);
+    const me = await load('api/me.js', { db, stripe, date: clock });
+    const usage = response();
+    await me({ method: 'GET', headers: { authorization: 'Bearer test' } }, usage);
+    assert.equal(usage.code, 200);
+    assert.equal(usage.body.usage.plusCredits, usesCredits);
+    assert.equal(usage.body.usage.plusLegacyUntil, usesCredits ? 0 : periodEnd);
+    assert.equal(lookups, 1);
+  }
+});
+
+test('Plus reads saved Apple billing periods for existing users and honors independent gift time', async () => {
+  const cutoff = Date.parse('2026-12-01T08:00:00Z');
+  const now = cutoff + 10000;
+  const date = fakeDate(new Date(now).toISOString());
+  for (const [purchaseDate, giftUntil, expectedUntil] of [
+    [cutoff - 10000, 0, now + 20000],
+    [cutoff, 0, 0],
+    [cutoff, now + 10000, now + 10000],
+  ]) {
+    const { db, store } = memoryDb();
+    store.set('users/u1', { appleTier: 'plus', appleUntil: now + 20000, plusUntil: giftUntil });
+    store.set('appleEntitlements/u1', { chains: { '100': { tier: 'plus', purchaseDate, until: now + 20000 } } });
+    const me = await load('api/me.js', { db, date });
+    const res = response();
+    await me({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
+    assert.equal(res.code, 200);
+    assert.equal(res.body.tier, 'plus');
+    assert.equal(res.body.usage.plusCredits, expectedUntil === 0);
+    assert.equal(res.body.usage.plusLegacyUntil, expectedUntil);
+  }
+});
 const plain = v => JSON.parse(JSON.stringify(v));
 const ffReq = (method, body) => ({ method, headers: { authorization: 'Bearer test' }, body });
 

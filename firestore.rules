@@ -59,20 +59,28 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['materialId', 'index', 'total', 'data'])
             && request.resource.data.materialId is string
             && request.resource.data.materialId.matches('^[A-Za-z0-9-]{1,80}$')
-            && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 6
-            && chunkId == ['0', '1', '2', '3', '4', '5'][request.resource.data.index]
-            && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 6
+            && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < 7
+            && chunkId == ['0', '1', '2', '3', '4', '5', '6'][request.resource.data.index]
+            && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 7
             && request.resource.data.index < request.resource.data.total
             && request.resource.data.data is string && request.resource.data.data.size() > 0
             && request.resource.data.data.size() <= 700000;
         }
-        // A smaller copy of each photo the student sent, keyed by its message.
-        match /photos/{messageId} {
+        // The lead photo keeps its old message ID. Up to four extra pages use
+        // that ID plus their page number and share the same delete lifecycle.
+        match /photos/{photoId} {
+          function validPhotoKey(d) {
+            return d.keys().hasOnly(['type', 'data']) || (
+              d.keys().hasOnly(['type', 'data', 'messageId', 'page'])
+              && d.messageId is string && d.page is int && d.page >= 1 && d.page <= 4
+              && photoId == d.messageId + '-' + ['1', '2', '3', '4'][d.page - 1]
+            );
+          }
           allow read, delete: if owner(userId);
           allow create: if owner(userId)
-            && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)/messages/$(messageId))
+            && validPhotoKey(request.resource.data)
+            && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)/messages/$(request.resource.data.get('messageId', photoId)))
             && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.get('deleting', false) == false
-            && request.resource.data.keys().hasOnly(['type', 'data'])
             && request.resource.data.type == 'image/jpeg'
             && request.resource.data.data is string && request.resource.data.data.size() > 0
             && request.resource.data.data.size() <= 900000;
