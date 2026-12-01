@@ -222,3 +222,10 @@ test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions un
   assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
   assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
 });
+
+test('Christmas night landing uses night colors (cranberry iPhone panel, red/green glows) and moonlit snow caps', () => {
+  const x = src('christmas.css');
+  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] \.kl-app \{ background: color-mix\(in srgb, #B3202A 34%, var\(--cream\)\); \}/);
+  assert.match(x, /:is\(#ask, #learn, #flashcards, #streaks\)\.kl-section::after \{ background: rgba\(31, 164, 90, \.12\); \}/);
+  assert.match(x, /fill='%23D9E5F1'/);
+});
