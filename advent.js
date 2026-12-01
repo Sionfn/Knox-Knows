@@ -61,8 +61,19 @@
   let account = new AbortController();
   function demoState() {
     const studied = Array.from({ length: 25 }, (_, k) => k + 1), opened = []; // the preview: every door closed and ready to open
-    const label = n => ({ 4: '⏰ Half-price questions for 24 hours', 9: '🛍️ 3 blind bags', 16: '⚡ Unlimited questions for 24 hours', 19: '🛍️ 3 blind bags', 23: '🛍️ 3 blind bags', 6: '🛡️ Flame Shield', 7: '❄️ Frost Flame', 13: '+10 bonus questions + 🛡️ Flame Shield', 17: '❤️ Ruby Flame', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 A week of Knox Plus' }[n] || '+5 bonus questions') + ([9, 19, 23].includes(n) ? '' : ' + 🛍️ Blind bag');
-    return { demo: true, tier: 'free', shields: 1, giftCode: '', doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1; return { n, day: `2026-12-${pad(n)}`, studied: studied.includes(n), opened: opened.includes(n), label: label(n) }; }) };
+    // The same prizes as the server (api/flame-fest.js BIG / adventPrize), for your own plan.
+    const tier = ['plus', 'mega'].includes(window.userTier) ? window.userTier : 'free';
+    const PRIZES = {
+      free: { 4: '⏰ Half-price questions for 24 hours', 6: '🛡️ Flame Shield', 13: '+10 bonus questions + 🛡️ Flame Shield', 16: '⚡ Unlimited questions for 24 hours', 20: '🛡️ Flame Shield', 24: '+15 bonus questions + 🛡️ Flame Shield', 25: '🎁 A week of Knox Plus', small: '+5 bonus questions' },
+      plus: { 4: '⏰ Half-price photos for 24 hours', 6: '🛡️ Flame Shield', 13: '+20 photo credits + 🛡️🛡️ 2 Flame Shields', 16: '⚡ Unlimited photos for 24 hours', 20: '🛡️🛡️ 2 Flame Shields', 24: '+30 photo credits + 🛡️🛡️🛡️ 3 Flame Shields', 25: '🎁 7 days of Mega Knox', small: '+10 photo credits' },
+      mega: { 4: '🛍️ 2 blind bags', 6: '🛡️🛡️ 2 Flame Shields', 13: '🛡️🛡️ 2 Flame Shields', 16: '🛍️ 2 blind bags', 20: '🛡️🛡️ 2 Flame Shields', 24: '🛡️🛡️🛡️ 3 Flame Shields', 25: '🎁 A Mega Knox week to gift a friend', small: '' },
+    }[tier];
+    const label = n => {
+      if ([9, 19, 23].includes(n)) return '🛍️ 3 blind bags';
+      const p = n === 7 ? '❄️ Frost Flame' : n === 17 ? '❤️ Ruby Flame' : PRIZES[n] || PRIZES.small;
+      return !p ? '🛍️ A Knox blind bag' : /blind bags$/.test(p) ? p : p + ' + 🛍️ Blind bag';
+    };
+    return { demo: true, tier, shields: 1, giftCode: '', doors: Array.from({ length: 25 }, (_, k) => { const n = k + 1; return { n, day: `2026-12-${pad(n)}`, studied: studied.includes(n), opened: opened.includes(n), label: label(n) }; }) };
   }
   async function api(method, body, signal = account.signal) {
     const user = window.currentUser;

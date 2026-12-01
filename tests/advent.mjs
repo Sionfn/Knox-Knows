@@ -130,3 +130,10 @@ test('December extras: Free saves up to 30, half-price and unlimited 24-hour pas
   assert.match(ask, /if \(pass\.unlimited && \(bankName === 'plus' \|\| cost <= 1\)\) tier = 'paid';/);
   assert.match(ask, /charge: \{ kind: bankName \|\| 'free', cost: charge \}/); // refunds give back exactly what was taken
 });
+
+test('the practice calendar shows your own plan\'s prizes (same as the server)', () => {
+  const a = src('advent.js');
+  assert.match(a, /const tier = \['plus', 'mega'\]\.includes\(window\.userTier\) \? window\.userTier : 'free';/);
+  assert.match(a, /mega: \{ 4: '🛍️ 2 blind bags', 6: '🛡️🛡️ 2 Flame Shields'/);
+  assert.match(a, /25: '🎁 A Mega Knox week to gift a friend'/);
+});
