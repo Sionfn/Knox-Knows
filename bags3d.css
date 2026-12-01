@@ -14,7 +14,7 @@
 /* The dotted tear line and scissors that slide along it (until you've torn it). */
 .kb3-tearline { position: absolute; height: 0; border-top: 3px dashed rgba(255, 255, 255, .85); pointer-events: none; transform: translateY(-50%); transition: opacity .25s; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
 .kb3-tearline::after { content: ""; position: absolute; left: 0; top: -3px; height: 3px; width: calc(var(--tear) * 100%); background: #FFC800; border-radius: 2px; }
-.kb3-scissors { position: absolute; top: -17px; left: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #CC5500; box-shadow: 0 3px 0 #CC5500; animation: kb3Slide 2.2s ease-in-out infinite; }
+.kb3-scissors { position: absolute; top: -17px; left: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #B3202A; box-shadow: 0 3px 0 #B3202A; animation: kb3Slide 2.2s ease-in-out infinite; }
 .kb3-scissors .kk-ic { width: 18px; height: 18px; }
 @keyframes kb3Slide { 0%, 15% { left: -6px; } 75%, 100% { left: calc(100% - 26px); } }
 .kb3-stage.is-tearing .kb3-scissors { animation: none; left: calc(var(--tear) * 100% - 16px); }
@@ -25,11 +25,11 @@
 .kb3-hint b { font-size: 17px; font-weight: 900; }
 .kb3-hint span { font-size: 12.5px; font-weight: 700; opacity: .75; }
 @keyframes kb3Pulse { 50% { transform: translateX(-50%) scale(1.04); } }
-.kb3-tear-btn, .kb3-again, .kb3-done { padding: 12px 22px; border-radius: 16px; border: 2px solid #CC5500; background: #FF6B00; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #CC5500; }
-.kb3-again:active, .kb3-done:active { transform: translateY(2px); box-shadow: 0 1px 0 #CC5500; }
+.kb3-tear-btn, .kb3-again, .kb3-done { padding: 12px 22px; border-radius: 16px; border: 2px solid #157A41; background: #1FA45A; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #157A41; } /* Christmas green, like the bag buttons */
+.kb3-again:active, .kb3-done:active { transform: translateY(2px); box-shadow: 0 1px 0 #157A41; }
 .kb3-tear-btn { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; font-size: 16px; padding: 12px 24px; transition: opacity .25s, transform .12s; }
-.kb3-tear-btn:hover { background: #FF7A1A; }
-.kb3-tear-btn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 1px 0 #CC5500; }
+.kb3-tear-btn:hover { background: #24B866; }
+.kb3-tear-btn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 1px 0 #157A41; }
 .kb3-tear-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .kb3-tear-btn .kk-ic { width: 18px; height: 18px; }
 .kb3-close { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
@@ -74,7 +74,7 @@
 .kb3-reveal h2 { margin: 6px 0 0; font-size: clamp(26px, 6vw, 36px); font-weight: 900; animation: kb3Up .5s .95s both ease; }
 .kb3-reveal p { margin: 0 0 12px; max-width: 360px; font-size: 15px; font-weight: 700; opacity: .85; animation: kb3Up .5s 1.05s both ease; }
 .kb3-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; animation: kb3Up .5s 1.15s both ease; }
-.kb3-done { background: #fff; color: #CC5500; border-color: #fff; box-shadow: 0 4px 0 rgba(255, 255, 255, .45); }
+.kb3-done { background: #fff; color: #B3202A; border-color: #E5383B; box-shadow: 0 4px 0 #B3202A; }
 @keyframes kb3Up { from { transform: translateY(14px); opacity: 0; } }
 .kb3-confetti { position: absolute; inset: 0; pointer-events: none; }
 .kb3-confetti i { position: absolute; left: 50%; top: 40%; width: 10px; height: 15px; border-radius: 3px; background: var(--c); animation: kb3Confetti var(--d) var(--delay) cubic-bezier(.2, .75, .4, 1) both; }

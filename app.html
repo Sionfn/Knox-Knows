@@ -510,6 +510,8 @@
     #ddAvatar img { width: 100%; height: 100%; object-fit: cover; }
     .dd-identity-copy { min-width: 0; }
     .dd-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .ui-pass { margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: #FFF4CC; border: 2px solid #F2B705; color: #6B4A00; font-size: 13px; font-weight: 700; line-height: 1.45; }
+    html[data-theme="dark"] .ui-pass { background: rgba(242,183,5,.12); color: #FFD45C; }
     /* Badges (Dec 2026): a flat Knox tile with one icon — border + bottom edge in its color. */
     .kbg { --kbg: #FF6B00; --kbg-l: #FFF1E6; position: relative; width: 44px; height: 44px; flex-shrink: 0; display: inline-grid; place-items: center; border-radius: 13px; border: 2px solid var(--kbg); border-bottom-width: 4px; background: var(--kbg-l); color: var(--kbg); } /* line icons take the badge color */
     .kbg .kk-ic { width: 24px; height: 24px; }
@@ -4065,11 +4067,21 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       if (plusCredits) {
         usage.style.display = 'inline-flex';
         usage.classList.remove('unlimited');
-        usage.title = 'Typed questions are unlimited. Tap to see how photo credits work';
-        // Advent passes (doors 4 and 16): an unlimited-photos day or a half-price day.
-        const pass = window._knoxPass || {};
-        text.textContent = pass.unlimitedUntil > now ? (isCompact ? '⚡ Unlimited' : '⚡ Unlimited photos today')
-          : isCompact ? `⚡ ${left}/${max}` : `⚡ ${left} photo credits${pass.halfUntil > now ? ' · half price' : ''}`;
+        // Advent passes (doors 4 and 16): an unlimited-photos day or a half-price day,
+        // with a clock showing how long is left (repainted every minute).
+        keepPassClock(() => {
+          const pass = window._knoxPass || {}, t = Date.now();
+          if (pass.unlimitedUntil > t) {
+            text.textContent = isCompact ? '⚡ Unlimited' : `⚡ Unlimited photos ⏰ ${passLeftShort(pass.unlimitedUntil)}`;
+            usage.title = 'Unlimited photos and files until ' + passEndText(pass.unlimitedUntil);
+          } else if (pass.halfUntil > t) {
+            text.textContent = isCompact ? `⚡ ${left}/${max}` : `⚡ ${left} · half price ⏰ ${passLeftShort(pass.halfUntil)}`;
+            usage.title = 'Photos and files cost half until ' + passEndText(pass.halfUntil);
+          } else {
+            text.textContent = isCompact ? `⚡ ${left}/${max}` : `⚡ ${left} photo credits`;
+            usage.title = 'Typed questions are unlimited. Tap to see how photo credits work';
+          }
+        });
         setUsageShort(String(left));
         usage.classList.toggle('danger', left <= 2);
         return;
@@ -4080,15 +4092,45 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // Header stays a plain, clean count — the countdown and full
       // explanation live inside the click-to-open panel instead, not
       // crammed into the small header pill.
-      const pass = window._knoxPass || {}; // Advent passes (doors 4 and 16)
-      text.textContent = pass.unlimitedUntil > now ? (isCompact ? 'Unlimited' : 'Unlimited questions today')
-        : isCompact ? `${left}/${max} left`
-        : `${left} question${left === 1 ? '' : 's'} left${pass.halfUntil > now ? ' · half price' : ''}`;
+      keepPassClock(() => { // Advent passes (doors 4 and 16), with a clock for the time left
+        const pass = window._knoxPass || {}, t = Date.now();
+        if (pass.unlimitedUntil > t) {
+          text.textContent = isCompact ? 'Unlimited' : `Unlimited questions ⏰ ${passLeftShort(pass.unlimitedUntil)}`;
+          usage.title = 'Unlimited typed questions until ' + passEndText(pass.unlimitedUntil);
+        } else if (pass.halfUntil > t) {
+          text.textContent = isCompact ? `${left}/${max} left` : `${left} left · half price ⏰ ${passLeftShort(pass.halfUntil)}`;
+          usage.title = 'Questions and photos cost half until ' + passEndText(pass.halfUntil);
+        } else {
+          text.textContent = isCompact ? `${left}/${max} left` : `${left} question${left === 1 ? '' : 's'} left`;
+          usage.title = 'Tap to see how questions work';
+        }
+      });
       setUsageShort(String(left));
       usage.classList.toggle('danger', left <= 1);
     } catch (e) { /* silent */ }
   }
   window.updateUsageIndicator = updateUsageIndicator;
+  // ── Advent pass clock: "23h" / "45m" left, the end time, and a once-a-minute repaint ──
+  function passLeftShort(until) { const ms = until - Date.now(); if (ms <= 0) return ''; const h = Math.floor(ms / 3600000); return h >= 1 ? h + 'h left' : Math.max(1, Math.ceil(ms / 60000)) + 'm left'; }
+  function passLeftLong(until) { const ms = Math.max(0, until - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return h ? `${h}h ${m}m` : `${Math.max(1, m)}m`; }
+  function passEndText(until) { return new Date(until).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }); }
+  window.knoxPassEndText = passEndText;
+  let passTimer = null, passPaint = null;
+  function keepPassClock(paint) {
+    passPaint = paint; paint();
+    const active = () => { const p = window._knoxPass || {}; return Math.max(p.halfUntil || 0, p.unlimitedUntil || 0) > Date.now(); };
+    if (active() && !passTimer) passTimer = setInterval(() => {
+      if (active()) { passPaint?.(); return; }
+      clearInterval(passTimer); passTimer = null; updateUsageIndicator(); // the pass just ended: back to the normal count
+    }, 60000);
+  }
+  // The credits panel says which pass is on and when it ends.
+  function passBanner(kind) {
+    const p = window._knoxPass || {}, t = Date.now();
+    const line = p.unlimitedUntil > t ? [kind === 'plus' ? 'Unlimited photos and files' : 'Unlimited typed questions', p.unlimitedUntil]
+      : p.halfUntil > t ? [kind === 'plus' ? 'Half-price photos and files' : 'Everything costs half', p.halfUntil] : null;
+    return line ? `<p class="ui-pass">⏰ <strong>${line[0]}</strong> from the Advent Calendar: ${passLeftLong(line[1])} left (until ${passEndText(line[1])}).</p>` : '';
+  }
   // The collapsed sidebar shows just the count (or "Knox Plus") under the dot.
   function setUsageShort(v) {
     const el = document.getElementById('headerUsageShort');
@@ -4159,6 +4201,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const atMax = st.left >= st.max;
       html = `
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">⚡</span><div><span class="ui-name">Knox Plus</span><span class="ui-tag">Unlimited typed questions</span></div></div>
+        ${passBanner('plus')}
         <div class="ui-big"><b>${st.left}</b><span>photo credit${st.left === 1 ? '' : 's'} left</span></div>
         <p class="usage-info-next ui-next">${atMax ? `You're at your max saved balance.` : `+${st.regen} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
         <p class="ui-how">How this works</p>
@@ -4196,6 +4239,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
       html = `
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">🪙</span><div><span class="ui-name">Free plan</span><span class="ui-tag">Credits refill every day</span></div></div>
+        ${passBanner('free')}
         <div class="ui-big"><b>${left}</b><span>credit${left === 1 ? '' : 's'} left</span></div>
         <p class="usage-info-next ui-next">${atMax
           ? `You're at your max saved balance.`

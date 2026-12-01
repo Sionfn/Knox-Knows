@@ -231,7 +231,7 @@ test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions un
   assert.match(src('api/redeem.js'), /field === 'plusUntil' && plusCreditsOn\(\) \? \{ plusLegacyChecked: true \}/);
   assert.match(index, /<span id="kpPlusPhotos">50 credits a day for photos and files \(save up to 200\), 2 photos per message<\/span>/);
   assert.match(index, /<span class="pt-text plus">50 credits a day\*<\/span>/);
-  assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
+  assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        \$\{passBanner\('plus'\)\}\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
   assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
 });
 
