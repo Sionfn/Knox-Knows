@@ -161,7 +161,7 @@
     const make = p && TEMPLATES[p.type];
     if (!make) { el.remove(); return; }
     const tpl = make(p.vals), state = Object.fromEntries(tpl.sliders.map(s => [s[0], s[5]]));
-    el.innerHTML = `<div class="ksim-head"><span class="ksim-badge" aria-hidden="true">${window.KI ? window.KI('sliders', { tint: false }) : ''}</span><span><b>Try it yourself</b><small>${tpl.title}</small></span></div>
+    el.innerHTML = `<div class="ksim-head"><span class="ksim-badge" aria-hidden="true">${window.KI ? window.KI('sim', { tint: false }) : ''}</span><span><b>Try it yourself</b><small>${tpl.title}</small></span></div>
       <canvas class="ksim-canvas" role="img"></canvas><p class="ksim-readout" aria-live="polite"></p>
       <div class="ksim-controls">${tpl.sliders.map(([k, label, lo, hi, step]) => `<label class="ksim-slider"><span><span>${label}</span><b data-out="${k}"></b></span><input type="range" min="${lo}" max="${hi}" step="${step}" value="${state[k]}" data-k="${k}"></label>`).join('')}</div>
       <div class="ksim-actions">${tpl.play || tpl.roll ? `<button type="button" class="ksim-play">${tpl.roll ? `${PI.dice} Run again` : `${PI.play} Play`}</button>` : ''}<button type="button" class="ksim-reset">${PI.restart} Reset</button>${window.knoxSimLab ? '<button type="button" class="ksim-lab">Open in Lab →</button>' : ''}</div>`;

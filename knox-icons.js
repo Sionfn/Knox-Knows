@@ -78,6 +78,8 @@
     mail: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     triangle: '<path d="M4 20h16V4Z"/><path d="M15 20v-5h5"/>',
+    // Simulations' own icon (the sidebar's): a ball's path over the ground.
+    sim: '<path d="M3 20h18"/><path d="M5 17c3-9 11-9 14 0"/><circle cx="12" cy="9" r="2.2"/>',
     dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',
     ask: '<path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
@@ -124,14 +126,14 @@
     '🧠': 'brain', '🎯': 'target', '📇': 'cards', '🗂': 'cards', '🎥': 'video', '🧪': 'flask', '🪵': 'logs',
     '🦅': 'crown', '📚': 'book', '🍎': 'apple', '🧬': 'dna', '🏛': 'columns', '🫀': 'heart', '📥': 'inbox',
     '📤': 'outbox', '📊': 'chart', '📋': 'clip', '🖼': 'image', '📎': 'paperclip', '☁': 'cloud', '🗑': 'trash',
-    '✏': 'pencil', '☀': 'sun', '🌙': 'moon', '🧮': 'calc', '🎛': 'sliders', '💰': 'tag', '⏰': 'clock', '🔒': 'lock', '🆓': 'spark',
+    '✏': 'pencil', '☀': 'sun', '🌙': 'moon', '🧮': 'calc', '🎛': 'sim', '💰': 'tag', '⏰': 'clock', '🔒': 'lock', '🆓': 'spark',
     '💻': 'device', '❓': 'quiz', '🦊': 'fox', '🟢': 'flameGreen', '🌌': 'flamePurple', '⏱': 'clock', '📒': 'book', '☑': 'choices', '💬': 'ask',
     '💸': 'card', '✋': 'xcircle', '🔎': 'search', '🙋': 'person', '👀': 'eye', '🎒': 'cap', '✅': 'check', '🔤': 'choices', '🧩': 'match',
     '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'dice', '🔗': 'link', '♥': 'heartRed',
     '🃏': 'cards', '🍪': 'cookie', '🔑': 'lock', '⏳': 'clock', '📧': 'mail', '📈': 'chart', '🎃': 'pumpkin',
   };
   // Line icons get a color of their own where there's no better one around.
-  const TINT = { learn: '#7C3AED', check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', mail: '#1CB0F6', chart: '#58CC02', scissors: '#FF6B00' };
+  const TINT = { learn: '#7C3AED', check: '#58CC02', search: '#1CB0F6', person: '#FF6B00', chat: '#FF6B00', ask: '#FF6B00', quiz: '#46A302', choices: '#FF6B00', match: '#1CB0F6', sliders: '#B98500', sim: '#B98500', cap: '#7C3AED', leaf: '#C2571A', bulb: '#E0A100', camera: '#1CB0F6', doc: '#1CB0F6', note: '#7C3AED', target: '#FF4B4B', brain: '#EC4899', video: '#FF4B4B', cards: '#58CC02', calc: '#1CB0F6', rocket: '#FF6B00', spark: '#F2A900', warn: '#E0A100', moon: '#7C3AED', sun: '#F2A900', snowDay: '#E5383B', snowNight: '#1CB0F6', apple: '#E5484D', heart: '#E5484D', dna: '#58CC02', flask: '#14B8A6', logs: '#A0622D', clock: '#FF6B00', grimace: '#FF4B4B', pencil: '#7C3AED', xcircle: '#FF4B4B', frown: '#FF4B4B', paw: '#FF6B00', ticket: '#FF6B00', card: '#1CB0F6', mail: '#1CB0F6', chart: '#58CC02', scissors: '#FF6B00' };
 
   function KI(name, opts = {}) {
     if (F[name]) return F[name];
