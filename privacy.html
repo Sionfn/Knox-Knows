@@ -114,7 +114,7 @@
 <div class="page-hero">
   <div class="badge">🔒 Privacy Policy</div>
   <h1>Your privacy matters to us</h1>
-  <p>Last updated: November 2026 · Knox Knows</p>
+  <p>Last updated: December 2026 · Knox Knows</p>
 </div>
 
 <div class="content-wrap">
@@ -126,6 +126,7 @@
       <li><span class="dot">✔</span>We only collect what we need to run Knox Knows</li>
       <li><span class="dot">✔</span>We never sell your data to anyone</li>
       <li><span class="dot">✔</span>Your questions stay private — not shared or sold</li>
+      <li><span class="dot">✔</span>Decks and simulations you publish to Community never show your name</li>
       <li><span class="dot">✔</span>You can delete your account and data at any time</li>
       <li><span class="dot">✔</span>Payments handled entirely by Stripe — we never see your card</li>
     </ul>
@@ -141,10 +142,12 @@
     <ul>
       <li><span class="highlight">Account info</span> — your name and email address when you sign up via Google, Microsoft, or email</li>
       <li><span class="highlight">Usage data</span> — question counts and balances needed to enforce plan limits</li>
-      <li><span class="highlight">Questions &amp; chat history</span> — the questions you submit to Knox and Knox's answers. Chat history is saved to your account until you delete it or ask us to remove your account. In Ask Knox and Learn, a smaller JPEG copy of each photo you send is saved privately with its message until you delete that conversation or request account deletion. A photo that cannot be saved is identified in the chat so you can retry. Original uploaded document files are not stored in Ask Knox chat history. PDF, Word and PowerPoint files are read in your browser, and only their extracted text is sent to Knox; the file name is saved with the chat</li>
+      <li><span class="highlight">Questions &amp; chat history</span> — the questions you submit to Knox and Knox's answers. Chat history is saved to your account until you delete it or ask us to remove your account. In Ask Knox and Learn, a smaller JPEG copy of each photo you send is saved privately with its message until you delete that conversation or request account deletion. A photo that cannot be saved is identified in the chat so you can retry. Original uploaded document files are not stored in Ask Knox chat history. PDF, Word and PowerPoint files are read in your browser, and only their extracted text is sent to Knox; the file name is saved with the chat. When a question needs current facts, Knox may search the web for it (see OpenAI below), and the pages it used are shown as links with the answer</li>
       <li><span class="highlight">Learn mode</span> — Learn lessons are saved in your chat history like any other chat. For signed-in lessons, the latest photo or extracted document text you upload is also saved privately to your account so Knox can keep using it when you reopen the lesson. A new upload replaces the previously saved source. Deleting the conversation deletes its saved source too. Review memory can keep up to 12 short skill names and practice-focus notes when a skill needs another try, to suggest practice across lessons. Remove individual topics or turn off memory and clear the list in Learn's review panel. This separate review list is not removed by deleting a conversation. We also keep a small counter of how many messages a lesson has used, to apply your plan's lesson length. Video suggestions are plain links to YouTube; nothing is sent to YouTube unless you open one</li>
       <li><span class="highlight">Flashcards</span> — when you're signed in, your decks are saved to your account (and kept on your device too) so they follow you between devices; guests' decks stay only in their browser. You can delete a deck any time. When you share by link, anyone with the link can view and copy that shared version. You can stop sharing from the deck menu. Copies already saved by others stay in their accounts. When you ask Knox to make a deck, your request (and any notes, files or photos you add) is sent to Knox to write the cards</li>
-      <li><span class="highlight">Gifts &amp; events</span> — if you buy a gift code, we store the code, your email (to send it) and whether it has been used. Event progress, such as which days you studied during Flame Fest and the rewards you claimed, is saved to your account</li>
+      <li><span class="highlight">Simulations</span> — simulations you save in the Simulation Lab, and the challenges you finish, are kept in your browser on this device, not in your account (clearing your browser data removes them). A share link carries the simulation's title and settings inside it, so anyone with the link can open it. When you describe a simulation for Knox to build, your description is sent to Knox to build it. The calculator's Graph mode runs in your browser; your equations are only sent to Knox if you tap Explain it</li>
+      <li><span class="highlight">Community</span> — when you publish a deck or simulation to Community, its title, description and contents become public, with no name on them (they say "by a Knox student"). We keep your account ID with it privately so you can unpublish it and so we can handle reports. Your own photos are removed from published decks; only Wikimedia pictures stay. Likes and reports are saved with your account ID and are not shown to others</li>
+      <li><span class="highlight">Gifts &amp; events</span> — if you buy a gift code, we store the code, your email (to send it) and whether it has been used. Event progress, such as which days you studied during Flame Fest and the Advent Calendar, the doors you opened, your blind bags and figures, and the rewards you claimed, is saved to your account</li>
       <li><span class="highlight">Billing info</span> — handled entirely by Stripe. We only store your Stripe customer ID, not card details</li>
       <li><span class="highlight">Device info</span> — browser type and basic technical info for debugging</li>
       <li><span class="highlight">Discord (optional)</span> — if you use the Knox Knows bot in our Discord server, we receive your Discord user ID and the questions and replies you send it. If you connect your Discord with <code>/link</code>, we store your Discord user ID with your Knox Knows account so the bot can give you your Knox Plus perks</li>
@@ -164,6 +167,7 @@
       <li>To enforce your daily question limits based on your plan</li>
       <li>To process your subscription payments via Stripe</li>
       <li>To send you important account-related emails (receipts, password resets)</li>
+      <li>To check what's published to Community and handle reports</li>
       <li>To improve Knox's answers and fix bugs</li>
     </ul>
     <p>We do <strong>not use your questions to train AI models</strong>, <strong>sell your data</strong>, or send you marketing emails without your consent.</p>
@@ -178,7 +182,7 @@
     <p>Knox Knows uses the following third-party services to operate. Each processes some of your data under their own privacy policies:</p>
     <ul>
       <li><span class="highlight">Firebase (Google)</span> — authentication and database storage. <a href="https://firebase.google.com/support/privacy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
-      <li><span class="highlight">OpenAI</span> — powers Knox's AI responses. Questions are sent to OpenAI's API. <a href="https://openai.com/policies/privacy-policy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
+      <li><span class="highlight">OpenAI</span> — powers Knox's AI responses. Questions are sent to OpenAI's API. When a question needs current facts, OpenAI's web search tool looks it up as part of that same request. Text published to Community is also checked with OpenAI's moderation tool. <a href="https://openai.com/policies/privacy-policy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
       <li><span class="highlight">Stripe</span> — handles all payment processing. We <strong>never see or store your card details</strong>. <a href="https://stripe.com/privacy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
       <li><span class="highlight">Vercel</span> — hosts the Knox Knows platform. <a href="https://vercel.com/legal/privacy-policy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
       <li><span class="highlight">Google Analytics</span> — anonymized usage analytics. <a href="https://policies.google.com/privacy" target="_blank" style="color:#FF6B00;">Privacy policy ↗</a></li>
@@ -199,7 +203,8 @@
     <ul>
       <li><span class="highlight">Authentication</span> — Firebase uses cookies to keep you signed in</li>
       <li><span class="highlight">Usage tracking</span> — we store your daily question count locally so the progress bar updates instantly</li>
-      <li><span class="highlight">Theme preference</span> — we remember whether you prefer the light, dark or fall look</li>
+      <li><span class="highlight">Look &amp; backgrounds</span> — we remember your look (light, dark or a seasonal one like Christmas) and any custom backgrounds. A photo you pick as a Mega Knox background stays in your browser on this device and is never uploaded</li>
+      <li><span class="highlight">Simulations</span> — your saved simulations and finished challenges are kept in your browser's local storage</li>
       <li><span class="highlight">Chat history</span> — saved to your account so it follows you between devices. You can delete conversations in the app</li>
       <li><span class="highlight">Analytics</span> — we use Google Analytics to understand which features get used and where users get stuck. It sets a first-party cookie. We do not use this data for advertising</li>
     </ul>
@@ -213,6 +218,7 @@
       <div class="section-title">Data retention</div>
     </div>
     <p>We retain account and usage data needed to operate your plan while your account is active. Chat history remains available until you delete it or request account deletion. Some older browser-saved history may be removed automatically when you visit the site.</p>
+    <p>Decks and simulations you publish to Community stay public until you unpublish them or we remove them. If you delete your account, we remove your Community posts too; copies other students already added to their own decks stay with them.</p>
     <p>The Discord bot keeps only what it needs to run: how many questions each Discord user has asked today (reset every day), the current lesson so Knox can follow your replies (deleted once the lesson ends, at most 2 hours), and which members it gave the Knox Plus role. Its answers stay in the Discord channel where they were posted. A connected Discord ID stays with your Knox Knows account until you connect a different Discord, delete your account, or email us to disconnect it.</p>
     <p>If you delete your account, we will <strong>delete your personal data</strong> from our systems within 30 days, except where we are required to retain it for legal or financial compliance (Stripe retains billing records as required by law).</p>
   </div>
