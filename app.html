@@ -3990,6 +3990,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // server says this is a paid account, show the Knox Plus pill — never the
       // abuse-only safety ceiling as if it were a question count.
       if (window._viewAs !== 'free' && (planTier(data.plan) === 'paid' || planTier(window.userPlan) === 'paid' || u.isDailyBank === false) && !u.plusCredits) {
+        window._knoxPlusLegacyUntil = Number(u.plusLegacyUntil) || 0; // Plus from before Dec 1: unlimited photos until this date
+        if (window._knoxUsageState?.tier === 'plus') window._knoxUsageState = null;
         usage.style.display = 'inline-flex';
         usage.classList.remove('danger');
         usage.classList.add('unlimited');
@@ -4080,7 +4082,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">💎</span><div><span class="ui-name">Mega Knox</span><span class="ui-tag">Everything Knox has${window.userAmbassador ? ' · Ambassador' : ''}</span></div></div>
         <p class="ui-lead">Unlimited questions, no daily cap, no waiting, plus the most Knox can do.</p>
         <ul class="ui-list">
-          <li><strong>Everything in Knox Plus</strong> — unlimited questions, photos and files.</li>
+          <li><strong>Everything in Knox Plus</strong>, plus unlimited photos and files — no credits to count.</li>
           <li><strong>Up to 5 photos in one message</strong> — send a whole worksheet at once.</li>
           <li><strong>Flashcard decks up to 40 cards</strong>, made from up to 10 photos — pick the difficulty, plus fill-in-the-blank and true/false cards.</li>
           <li><strong>The longest Learn lessons</strong> — up to 50 replies (Plus: 30).</li>
@@ -4115,6 +4117,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       html = `
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">⚡</span><div><span class="ui-name">Knox Plus</span><span class="ui-tag">Unlimited, for real</span></div></div>
         <p class="ui-lead">Ask as much as you need, whenever you need it. No daily cap, no waiting.</p>
+        ${window._knoxPlusLegacyUntil > Date.now() ? `<p class="ui-lead"><strong>You joined before December 1</strong>, so photos and files stay unlimited until ${new Date(window._knoxPlusLegacyUntil).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. After that, Knox Plus keeps unlimited typed questions and gives you 50 photo credits a day.</p>` : ''}
         <ul class="ui-list">
           <li><strong>Unlimited questions</strong>, photos and files — up to 2 photos in one message.</li>
           <li><strong>Flashcard decks up to 15 cards</strong>, made by Knox from up to 5 photos — 40 decks a day.</li>
