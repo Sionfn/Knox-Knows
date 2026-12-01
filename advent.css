@@ -169,3 +169,18 @@ html[data-theme="dark"] .adv-prize-txt small { color: #FF8A8C; }
 .adv-fact-label { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; color: #1CB0F6; }
 .adv-reveal-card .adv-fact p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--text-light); text-align: left; }
 .adv-reveal-card > .adv-btn { display: block; width: 100%; }
+
+/* The prize card takes its door's color; its main button takes the other
+   Christmas color (red door → red card, green button; green door → the reverse). */
+.adv-reveal-card.rv-red { border-color: #E5383B; box-shadow: 0 6px 0 #B3202A; }
+.adv-reveal-card.rv-green { border-color: #1FA45A; box-shadow: 0 6px 0 #157A41; }
+.adv-reveal-card.rv-gold { border-color: #F2B705; box-shadow: 0 6px 0 #C99400; }
+.adv-reveal-card.rv-red > .adv-btn { background: #1FA45A; border-color: #157A41; box-shadow: 0 4px 0 #157A41; }
+.adv-reveal-card.rv-red > .adv-btn:active { box-shadow: 0 1px 0 #157A41; }
+.adv-reveal-card.rv-green .adv-reveal-n { background: #E3F6EA; color: #157A41; }
+.adv-reveal-card.rv-gold .adv-reveal-n { background: #FFF4CC; color: #8A6200; }
+html[data-theme="dark"] .adv-reveal-card.rv-green .adv-reveal-n { background: rgba(31,164,90,.18); color: #7BE0A5; }
+html[data-theme="dark"] .adv-reveal-card.rv-gold .adv-reveal-n { background: rgba(242,183,5,.18); color: #FFD45C; }
+/* The preview's practice calendar says so up top. */
+.adv-practice { margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: #FFF4CC; border: 2px solid #F2B705; color: #6B4E00; font-size: 13px; font-weight: 700; line-height: 1.45; text-align: center; }
+html[data-theme="dark"] .adv-practice { background: rgba(242,183,5,.14); color: #FFD45C; }

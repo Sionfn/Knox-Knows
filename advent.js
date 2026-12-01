@@ -19,7 +19,10 @@
   // Before December the preview shows the demo, so the calendar can be tried.
   const today = () => demo ? '2026-12-25' : localDay();
   const season = () => localDay() >= '2026-12-01' && Date.now() < Date.parse('2027-01-01T12:00:00Z');
+  const forcedDemo = demo;
   if (preview && !season()) demo = true;
+  // The preview's practice calendar ends at midnight on Dec 1, even in a tab opened before then.
+  const endPractice = () => { if (demo && !forcedDemo && season()) { demo = false; state = null; bags = null; } };
   const active = () => demo || season();
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ki = html => window.KI?.fill ? window.KI.fill(html) : html;
@@ -84,6 +87,7 @@
   // One request at a time, shared by the sidebar count and the calendar.
   let loading = null;
   function load() {
+    endPractice();
     if (demo) { state = state?.demo ? state : demoState(); return Promise.resolve(); }
     if (loading) return loading;
     const signal = account.signal;
@@ -123,6 +127,8 @@
     '<path d="M12 2.8a3 3 0 0 1 2.1 5.1H18a1.6 1.6 0 0 1 0 3.2h-3v2.3l2.6 4.6a1.6 1.6 0 0 1-2.8 1.6L12 15.5l-2.8 4.1a1.6 1.6 0 0 1-2.8-1.6L9 13.4v-2.3H6a1.6 1.6 0 0 1 0-3.2h3.9A3 3 0 0 1 12 2.8Z" fill="#C97B3C" stroke="#8B5A2B" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="10.4" r=".85" fill="#fff"/><circle cx="12" cy="13" r=".85" fill="#fff"/>', // gingerbread
   ];
   const deco = n => `<svg class="adv-deco" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DECO[n === 25 ? 2 : (n - 1) % DECO.length]}</svg>`;
+  // Odd doors red, even doors green, door 25 gold — the prize card matches its door.
+  const doorColor = n => n === 25 ? 'gold' : n % 2 ? 'red' : 'green';
   function door(d) {
     const s = doorState(d), big = d.n === 25;
     const inner = s === 'open' ? `<span class="adv-prize">${prizeIcon(d.label)}</span><span class="adv-n">${d.n}</span>`
@@ -131,7 +137,7 @@
       : s === 'missed' ? `<span class="adv-n">${d.n}</span><span class="adv-cta">❄️ Missed</span>`
       : `<span class="adv-n">${d.n}</span>`;
     const name = s === 'open' ? `Door ${d.n}, opened: ${d.label}` : s === 'ready' ? `Door ${d.n}, ready to open` : s === 'today' ? `Door ${d.n}: study today to open it` : s === 'missed' ? `Door ${d.n}, missed` : `Door ${d.n}, opens December ${d.n}`;
-    const rb = big ? 'gold' : d.n % 2 ? 'red' : 'green';
+    const rb = doorColor(d.n);
     return `<button type="button" class="adv-door is-${s} rb-${rb}${big ? ' is-big' : ''}" data-door="${d.n}" aria-label="${esc(name)}"${s === 'later' ? ' aria-disabled="true"' : ''}>${deco(d.n)}${inner}</button>`;
   }
   let shown = '';
@@ -144,11 +150,12 @@
     if (error && !state) { paint(card, head() + `<p class="adv-note">${esc(error)}</p><div class="adv-actions"><button type="button" class="adv-btn" data-retry>Try again</button></div>`); return; }
     const doors = state.doors, opened = doors.filter(d => d.opened).length;
     paint(card, ki(head() +
+      (state.demo ? '<p class="adv-practice"><b>Practice calendar:</b> try every door here, but nothing is saved and no prizes are given.</p>' : '') +
       `<div class="adv-meta"><span><b>${opened}</b> of 25 opened</span><span>🛡️ <b>${state.shields || 0}</b> Flame Shield${state.shields === 1 ? '' : 's'}</span></div>` +
       bagsPanel() +
       `<div class="adv-grid">${doors.map(door).join('')}</div>` +
       (state.giftCode ? `<p class="adv-gift">🎁 Your Mega Knox week for a friend: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a></p>` : '') +
-      `<p class="adv-note">Ask Knox a question or do a Learn step from December 1–25 to open that day’s door. Open your doors by December 31. Missed a day? A 🛡️ Flame Shield saves it.${state.demo ? ' <b>Demo:</b> every door is ready, so you can try opening all 25. Nothing is saved.' : ''}</p>`));
+      `<p class="adv-note">Ask Knox a question or do a Learn step from December 1–25 to open that day’s door. Open your doors by December 31. Missed a day? A 🛡️ Flame Shield saves it.</p>`));
   }
   // Your blind bags live here: every door has one, and you tear them open
   // right on the calendar (the 3D bag, bags.js / bags3d.js).
@@ -194,7 +201,7 @@
       return `<li class="adv-prize-row${bagItem ? ' is-bag' : ''}"><span class="adv-prize-ic" aria-hidden="true">${bagItem ? PACK : prizeIcon(item)}</span><span class="adv-prize-txt"><b>${esc(bagItem ? 'A Knox blind bag' : text)}</b>${bagItem && fresh ? '<small>Waiting for you at the top of the calendar</small>' : ''}</span></li>`;
     };
     const treat = TREATS[d.n - 1], tip = /^Study tip:\s*/i.test(treat);
-    pop.innerHTML = ki(`<div class="adv-reveal-card" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><h3 id="advRevealT">${fresh ? (prizes.length > 1 ? 'You got:' : 'You got') : 'Behind this door:'}</h3><ul class="adv-prizes">${prizes.map(row).join('')}</ul><div class="adv-fact"><span class="adv-fact-label">${tip ? 'Study tip' : d.n === 25 ? 'From Knox' : 'Winter fact'}</span><p>${esc(treat.replace(/^Study tip:\s*/i, ''))}</p></div><button type="button" class="adv-btn" data-done>${fresh ? 'Back to my calendar' : 'Close'}</button></div>`);
+    pop.innerHTML = ki(`<div class="adv-reveal-card rv-${doorColor(d.n)}" role="dialog" aria-modal="true" aria-labelledby="advRevealT"><span class="adv-reveal-n">Door ${d.n}</span><h3 id="advRevealT">${fresh ? (prizes.length > 1 ? 'You got:' : 'You got') : 'Behind this door:'}</h3><ul class="adv-prizes">${prizes.map(row).join('')}</ul><div class="adv-fact"><span class="adv-fact-label">${tip ? 'Study tip' : d.n === 25 ? 'From Knox' : 'Winter fact'}</span><p>${esc(treat.replace(/^Study tip:\s*/i, ''))}</p></div><button type="button" class="adv-btn" data-done>${fresh ? 'Back to my calendar' : 'Close'}</button></div>`);
     const bag = fresh && /blind bag/i.test(d.label);
     const done = () => {
       pop.remove();
@@ -227,6 +234,7 @@
         if (signal.aborted) return;
         state = data; saveCache('doors', data);
         window.knoxRefreshPlan?.();
+        window.loadStreak?.(window.currentUser?.uid); // new Flame Shields / flame look show at once
         window.knoxFlameFest?.applyFlameStyle?.(state.flameStyle);
       }
       if (signal.aborted || wrap !== screen) return;
@@ -242,6 +250,7 @@
   // ── Open / close ─────────────────────────────────────────────────────────
   let lastFocus = null;
   async function open() {
+    endPractice();
     if (!window.currentUser && !demo) { window.openAuthModal?.('signup'); return; }
     if (wrap) return;
     lastFocus = document.activeElement;

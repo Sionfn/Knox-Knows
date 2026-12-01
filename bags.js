@@ -15,7 +15,10 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ki = html => window.KI?.fill ? window.KI.fill(html) : html;
   const preview = /preview|localhost|127\.0\.0\.1/.test(location.hostname);
-  let demo = /[?&]advent=demo/.test(location.search) || (preview && new Date() < new Date('2026-12-01T00:00:00'));
+  const forcedDemo = /[?&]advent=demo/.test(location.search);
+  let demo = forcedDemo || (preview && new Date() < new Date('2026-12-01T00:00:00'));
+  // The preview's practice bags end at midnight on Dec 1, even in a tab opened before then.
+  const endPractice = () => { if (demo && !forcedDemo && new Date() >= new Date('2026-12-01T00:00:00')) { demo = false; state = null; } };
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const SERIES = [
@@ -98,6 +101,7 @@
     });
   }
   async function load() {
+    endPractice();
     if (demo) { state = state || demoState(); demoRewards(); return; }
     const signal = account.signal;
     try {
@@ -272,6 +276,7 @@
     n.textContent = t; n.classList.add('kb-flash'); setTimeout(() => n.classList.remove('kb-flash'), 1400);
   }
   async function open() {
+    endPractice();
     if (!window.currentUser && !demo) { window.openAuthModal?.('signup'); return; }
     if (wrap) return;
     lastFocus = document.activeElement;
@@ -299,6 +304,7 @@
   // one right there with the 3D bag; you land back on the calendar after.
   // fresh: re-read from the server (after studying, a bag may have been earned).
   async function status(fresh) {
+    endPractice();
     if (!window.currentUser && !demo) return null;
     const signal = account.signal;
     if (!state || (fresh && !demo)) await load();

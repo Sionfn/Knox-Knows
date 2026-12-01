@@ -52,7 +52,14 @@ test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashc
 
 test('Advent Calendar: plain Knox door tiles (red / green / gold), the preview demo opens all 25, the pack fits, opens at once', () => {
   const js = src('advent.js'), css = src('advent.css');
-  assert.match(js, /const rb = big \? 'gold' : d\.n % 2 \? 'red' : 'green';/);
+  assert.match(js, /const doorColor = n => n === 25 \? 'gold' : n % 2 \? 'red' : 'green';/);
+  assert.match(js, /const rb = doorColor\(d\.n\);/);
+  // The prize card takes its door's color; a red card gets a green button.
+  assert.match(js, /adv-reveal-card rv-\$\{doorColor\(d\.n\)\}/);
+  assert.match(src('advent.css'), /\.adv-reveal-card\.rv-red > \.adv-btn \{ background: #1FA45A;/);
+  // The preview's practice calendar ends at midnight Dec 1 even in an open tab, and says so up top.
+  assert.match(js, /const endPractice = \(\) => \{ if \(demo && !forcedDemo && season\(\)\)/);
+  assert.match(js, /Practice calendar:<\/b> try every door here, but nothing is saved/);
   assert.match(js, /opened = \[\]; \/\/ the preview: every door closed and ready to open/);
   assert.match(js, /await Promise\.all\(\[load\(\), refreshBags\(had\)\]\)/);
   assert.match(js, /render\(\); \/\/ right away: the doors we already have, or the calendar's shape while they load/);
