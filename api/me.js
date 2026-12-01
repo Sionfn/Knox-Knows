@@ -247,7 +247,9 @@ export default async function handler(req, res) {
       tier: planTierName, // 'free' | 'plus' | 'mega'
       planStatus: userData.planStatus || "none",
       trialDenied: userData.trialDenied || null, // a repeat free trial was refused (see webhook.js)
-      usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" || plusCredits, plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen },
+      usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" || plusCredits, plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen,
+        // Plus from before Dec 1: photos stay unlimited until this time (the app says so).
+        plusLegacyUntil: planTierName === "plus" && !plusCredits ? (Number(userData.plusLegacyUntil) || 0) : 0 },
       streak,
       studiedToday,
     });

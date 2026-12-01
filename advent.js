@@ -104,10 +104,10 @@
     if (d.day < today()) return 'missed';
     return 'later';
   }
-  // The door's prize as one icon: its first emoji (bonus questions show a star).
+  // The door's prize as one icon: its first emoji (bonus questions show the credits coin).
   // A blind bag prize shows the real Knox pack (not an emoji).
   const PACK = '<img class="adv-pack" src="/bags/knox-pack.webp" alt="" draggable="false">';
-  const prizeIcon = label => { const e = (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['⭐'])[0]; return /^🛍/u.test(e) ? PACK : e; };
+  const prizeIcon = label => { const e = (String(label).match(/\p{Extended_Pictographic}\uFE0F?/u) || ['🪙'])[0]; return /^🛍/u.test(e) ? PACK : e; };
   // A little Christmas drawing in the corner of every door (flat Knox colors, no emoji).
   const DECO = [
     '<g fill="none" stroke="#1CB0F6" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.6 4.6 12 6.6l2.4-2M9.6 19.4 12 17.4l2.4 2"/></g>', // snowflake
