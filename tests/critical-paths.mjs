@@ -2323,21 +2323,54 @@ test('Advent eligibility follows a successful answer even after a Flashcards str
   assert.equal(res.code, 410);
 });
 
-test('Plus blind-bag rewards award usable shields once and leave credit balances alone', async () => {
-  const { db, store } = memoryDb();
-  store.set('users/u1', { plan: 'super', flameShields: 2, knoxBags: { got: { elf: 1 } } });
-  const handler = await load('api/flame-fest.js', { db });
-  const request = ffReq('POST', { bags: 'reward', reward: 'first' });
+test('Advent and blind bags (Dec 1): Plus doors give photo credits, door 25 gives Free a Plus week on credits, only 12/12 earns 2 weeks of Mega', async () => {
+  const DAY = 86400000;
+  // Knox Plus, door 2: +10 photo credits into the Plus bank (it starts at 50).
+  let { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'super', advent: { days: ['2026-12-02'] } });
+  let handler = await load('api/flame-fest.js', { db, date: fakeDate('2026-12-02T18:00:00Z') });
   let res = response();
-  await handler(request, res);
+  await handler(ffReq('POST', { advent: 'open', door: 2 }), res);
   assert.equal(res.code, 200);
-  assert.match(res.body.label, /Flame Shield/);
-  assert.equal(store.get('users/u1').flameShields, 3);
-  assert.equal(store.has('users/u1/usage/plusBank'), false);
+  assert.equal(store.get('users/u1/usage/plusBank').balance, 60);
+  assert.equal(store.has('users/u1/usage/bank'), false, 'Plus never gets Free bonus questions');
+  assert.match(res.body.doors[1].label, /^\+10 photo credits/);
+
+  // Free, door 25: a week of Knox Plus that uses photo credits.
+  ({ db, store } = memoryDb());
+  store.set('users/u1', { advent: { days: ['2026-12-25'] } });
+  const now = Date.parse('2026-12-25T18:00:00Z');
+  handler = await load('api/flame-fest.js', { db, date: fakeDate('2026-12-25T18:00:00Z') });
   res = response();
-  await handler(request, res);
-  assert.equal(res.code, 409);
-  assert.equal(store.get('users/u1').flameShields, 3);
+  await handler(ffReq('POST', { advent: 'open', door: 25 }), res);
+  assert.equal(res.code, 200);
+  const u = store.get('users/u1');
+  assert.equal(u.plusUntil, now + 7 * DAY);
+  assert.equal(u.plusLegacyChecked, true);
+  assert.equal(u.plusLegacyUntil, 0);
+  assert.equal(u.megaUntil, undefined);
+
+  // Blind bags: no step rewards; all 12 → 2 weeks of Mega Knox (Free/Plus) or 2 weeks to gift (Mega).
+  const all12 = { elf: 1, snowman: 1, reindeer: 1, gingerbread: 1, cocoa: 1, sweater: 1, skater: 1, caroler: 1, snowball: 1, santa: 1, nutcracker: 1, golden: 1 };
+  ({ db, store } = memoryDb());
+  store.set('users/u1', { plan: 'super', knoxBags: { got: { elf: 1 } } });
+  handler = await load('api/flame-fest.js', { db, date: fakeDate('2026-12-10T18:00:00Z') });
+  res = response();
+  await handler(ffReq('POST', { bags: 'reward', reward: 'first' }), res);
+  assert.equal(res.code, 400, 'the 1/12 step reward is gone');
+  store.set('users/u1', { plan: 'super', knoxBags: { got: all12 } });
+  res = response();
+  await handler(ffReq('POST', { bags: 'claim' }), res);
+  assert.equal(res.code, 200);
+  assert.equal(store.get('users/u1').megaUntil, Date.parse('2026-12-10T18:00:00Z') + 14 * DAY);
+  assert.ok(plain(store.get('users/u1').flameStyles).includes('gold'));
+  store.set('users/u2', { plan: 'max', knoxBags: { got: all12 } });
+  const mega = await load('api/flame-fest.js', { db, date: fakeDate('2026-12-10T18:00:00Z'), token: { uid: 'u2' } });
+  res = response();
+  await mega(ffReq('POST', { bags: 'claim' }), res);
+  assert.equal(res.code, 200);
+  const gift = [...store.keys()].find(k => k.startsWith('giftCodes/'));
+  assert.equal(store.get(gift).days, 14);
 });
 
 test('deck links stay on preview, omit uploaded images by default, and revoke for the owner only', async () => {

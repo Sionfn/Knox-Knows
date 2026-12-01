@@ -122,3 +122,18 @@ html[data-theme="dark"] .kb-rw.is-claimed small { color: #58CC02; }
 .kb-rw-btn { margin-top: 4px; padding: 4px 10px; border-radius: 9px; border: 2px solid #D9A300; background: #FFC800; color: #3D2800; font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 #B98500; }
 .kb-rw-done { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #1FA45A; color: #fff; font-size: 11px; font-weight: 900; }
 @media (max-width: 560px) { .kb-ladder ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The one collecting reward (all 12), always shown so you know what you're working toward. */
+.kb-goal { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; border: 2px solid #F2B705; background: #FFF8DB; }
+.kb-goal.is-ready { background: #FFF1B8; box-shadow: 0 3px 0 #D9A300; }
+.kb-goal-ic { flex-shrink: 0; font-size: 22px; line-height: 1; }
+.kb-goal-ic .kk-ic { width: 26px; height: 26px; }
+.kb-goal-txt { flex: 1; display: grid; gap: 2px; text-align: left; }
+.kb-goal-txt b { font-size: 14px; font-weight: 900; color: #6B4A00; }
+.kb-goal-txt small { font-size: 12.5px; font-weight: 700; line-height: 1.4; color: #7A5A12; }
+.kb-goal-n { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: #fff; border: 2px solid #F2B705; font-size: 13px; font-weight: 900; color: #6B4A00; }
+.kb-goal .kb-rw-btn { margin: 0; flex-shrink: 0; padding: 7px 14px; font-size: 13.5px; }
+html[data-theme="dark"] .kb-goal { background: rgba(255, 200, 0, .10); }
+html[data-theme="dark"] .kb-goal-txt b, html[data-theme="dark"] .kb-goal-n { color: #FFD45C; }
+html[data-theme="dark"] .kb-goal-txt small { color: #E9D7A0; }
+html[data-theme="dark"] .kb-goal-n { background: transparent; }

@@ -5,7 +5,7 @@
 // Nutcracker Knox (epic) and ✨ Golden Knox (secret). Bags are earned, never
 // sold: one behind every Advent Calendar door and one for every 10 questions
 // asked in December (up to 3 a day). 3 duplicates trade in for a new bag.
-// Collect all 12 for 30 days of Mega Knox (or a Mega month to gift) and the
+// Collect all 12 for 2 weeks of Mega Knox (or 2 Mega weeks to gift) and the
 // Golden Flame. The server (api/flame-fest.js,
 // ?event=bags) keeps the bags and picks every figure.
 //
@@ -91,8 +91,8 @@
     if (!r.ok) throw new Error(j.error || 'Blind bags are busy right now. Please try again.');
     return j;
   }
-  // The collection ladder (the server's BAG_REWARDS; the demo shows the free labels).
-  const DEMO_REWARDS = [['first', '1/12', 1, null, '+5 bonus credits'], ['three', '3/12', 3, null, '+10 bonus credits'], ['six', '6/12', 6, null, '+20 bonus credits'], ['nine', '9/12', 9, null, '+30 bonus credits'], ['eleven', '11/12', 11, null, '+50 bonus credits']];
+  // No collecting steps any more (the server's BAG_REWARDS is empty): only all 12 earns a reward.
+  const DEMO_REWARDS = [];
   function demoRewards() {
     const owned = SERIES.filter(c => state.got[c.id]).length;
     state.rewards = DEMO_REWARDS.map(([id, title, n, set, label]) => {
@@ -143,10 +143,10 @@
       </div>
       <div class="kb-meta"><span><b>${owned}</b> of 12 collected</span>${state.dupes >= 3 ? '<button type="button" class="kb-trade" data-trade>Trade 3 duplicates for a bag</button>' : ''}</div>
       ${reward(owned)}
-      ${ladder()}
+      ${goal(owned)}
       ${oddsHtml()}
       <div class="kb-grid">${SERIES.map(slot).join('')}</div>
-      <p class="kb-note">Collect all 12 for 30 days of Mega Knox (a Mega month to gift if you have it) and the Golden Flame. 3 duplicates trade in for a new bag. Bags are always earned, never sold.${state.demo ? ' <b>Demo:</b> nothing is saved.' : ''}</p>`);
+      <p class="kb-note">3 duplicates trade in for a new bag. Bags are always earned, never sold.${state.demo ? ' <b>Demo:</b> nothing is saved.' : ''}</p>`);
   }
   const head = () => `<button type="button" class="kb-x" data-close aria-label="Close">✕</button><div class="kb-head"><span class="kb-badge">🛍️ Blind bags · Series 1</span><h2 id="kbTitle">Knox’s <span>Christmas</span></h2><p>12 figures to collect, including a secret one.</p></div>`;
   function slot(c) {
@@ -154,13 +154,17 @@
     return n ? `<div class="kb-slot r-${c.rarity}" title="${esc(c.name)}"><div class="kb-slot-art">${figure(c.id)}</div><b>${esc(c.name)}</b><small>${RARITY[c.rarity]}${n > 1 ? ` · ×${n}` : ''}</small></div>`
       : `<div class="kb-slot is-missing" title="Not found yet"><div class="kb-slot-art">${c.rarity === 'secret' ? '<span class="kb-secret">?</span>' : figure(c.id)}</div><b>???</b><small>${c.rarity === 'secret' ? 'Secret' : RARITY[c.rarity]}</small></div>`;
   }
-  // Rewards for collecting (bonus credits on Free): a step at 1, 3, 6, 9 and 11
-  // figures and for each full rarity, each claimed with a tap.
+  // The one collecting reward, always in view: all 12 figures → 2 weeks of Mega
+  // Knox (2 weeks to gift if you already have Mega) and the Golden Flame.
+  function goal(owned) {
+    if (state.claimed) return '';
+    return `<div class="kb-goal${state.complete ? ' is-ready' : ''}"><span class="kb-goal-ic" aria-hidden="true">🏆</span><span class="kb-goal-txt"><b>Collect all 12 to win</b><small>2 weeks of Mega Knox (or 2 weeks to gift a friend if you already have Mega) + the Golden Flame</small></span>${state.complete ? '<button type="button" class="kb-rw-btn" data-claim>Claim</button>' : `<span class="kb-goal-n">${owned}/12</span>`}</div>`;
+  }
   function ladder() {
     if (!state.rewards?.length) return '';
     const owned = SERIES.filter(c => state.got[c.id]).length;
     const chip = (title, label, claimed, ready, attr) => `<li class="kb-rw${claimed ? ' is-claimed' : ready ? ' is-ready' : ''}"><b>${title}</b><small>${label}</small>${claimed ? '<span class="kb-rw-done">✓</span>' : ready ? `<button type="button" class="kb-rw-btn" ${attr}>Claim</button>` : ''}</li>`;
-    return `<div class="kb-ladder"><b class="kb-ladder-head">🎁 Rewards</b><ol>${state.rewards.map(r => chip(esc(r.title), esc(r.label.replace(/ bonus credits$/, ' credits')), r.claimed, r.ready, `data-reward="${r.id}"`)).join('')}${chip('12/12', '30 days Mega + Golden Flame', state.claimed, state.complete, 'data-claim')}</ol></div>`;
+    return `<div class="kb-ladder"><b class="kb-ladder-head">🎁 Rewards</b><ol>${state.rewards.map(r => chip(esc(r.title), esc(r.label.replace(/ bonus credits$/, ' credits')), r.claimed, r.ready, `data-reward="${r.id}"`)).join('')}${chip('12/12', '2 weeks Mega + Golden Flame', state.claimed, state.complete, 'data-claim')}</ol></div>`;
   }
   async function claimReward(id) {
     if (busy) return; busy = true;
@@ -174,7 +178,7 @@
     finally { if (!signal.aborted) busy = false; }
   }
   function reward(owned) {
-    if (state.claimed) return `<div class="kb-reward done">🏆 <span>Collection complete! ${state.giftCode ? `Your Mega month to gift: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a>` : '30 days of Mega Knox and the Golden Flame are yours.'}</span></div>`;
+    if (state.claimed) return `<div class="kb-reward done">🏆 <span>Collection complete! ${state.giftCode ? `Your 2 Mega Knox weeks to gift: <a href="/redeem?code=${esc(state.giftCode)}" target="_blank" rel="noopener">knoxknowsapp.com/redeem?code=${esc(state.giftCode)}</a>` : '2 weeks of Mega Knox and the Golden Flame are yours.'}</span></div>`;
     return `<div class="kb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="${owned}" aria-label="Collection progress"><span style="width:${owned / 12 * 100}%"></span></div>`;
   }
 

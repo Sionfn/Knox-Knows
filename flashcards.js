@@ -260,7 +260,7 @@ function home(query=''){
 }
 function renderDecks(query){
   const grid=panel.querySelector('#fcDecks');
-  const results=[...decks].sort((a,b)=>(a.createdAt||a.updatedAt||0)-(b.createdAt||b.updatedAt||0)).map(d=>[d,flavorOf(d.id)]).filter(([d])=>d.title.toLowerCase().includes(query.toLowerCase()));
+  const results=[...decks].sort((a,b)=>(b.createdAt||b.updatedAt||0)-(a.createdAt||a.updatedAt||0)) /* newest deck first */.map(d=>[d,flavorOf(d.id)]).filter(([d])=>d.title.toLowerCase().includes(query.toLowerCase()));
   if(!results.length){
     grid.style.display='block';
     grid.innerHTML=decks.length

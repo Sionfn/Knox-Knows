@@ -184,3 +184,10 @@ html[data-theme="dark"] .adv-reveal-card.rv-gold .adv-reveal-n { background: rgb
 /* The preview's practice calendar says so up top. */
 .adv-practice { margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: #FFF4CC; border: 2px solid #F2B705; color: #6B4E00; font-size: 13px; font-weight: 700; line-height: 1.45; text-align: center; }
 html[data-theme="dark"] .adv-practice { background: rgba(242,183,5,.14); color: #FFD45C; }
+
+/* The flame prizes (doors 7 and 17) flicker gently on the doors and the prize card. */
+:is(.adv-prize, .adv-prize-ic) .kk-flame { transform-origin: 50% 92%; animation: advFlameFlick 1.4s ease-in-out infinite; }
+:is(.adv-prize, .adv-prize-ic) .knox-flame { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.adv-prize-ic .knox-flame { font-size: 22px; }
+@keyframes advFlameFlick { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 30% { transform: scale(1.04, .95) rotate(-3deg); } 65% { transform: scale(.97, 1.06) rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) { :is(.adv-prize, .adv-prize-ic) .kk-flame { animation: none; } }

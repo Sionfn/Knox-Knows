@@ -29,7 +29,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
-import { MEGA_PLAN } from "./_plans.js";
+import { MEGA_PLAN, BANKS } from "./_plans.js";
 import { advanceStudyStreak, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 
 if (!getApps().length) {
@@ -135,8 +135,9 @@ function status(data, tester = false) {
 // ── Advent Calendar (December 2026) ─────────────────────────────────────────
 // 25 doors, Dec 1–25. Studying on a day (or a Flame Shield covering it)
 // unlocks that day's door; opening it gives its surprise. Doors stay
-// openable until Dec 31. Free members mostly get bonus questions; Plus and
-// Mega (already unlimited) get Flame Shields and looks on the big doors.
+// openable until Dec 31. Free members mostly get bonus questions; Knox Plus gets
+// photo credits instead (its typed questions are already unlimited); Mega
+// (unlimited) gets Flame Shields and looks on the big doors.
 // GET ?event=advent → { event, tier, doors: [{ n, day, studied, opened, label }], shields, flameStyle, flameStyles, giftCode }
 // POST { advent: 'open', door: n } → same, plus { opened: n }
 const ADVENT = { name: "Advent Calendar", start: ADVENT_START, end: ADVENT_END, openUntil: "2026-12-31", closesAt: "2027-01-01T12:00:00Z" };
@@ -144,20 +145,22 @@ const adventDay = n => `2026-12-${String(n).padStart(2, "0")}`;
 const BIG = {
   6:  { free: { gives: { shields: 1 }, label: "🛡️ Flame Shield" }, plus: { gives: { shields: 1 }, label: "🛡️ Flame Shield" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
   7:  { all: { gives: { style: "frost" }, label: "❄️ Frost Flame" } },
-  13: { free: { gives: { bonus: 10, shields: 1 }, label: "+10 bonus questions + 🛡️ Flame Shield" }, plus: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
+  13: { free: { gives: { bonus: 10, shields: 1 }, label: "+10 bonus questions + 🛡️ Flame Shield" }, plus: { gives: { photo: 20, shields: 2 }, label: "+20 photo credits + 🛡️🛡️ 2 Flame Shields" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
   17: { all: { gives: { style: "ruby" }, label: "❤️ Ruby Flame" } },
   20: { free: { gives: { shields: 1 }, label: "🛡️ Flame Shield" }, plus: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" }, mega: { gives: { shields: 2 }, label: "🛡️🛡️ 2 Flame Shields" } },
-  24: { free: { gives: { bonus: 15, shields: 1 }, label: "+15 bonus questions + 🛡️ Flame Shield" }, plus: { gives: { shields: 3 }, label: "🛡️🛡️🛡️ 3 Flame Shields" }, mega: { gives: { shields: 3 }, label: "🛡️🛡️🛡️ 3 Flame Shields" } },
-  25: { free: { gives: { megaDays: 5 }, label: "🎁 5 days of Mega Knox" }, plus: { gives: { megaDays: 7 }, label: "🎁 7 days of Mega Knox" },
+  24: { free: { gives: { bonus: 15, shields: 1 }, label: "+15 bonus questions + 🛡️ Flame Shield" }, plus: { gives: { photo: 30, shields: 3 }, label: "+30 photo credits + 🛡️🛡️🛡️ 3 Flame Shields" }, mega: { gives: { shields: 3 }, label: "🛡️🛡️🛡️ 3 Flame Shields" } },
+  25: { free: { gives: { plusDays: 7 }, label: "🎁 A week of Knox Plus" }, plus: { gives: { megaDays: 7 }, label: "🎁 7 days of Mega Knox" },
         mega: { gives: { gift: 7 }, label: "🎁 A Mega Knox week to gift a friend" } },
 };
-// The small doors: Free gets bonus questions; Plus and Mega get a treat
-// (a winter fact or study tip, shown by the app) — they're already unlimited.
+// The small doors: Free gets bonus questions, Knox Plus gets photo credits (a
+// photo is 2, so +10 = 5 photos); Mega gets the treat (a winter fact or study
+// tip, shown by the app) — it's already unlimited.
 // Every door also holds a Knox blind bag (the only way to get them).
 const adventPrize = (n, tier) => {
   const b = BIG[n];
   const base = b ? (b.all || (tier === "mega" && b.mega) || (tier === "free" ? b.free : b.plus))
-    : tier === "free" ? { gives: { bonus: 5 }, label: "+5 bonus questions" } : { gives: {}, label: "" };
+    : tier === "free" ? { gives: { bonus: 5 }, label: "+5 bonus questions" }
+    : tier === "plus" ? { gives: { photo: 10 }, label: "+10 photo credits" } : { gives: {}, label: "" };
   return { gives: { ...base.gives, bag: 1 }, label: base.label ? base.label + " + 🛍️ Blind bag" : "🛍️ A Knox blind bag" };
 };
 function adventStatus(data, tester = false) {
@@ -180,8 +183,9 @@ function adventStatus(data, tester = false) {
 // duplicates traded in for a new one.
 // Odds favor figures you don't have yet; ✨ Golden Knox drops only once you
 // have 8 of the other 11 (and is certain when it's the last one missing).
-// Collect all 12: 30 days of Mega Knox (a Mega month to gift if already Mega),
-// the Collector badge (knoxBags.collector) and the 🟡 Golden Flame.
+// Collect all 12: 2 weeks of Mega Knox (2 Mega weeks to gift if already Mega),
+// the Collector badge (knoxBags.collector) and the 🟡 Golden Flame. That's the
+// only collecting reward (user, Dec 1): no steps for 1, 3, 6, 9 or 11 figures.
 // GET ?event=bags → { series, unopened, got, dupes, complete, claimed, giftCode }
 // POST { bags: 'open' | 'trade' | 'claim' }
 const BAG_SERIES = [
@@ -194,13 +198,8 @@ const BAG_SERIES = [
 const RARITY_ODDS = { common: 64, rare: 25, epic: 10, secret: 1 };
 // Collection rewards: a prize at 1, 3, 6, 9 and 11 of the 12 figures (plus the
 // collect-all reward at 12). Free gets bonus credits; Plus and Mega get Flame Shields.
-const BAG_REWARDS = [
-  ["first", 1, null, "1/12", 5, 1],
-  ["three", 3, null, "3/12", 10, 1],
-  ["six", 6, null, "6/12", 20, 2],
-  ["nine", 9, null, "9/12", 30, 3],
-  ["eleven", 11, null, "11/12", 50, 4],
-].map(([id, need, set, title, free, shields]) => {
+const BAG_COMPLETE_DAYS = 14; // all 12 figures: 2 weeks of Mega Knox (or 2 weeks to gift)
+const BAG_REWARDS = [].map(([id, need, set, title, free, shields]) => {
   const shieldReward = { gives: { shields }, label: shields > 1 ? `🛡️ ${shields} Flame Shields` : "🛡️ Flame Shield" };
   return { id, need, set, title, free: { gives: { bonus: free }, label: `+${free} bonus credits` },
     plus: shieldReward, mega: shieldReward };
@@ -317,9 +316,9 @@ export default async function handler(req, res) {
           extra.flameStyles = [...new Set([...styles.filter(x => x !== "classic"), "gold"])];
           if (prizeTier(data) === "mega") {
             if (taken?.exists) return { error: "Please try again.", code: 503 };
-            tx.set(giftRef, { source: "blindbags", tier: "mega", from: uid, days: 30, createdAt: new Date().toISOString(), redeemedBy: null });
+            tx.set(giftRef, { source: "blindbags", tier: "mega", from: uid, days: BAG_COMPLETE_DAYS, createdAt: new Date().toISOString(), redeemedBy: null });
             next.giftCode = giftCode;
-          } else extra.megaUntil = Math.max(Date.now(), Number(data.megaUntil) || 0) + 30 * DAY_MS;
+          } else extra.megaUntil = Math.max(Date.now(), Number(data.megaUntil) || 0) + BAG_COMPLETE_DAYS * DAY_MS;
         }
         tx.set(userRef, { knoxBags: next, ...extra }, { merge: true });
         return { data: { ...data, knoxBags: next, ...extra }, result };
@@ -337,10 +336,11 @@ export default async function handler(req, res) {
       // The day's own date (a day of slack for time zones).
       if (!tester && day > addDays(now, 1)) return res.status(403).json({ error: `Door ${n} opens on December ${n}.` });
       const bankRef = userRef.collection("usage").doc("bank");
+      const plusBankRef = userRef.collection("usage").doc(BANKS.plus.doc);
       const giftCode = n === 25 ? newGiftCode().slice(0, 8) : "";
       const giftRef = giftCode ? db.collection("giftCodes").doc(giftCode) : null;
       const out = await db.runTransaction(async tx => {
-        const [snap, bank, taken] = await Promise.all([tx.get(userRef), tx.get(bankRef), giftRef ? tx.get(giftRef) : null]);
+        const [snap, bank, plusBank, taken] = await Promise.all([tx.get(userRef), tx.get(bankRef), tx.get(plusBankRef), giftRef ? tx.get(giftRef) : null]);
         const data = snap.exists ? snap.data() : {};
         const st = adventStatus(data, tester), door = st.doors[n - 1];
         if (door.opened) return { error: "You already opened this door.", code: 409 };
@@ -356,11 +356,24 @@ export default async function handler(req, res) {
         if (g.shields) update.flameShields = st.shields + g.shields;
         if (g.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), g.style])]; update.flameStyle = g.style; }
         if (g.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + g.megaDays * DAY_MS;
+        if (g.plusDays) {
+          // A week of Knox Plus (door 25, Free). It's new Plus time, so it uses photo
+          // credits; any Plus time from before Dec 1 keeps its unlimited photos.
+          const prior = Number(data.plusUntil) || 0;
+          const kept = data.plusLegacyChecked ? Number(data.plusLegacyUntil) || 0 : prior > Date.now() ? prior : 0;
+          update.plusUntil = Math.max(Date.now(), prior) + g.plusDays * DAY_MS;
+          Object.assign(update, { plusLegacyChecked: true, plusLegacyUntil: kept, plusGiftLegacyUntil: kept });
+        }
         if (g.bag) { const kb = data.knoxBags && typeof data.knoxBags === "object" ? data.knoxBags : {}; update.knoxBags = { ...kb, unopened: Math.max(0, Number(kb.unopened) || 0) + g.bag }; }
         if (g.bonus) {
           const b = bank.exists ? bank.data() : {};
           const balance = typeof b.balance === "number" ? b.balance : FREE_STARTING_BALANCE;
           tx.set(bankRef, { balance: balance + g.bonus, lastRegenAt: b.lastRegenAt || Date.now(), updatedAt: new Date().toISOString() }, { merge: true });
+        }
+        if (g.photo) { // Knox Plus: photo credits (saved even past the usual 200 cap)
+          const b = plusBank.exists ? plusBank.data() : {};
+          const balance = typeof b.balance === "number" ? b.balance : BANKS.plus.start;
+          tx.set(plusBankRef, { balance: balance + g.photo, lastRegenAt: b.lastRegenAt || Date.now(), updatedAt: new Date().toISOString() }, { merge: true });
         }
         tx.set(userRef, update, { merge: true });
         return { data: { ...data, ...update } };

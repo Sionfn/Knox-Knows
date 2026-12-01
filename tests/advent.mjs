@@ -28,8 +28,12 @@ test('the calendar has a treat for every door and the new flames have looks', ()
   const treats = a.slice(a.indexOf('const TREATS = ['), a.indexOf('];', a.indexOf('const TREATS = [')));
   assert.equal((treats.match(/^    '/gm) || []).length, 25);
   const css = src('flamefest.css');
-  assert.match(css, /\.flame-frost \{ filter:/);
-  assert.match(css, /\.flame-ruby \{ filter:/);
+  // Drawn and animated (Dec 1): snow drifts around Frost; Ruby is a cut gem with glints.
+  const ff = src('flamefest.js');
+  assert.match(ff, /look === 'frost'\) \{ if \(!el\.querySelector\('\.frost-flame'\)\)/);
+  assert.match(ff, /look === 'ruby'\) \{ if \(!el\.querySelector\('\.ruby-flame'\)\)/);
+  assert.match(css, /@keyframes frostFall/);
+  assert.match(css, /@keyframes rubyGlint/);
 });
 
 test('blind bags: earned behind every Advent door and every 10 questions (3 a day), opened and traded on the server', () => {
@@ -64,14 +68,39 @@ test('blind bags: the published odds are the real odds (Golden Knox 1 in 100), a
   assert.match(bags, /\$\{oddsHtml\(\)\}/);
 });
 
-test('blind bags: a ladder of collection rewards (credits for Free, Flame Shields for Plus and Mega), claimed on the server', () => {
+test('blind bags: opened, traded and claimed on the server (no step rewards any more)', () => {
   const ff = src('api/flame-fest.js'), bags = src('bags.js');
   assert.match(ff, /\["open", "trade", "claim", "reward"\]\.includes\(body\.bags\)/);
-  assert.match(ff, /\["eleven", 11, null, "11\/12", 50, 4\]/);
-  assert.match(ff, /plus: shieldReward, mega: shieldReward/);
-  assert.doesNotMatch(ff, /plusBank/);
-  assert.match(ff, /if \(row\.claimed\) return \{ error: "You already claimed this reward\."/);
-  assert.match(ff, /if \(!row\.ready\) return/);
-  assert.match(bags, /bags: 'reward', reward: id/);
+  assert.doesNotMatch(ff, /\["eleven", 11, null, "11\/12", 50, 4\]/);
+  assert.match(ff, /if \(!st\.complete\) return \{ error: "Collect all 12 figures to claim the reward\."/);
+  assert.match(bags, /data-claim/);
   assert.doesNotMatch(bags + ff, /halfOff/);
+});
+
+test('Advent prizes per plan (Dec 1): Free bonus questions, Knox Plus photo credits, door 25 gives Free a Knox Plus week', () => {
+  const ff = src('api/flame-fest.js');
+  const code = ff.slice(ff.indexOf('const BIG = {'), ff.indexOf('\n};\n', ff.indexOf('const adventPrize')) + 3);
+  const { adventPrize } = new Function(code + '; return { adventPrize };')();
+  assert.deepEqual(adventPrize(1, 'free'), { gives: { bonus: 5, bag: 1 }, label: '+5 bonus questions + 🛍️ Blind bag' });
+  assert.deepEqual(adventPrize(2, 'plus'), { gives: { photo: 10, bag: 1 }, label: '+10 photo credits + 🛍️ Blind bag' });
+  assert.deepEqual(adventPrize(3, 'mega').gives, { bag: 1 });
+  assert.equal(adventPrize(13, 'plus').gives.photo, 20);
+  assert.equal(adventPrize(24, 'plus').gives.photo, 30);
+  assert.deepEqual(adventPrize(25, 'free').gives, { plusDays: 7, bag: 1 });
+  assert.equal(adventPrize(25, 'plus').gives.megaDays, 7);
+  assert.equal(adventPrize(25, 'mega').gives.gift, 7);
+  // Photo credits go to the Knox Plus bank; the Plus week from door 25 uses credits (earlier Plus time stays unlimited).
+  assert.match(ff, /if \(g\.photo\) \{[\s\S]*?tx\.set\(plusBankRef, \{ balance: balance \+ g\.photo/);
+  assert.match(ff, /plusLegacyChecked: true, plusLegacyUntil: kept, plusGiftLegacyUntil: kept/);
+});
+
+test('blind bags (Dec 1): only all 12 earns a reward: 2 weeks of Mega Knox (or 2 weeks to gift) and the Golden Flame', () => {
+  const ff = src('api/flame-fest.js'), bags = src('bags.js');
+  assert.match(ff, /const BAG_REWARDS = \[\]\.map/);
+  assert.match(ff, /const BAG_COMPLETE_DAYS = 14;/);
+  assert.match(ff, /days: BAG_COMPLETE_DAYS,/);
+  assert.match(ff, /BAG_COMPLETE_DAYS \* DAY_MS/);
+  assert.match(bags, /const DEMO_REWARDS = \[\];/);
+  assert.match(bags, /Collect all 12 to win<\/b><small>2 weeks of Mega Knox \(or 2 weeks to gift a friend if you already have Mega\) \+ the Golden Flame/);
+  assert.doesNotMatch(bags + ff, /30 days of Mega/);
 });
