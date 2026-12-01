@@ -223,9 +223,23 @@ test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions un
   assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
 });
 
-test('Christmas night landing uses night colors (cranberry iPhone panel, red/green glows) and moonlit snow caps', () => {
+test('Christmas night landing uses the Christmas light colors, made dark, and moonlit snow caps', () => {
   const x = src('christmas.css');
-  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] \.kl-app \{ background: color-mix\(in srgb, #B3202A 34%, var\(--cream\)\); \}/);
-  assert.match(x, /:is\(#ask, #learn, #flashcards, #streaks\)\.kl-section::after \{ background: rgba\(31, 164, 90, \.12\); \}/);
+  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] \.kl-app \{ background: color-mix\(in srgb, #FF8A2B 11%, var\(--cream\)\); \}/, 'the iPhone panel is the dark version of light mode’s peach');
+  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] #learn\.kl-section::before \{ background: rgba\(165, 96, 242, \.19\); \}/);
   assert.match(x, /fill='%23D9E5F1'/);
+});
+
+test('Dark mode landing is Light’s colors made dark (Dark only)', () => {
+  const l = src('landing.css');
+  assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) \.kl-app \{ background: color-mix\(in srgb, #FF8A2B 11%, var\(--cream\)\); \}/);
+  assert.match(l, /html\[data-theme="dark"\]:not\(\.knox-christmas\) #streaks\.kl-section::before \{ background: rgba\(255, 75, 75, \.16\); \}/);
+});
+
+test('What’s New has the full December 1 entry (incl. the Plus credits change); info pages use the light Knox top bar', () => {
+  const u = src('updates.html');
+  const dec = u.slice(u.indexOf('version-badge">v1.6'), u.indexOf('version-badge">v1.5'));
+  for (const t of ['The Simulation Lab', 'Graph anything', 'The Knox Advent Calendar', 'Knox’s Christmas blind bags', 'Christmas looks', 'Answers that check the web', 'Several photos in one message', 'Flashcards: Quiz me', 'Flashcards: Community and share links', 'Knox Plus: unlimited typed questions + 50 photo credits a day', 'Knox for iPhone is coming']) assert.ok(dec.includes(t), t);
+  assert.match(dec, /stays fully unlimited until your next renewal/);
+  assert.match(src('legal-theme.css'), /header \{ background:#FFFFFF !important; border-bottom:2px solid #E5E5E5 !important;/);
 });

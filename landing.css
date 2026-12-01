@@ -1085,3 +1085,16 @@ html[data-theme="dark"] .kl-store { background:color-mix(in srgb, #fff 7%, var(-
   }
 }
 .kl-store:focus-visible { outline:3px solid var(--orange); outline-offset:3px; }
+
+/* ═══ Dark mode = Light's colors, made dark (Dec 2026) ════════════════════
+   Section by section like Light: the iPhone panel is Light's pale peach made
+   dark (not bright orange), Streaks' circles are Light's pink + peach in the same
+   order, and Light's white sections are the same plain night as the top one.
+   Dark only (Light and the Christmas looks are untouched). */
+html[data-theme="dark"]:not(.knox-christmas) .kl-app { background: color-mix(in srgb, #FF8A2B 11%, var(--cream)); }
+html[data-theme="dark"]:not(.knox-christmas) .kl-app::before { background: rgba(255, 138, 43, .17); }
+html[data-theme="dark"]:not(.knox-christmas) .kl-app::after { background: rgba(28, 176, 246, .12); }
+html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::before { background: rgba(255, 75, 75, .16); }
+html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::after { background: rgba(255, 138, 43, .13); }
+html[data-theme="dark"]:not(.knox-christmas) :is(#how-it-works, #faq) { background: color-mix(in srgb, #FFB866 5%, var(--cream)) !important; }
+html[data-theme="dark"]:not(.knox-christmas) :is(#tools, #subjects, #reviews, #gift-christmas, .kl-final) { background: var(--cream) !important; }
