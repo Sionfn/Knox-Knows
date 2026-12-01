@@ -9,6 +9,7 @@ import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-rev
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
+import { bankMax, passesOf, halfCharge } from "./_december.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -77,8 +78,19 @@ function planTier(plan) {
 // the SAME pool, rather than a separate daily photo cap. A Firestore
 // transaction keeps concurrent requests from double-spending.
 async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
-  const tier = bankName ? 'bank' : planTier(plan);
+  let tier = bankName ? 'bank' : planTier(plan);
   const bank = BANKS[bankName || 'free'];
+  const max = bankMax(bank); // Free saves up to 30 in December (api/_december.js)
+  // December Advent passes: an unlimited day moves Free typed questions (and
+  // Knox Plus photos) onto the Plus fair-use limit; a half-price day halves costs.
+  let half = false;
+  if (tier !== 'paid') {
+    try {
+      const pass = passesOf((await db.collection("users").doc(uid).get()).data());
+      if (pass.unlimited && (bankName === 'plus' || cost <= 1)) tier = 'paid';
+      else half = pass.half;
+    } catch (e) { console.warn('Advent pass check failed:', e.message); }
+  }
   // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
   const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
@@ -124,21 +136,23 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
           // Never lowers a balance that's above the cap (Flame Fest bonus questions).
-          balance = Math.max(balance, Math.min(bank.max, balance + daysElapsed * bank.regen));
+          balance = Math.max(balance, Math.min(max, balance + daysElapsed * bank.regen));
           lastRegenAt = lastRegenAt + daysElapsed * oneDayMs();
         }
       }
 
-      if (balance < cost) {
+      // Half-price day: half the cost, carrying an odd half to the next charge.
+      const { charge, carry } = half ? halfCharge(cost, !!snap.data()?.halfCarry) : { charge: cost, carry: false };
+      if (balance < charge) {
         // Next regen lands 1 day after lastRegenAt.
         const retryAfterMs = Math.max(0, (lastRegenAt + oneDayMs()) - now);
         tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
-        return { allowed: false, remaining: balance, limit: bank.max, regen: bank.regen, retryAfterMs, isDailyBank: true, bankName: bankName || 'free' };
+        return { allowed: false, remaining: balance, limit: max, regen: bank.regen, retryAfterMs, isDailyBank: true, bankName: bankName || 'free' };
       }
 
-      balance -= cost;
-      tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
-      return { allowed: true, remaining: balance, limit: bank.max, isDailyBank: true, charge: { kind: bankName || 'free', cost } };
+      balance -= charge;
+      tx.set(bankRef, { balance, lastRegenAt, ...(half ? { halfCarry: carry } : {}), updatedAt: new Date().toISOString() }, { merge: true });
+      return { allowed: true, remaining: balance, limit: max, isDailyBank: true, charge: { kind: bankName || 'free', cost: charge } };
     });
     return result;
   } catch (err) {

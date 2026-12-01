@@ -38,7 +38,8 @@ test('the calendar has a treat for every door and the new flames have looks', ()
 
 test('blind bags: earned behind every Advent door and every 10 questions (3 a day), opened and traded on the server', () => {
   const ff = src('api/flame-fest.js'), streak = src('api/_streak.js'), ask = src('api/ask.js');
-  assert.match(ff, /return \{ gives: \{ \.\.\.base\.gives, bag: 1 \}/);
+  assert.match(ff, /const bags = \(base\.gives\.bag \|\| 0\) \+ 1;/); // every door has its own bag
+  assert.match(ff, /return \{ gives: \{ \.\.\.base\.gives, bag: bags \}/);
   assert.match(ff, /if \(st\.dupes < 3\) return/);
   assert.match(streak, /const BAG_EVERY = 10, BAGS_PER_DAY = 3;/);
   assert.match(ask, /await countQuestionForBags\(db, uid, localDay\)/);
@@ -103,4 +104,29 @@ test('blind bags (Dec 1): only all 12 earns a reward: 2 weeks of Mega Knox (or 2
   assert.match(bags, /const DEMO_REWARDS = \[\];/);
   assert.match(bags, /Collect all 12 to win<\/b><small>2 weeks of Mega Knox \(or 2 weeks to gift a friend if you already have Mega\) \+ the Golden Flame/);
   assert.doesNotMatch(bags + ff, /30 days of Mega/);
+});
+
+test('December extras: Free saves up to 30, half-price and unlimited 24-hour passes, 3-bag doors', async () => {
+  const { bankMax, passesOf, halfCharge, DECEMBER_FREE_MAX } = await import('../api/_december.js');
+  assert.equal(DECEMBER_FREE_MAX, 30);
+  const free = { max: 20, doc: 'bank' }, plus = { max: 200, doc: 'plusBank' };
+  assert.equal(bankMax(free, Date.parse('2026-12-10T12:00:00Z')), 30);
+  assert.equal(bankMax(free, Date.parse('2027-01-02T12:00:00Z')), 20);
+  assert.equal(bankMax(plus, Date.parse('2026-12-10T12:00:00Z')), 200);
+  // Half price: a photo costs 1; typed questions alternate 0, 1, 0…
+  assert.deepEqual(halfCharge(2, false), { charge: 1, carry: false });
+  assert.deepEqual(halfCharge(1, false), { charge: 0, carry: true });
+  assert.deepEqual(halfCharge(1, true), { charge: 1, carry: false });
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  assert.deepEqual(passesOf({ adventPass: { unlimitedUntil: now + 1000 } }, now), { half: false, unlimited: true, halfUntil: 0, unlimitedUntil: now + 1000 });
+  const ff = src('api/flame-fest.js');
+  const code = ff.slice(ff.indexOf('const BIG = {'), ff.indexOf('\n};\n', ff.indexOf('const adventPrize')) + 3);
+  const { adventPrize } = new Function(code + '; return { adventPrize };')();
+  assert.deepEqual(adventPrize(4, 'free').gives, { halfDay: 1, bag: 1 });
+  assert.deepEqual(adventPrize(16, 'plus').gives, { unlimitedDay: 1, bag: 1 });
+  assert.deepEqual(adventPrize(16, 'mega'), { gives: { bag: 2 }, label: '🛍️ 2 blind bags' });
+  for (const n of [9, 19, 23]) for (const t of ['free', 'plus', 'mega']) assert.deepEqual(adventPrize(n, t), { gives: { bag: 3 }, label: '🛍️ 3 blind bags' });
+  const ask = src('api/ask.js');
+  assert.match(ask, /if \(pass\.unlimited && \(bankName === 'plus' \|\| cost <= 1\)\) tier = 'paid';/);
+  assert.match(ask, /charge: \{ kind: bankName \|\| 'free', cost: charge \}/); // refunds give back exactly what was taken
 });

@@ -84,7 +84,12 @@ test('Dec 1 last pass: Knox buttons (no Yay), bag count on the Advent square, a 
   assert.match(adv, /dot\.className = 'adv-count'/);
   assert.match(css, /\.adv-count \{ position: absolute;[^}]*background: #E5383B/);
   assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : c\.classList\.contains\('adv-has-count'\) \? 10000 : 6000/, 'every card rotates; Mega stays longest');
-  assert.doesNotMatch(app, /kbadge|renderProfileBadges|settings-badges|ddEarnedBadges/);
+  // Badges came back (Dec 1) as simple Knox tiles, with a Christmas 2026 set; never the old game emblems.
+  assert.doesNotMatch(app, /kbadge|knoxBadgeEmblem/);
+  assert.match(app, /window\.knoxBadgeTile = \(b, size = ''\) =>/);
+  for (const id of ['advent', 'advent25', 'xmasday', 'collector', 'golden', 'joined', 'founder', 's3', 's7', 's30', 's100', 'discord', 'flamefest']) assert.match(app, new RegExp(`\\{ id: '${id}', set: '(xmas|knox)'`));
+  assert.match(app, /id="ddEarnedBadges"/);
+  assert.match(app, /el\.appendChild\(window\.knoxBadgesSection\(\)\)/);
   assert.match(app, /<div id="ddOwnerPreview" hidden>/);
   assert.match(app, /if \(own\) own\.hidden = !window\.knoxIsOwner\?\.\(\);/);
   assert.match(tour, /title: 'Simulations',/);
