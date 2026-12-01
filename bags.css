@@ -4,18 +4,18 @@
    with a burst in its rarity color (blue common, purple rare, red epic, gold
    secret). Reduced motion: no wiggle, shake or burst. */
 .kb-wrap { position: fixed; inset: 0; z-index: 10072; display: grid; place-items: center; padding: 16px; background: rgba(30, 24, 22, .45); }
-.kb-card { position: relative; width: min(600px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 22px 18px; background: var(--surface); color: var(--text); border: 3px solid #FF6B00; border-radius: 26px; box-shadow: 0 6px 0 #CC5500; font-family: inherit; }
+.kb-card { position: relative; width: min(600px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 22px 18px; background: var(--surface); color: var(--text); border: 3px solid #E5383B; border-radius: 26px; box-shadow: 0 6px 0 #B3202A; font-family: inherit; } /* Christmas red, like the Advent Calendar */
 .kb-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--text-light); font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 var(--border); }
 .kb-head { text-align: center; padding: 2px 30px 0; }
-.kb-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 999px; background: #FFF2E5; border: 2px solid #FF6B00; color: #CC5500; font-size: 12.5px; font-weight: 900; }
+.kb-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 999px; background: #FFE1E2; border: 2px solid #E5383B; color: #B3202A; font-size: 12.5px; font-weight: 900; }
 .kb-badge .kk-ic { width: 15px; height: 15px; }
 .kb-head h2 { margin: 10px 0 4px; font-size: 27px; font-weight: 900; line-height: 1.15; }
 .kb-head h2 span { color: #E5383B; }
 .kb-head p { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-light); }
 
 /* The bag and its stage */
-.kb-stage { display: flex; align-items: center; gap: 18px; margin: 16px 0 12px; padding: 14px 16px; border-radius: 20px; background: #FFF8F0; border: 2px solid #FFD9BC; }
-html[data-theme="dark"] .kb-stage { background: color-mix(in srgb, #FF6B00 10%, var(--surface)); border-color: color-mix(in srgb, #FF6B00 40%, var(--surface)); }
+.kb-stage { display: flex; align-items: center; gap: 18px; margin: 16px 0 12px; padding: 14px 16px; border-radius: 20px; background: #FFF5F5; border: 2px solid #F7C5C7; }
+html[data-theme="dark"] .kb-stage { background: color-mix(in srgb, #E5383B 10%, var(--surface)); border-color: color-mix(in srgb, #E5383B 40%, var(--surface)); }
 .kb-bag { position: relative; flex: 0 0 120px; width: 120px; cursor: pointer; transform-origin: 50% 90%; animation: kbWiggle 3.2s ease-in-out infinite; }
 .kb-bag.is-empty { cursor: default; animation: none; opacity: .5; filter: grayscale(.7); }
 .kb-bag-art { display: block; width: 100%; height: auto; overflow: visible; }
@@ -32,8 +32,8 @@ html[data-theme="dark"] .kb-stage { background: color-mix(in srgb, #FF6B00 10%, 
 .kb-stage-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .kb-stage-copy b { font-size: 18px; font-weight: 900; }
 .kb-stage-copy span { font-size: 13px; font-weight: 700; color: var(--text-light); line-height: 1.45; }
-.kb-btn { margin-top: 4px; padding: 11px 20px; border-radius: 14px; border: 2px solid #CC5500; background: #FF6B00; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #CC5500; }
-.kb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #CC5500; }
+.kb-btn { margin-top: 4px; padding: 11px 20px; border-radius: 14px; border: 2px solid #157A41; background: #1FA45A; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #157A41; } /* red card → green button */
+.kb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #157A41; }
 .kb-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .kb-btn .kk-ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: 2px; }
 .kb-btn .kb-btn-pack { height: 22px; width: auto; margin-right: 7px; vertical-align: -6px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
@@ -75,7 +75,7 @@ html[data-theme="dark"] .kb-slot.is-missing .kb-fig { filter: brightness(0) inve
 .kb-slot.is-missing b, .kb-slot.is-missing small { color: var(--text-light); }
 .kb-secret { font-size: 40px; font-weight: 900; color: var(--text-light); opacity: .5; }
 .kb-note { margin: 14px 4px 2px; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--text-light); text-align: center; transition: color .2s; }
-.kb-note.kb-flash { color: #CC5500; }
+.kb-note.kb-flash { color: #B3202A; }
 
 /* The reveal */
 .kb-reveal { position: fixed; inset: 0; z-index: 10073; display: grid; place-items: center; padding: 16px; background: rgba(30, 24, 22, .4); }
