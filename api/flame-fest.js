@@ -31,7 +31,9 @@ import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
-import { advanceStudyStreak, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
+import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, SPACES } from "./_board.js";
+import { barTierFor, barGrantBoost, barGrantRush } from "./_bar.js";
+import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -273,6 +275,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const snap = await userRef.get();
       if (req.query?.event === "advent") return res.status(200).json(adventStatus(snap.exists ? snap.data() : {}, tester));
+      if (req.query?.event === "board") { const d = snap.exists ? snap.data() : {}; return res.status(200).json({ ...boardStatus(d, studyDay(req.query.day), prizeTier(d), !!barTierFor(d)), ...(tester ? { tester: true, rolls: 99 } : {}) }); }
       if (req.query?.event === "bags") return res.status(200).json({ ...bagStatus(snap.exists ? snap.data() : {}), ...(tester ? { unlimited: true, unopened: 99 } : {}) });
       return send(snap.exists ? snap.data() : {});
     }
@@ -336,6 +339,43 @@ export default async function handler(req, res) {
       });
       if (out.error) return res.status(out.code).json({ error: out.error });
       return res.status(200).json({ ...bagStatus(out.data), ...out.result, ...(tester ? { unlimited: true, unopened: 99 } : {}) });
+    }
+
+    // Knox's Board Game (January): roll the die. Rolls are earned by studying
+    // (api/_board.js); the server rolls, moves Knox and gives the gifts passed.
+    if (body.board === "roll") {
+      const day = studyDay(body.localDay);
+      if (!tester && !boardOpen(day)) return res.status(410).json({ error: "Knox's Board Game isn't on right now." });
+      const out = await db.runTransaction(async tx => {
+        const snap = await tx.get(userRef);
+        const data = snap.exists ? snap.data() : {};
+        const b = boardOf(data), tier = prizeTier(data), hasBar = !!barTierFor(data), st = status(data);
+        if (b.pos >= SPACES) return { error: "You already finished the board!", code: 409 };
+        if (b.rolls < 1 && !tester) return { error: "No rolls yet. Ask Knox a question to earn one!", code: 403 };
+        const dice = 1 + Math.floor(Math.random() * 6);
+        const move = moveBy(b, dice);
+        const grant = { shields: 0, boost: 0, rush: 0, megaDays: 0, style: "" };
+        const prizes = [];
+        const add = (g, label, icon) => { for (const k of ["shields", "boost", "rush", "megaDays"]) grant[k] += g[k] || 0; if (g.style) grant.style = g.style; prizes.push({ label, icon }); };
+        const got = { ...b.got }, when = new Date().toISOString();
+        for (const n of move.gifts) { const g = giftFor(n, hasBar); add(g.gives, g.label, g.icon); got[n] = when; }
+        let beat = false;
+        if (move.finished && rookPos(day) < SPACES) { beat = true; const p = beatRookPrize(tier); add(p.gives, p.label, p.icon); }
+        const raw = data.board && typeof data.board === "object" ? data.board : {};
+        const board = { ...raw, ...b, pos: move.to, rolls: tester ? b.rolls : b.rolls - 1, got, rolled: b.rolled + 1, lastRoll: { dice, at: when },
+          ...(move.finished ? { finishedAt: when, beatRook: beat } : {}) };
+        const update = { board };
+        if (grant.shields) update.flameShields = st.shields + grant.shields;
+        if (grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
+        if (grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
+        tx.set(userRef, update, { merge: true });
+        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, prizes, finishedNow: move.finished, beatRookNow: beat } };
+      });
+      if (out.error) return res.status(out.code).json({ error: out.error });
+      // Boosts and Rush Hours live on the study bar (their own record).
+      try { if (out.grant.boost) await barGrantBoost(db, uid, out.grant.boost); if (out.grant.rush) await barGrantRush(db, uid, out.grant.rush); }
+      catch (err) { console.error("Board game bar prize failed:", err?.message); }
+      return res.status(200).json({ ...boardStatus(out.data, day, out.tier, out.hasBar), ...out.result, ...(tester ? { tester: true, rolls: 99 } : {}) });
     }
 
     // Advent Calendar: open a door.

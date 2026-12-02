@@ -202,6 +202,15 @@ export async function barGrantRush(db, uid, count = 1, now = Date.now()) {
   });
 }
 
+// Earned Boosts (Knox's Board Game…), up to BOOSTS_MAX saved.
+export async function barGrantBoost(db, uid, count = 1, now = Date.now()) {
+  const ref = barRef(db, uid);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    s.boosts = Math.min(BOOSTS_MAX, s.boosts + count); save(tx, ref, s);
+  });
+}
+
 // The message when the bar is empty.
 export function emptyMessage(bar, tier, now = Date.now()) {
   const mins = Math.max(1, Math.ceil(((bar?.resetsAt || 0) - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;

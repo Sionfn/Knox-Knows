@@ -22,7 +22,7 @@ import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
 import { bankMax, refill } from "./_december.js";
-import { barOn, barRead, barAction } from "./_bar.js";
+import { barOn, barRead, barAction, barGrantRush, barGrantBoost } from "./_bar.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -285,6 +285,11 @@ async function barRoute(req, res) {
     const barTier = barTierOf(planTierName, userData, now);
     if (!barTier) return res.status(400).json({ error: "Your plan has no study bar — it's unlimited." });
     const action = req.body?.action;
+    // The private preview only (test accounts): add a Rush Hour or a Boost to try them.
+    if ((action === "testRush" || action === "testBoost") && process.env.VERCEL_ENV === "preview") {
+      if (action === "testRush") await barGrantRush(db, decoded.uid, 1, now); else await barGrantBoost(db, decoded.uid, 1, now);
+      return res.status(200).json({ ok: true, bar: await barRead(db, decoded.uid, barTier, now) });
+    }
     const out = await barAction(db, decoded.uid, barTier, action === "boost" || action === "rush" ? action : "", now);
     return res.status(out.error ? 409 : 200).json(out);
   } catch (err) {

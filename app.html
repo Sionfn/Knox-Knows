@@ -4345,6 +4345,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <button type="button" class="bst-use ub-btn-rush" onclick="knoxBarAction('rush')">${rush ? `Rush Hour on · ${barLeft(b.rushUntil)} left` : 'Start Rush Hour · 1 hour free'}</button>
         <p class="bst-sub">For one hour nothing uses your bar · earn one with every 7 days of streak</p>
       </div>
+      ${/preview|localhost|127\.0\.0\.1/.test(location.hostname) ? `<div class="ub-test"><span>Preview only</span><button type="button" onclick="knoxBarAction('testRush')">+ Rush Hour</button><button type="button" onclick="knoxBarAction('testBoost')">+ Boost</button></div>` : ''}
       <p class="ui-how">What uses the bar</p>
       <ul class="ui-list">
         <li><strong>Free:</strong> small talk, the Calculator and graphing, playing sims, studying flashcards, Community, and replies inside a Learn lesson.</li>
@@ -4390,8 +4391,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const d = await r.json().catch(() => ({}));
       if (window.currentUser?.uid !== user.uid) return;
       if (d.bar) window._knoxBar = { ...d.bar, uid: user.uid };
-      note = d.error || (action === 'boost' ? 'Boost used. Your bar is full again!' : 'Rush Hour started. Ask away for the next hour!');
-      if (d.ok) window.knoxSound?.play?.('reward');
+      note = d.error || ({ boost: 'Boost used. Your bar is full again!', rush: 'Rush Hour started. Ask away for the next hour!', testRush: 'Preview: a Rush Hour was added to your account.', testBoost: 'Preview: a Boost was added to your account.' }[action] || '');
+      if (d.ok && !/^test/.test(action)) window.knoxSound?.play?.('reward');
     } catch (_) { note = "That didn't go through. Please try again."; }
     paintBar();
     openBarInfo(note);

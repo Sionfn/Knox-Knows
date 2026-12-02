@@ -43,7 +43,10 @@ body.app-sidebar-collapsed #sidebarControlsSlot #bstPill { width: 46px; height: 
 body.app-sidebar-collapsed #sidebarControlsSlot #bstPill .kk-ic { width: 14px; height: 14px; }
 
 /* ── The panel ── */
-.ub-card { max-height: calc(92vh / var(--kz, 1)); max-height: calc(92dvh / var(--kz, 1)); overflow-y: auto; }
+/* Scrolls up and down only: never slides side to side (trackpads and phones
+   could drag it sideways because scrolling one way allows the other). */
+.ub-card { max-height: calc(92vh / var(--kz, 1)); max-height: calc(92dvh / var(--kz, 1)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+.ub-card * { max-width: 100%; }
 .ub-big { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .ub-track {
   position: relative; flex: 1; height: 20px; border-radius: 999px; overflow: hidden;
@@ -106,3 +109,8 @@ html[data-theme="dark"] .bst-on.rh { --bt: #FFD45C; --bsub: var(--text-light); }
 .ub-limit-btns .limit-card-btn .kk-ic { width: 18px; height: 18px; }
 .ub-limit-btns .ub-limit-boost { background: #EC4899; box-shadow: 0 4px 0 #B8246F; }
 .ub-limit-btns .ub-limit-rush { background: #FFC800; color: #3D2800; box-shadow: 0 4px 0 #B98500; }
+
+/* The private preview only: buttons to add a Rush Hour or a Boost for testing. */
+.ub-test { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; padding: 8px; border: 2px dashed var(--border); border-radius: 14px; }
+.ub-test span { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--text-light); }
+.ub-test button { padding: 6px 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 0 var(--border); }
