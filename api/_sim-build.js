@@ -19,9 +19,9 @@
 //   Free      2 credits per build from the daily bank, starter sims only
 //   Knox Plus up to 20 builds a day, every sim
 //   Mega Knox up to 100 builds a day, every sim
-import { tierOf } from "./_plans.js";
+import { tierOf, BANKS } from "./_plans.js";
+import { freeBankNow } from "./_december.js";
 
-const FREE_DAILY_REGEN = 5, FREE_MAX_BALANCE = 20, FREE_STARTING_BALANCE = 10; // keep in sync with api/ask.js
 const BUILD_COST = 2;
 const PER_DAY = { plus: 20, mega: 100 };
 const DAY_MS = 86400000;
@@ -81,15 +81,9 @@ export default async function simBuild(req, res, { db, auth }) {
         tx.set(capRef, { day: today(), count: used + 1, updatedAt: new Date().toISOString() });
         return { status: 200, kind: "paid" };
       }
+      // (Dec 1: the shared refill, so December's "save up to 30" works here too.)
       const now = Date.now(), snap = await tx.get(bankRef);
-      let balance = FREE_STARTING_BALANCE, lastRegenAt = now;
-      if (snap.exists) {
-        const d = snap.data();
-        balance = typeof d.balance === "number" ? d.balance : FREE_STARTING_BALANCE;
-        lastRegenAt = d.lastRegenAt || now;
-        const days = Math.floor((now - lastRegenAt) / DAY_MS);
-        if (days > 0) { balance = Math.max(balance, Math.min(FREE_MAX_BALANCE, balance + days * FREE_DAILY_REGEN)); lastRegenAt += days * DAY_MS; }
-      }
+      const { balance, lastRegenAt } = freeBankNow(snap.exists ? snap.data() : null, now, BANKS.free, DAY_MS);
       if (balance < BUILD_COST) { tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true }); return { status: 402, remaining: balance }; }
       tx.set(bankRef, { balance: balance - BUILD_COST, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
       return { status: 200, kind: "free", remaining: balance - BUILD_COST };

@@ -20,7 +20,8 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { tierOf, LIMITS } from "./_plans.js";
+import { tierOf, LIMITS, BANKS } from "./_plans.js";
+import { freeBankNow } from "./_december.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -39,7 +40,6 @@ const MODEL = "gpt-6-luna";           // same model as Ask Knox
 const DECK_CREDIT_COST = 2;           // free: a deck costs 2 credits, like a photo
 const FREE_MAX_CARDS   = 10;
 // Free daily bank — keep in sync with api/ask.js (and api/me.js).
-const FREE_DAILY_REGEN = 5, FREE_MAX_BALANCE = 20, FREE_STARTING_BALANCE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const isPaid = d => tierOf(d) !== "free";
 const ALLOWED_COUNTS = [5, 10, 15, 20, 30, 40]; // capped per plan: free 10, Knox Plus 15, Mega Knox 40
@@ -402,15 +402,9 @@ export default async function handler(req, res) {
       }
       // Free: the same daily-bank rules as Ask Knox (regen once per full day,
       // never trimming a balance above the cap, e.g. Flame Fest bonus questions).
+      // (Dec 1: the shared refill, so December's "save up to 30" works here too.)
       const now = Date.now(), snap = await tx.get(bankRef);
-      let balance = FREE_STARTING_BALANCE, lastRegenAt = now;
-      if (snap.exists) {
-        const d = snap.data();
-        balance = typeof d.balance === "number" ? d.balance : FREE_STARTING_BALANCE;
-        lastRegenAt = d.lastRegenAt || now;
-        const days = Math.floor((now - lastRegenAt) / DAY_MS);
-        if (days > 0) { balance = Math.max(balance, Math.min(FREE_MAX_BALANCE, balance + days * FREE_DAILY_REGEN)); lastRegenAt += days * DAY_MS; }
-      }
+      const { balance, lastRegenAt } = freeBankNow(snap.exists ? snap.data() : null, now, BANKS.free, DAY_MS);
       if (balance < DECK_CREDIT_COST) {
         tx.set(bankRef, { balance, lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
         return { status: 402, remaining: balance };

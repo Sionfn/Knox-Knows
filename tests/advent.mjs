@@ -146,3 +146,22 @@ test('December refills: days before December stop at 20; only December refills s
   assert.equal(refill(28, Date.parse('2026-12-05T08:00:00Z'), 3, bank, D), 30);
   assert.equal(refill(45, nov20, 3, bank, D), 45); // bonus balances are never lowered
 });
+
+test('Every Free credit top-up uses the same December refill (Flashcards, Knox builds it, bonus questions)', async () => {
+  const { freeBankNow } = await import('../api/_december.js');
+  const D = 864e5, bank = { regen: 5, max: 20, start: 10, doc: 'bank' }, dec3 = Date.parse('2026-12-03T20:00:00Z');
+  // At 25 with a day waiting: the refill counts (December saves up to 30), not capped back at 20.
+  assert.deepEqual(freeBankNow({ balance: 25, lastRegenAt: dec3 - D - 3600e3 }, dec3, bank, D), { balance: 30, lastRegenAt: dec3 - 3600e3 });
+  // A brand-new bank starts at 10, now.
+  assert.deepEqual(freeBankNow(null, dec3, bank, D), { balance: 10, lastRegenAt: dec3 });
+  const fs = await import('node:fs/promises');
+  for (const f of ['api/generate-flashcards.js', 'api/_sim-build.js']) {
+    const src = await fs.readFile(new URL('../' + f, import.meta.url), 'utf8');
+    assert.match(src, /freeBankNow\(/, f + ' tops up Free credits with the shared refill');
+    assert.doesNotMatch(src, /Math\.min\(FREE_MAX_BALANCE/, f + ' no longer caps the refill at 20 in December');
+  }
+  // Advent / Flame Fest bonus questions: the waiting refill first, then the bonus on top.
+  const ff = await fs.readFile(new URL('../api/flame-fest.js', import.meta.url), 'utf8');
+  assert.equal((ff.match(/cur\.balance \+ g\.bonus/g) || []).length, 3);
+  assert.doesNotMatch(ff, /balance: balance \+ g\.bonus/);
+});

@@ -30,7 +30,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS } from "./_plans.js";
-import { passesOf } from "./_december.js";
+import { passesOf, freeBankNow } from "./_december.js";
 import { advanceStudyStreak, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 
 if (!getApps().length) {
@@ -95,7 +95,6 @@ function prizeTier(d) {
   return "free";
 }
 const pick = (r, tier) => (tier === "mega" && r.mega) || (tier === "free" ? r.free : r.plus);
-const FREE_STARTING_BALANCE = 10; // keep in sync with api/ask.js
 const DAY_MS = 86400000;
 
 const utcDay = () => new Date().toISOString().slice(0, 10);
@@ -309,9 +308,10 @@ export default async function handler(req, res) {
           if (g.shields) extra.flameShields = base.shields + g.shields;
           if (g.megaDays) extra.megaUntil = Math.max(now, Number(data.megaUntil) || 0) + g.megaDays * DAY_MS;
           if (g.bonus) {
+            // Today's refill first, then the bonus on top (so a waiting refill is never lost).
             const bank = await tx.get(bankRef);
-            const b = bank.exists ? bank.data() : {};
-            tx.set(bankRef, { balance: (typeof b.balance === "number" ? b.balance : FREE_STARTING_BALANCE) + g.bonus, lastRegenAt: b.lastRegenAt || now, updatedAt: new Date().toISOString() }, { merge: true });
+            const cur = freeBankNow(bank.exists ? bank.data() : null, now, BANKS.free, DAY_MS);
+            tx.set(bankRef, { balance: cur.balance + g.bonus, lastRegenAt: cur.lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
           }
           result = { reward: r.id, label: row.label };
         } else if (body.bags === "trade") {
@@ -381,9 +381,11 @@ export default async function handler(req, res) {
         }
         if (g.bag) { const kb = data.knoxBags && typeof data.knoxBags === "object" ? data.knoxBags : {}; update.knoxBags = { ...kb, unopened: Math.max(0, Number(kb.unopened) || 0) + g.bag }; }
         if (g.bonus) {
-          const b = bank.exists ? bank.data() : {};
-          const balance = typeof b.balance === "number" ? b.balance : FREE_STARTING_BALANCE;
-          tx.set(bankRef, { balance: balance + g.bonus, lastRegenAt: b.lastRegenAt || Date.now(), updatedAt: new Date().toISOString() }, { merge: true });
+          // Today's refill first, then the bonus questions on top. Adding the bonus to
+          // the old balance used to swallow a refill that was waiting (the bonus pushed
+          // the balance to the cap, so the day's refill added nothing).
+          const cur = freeBankNow(bank.exists ? bank.data() : null, Date.now(), BANKS.free, DAY_MS);
+          tx.set(bankRef, { balance: cur.balance + g.bonus, lastRegenAt: cur.lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
         }
         if (g.photo) { // Knox Plus: photo credits (saved even past the usual 200 cap)
           const b = plusBank.exists ? plusBank.data() : {};
@@ -486,9 +488,9 @@ export default async function handler(req, res) {
       if (g.bonus) {
         // Bonus questions go into the free daily bank and may sit above its
         // usual cap (ask.js never trims a balance down when it regenerates).
-        const b = bank.exists ? bank.data() : {};
-        const balance = typeof b.balance === "number" ? b.balance : FREE_STARTING_BALANCE;
-        tx.set(bankRef, { balance: balance + g.bonus, lastRegenAt: b.lastRegenAt || Date.now(), updatedAt: new Date().toISOString() }, { merge: true });
+        // (Today's refill first, so a waiting refill is never lost.)
+        const cur = freeBankNow(bank.exists ? bank.data() : null, Date.now(), BANKS.free, DAY_MS);
+        tx.set(bankRef, { balance: cur.balance + g.bonus, lastRegenAt: cur.lastRegenAt, updatedAt: new Date().toISOString() }, { merge: true });
       }
       tx.set(userRef, update, { merge: true });
       return { data: { ...data, ...update } };

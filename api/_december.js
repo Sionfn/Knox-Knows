@@ -31,6 +31,17 @@ export function refill(balance, lastRegenAt, days, bank, dayMs) {
   return b;
 }
 
+// A Free bank as of now: the saved balance plus any full days of refill, by the
+// same rules everywhere (Ask Knox, /api/me, Flashcards, Knox builds it, and
+// before Advent / Flame Fest bonus questions are added on top).
+export function freeBankNow(saved, now, bank, dayMs) {
+  let balance = typeof saved?.balance === "number" ? saved.balance : bank.start;
+  let lastRegenAt = saved?.lastRegenAt || now;
+  const days = Math.floor((now - lastRegenAt) / dayMs);
+  if (days > 0) { balance = refill(balance, lastRegenAt, days, bank, dayMs); lastRegenAt += days * dayMs; }
+  return { balance, lastRegenAt };
+}
+
 // The account's active Advent passes.
 export function passesOf(user, now = Date.now()) {
   const p = user?.adventPass && typeof user.adventPass === "object" ? user.adventPass : {};

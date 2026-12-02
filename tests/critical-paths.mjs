@@ -99,9 +99,9 @@ async function load(file, { db, fetch, stripe, adminEmail, adminUid, env = {}, a
     if (specifier.startsWith('./')) {
       const path = new URL(specifier, 'file:///' + referencing.identifier).pathname.slice(1);
       if (!modules.has(path)) {
-        const child = new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path });
-        modules.set(path, child);
-        await child.link(link);
+        // Node links a returned module with this same linker; linking it here too
+        // broke when two files share a helper (e.g. _sim-build.js and me.js both use _december.js).
+        modules.set(path, new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }));
       }
       return modules.get(path);
     }
