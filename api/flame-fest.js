@@ -341,6 +341,20 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...bagStatus(out.data), ...out.result, ...(tester ? { unlimited: true, unopened: 99 } : {}) });
     }
 
+    // The private preview only (test accounts): 3 more rolls to try the board.
+    if (body.board === "testRolls") {
+      if (process.env.VERCEL_ENV !== "preview") return res.status(404).json({ error: "Not here." });
+      const day = studyDay(body.localDay);
+      const out = await db.runTransaction(async tx => {
+        const snap = await tx.get(userRef), data = snap.exists ? snap.data() : {}, b = boardOf(data);
+        const raw = data.board && typeof data.board === "object" ? data.board : {};
+        const update = { board: { ...raw, ...b, rolls: Math.min(10, b.rolls + 3) } };
+        tx.set(userRef, update, { merge: true });
+        return { ...data, ...update };
+      });
+      return res.status(200).json(boardStatus(out, day, prizeTier(out), !!barTierFor(out)));
+    }
+
     // Knox's Board Game (January): roll the die. Rolls are earned by studying
     // (api/_board.js); the server rolls, moves Knox and gives the gifts passed.
     if (body.board === "roll") {

@@ -35,7 +35,7 @@ test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashc
 test('Dec 1 last pass: knox-studied event, every promo card rotates (Mega longest), no profile badges, owner-only walkthrough button, updated tour, sidebar icons on page badges', () => {
   const app = src('app.html'), tour = src('tour.js');
   assert.match(app, /dispatchEvent\(new Event\('knox-studied'\)\)/);
-  assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : 6000/, 'every card rotates; Mega stays longest');
+  assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : c\.classList\.contains\('sidebar-board-card'\) \? 10000 : 6000/, 'every card rotates; Mega stays longest');
   // Badges came back (Dec 1) as simple Knox tiles, with a Christmas 2026 set; never the old game emblems.
   assert.doesNotMatch(app, /kbadge|knoxBadgeEmblem/);
   assert.match(app, /window\.knoxBadgeTile = \(b, size = ''\) =>/);

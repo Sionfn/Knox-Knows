@@ -2805,11 +2805,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/sidebar-tools.js" defer></script>
 <script src="/pumpkin-patch.js" defer></script>
 <link rel="stylesheet" href="/flamefest.css">
+<link rel="stylesheet" href="/board.css">
 <link rel="stylesheet" href="/sims.css">
 <link rel="stylesheet" href="/simlab.css">
 <link rel="stylesheet" href="/knox-select.css">
 <script src="/knox-sound.js" defer></script>
 <script src="/flamefest.js" defer></script>
+<script src="/board.js" defer></script>
 <link rel="stylesheet" href="/tour.css">
 <script src="/tour.js" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
@@ -2940,6 +2942,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <button type="button" class="sidebar-history-toggle sidebar-collapsible" id="sidebarHistoryToggle" aria-expanded="false" onclick="toggleHistoryExpanded()">Show all chats <span aria-hidden="true">↓</span></button>
       <!-- Discord and Chrome share one slot and take turns (see the script below). -->
       <div class="sidebar-promo-rotator sidebar-collapsible" id="sidebarPromoRotator" aria-roledescription="carousel" aria-label="Knox Knows links">
+<button type="button" class="sidebar-extension-card sidebar-board-card" tabindex="-1" aria-hidden="true" onclick="window.knoxBoard?.open()" aria-label="Open Knox's Board Game — race Rook the raccoon, January study event with rewards">
+          <span class="brd-card-icon" aria-hidden="true">🎲</span>
+          <span class="sidebar-extension-copy"><strong>Knox's Board Game</strong><span>Study to race Rook · win gifts</span></span>
+          <span class="sidebar-extension-arrow" aria-hidden="true">→</span>
+        </button>
 <button type="button" class="sidebar-extension-card sidebar-flame-card" tabindex="-1" aria-hidden="true" onclick="window.knoxFlameFest?.open()" aria-label="Open the Flame Fest calendar — November study event with rewards">
           <span class="ff-card-icon" aria-hidden="true">🔥</span>
           <span class="sidebar-extension-copy ff-card-copy"><strong>Flame Fest is on!</strong><span>Light flames, win rewards</span></span>
@@ -2955,7 +2962,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           <span class="sidebar-extension-copy"><strong>Knox in your browser</strong><span>Get the Chrome extension</span></span>
           <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
         </a>
-        <div class="promo-dots"><button type="button" class="ff-dot" aria-label="Show the Flame Fest card" aria-current="false"></button><button type="button" aria-label="Show the Discord card" aria-current="false"></button><button type="button" aria-label="Show the Chrome extension card" aria-current="false"></button></div>
+        <div class="promo-dots"><button type="button" class="brd-dot" aria-label="Show the board game card" aria-current="false"></button><button type="button" class="ff-dot" aria-label="Show the Flame Fest card" aria-current="false"></button><button type="button" aria-label="Show the Discord card" aria-current="false"></button><button type="button" aria-label="Show the Chrome extension card" aria-current="false"></button></div>
       </div>
       <script>
         // Rotate the promo cards every 6s with a slide-and-fade. Pauses while
@@ -2974,6 +2981,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             });
           })();
           if (!window.knoxFlameFestWindow()) rot.querySelectorAll('.sidebar-flame-card, .ff-dot').forEach(function(el) { el.remove(); });
+          // Knox's Board Game leads in January (until Feb 7, to finish); the preview and ?board=demo show it any time.
+          (function() {
+            var d = new Date(), k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), on = k >= 20270101 && k <= 20270207;
+            on = on || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]board=demo/.test(location.search);
+            try { on = on || sessionStorage.getItem('knoxBoardDemo') === '1'; } catch (e) {}
+            if (!on) rot.querySelectorAll('.sidebar-board-card, .brd-dot').forEach(function(el) { el.remove(); });
+          })();
           if (!rot.querySelector('.sidebar-extension-card.is-active')) {
             var first = rot.querySelector('.sidebar-extension-card');
             if (first) { first.classList.add('is-active'); first.tabIndex = 0; first.setAttribute('aria-hidden', 'false'); }
@@ -2998,7 +3012,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           }
           function stop() { clearTimeout(timer); timer = null; }
           // Every card takes its turn. The Mega Knox card stays longest (14s), the rest 6s.
-          function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : 6000; }
+          function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : c.classList.contains('sidebar-board-card') ? 10000 : 6000; }
           function start() {
             stop();
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -4656,7 +4670,12 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   const bestStreak = () => { const d = window.knoxUserDoc || {}; return Math.max(Number(d.bestStreak) || 0, Number(d.streakCount) || 0); };
   const adventOf = () => { const a = window.knoxUserDoc?.advent; return a && typeof a === 'object' ? a : {}; };
   const figuresOf = () => { const g = window.knoxUserDoc?.knoxBags?.got; return g && typeof g === 'object' ? g : {}; };
+  const boardOf = () => { const b = window.knoxUserDoc?.board; return b && typeof b === 'object' ? b : {}; };
   const BADGES = [
+    // January 2027: Knox's Board Game
+    { id: 'board', set: 'jan', color: 'purple', icon: 'die', name: 'Board Game 2027', how: "Roll the die in Knox's Board Game (January 2027)", earned: () => (Number(boardOf().rolled) || 0) > 0 },
+    { id: 'boardDone', set: 'jan', color: 'gold', icon: 'flag', name: 'Finish Line', how: "Reach space 50 in Knox's Board Game", earned: () => !!boardOf().finishedAt },
+    { id: 'beatRook', set: 'jan', color: 'gold', icon: 'trophy', name: 'Beat Rook', how: 'Reach space 50 before Rook the raccoon', earned: () => boardOf().beatRook === true },
     // Christmas 2026
     { id: 'advent', set: 'xmas', color: 'red', icon: 'advent26', name: 'Advent 2026', how: 'Open a door in the Advent Calendar', earned: () => Object.keys(adventOf().opened || {}).length > 0 },
     { id: 'advent25', set: 'xmas', color: 'red', icon: 'gift', name: 'All 25 Doors', how: 'Open all 25 Advent Calendar doors', earned: () => Object.keys(adventOf().opened || {}).length >= 25 },
@@ -4702,7 +4721,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         `<div class="kbg-card${b.earned ? '' : ' is-locked'}">${window.knoxBadgeTile(b)}<b>${escHtml(b.name)}</b><small>${escHtml(b.how)}</small>${b.earned ? '<em class="kbg-earned">✓ Earned</em>' : ''}</div>`).join('')}</div></div>`;
     };
     sec.innerHTML = `<div class="settings-badges-head"><span class="settings-label">Badges</span><span class="settings-badges-count">${all.filter(b => b.earned).length} of ${all.length} earned</span></div>` +
-      group('xmas', '🎄 Christmas 2026') + group('knox', 'Knox');
+      group('jan', '🎲 January 2027') + group('xmas', '🎄 Christmas 2026') + group('knox', 'Knox');
     return sec;
   };
   // Coming back to the tab re-reads the flame, so a Discord /unlink (Slime goes
@@ -7556,6 +7575,7 @@ window.appHandleAsk = async function() {
     }
     // The study bar moved: show it right away (the indicator then re-reads it).
     if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); }
+    if (data.boardRoll && requestUid && window.currentUser?.uid === requestUid) window.knoxBoard?.earned?.(); // Knox's Board Game (January)
     if (window.updateUsageIndicator) window.updateUsageIndicator();
 
   } catch (e) {
