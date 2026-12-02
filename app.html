@@ -3117,7 +3117,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span class="sidebar-control-label">day streak</span>
       </button>
       <span class="ub-wrap">
-      <!-- Saved Boosts / Rush Hours: small dots on the usage pill's corner (pink
+      <!-- Saved Boosts / Rush Hours: small dots on the usage pill's top-left corner (pink
            rocket, gold clock; both = stacked). Just a hint; tapping the pill opens
            the panel with the counts and the Use buttons. Sidebar only. -->
       <span id="barDots" class="bar-dots" aria-hidden="true" hidden><span class="bd-dot bd-boost"></span><span class="bd-dot bd-rush"></span></span>
@@ -4301,7 +4301,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let barClock = null;
   // Knox's own icons (knox-icons.js): the pink Boost rocket, the gold Rush Hour clock…
   const kic = n => window.KI ? window.KI(n) : ({ boost: '🚀', alarm: '⏰', coin: '🪙', bolt: '⚡', gem: '💎' }[n] || '');
-  // Dots on the bar's corner when a Boost (pink rocket) or Rush Hour (gold clock)
+  // Dots on the bar's top-left corner when a Boost (pink rocket) or Rush Hour (gold clock)
   // is saved; both = two stacked dots. No numbers here: the bar panel shows the
   // counts and the Use buttons (which ask first). While a Rush Hour runs the bar
   // itself turns gold, so the clock dot steps aside.

@@ -25,7 +25,7 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
   #appHeader #headerUsage .ub-meter { width: 34px; }
 }
 
-/* ── Saved Boosts / Rush Hours: dots on the usage pill's corner ──
+/* ── Saved Boosts / Rush Hours: dots on the usage pill's top-LEFT corner (user, Dec 2) ──
    Pink rocket = a Boost saved, gold clock = a Rush Hour saved; both = two dots
    stacked like group-chat pictures (user picked this, Dec 2: fewer buttons).
    They sit on the corner border, never over the meter or the %, and don't take
@@ -36,11 +36,11 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
 .bar-dots[hidden], .bd-dot[hidden] { display: none !important; }
 #appHeader .bar-dots, body.app-sidebar-collapsed .bar-dots { display: none !important; }
-.bar-dots { position: absolute; top: -7px; right: -4px; z-index: 3; display: flex; flex-direction: row-reverse; pointer-events: none; }
+.bar-dots { position: absolute; top: -7px; left: -4px; z-index: 3; display: flex; pointer-events: none; }
 /* White with a colored ring: Knox's icons are already pink/gold, so a pink or
    gold fill would hide them. The outer rim keeps the two dots apart. */
 .bd-dot { width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid; box-shadow: 0 0 0 1.5px var(--surface); display: grid; place-items: center; box-sizing: border-box; }
-.bd-dot + .bd-dot { margin-right: -6px; }
+.bd-dot + .bd-dot { margin-left: -6px; }
 .bd-boost { border-color: #EC4899; z-index: 2; }
 .bd-rush { border-color: #FFC800; z-index: 1; }
 .bd-dot .kk-ic { width: 11px; height: 11px; }
