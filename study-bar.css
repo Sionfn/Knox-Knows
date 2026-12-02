@@ -35,17 +35,21 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
 .bar-ribbon[hidden] { display: none !important; }
 #appHeader .bar-ribbon, body.app-sidebar-collapsed .bar-ribbon { display: none !important; }
-#sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 16px; }
+#sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 22px; }
 body.app-sidebar-collapsed #sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 0; }
+/* A whole pill floating 4px above the usage pill (user picked "A, the floating
+   pill" on Dec 2): fully rounded with its own edge, so it never looks cut off
+   and never touches the bar. */
 .bar-ribbon {
-  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); z-index: 3;
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 3;
   display: inline-flex; max-width: 100%;
-  border-radius: 999px 999px 0 0; border: 2px solid var(--surface); border-bottom: 0; overflow: hidden;
+  border-radius: 999px; border: 2px solid var(--surface); overflow: hidden;
+  box-shadow: 0 2px 0 rgba(0,0,0,.14);
 }
 .rb-seg {
   display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 8px 0 3px; border: 0; cursor: pointer;
   font: inherit; font-size: 10.5px; font-weight: 900; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums;
-  transition: filter .15s;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.16); transition: filter .15s;
 }
 .rb-seg + .rb-seg { border-left: 2px solid var(--surface); }
 .rb-seg:hover, .rb-seg:focus-visible { filter: brightness(1.07); outline: none; }
