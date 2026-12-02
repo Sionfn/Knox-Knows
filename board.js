@@ -46,7 +46,19 @@
     if (!r.ok) throw new Error(data.error || 'The board is busy right now. Please try again.');
     return data;
   }
-  async function load() { state = demo ? (state?.demo ? state : demoState()) : await api('GET'); return state; }
+  async function load() { state = demo ? (state?.demo ? state : demoState()) : await api('GET'); paintPill(); return state; }
+  // The purple board game button beside the study bar: your rolls ready (solid when you can roll).
+  function paintPill() {
+    const pill = document.getElementById('brdPill'); if (!pill) return;
+    const show = !!state && active() && (!!window.currentUser || demo);
+    pill.hidden = !show; if (!show) return;
+    const ready = state.rolls > 0 && !state.finished;
+    pill.querySelector('.brd-pill-ic').innerHTML = ic('die');
+    pill.querySelector('.brd-pill-n').textContent = state.finished ? '' : String(state.rolls);
+    pill.classList.toggle('ready', ready);
+    pill.title = state.finished ? "Knox's Board Game — you finished!" : `Knox's Board Game — ${state.rolls} roll${state.rolls === 1 ? '' : 's'} ready`;
+    pill.setAttribute('aria-label', pill.title);
+  }
   // A pretend roll for ?board=demo (same rules as the server).
   function demoRoll() {
     const s = state, dice = 1 + Math.floor(Math.random() * 6), from = s.pos, path = [];
@@ -159,7 +171,7 @@
     if (r.sled) { toast(`Sled ride! Space ${r.sled.from} → ${r.sled.to}`); await wait(250); state.pos = r.sled.to; place('you', r.sled.to); await wait(500); }
     state = { ...r, lastDice: r.dice };
     rolling = false;
-    render();
+    render(); paintPill();
     if (r.prizes?.length) celebrate(r);
     else toast(`You rolled a ${r.dice}!`);
     window.updateUsageIndicator?.(); // a Boost or Rush Hour shows on the study bar
@@ -200,7 +212,7 @@
     wrap.addEventListener('click', e => {
       if (e.target === wrap || e.target.closest('.ff-x')) { close(); return; }
       if (e.target.closest('[data-roll]')) roll();
-      if (e.target.closest('[data-test-rolls]')) api('POST', { board: 'testRolls', localDay: localDay() }).then(d => { state = d; render(); toast('Preview: 3 rolls added.'); }, e2 => toast(e2.message));
+      if (e.target.closest('[data-test-rolls]')) api('POST', { board: 'testRolls', localDay: localDay() }).then(d => { state = d; render(); paintPill(); toast('Preview: 3 rolls added.'); }, e2 => toast(e2.message));
     });
     document.addEventListener('keydown', onKey, true);
     addEventListener('resize', onResize);
@@ -213,7 +225,7 @@
   // A question earned a roll: say so, with a button straight to the board.
   function earned() {
     if (!active()) return;
-    if (state && !state.demo) { state.rolls += 1; if (wrap) render(); }
+    if (state && !state.demo) { state.rolls += 1; if (wrap) render(); paintPill(); }
     let el = document.getElementById('brdEarned');
     if (!el) {
       el = document.createElement('button'); el.type = 'button'; el.id = 'brdEarned'; el.className = 'brd-earned';
@@ -226,5 +238,11 @@
   }
 
   window.knoxBoard = { open, active, earned, close };
+  // Signed in during the event: read the board quietly so the button shows your rolls.
+  addEventListener('knox-auth-changed', () => {
+    state = demo ? state : null; close(); paintPill();
+    if (window.currentUser && active() && !demo) setTimeout(() => { if (window.currentUser && !state) load().catch(() => {}); }, 2500);
+  });
+  if (demo) addEventListener('load', () => { load().catch(() => {}); });
   if (demo && new URLSearchParams(location.search).get('board') === 'demo') addEventListener('load', () => setTimeout(open, 600));
 })();

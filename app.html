@@ -3105,6 +3105,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     </div>
 
     <div class="header-right">
+      <!-- The study bar's Boosts and Rush Hours, as a banner above the bar (sidebar only). Tapping asks first. -->
+      <div id="barBanner" class="bar-banner" hidden>
+        <button type="button" class="bb-card bb-boost" onclick="knoxBarTap('boost')"><span class="bb-ic" aria-hidden="true"></span><span class="bb-copy"><strong></strong><span></span></span></button>
+        <button type="button" class="bb-card bb-rush" onclick="knoxBarTap('rush')"><span class="bb-ic" aria-hidden="true"></span><span class="bb-copy"><strong></strong><span></span></span></button>
+      </div>
       <div class="account-status-row">
       <button id="darkModeToggle" onclick="window.toggleDarkMode()" title="Toggle dark mode" aria-label="Toggle dark mode">
         <svg id="darkModeIconMoon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -3121,6 +3126,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="headerUsageText">10 questions left</span>
         <span id="headerUsageShort" aria-hidden="true">10</span>
       </button>
+      <!-- January: Knox's Board Game, with your rolls ready (board.js shows it). -->
+      <button id="brdPill" type="button" onclick="window.knoxBoard?.open()" hidden><span class="brd-pill-ic" aria-hidden="true">🎲</span><span class="brd-pill-n"></span></button>
       </div>
       <button id="appUpgradeBtn" onclick="goToPricing()">⚡<span id="appUpgradeLabel"> Upgrade</span></button>
       <div class="account-dock">
@@ -4013,7 +4020,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // The study bar (Free, and Knox Plus with 5 times the bar). Mega has none.
       if (data.bar) { window._knoxBar = { ...data.bar, uid }; paintBar(); return; }
       window._knoxBar = null;
-      document.getElementById('bstPill')?.remove();
+      paintBarBanner(null);
       usage.classList.remove('ub-on', 'ub-rush', 'ub-plus');
       // The plan can finish loading while this request is in flight. If the
       // server says this is a paid account, show the Knox Plus pill — never the
@@ -4293,25 +4300,37 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let barClock = null;
   // Knox's own icons (knox-icons.js): the pink Boost rocket, the gold Rush Hour clock…
   const kic = n => window.KI ? window.KI(n) : ({ boost: '🚀', alarm: '⏰', coin: '🪙', bolt: '⚡', gem: '💎' }[n] || '');
-  // The pink Boost pill next to the bar in the sidebar: how many Boosts you have
-  // (filled pink when one can be used right now). Tapping it opens the bar panel.
-  function paintBoostPill(b) {
-    const usage = document.getElementById('headerUsage');
-    let pill = document.getElementById('bstPill');
-    if (!b || !b.boosts || !usage) { pill?.remove(); return; }
-    if (!pill) {
-      pill = document.createElement('button'); pill.type = 'button'; pill.id = 'bstPill';
-      pill.onclick = () => openUsageInfo();
-      usage.after(pill);
-    }
-    pill.classList.toggle('ready', !!b.canBoost);
-    pill.innerHTML = kic('boost') + `<span>${b.boosts}</span>`;
-    pill.title = b.canBoost ? `Use a Boost to refill your bar now (${b.boosts} ready)` : `${b.boosts} Boost${b.boosts === 1 ? '' : 's'} saved — they work once your bar is under half`;
-    pill.setAttribute('aria-label', pill.title);
+  // The banner above the bar: Boosts (pink) and Rush Hours (gold), like the
+  // sidebar's promo cards. Tapping one asks first (barConfirm), then uses it.
+  function paintBarBanner(b) {
+    const banner = document.getElementById('barBanner'); if (!banner) return;
+    if (!b) { banner.hidden = true; return; }
+    banner.hidden = false;
+    const rush = b.rushUntil > Date.now();
+    const boost = banner.querySelector('.bb-boost'), rh = banner.querySelector('.bb-rush');
+    // The count sits on the icon; the card just says what it is.
+    boost.querySelector('.bb-ic').innerHTML = kic('boost') + `<b class="bb-n">${b.boosts}</b>`;
+    boost.querySelector('strong').textContent = b.boosts === 1 ? 'Boost' : 'Boosts';
+    boost.querySelector('.bb-copy span').textContent = !b.boosts ? 'Monday' : b.canBoost ? 'Refill bar' : 'Bar is full';
+    boost.classList.toggle('empty', !b.boosts);
+    boost.title = !b.boosts ? 'No Boosts right now — 2 new ones every Monday' : `Use a Boost to refill your study bar (${b.boosts} saved)`;
+    rh.querySelector('.bb-ic').innerHTML = kic('alarm') + (rush ? '' : `<b class="bb-n">${b.rush}</b>`);
+    rh.querySelector('strong').textContent = 'Rush Hour';
+    rh.querySelector('.bb-copy span').textContent = rush ? `On · ${barLeft(b.rushUntil)} left` : b.rush ? '1 hour free' : '7-day streak';
+    rh.classList.toggle('running', rush);
+    rh.classList.toggle('empty', !b.rush && !rush);
+    rh.title = rush ? `Rush Hour: nothing uses your bar until ${barTime(b.rushUntil)}` : b.rush ? `Start a Rush Hour: one hour where nothing uses your bar (${b.rush} saved)` : 'Earn a Rush Hour with every 7 days of streak';
   }
+  // Tapping the banner: use it (after asking), or open the bar panel to explain.
+  window.knoxBarTap = function (kind) {
+    const b = window._knoxBar; if (!b) return;
+    if (kind === 'boost' && b.boosts) return window.knoxBarAction('boost');
+    if (kind === 'rush' && b.rush && !(b.rushUntil > Date.now())) return window.knoxBarAction('rush');
+    openUsageInfo();
+  };
   function paintBar() {
     const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
-    if (!b || !usage || !text) { paintBoostPill(null); return; }
+    if (!b || !usage || !text) { paintBarBanner(null); return; }
     const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
     usage.style.display = 'inline-flex';
     usage.classList.remove('unlimited');
@@ -4325,7 +4344,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       : `Study bar: ${b.pct}% left` + (b.resetsAt ? ` — full again at ${barTime(b.resetsAt)}` : '');
     usage.setAttribute('aria-label', usage.title);
     setUsageShort(rush ? '∞' : b.pct + '%');
-    paintBoostPill(b);
+    paintBarBanner(b);
     // Repaint each minute; when it refills or a Rush Hour ends, read the new bar.
     clearInterval(barClock);
     if (rush || b.resetsAt) barClock = setInterval(() => {
@@ -4351,7 +4370,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="bst-top"><span class="bst-title">${kic('boost')}Boosts</span><span class="bst-count">${b.boosts} ready · saves up to ${b.boostsMax}</span></div>
         <div class="bst-slots">${slots(b.boosts, b.boostsMax, kic('boost'))}</div>
         <button type="button" class="bst-use ub-btn-boost" onclick="knoxBarAction('boost')">Use a Boost · refill my bar</button>
-        <p class="bst-sub">${b.canBoost ? 'Fills your whole bar right now · 2 new every Monday' : b.boosts ? 'Boosts work once your bar is under half · 2 new every Monday' : '2 new Boosts every Monday · a Boost refills your whole bar'}</p>
+        <p class="bst-sub">${b.canBoost ? 'Use one any time to fill your whole bar · 2 new every Monday' : b.boosts ? 'Your bar is full — save it for later · 2 new every Monday' : '2 new Boosts every Monday · a Boost refills your whole bar'}</p>
       </div>
       <div class="bst-box rh">
         <div class="bst-top"><span class="bst-title">${kic('alarm')}Rush Hour</span><span class="bst-count">${b.rush} saved · up to ${b.rushMax}</span></div>
@@ -4396,8 +4415,43 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   }
   // Use a Boost or start a Rush Hour (the server checks and saves it).
   window.paintKnoxBar = paintBar;
+  // "Use a Boost?" / "Start a Rush Hour?" — asked every time, before anything is used.
+  function barConfirm(action) {
+    const b = window._knoxBar; if (!b) return Promise.resolve(false);
+    return new Promise(done => {
+      document.getElementById('barConfirm')?.remove();
+      const boost = action === 'boost', full = boost && !b.canBoost, left = (boost ? b.boosts : b.rush) - 1;
+      const until = barTime(Date.now() + 3600e3);
+      const m = document.createElement('div');
+      m.id = 'barConfirm'; m.className = 'ub-confirm-overlay';
+      m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'ubConfirmTitle');
+      m.innerHTML = `<div class="ub-confirm ${boost ? 'is-boost' : 'is-rush'}">
+        <span class="ub-confirm-ic">${kic(boost ? 'boost' : 'alarm')}</span>
+        <h3 id="ubConfirmTitle">${full ? 'Your bar is already full' : boost ? 'Use a Boost?' : 'Start a Rush Hour?'}</h3>
+        <p>${full ? 'A Boost refills your study bar, and it’s at 100% right now. Save it for when you need it!'
+          : boost ? `Your study bar goes from <b>${b.pct}%</b> back to <b>100%</b> right now.`
+          : `For the next hour (until <b>${until}</b>), nothing uses your study bar — photos included.`}</p>
+        ${full ? '' : `<small>You’ll have ${left} ${boost ? 'Boost' : 'Rush Hour'}${left === 1 ? '' : 's'} left${boost ? ' · 2 new every Monday' : ''}.</small>`}
+        <div class="ub-confirm-btns">${full ? '<button type="button" class="ub-confirm-yes" data-no>OK</button>'
+          : `<button type="button" class="ub-confirm-yes" data-yes>${boost ? 'Use a Boost' : 'Start Rush Hour'}</button><button type="button" class="ub-confirm-no" data-no>Not now</button>`}</div>
+      </div>`;
+      const finish = yes => { m.remove(); document.removeEventListener('keydown', onKey, true); done(yes); };
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+      m.addEventListener('click', e => { if (e.target.closest('[data-yes]')) finish(true); else if (e.target.closest('[data-no]') || e.target === m) finish(false); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(m);
+      m.querySelector('[data-yes], [data-no]')?.focus({ preventScroll: true });
+    });
+  }
+  function barToast(msg) {
+    let el = document.getElementById('ubToast');
+    if (!el) { el = document.createElement('div'); el.id = 'ubToast'; el.className = 'ub-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3800);
+  }
   window.knoxBarAction = async function (action) {
     const user = window.currentUser; if (!user) return;
+    if ((action === 'boost' || action === 'rush') && !(await barConfirm(action))) return;
     const btn = document.querySelector(action === 'boost' ? '.ub-btn-boost' : '.ub-btn-rush'); if (btn) btn.disabled = true;
     let note = '';
     try {
@@ -4409,7 +4463,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       if (d.ok && !/^test/.test(action)) window.knoxSound?.play?.('reward');
     } catch (_) { note = "That didn't go through. Please try again."; }
     paintBar();
-    openBarInfo(note);
+    // From the bar panel: show it there. From the banner or the chat: a quick note.
+    if (document.getElementById('usageInfoModal')?.classList.contains('open')) openBarInfo(note); else barToast(note);
   };
 
   // ── Sidebar collapse toggle — remembers state across visits ────────────────

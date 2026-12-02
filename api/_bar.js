@@ -18,8 +18,8 @@
 //
 // The bar refills completely 5 hours after the first use of a session (nothing
 // counts down while it's full). If any bar is left, a question always goes
-// through. Boosts: 2 every Monday (save up to 4) — a Boost refills the bar now
-// (only when it's under half). Rush Hour: earned (save up to 3); for 60 minutes
+// through. Boosts: 2 every Monday (save up to 4) — a Boost refills the bar now,
+// any time it isn't already full (the app asks first). Rush Hour: earned (save up to 3); for 60 minutes
 // nothing uses the bar (a hidden safety limit stops bots).
 //
 // Stored in users/{uid}/usage/bar (server only; the browser never writes it).
@@ -114,7 +114,7 @@ export function barReport(s, tier, now = Date.now()) {
     on: true, tier, cap, used: Math.min(cap, s.used), left, pct: Math.round(100 * left / cap),
     resetsAt: s.used > 0 && s.windowStart ? s.windowStart + WINDOW_MS : 0,
     estimate: { questions: Math.floor(left / 5), photos: Math.floor(left / 10) },
-    boosts: s.boosts, boostsMax: BOOSTS_MAX, canBoost: s.boosts > 0 && s.used >= cap / 2,
+    boosts: s.boosts, boostsMax: BOOSTS_MAX, canBoost: s.boosts > 0 && s.used > 0,
     rush: s.rush, rushMax: RUSH_MAX, rushUntil: rushOn(s, now) ? s.rushUntil : 0,
   };
 }
@@ -181,7 +181,7 @@ export async function barAction(db, uid, tier, action, now = Date.now()) {
     const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
     if (action === "boost") {
       if (s.boosts < 1) return { error: "You don't have a Boost right now. New ones come every Monday.", bar: barReport(s, tier, now) };
-      if (s.used < cap / 2) return { error: "Boosts work once your bar is under half, so none go to waste.", bar: barReport(s, tier, now) };
+      if (s.used <= 0) return { error: "Your bar is already full — save your Boost for later.", bar: barReport(s, tier, now) };
       s.boosts -= 1; s.used = 0; s.windowStart = 0;
     } else if (action === "rush") {
       if (rushOn(s, now)) return { error: "A Rush Hour is already running.", bar: barReport(s, tier, now) };

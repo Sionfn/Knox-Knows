@@ -25,22 +25,94 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
   #appHeader #headerUsage .ub-meter { width: 34px; }
 }
 
-/* ── The pink Boost pill (next to the bar) ── */
-#bstPill {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  flex: 0 0 auto; height: 34px; padding: 0 11px;
-  border: 2px solid #EC4899; background: #FFE0F0; color: #B8246F;
-  border-radius: 999px; box-shadow: 0 2px 0 #D63F8C;
-  font: inherit; font-size: 13px; font-weight: 900; white-space: nowrap; cursor: pointer;
+/* ── The banner above the bar: Boosts (pink) and Rush Hours (gold) ──
+   The same shape as the sidebar's promo cards (Slime, Chrome…): 1.5px
+   border, 13px corners and a sticker edge. Sidebar only. */
+.bar-banner[hidden] { display: none !important; }
+#appHeader .bar-banner { display: none !important; } /* the phone header has no room */
+#sidebarControlsSlot .bar-banner { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bb-card {
+  --c: #EC4899; --cd: #D63F8C; --cl: color-mix(in srgb, #EC4899 12%, var(--surface)); --ct: #B8246F;
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 52px; padding: 0 6px 0 9px;
+  border: 1.5px solid var(--c); border-radius: 13px; background: var(--cl); color: var(--text);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 55%, transparent);
+  font: inherit; text-align: left; cursor: pointer; transition: box-shadow .15s, filter .15s;
 }
-#bstPill .kk-ic { width: 18px; height: 18px; }
-#bstPill.ready { background: #EC4899; color: #fff; border-color: #D63F8C; box-shadow: 0 2px 0 #B8246F; }
-#bstPill:active { transform: translateY(1px); box-shadow: 0 1px 0 #D63F8C; }
-html[data-theme="dark"] #bstPill:not(.ready) { background: color-mix(in srgb, #EC4899 18%, var(--surface)); color: #F9A8D4; }
-#sidebarControlsSlot .account-status-row #headerUsage.ub-on { flex: 1 1 auto; }
-#sidebarControlsSlot .account-status-row #bstPill { order: 0; }
-body.app-sidebar-collapsed #sidebarControlsSlot #bstPill { width: 46px; height: 30px; padding: 0 5px; gap: 3px; font-size: 11px; }
-body.app-sidebar-collapsed #sidebarControlsSlot #bstPill .kk-ic { width: 14px; height: 14px; }
+.bb-card:hover, .bb-card:focus-visible { box-shadow: 0 5px 0 var(--cd); filter: brightness(1.04); outline: none; }
+.bb-card:active { box-shadow: 0 1px 0 var(--cd); transform: translateY(2px); }
+.bb-rush { --c: #F2B705; --cd: #C99404; --cl: color-mix(in srgb, #F2B705 14%, var(--surface)); --ct: #9A6B00; }
+html[data-theme="dark"] .bb-boost { --ct: #F9A8D4; }
+html[data-theme="dark"] .bb-rush { --ct: #FFD45C; }
+.bb-ic { flex-shrink: 0; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 2px solid var(--c); }
+.bb-ic { position: relative; }
+.bb-ic .kk-ic { width: 18px; height: 18px; }
+.bb-n {
+  position: absolute; top: -7px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--c); color: #fff; border: 2px solid var(--surface);
+  font-size: 10px; font-weight: 900; line-height: 1;
+}
+.bb-rush .bb-n { color: #3D2800; }
+.bb-card.empty .bb-n { background: var(--text-light); color: #fff; }
+.bb-copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.bb-copy strong { font-size: 11.5px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-copy span { font-size: 10.5px; font-weight: 800; color: var(--ct); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-card.empty { filter: saturate(.55); }
+.bb-card.empty:hover { filter: saturate(.7) brightness(1.04); }
+.bb-rush.running { background: #FFC800; border-color: #D9A300; --ct: #5A3D00; }
+.bb-rush.running strong { color: #3D2800; }
+/* Collapsed sidebar: two small tiles, icon only. */
+body.app-sidebar-collapsed #sidebarControlsSlot .bar-banner { grid-template-columns: 1fr; justify-items: center; gap: 5px; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bb-card { width: 46px; height: 34px; padding: 0; justify-content: center; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bb-copy { display: none; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bb-ic { width: auto; height: auto; border: 0; background: none; }
+
+/* ── Knox's Board Game button, beside the bar (January; board.js) ── */
+#brdPill[hidden] { display: none !important; }
+#appHeader #brdPill { display: none !important; }
+#brdPill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 0 auto; padding: 0 10px;
+  border: 1.5px solid #7C3AED; border-radius: 9px; background: color-mix(in srgb, #7C3AED 12%, var(--surface)); color: #5B21B6;
+  box-shadow: 0 2px 0 color-mix(in srgb, #7C3AED 55%, transparent); font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
+}
+#brdPill .kk-ic { width: 18px; height: 18px; }
+#brdPill.ready { background: #7C3AED; color: #fff; border-color: #5B21B6; box-shadow: 0 2px 0 #4C1D95; }
+html[data-theme="dark"] #brdPill:not(.ready) { color: #C4B5FD; }
+#brdPill:active { transform: translateY(1px); }
+#sidebarControlsSlot .account-status-row #brdPill { order: 0; height: 36px; }
+body.app-sidebar-collapsed #sidebarControlsSlot #brdPill { width: 46px; height: 30px; padding: 0 4px; gap: 2px; font-size: 11px; }
+body.app-sidebar-collapsed #sidebarControlsSlot #brdPill .kk-ic { width: 14px; height: 14px; }
+
+/* ── "Use a Boost?" / "Start a Rush Hour?" ── */
+.ub-confirm-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(30,20,15,.5); }
+.ub-confirm {
+  --c: #EC4899; --cd: #B8246F; --cl: #FFE0F0;
+  width: min(360px, 100%); padding: 24px 22px 20px; border-radius: 24px; text-align: center;
+  background: var(--surface); color: var(--text); border: 3px solid var(--c); box-shadow: 0 6px 0 var(--cd), 0 24px 60px rgba(0,0,0,.3);
+}
+.ub-confirm.is-rush { --c: #F2B705; --cd: #B98500; --cl: #FFF1B8; }
+html[data-theme="dark"] .ub-confirm { --cl: color-mix(in srgb, var(--c) 20%, var(--surface)); }
+.ub-confirm-ic { width: 64px; height: 64px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 20px; background: var(--cl); border: 3px solid var(--c); box-shadow: 0 4px 0 var(--cd); }
+.ub-confirm-ic .kk-ic { width: 38px; height: 38px; }
+.ub-confirm h3 { font-size: 21px; font-weight: 900; margin: 0 0 6px; }
+.ub-confirm p { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.5; margin: 0 0 6px; }
+.ub-confirm small { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-light); margin-bottom: 4px; }
+.ub-confirm-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ub-confirm-yes {
+  padding: 13px; border-radius: 16px; border: 0; cursor: pointer; background: var(--c); color: #fff; box-shadow: 0 4px 0 var(--cd);
+  font: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase;
+}
+.ub-confirm.is-rush .ub-confirm-yes { color: #3D2800; }
+.ub-confirm-yes:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--cd); }
+.ub-confirm-no { padding: 10px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); color: var(--text-light); font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; }
+.ub-confirm-no:hover { color: var(--text); }
+
+/* A quick note after using one from the banner */
+.ub-toast {
+  position: fixed; top: 18px; left: 50%; z-index: 10060; transform: translate(-50%, -16px); opacity: 0; pointer-events: none;
+  padding: 11px 20px; border-radius: 16px; background: #3C3C3C; color: #fff; font-size: 14px; font-weight: 900;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: opacity .3s, transform .3s;
+}
+.ub-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ── The panel ── */
 /* Scrolls up and down only: never slides side to side (trackpads and phones

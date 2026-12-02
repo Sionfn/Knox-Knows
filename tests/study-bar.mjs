@@ -89,13 +89,14 @@ test('a new bar is full with 2 Boosts; a finished window refills; a new week add
   assert.equal(nextWeek.boosts, 4); // capped
 });
 
-test('the report: percent, estimate, refill time, Boost only when under half', () => {
+test('the report: percent, refill time, a Boost any time the bar is not full', () => {
   const r = barReport({ used: 40, windowStart: T0, boosts: 2, rush: 1, rushUntil: 0 }, 'free', T0);
   assert.equal(r.pct, 60); assert.equal(r.left, 60);
   assert.deepEqual(r.estimate, { questions: 12, photos: 6 });
   assert.equal(r.resetsAt, T0 + WINDOW_MS);
-  assert.equal(r.canBoost, false);
-  assert.equal(barReport({ used: 50, windowStart: T0, boosts: 2 }, 'free', T0).canBoost, true);
+  assert.equal(r.canBoost, true);
+  assert.equal(barReport({ used: 0, windowStart: 0, boosts: 2 }, 'free', T0).canBoost, false); // full: nothing to refill
+  assert.equal(barReport({ used: 3, windowStart: T0, boosts: 0 }, 'free', T0).canBoost, false);
   assert.equal(barReport({ used: 50, windowStart: T0, boosts: 2 }, 'plus', T0).pct, 90);
 });
 
@@ -132,11 +133,13 @@ test('a failed answer gives its bite back', async () => {
   assert.equal(saved.used, 0); assert.equal(saved.windowStart, 0);
 });
 
-test('a Boost refills the bar now, only when it is under half', async () => {
+test('a Boost refills the bar now, any time it is not full (user, Dec 2)', async () => {
   const db = fakeDb();
-  db.docs.set('users/u1/usage/bar', { used: 30, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
-  const early = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
-  assert.match(early.error, /under half/);
+  db.docs.set('users/u1/usage/bar', { used: 0, windowStart: 0, boosts: 2, boostWeek: weekKey(T0) });
+  const full = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
+  assert.match(full.error, /already full/);
+  db.docs.set('users/u1/usage/bar', { used: 10, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
+  assert.equal((await barAction(db, 'u1', 'free', 'boost', T0 + 1)).ok, true); // 90% left: still fine
   db.docs.set('users/u1/usage/bar', { used: 70, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
   const ok = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
   assert.equal(ok.ok, true); assert.equal(ok.bar.pct, 100); assert.equal(ok.bar.boosts, 1); assert.equal(ok.bar.resetsAt, 0);
@@ -185,6 +188,10 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
   // The user asked (Dec 2): never show "about N more questions" — only the bar.
   assert.doesNotMatch(app, /more questions or|estimate\.questions|estimate\.photos/);
+  // User (Dec 2): Boosts and Rush Hours sit in a banner above the bar, and using one always asks first.
+  assert.match(app, /<div id="barBanner" class="bar-banner" hidden>/);
+  assert.match(app, /if \(\(action === 'boost' \|\| action === 'rush'\) && !\(await barConfirm\(action\)\)\) return;/);
+  assert.match(app, /<button id="brdPill" type="button" onclick="window\.knoxBoard\?\.open\(\)" hidden>/);
   // Knox's own icons: the pink Boost rocket and the gold Rush Hour clock.
   const icons = src('knox-icons.js');
   assert.match(icons, /boost: FILL\(/); assert.match(icons, /alarm: FILL\(/);
