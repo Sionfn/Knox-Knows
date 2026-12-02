@@ -25,40 +25,25 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
   #appHeader #headerUsage .ub-meter { width: 34px; }
 }
 
-/* ── The ribbon on top of the usage pill: Boosts (pink) | Rush Hours (gold) ──
-   Same ribbon as the Discord card's "Free Slime Flame" badge (white rim, sticker
-   edge), but resting ON TOP of the pill — never covering it. Sidebar only.
-   .ub-wrap holds the pill and its ribbon; it's invisible (display: contents)
-   everywhere except the full sidebar. */
+/* ── Saved Boosts / Rush Hours: dots on the usage pill's corner ──
+   Pink rocket = a Boost saved, gold clock = a Rush Hour saved; both = two dots
+   stacked like group-chat pictures (user picked this, Dec 2: fewer buttons).
+   They sit on the corner border, never over the meter or the %, and don't take
+   taps (the pill opens the panel). .ub-wrap holds the pill and its dots; it's
+   invisible (display: contents) everywhere except the full sidebar. */
 .ub-wrap { display: contents; }
 #sidebarControlsSlot .ub-wrap { display: flex; position: relative; flex: 1 1 0; min-width: 0; order: 0; }
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
-.bar-ribbon[hidden] { display: none !important; }
-#appHeader .bar-ribbon, body.app-sidebar-collapsed .bar-ribbon { display: none !important; }
-#sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 22px; }
-body.app-sidebar-collapsed #sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 0; }
-/* A whole pill floating 4px above the usage pill (user picked "A, the floating
-   pill" on Dec 2): fully rounded with its own edge, so it never looks cut off
-   and never touches the bar. */
-.bar-ribbon {
-  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 3;
-  display: inline-flex; max-width: 100%;
-  border-radius: 999px; border: 2px solid var(--surface); overflow: hidden;
-  box-shadow: 0 2px 0 rgba(0,0,0,.14);
-}
-.rb-seg {
-  display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 8px 0 3px; border: 0; cursor: pointer;
-  font: inherit; font-size: 10.5px; font-weight: 900; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,.16); transition: filter .15s;
-}
-.rb-seg + .rb-seg { border-left: 2px solid var(--surface); }
-.rb-seg:hover, .rb-seg:focus-visible { filter: brightness(1.07); outline: none; }
-.rb-boost { background: #EC4899; color: #fff; }
-.rb-rush { background: #FFC800; color: #3D2800; }
-.rb-rush.running { background: #F2B705; }
-.rb-seg.empty { background: #B6B6BE; color: #fff; }
-.rb-ic { width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; background: #fff; flex-shrink: 0; }
-.rb-ic .kk-ic { width: 10px; height: 10px; }
+.bar-dots[hidden], .bd-dot[hidden] { display: none !important; }
+#appHeader .bar-dots, body.app-sidebar-collapsed .bar-dots { display: none !important; }
+.bar-dots { position: absolute; top: -7px; right: -4px; z-index: 3; display: flex; flex-direction: row-reverse; pointer-events: none; }
+/* White with a colored ring: Knox's icons are already pink/gold, so a pink or
+   gold fill would hide them. The outer rim keeps the two dots apart. */
+.bd-dot { width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid; box-shadow: 0 0 0 1.5px var(--surface); display: grid; place-items: center; box-sizing: border-box; }
+.bd-dot + .bd-dot { margin-right: -6px; }
+.bd-boost { border-color: #EC4899; z-index: 2; }
+.bd-rush { border-color: #FFC800; z-index: 1; }
+.bd-dot .kk-ic { width: 11px; height: 11px; }
 
 /* ── Knox's Board Game button, beside the bar (January; board.js) ── */
 #brdPill[hidden] { display: none !important; }

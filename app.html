@@ -3117,10 +3117,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span class="sidebar-control-label">day streak</span>
       </button>
       <span class="ub-wrap">
-      <!-- The study bar's Boosts and Rush Hours: a small ribbon resting on top of the
-           usage pill (never over it), like the Discord card's "Free Slime Flame".
-           Sidebar only. Tapping one asks first. -->
-      <span id="barRibbon" class="bar-ribbon" hidden><button type="button" class="rb-seg rb-boost" onclick="knoxBarTap('boost')"></button><button type="button" class="rb-seg rb-rush" onclick="knoxBarTap('rush')"></button></span>
+      <!-- Saved Boosts / Rush Hours: small dots on the usage pill's corner (pink
+           rocket, gold clock; both = stacked). Just a hint; tapping the pill opens
+           the panel with the counts and the Use buttons. Sidebar only. -->
+      <span id="barDots" class="bar-dots" aria-hidden="true" hidden><span class="bd-dot bd-boost"></span><span class="bd-dot bd-rush"></span></span>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
         <span id="headerUsageText">10 questions left</span>
@@ -4021,7 +4021,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // The study bar (Free, and Knox Plus with 5 times the bar). Mega has none.
       if (data.bar) { window._knoxBar = { ...data.bar, uid }; paintBar(); return; }
       window._knoxBar = null;
-      paintBarBanner(null);
+      paintBarDots(null);
       usage.classList.remove('ub-on', 'ub-rush', 'ub-plus');
       // The plan can finish loading while this request is in flight. If the
       // server says this is a paid account, show the Knox Plus pill — never the
@@ -4301,35 +4301,28 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let barClock = null;
   // Knox's own icons (knox-icons.js): the pink Boost rocket, the gold Rush Hour clock…
   const kic = n => window.KI ? window.KI(n) : ({ boost: '🚀', alarm: '⏰', coin: '🪙', bolt: '⚡', gem: '💎' }[n] || '');
-  // The ribbon on top of the bar: Boosts (pink) and Rush Hours (gold), like the
-  // Discord card's "Free Slime Flame". Tapping one asks first (barConfirm), then uses it.
-  function paintBarBanner(b) {
-    const ribbon = document.getElementById('barRibbon'); if (!ribbon) return;
-    ribbon.closest('.account-status-row')?.classList.toggle('has-ribbon', !!b);
-    if (!b) { ribbon.hidden = true; return; }
-    ribbon.hidden = false;
-    const rush = b.rushUntil > Date.now();
-    const boost = ribbon.querySelector('.rb-boost'), rh = ribbon.querySelector('.rb-rush');
-    // Just the icon and how many: it has to fit on the usage pill.
-    boost.innerHTML = `<span class="rb-ic">${kic('boost')}</span>${b.boosts}`;
-    boost.classList.toggle('empty', !b.boosts);
-    boost.title = !b.boosts ? 'Boosts: none right now — 2 new ones every Monday' : b.canBoost ? `Boosts: ${b.boosts} saved — use one to refill your study bar` : `Boosts: ${b.boosts} saved — your bar is full`;
-    rh.innerHTML = `<span class="rb-ic">${kic('alarm')}</span>` + (rush ? barLeft(b.rushUntil) : b.rush);
-    rh.classList.toggle('running', rush);
-    rh.classList.toggle('empty', !b.rush && !rush);
-    rh.title = rush ? `Rush Hour on: nothing uses your bar until ${barTime(b.rushUntil)}` : b.rush ? `Rush Hours: ${b.rush} saved — start one for an hour where nothing uses your bar` : 'Rush Hours: none yet — earn one with every 7 days of streak';
-    boost.setAttribute('aria-label', boost.title); rh.setAttribute('aria-label', rh.title);
+  // Dots on the bar's corner when a Boost (pink rocket) or Rush Hour (gold clock)
+  // is saved; both = two stacked dots. No numbers here: the bar panel shows the
+  // counts and the Use buttons (which ask first). While a Rush Hour runs the bar
+  // itself turns gold, so the clock dot steps aside.
+  function paintBarDots(b) {
+    const dots = document.getElementById('barDots'); if (!dots) return;
+    const boost = !!b?.boosts, rush = !!b?.rush && !(b.rushUntil > Date.now());
+    dots.hidden = !boost && !rush;
+    const bd = dots.querySelector('.bd-boost'), rd = dots.querySelector('.bd-rush');
+    bd.hidden = !boost; rd.hidden = !rush;
+    if (boost && !bd.firstChild) bd.innerHTML = kic('boost');
+    if (rush && !rd.firstChild) rd.innerHTML = kic('alarm');
+    const usage = document.getElementById('headerUsage');
+    if (usage && (boost || rush)) {
+      const saved = [boost && `${b.boosts} Boost${b.boosts === 1 ? '' : 's'}`, rush && `${b.rush} Rush Hour${b.rush === 1 ? '' : 's'}`].filter(Boolean).join(' and ');
+      usage.title += ` · ${saved} saved`;
+      usage.setAttribute('aria-label', usage.title);
+    }
   }
-  // Tapping the ribbon: use it (after asking), or open the bar panel to explain.
-  window.knoxBarTap = function (kind) {
-    const b = window._knoxBar; if (!b) return;
-    if (kind === 'boost' && b.boosts) return window.knoxBarAction('boost');
-    if (kind === 'rush' && b.rush && !(b.rushUntil > Date.now())) return window.knoxBarAction('rush');
-    openUsageInfo();
-  };
   function paintBar() {
     const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
-    if (!b || !usage || !text) { paintBarBanner(null); return; }
+    if (!b || !usage || !text) { paintBarDots(null); return; }
     const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
     usage.style.display = 'inline-flex';
     usage.classList.remove('unlimited');
@@ -4343,7 +4336,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       : `Study bar: ${b.pct}% left` + (b.resetsAt ? ` — full again at ${barTime(b.resetsAt)}` : '');
     usage.setAttribute('aria-label', usage.title);
     setUsageShort(rush ? '∞' : b.pct + '%');
-    paintBarBanner(b);
+    paintBarDots(b);
     // Repaint each minute; when it refills or a Rush Hour ends, read the new bar.
     clearInterval(barClock);
     if (rush || b.resetsAt) barClock = setInterval(() => {
