@@ -25,46 +25,36 @@ html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); 
   #appHeader #headerUsage .ub-meter { width: 34px; }
 }
 
-/* ── The banner above the bar: Boosts (pink) and Rush Hours (gold) ──
-   The same shape as the sidebar's promo cards (Slime, Chrome…): 1.5px
-   border, 13px corners and a sticker edge. Sidebar only. */
-.bar-banner[hidden] { display: none !important; }
-#appHeader .bar-banner { display: none !important; } /* the phone header has no room */
-#sidebarControlsSlot .bar-banner { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.bb-card {
-  --c: #EC4899; --cd: #D63F8C; --cl: color-mix(in srgb, #EC4899 12%, var(--surface)); --ct: #B8246F;
-  display: flex; align-items: center; gap: 8px; min-width: 0; height: 52px; padding: 0 6px 0 9px;
-  border: 1.5px solid var(--c); border-radius: 13px; background: var(--cl); color: var(--text);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 55%, transparent);
-  font: inherit; text-align: left; cursor: pointer; transition: box-shadow .15s, filter .15s;
+/* ── The ribbon on top of the usage pill: Boosts (pink) | Rush Hours (gold) ──
+   Same ribbon as the Discord card's "Free Slime Flame" badge (white rim, sticker
+   edge), but resting ON TOP of the pill — never covering it. Sidebar only.
+   .ub-wrap holds the pill and its ribbon; it's invisible (display: contents)
+   everywhere except the full sidebar. */
+.ub-wrap { display: contents; }
+#sidebarControlsSlot .ub-wrap { display: flex; position: relative; flex: 1 1 0; min-width: 0; order: 0; }
+body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
+.bar-ribbon[hidden] { display: none !important; }
+#appHeader .bar-ribbon, body.app-sidebar-collapsed .bar-ribbon { display: none !important; }
+#sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 16px; }
+body.app-sidebar-collapsed #sidebarControlsSlot .account-status-row.has-ribbon { margin-top: 0; }
+.bar-ribbon {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); z-index: 3;
+  display: inline-flex; max-width: 100%;
+  border-radius: 999px 999px 0 0; border: 2px solid var(--surface); border-bottom: 0; overflow: hidden;
 }
-.bb-card:hover, .bb-card:focus-visible { box-shadow: 0 5px 0 var(--cd); filter: brightness(1.04); outline: none; }
-.bb-card:active { box-shadow: 0 1px 0 var(--cd); transform: translateY(2px); }
-.bb-rush { --c: #F2B705; --cd: #C99404; --cl: color-mix(in srgb, #F2B705 14%, var(--surface)); --ct: #9A6B00; }
-html[data-theme="dark"] .bb-boost { --ct: #F9A8D4; }
-html[data-theme="dark"] .bb-rush { --ct: #FFD45C; }
-.bb-ic { flex-shrink: 0; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 2px solid var(--c); }
-.bb-ic { position: relative; }
-.bb-ic .kk-ic { width: 18px; height: 18px; }
-.bb-n {
-  position: absolute; top: -7px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
-  display: grid; place-items: center; background: var(--c); color: #fff; border: 2px solid var(--surface);
-  font-size: 10px; font-weight: 900; line-height: 1;
+.rb-seg {
+  display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 8px 0 3px; border: 0; cursor: pointer;
+  font: inherit; font-size: 10.5px; font-weight: 900; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums;
+  transition: filter .15s;
 }
-.bb-rush .bb-n { color: #3D2800; }
-.bb-card.empty .bb-n { background: var(--text-light); color: #fff; }
-.bb-copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.bb-copy strong { font-size: 11.5px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bb-copy span { font-size: 10.5px; font-weight: 800; color: var(--ct); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bb-card.empty { filter: saturate(.55); }
-.bb-card.empty:hover { filter: saturate(.7) brightness(1.04); }
-.bb-rush.running { background: #FFC800; border-color: #D9A300; --ct: #5A3D00; }
-.bb-rush.running strong { color: #3D2800; }
-/* Collapsed sidebar: two small tiles, icon only. */
-body.app-sidebar-collapsed #sidebarControlsSlot .bar-banner { grid-template-columns: 1fr; justify-items: center; gap: 5px; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bb-card { width: 46px; height: 34px; padding: 0; justify-content: center; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bb-copy { display: none; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bb-ic { width: auto; height: auto; border: 0; background: none; }
+.rb-seg + .rb-seg { border-left: 2px solid var(--surface); }
+.rb-seg:hover, .rb-seg:focus-visible { filter: brightness(1.07); outline: none; }
+.rb-boost { background: #EC4899; color: #fff; }
+.rb-rush { background: #FFC800; color: #3D2800; }
+.rb-rush.running { background: #F2B705; }
+.rb-seg.empty { background: #B6B6BE; color: #fff; }
+.rb-ic { width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; background: #fff; flex-shrink: 0; }
+.rb-ic .kk-ic { width: 10px; height: 10px; }
 
 /* ── Knox's Board Game button, beside the bar (January; board.js) ── */
 #brdPill[hidden] { display: none !important; }

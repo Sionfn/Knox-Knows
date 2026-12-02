@@ -188,8 +188,8 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
   // The user asked (Dec 2): never show "about N more questions" — only the bar.
   assert.doesNotMatch(app, /more questions or|estimate\.questions|estimate\.photos/);
-  // User (Dec 2): Boosts and Rush Hours sit in a banner above the bar, and using one always asks first.
-  assert.match(app, /<div id="barBanner" class="bar-banner" hidden>/);
+  // User (Dec 2): Boosts and Rush Hours sit in a ribbon on top of the bar, and using one always asks first.
+  assert.match(app, /<span id="barRibbon" class="bar-ribbon" hidden>/); // a ribbon on the bar, like "Free Slime Flame"
   assert.match(app, /if \(\(action === 'boost' \|\| action === 'rush'\) && !\(await barConfirm\(action\)\)\) return;/);
   assert.match(app, /<button id="brdPill" type="button" onclick="window\.knoxBoard\?\.open\(\)" hidden>/);
   // Knox's own icons: the pink Boost rocket and the gold Rush Hour clock.

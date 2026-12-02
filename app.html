@@ -3105,11 +3105,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     </div>
 
     <div class="header-right">
-      <!-- The study bar's Boosts and Rush Hours, as a banner above the bar (sidebar only). Tapping asks first. -->
-      <div id="barBanner" class="bar-banner" hidden>
-        <button type="button" class="bb-card bb-boost" onclick="knoxBarTap('boost')"><span class="bb-ic" aria-hidden="true"></span><span class="bb-copy"><strong></strong><span></span></span></button>
-        <button type="button" class="bb-card bb-rush" onclick="knoxBarTap('rush')"><span class="bb-ic" aria-hidden="true"></span><span class="bb-copy"><strong></strong><span></span></span></button>
-      </div>
       <div class="account-status-row">
       <button id="darkModeToggle" onclick="window.toggleDarkMode()" title="Toggle dark mode" aria-label="Toggle dark mode">
         <svg id="darkModeIconMoon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -3121,11 +3116,17 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="streakCount">0</span>
         <span class="sidebar-control-label">day streak</span>
       </button>
+      <span class="ub-wrap">
+      <!-- The study bar's Boosts and Rush Hours: a small ribbon resting on top of the
+           usage pill (never over it), like the Discord card's "Free Slime Flame".
+           Sidebar only. Tapping one asks first. -->
+      <span id="barRibbon" class="bar-ribbon" hidden><button type="button" class="rb-seg rb-boost" onclick="knoxBarTap('boost')"></button><button type="button" class="rb-seg rb-rush" onclick="knoxBarTap('rush')"></button></span>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
         <span id="headerUsageText">10 questions left</span>
         <span id="headerUsageShort" aria-hidden="true">10</span>
       </button>
+      </span>
       <!-- January: Knox's Board Game, with your rolls ready (board.js shows it). -->
       <button id="brdPill" type="button" onclick="window.knoxBoard?.open()" hidden><span class="brd-pill-ic" aria-hidden="true">🎲</span><span class="brd-pill-n"></span></button>
       </div>
@@ -4300,28 +4301,26 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let barClock = null;
   // Knox's own icons (knox-icons.js): the pink Boost rocket, the gold Rush Hour clock…
   const kic = n => window.KI ? window.KI(n) : ({ boost: '🚀', alarm: '⏰', coin: '🪙', bolt: '⚡', gem: '💎' }[n] || '');
-  // The banner above the bar: Boosts (pink) and Rush Hours (gold), like the
-  // sidebar's promo cards. Tapping one asks first (barConfirm), then uses it.
+  // The ribbon on top of the bar: Boosts (pink) and Rush Hours (gold), like the
+  // Discord card's "Free Slime Flame". Tapping one asks first (barConfirm), then uses it.
   function paintBarBanner(b) {
-    const banner = document.getElementById('barBanner'); if (!banner) return;
-    if (!b) { banner.hidden = true; return; }
-    banner.hidden = false;
+    const ribbon = document.getElementById('barRibbon'); if (!ribbon) return;
+    ribbon.closest('.account-status-row')?.classList.toggle('has-ribbon', !!b);
+    if (!b) { ribbon.hidden = true; return; }
+    ribbon.hidden = false;
     const rush = b.rushUntil > Date.now();
-    const boost = banner.querySelector('.bb-boost'), rh = banner.querySelector('.bb-rush');
-    // The count sits on the icon; the card just says what it is.
-    boost.querySelector('.bb-ic').innerHTML = kic('boost') + `<b class="bb-n">${b.boosts}</b>`;
-    boost.querySelector('strong').textContent = b.boosts === 1 ? 'Boost' : 'Boosts';
-    boost.querySelector('.bb-copy span').textContent = !b.boosts ? 'Monday' : b.canBoost ? 'Refill bar' : 'Bar is full';
+    const boost = ribbon.querySelector('.rb-boost'), rh = ribbon.querySelector('.rb-rush');
+    // Just the icon and how many: it has to fit on the usage pill.
+    boost.innerHTML = `<span class="rb-ic">${kic('boost')}</span>${b.boosts}`;
     boost.classList.toggle('empty', !b.boosts);
-    boost.title = !b.boosts ? 'No Boosts right now — 2 new ones every Monday' : `Use a Boost to refill your study bar (${b.boosts} saved)`;
-    rh.querySelector('.bb-ic').innerHTML = kic('alarm') + (rush ? '' : `<b class="bb-n">${b.rush}</b>`);
-    rh.querySelector('strong').textContent = 'Rush Hour';
-    rh.querySelector('.bb-copy span').textContent = rush ? `On · ${barLeft(b.rushUntil)} left` : b.rush ? '1 hour free' : '7-day streak';
+    boost.title = !b.boosts ? 'Boosts: none right now — 2 new ones every Monday' : b.canBoost ? `Boosts: ${b.boosts} saved — use one to refill your study bar` : `Boosts: ${b.boosts} saved — your bar is full`;
+    rh.innerHTML = `<span class="rb-ic">${kic('alarm')}</span>` + (rush ? barLeft(b.rushUntil) : b.rush);
     rh.classList.toggle('running', rush);
     rh.classList.toggle('empty', !b.rush && !rush);
-    rh.title = rush ? `Rush Hour: nothing uses your bar until ${barTime(b.rushUntil)}` : b.rush ? `Start a Rush Hour: one hour where nothing uses your bar (${b.rush} saved)` : 'Earn a Rush Hour with every 7 days of streak';
+    rh.title = rush ? `Rush Hour on: nothing uses your bar until ${barTime(b.rushUntil)}` : b.rush ? `Rush Hours: ${b.rush} saved — start one for an hour where nothing uses your bar` : 'Rush Hours: none yet — earn one with every 7 days of streak';
+    boost.setAttribute('aria-label', boost.title); rh.setAttribute('aria-label', rh.title);
   }
-  // Tapping the banner: use it (after asking), or open the bar panel to explain.
+  // Tapping the ribbon: use it (after asking), or open the bar panel to explain.
   window.knoxBarTap = function (kind) {
     const b = window._knoxBar; if (!b) return;
     if (kind === 'boost' && b.boosts) return window.knoxBarAction('boost');
