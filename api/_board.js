@@ -1,22 +1,30 @@
 // api/_board.js — Knox's Board Game (the January 2027 event).
 //
-// Knox races Rook the raccoon along a 50-space board. Studying earns dice
-// rolls: the first real question of a day earns one, and 5 more that day earn
-// a second (2 a day at most). Rook moves 2 spaces every day whatever happens,
-// so the way to beat him is to keep studying. Gifts sit on the board; passing
-// one (or a sled ride over it) wins it. Reaching space 50 finishes the game;
-// getting there before Rook wins the grand prize.
+// Knox races Rook the raccoon along a 50-space board. THE RULES (made harder
+// on Dec 2 after a playtest — the first version was won in about a week by
+// anyone who studied, even only on weekends):
 //
-// Sled spaces (it's January): land exactly on one and slide ahead.
+//   1. Studying earns dice rolls: the first question of a day earns one, and
+//      10 more that day earn a second (2 a day at most). Your first roll is free.
+//   2. Rook starts when you do and moves 3 spaces every day — plus 2 more for
+//      every day you skip.
+//   3. Sleds slide you ahead; thin ice slides you back.
+//   4. Rook grabs any gift he reaches before you.
+//   5. Land exactly on 50 to finish; roll too high and you bounce back.
+//   6. Beat Rook to 50 for the grand prize. If Rook gets there first, he wins
+//      and takes back the gifts you won on the board that you haven't used.
+//      (You can still finish for the Finish badge.)
 //
 // Stored in users/{uid}.board (server only; the browser never writes it):
-//   { pos, rolls, day, qToday, rollsToday, got: { [space]: iso }, finishedAt, beatRook, rolled }
+//   { pos, rolls, day, qToday, rollsToday, start, studyDays, got: { [space]: iso },
+//     won: { boost, rush, shields }, finishedAt, beatRook, rookWon, rolled }
 // Rolls and prizes are decided here (api/flame-fest.js routes them); the app
 // only shows them.
 
 import { studyDay } from "./_streak.js";
 
-export const SPACES = 50, ROOK_PER_DAY = 2, ROLLS_PER_DAY = 2, MORE_FOR_SECOND = 5, MAX_SAVED_ROLLS = 10;
+export const SPACES = 50, ROLLS_PER_DAY = 2, MORE_FOR_SECOND = 10, MAX_SAVED_ROLLS = 10;
+export const ROOK_PER_DAY = 3, ROOK_PER_SKIP = 2;
 export const BOARD_START = "2027-01-01", BOARD_END = "2027-01-31", BOARD_PLAY_UNTIL = "2027-02-07";
 // The private preview (Vercel preview deploys) plays it now, from Dec 2.
 const PREVIEW_START = "2026-12-02";
@@ -25,8 +33,9 @@ export const boardStart = () => onPreview() ? PREVIEW_START : BOARD_START;
 export const boardOpen = day => day >= boardStart() && day <= BOARD_PLAY_UNTIL; // can roll (a week to finish after Jan 31)
 export const boardEarning = day => day >= boardStart() && day <= BOARD_END;     // studying earns rolls
 
-// Land exactly on a sled and slide ahead.
+// Land exactly on a sled and slide ahead; on thin ice and slide back.
 export const SLEDS = { 8: 13, 21: 26, 33: 38, 44: 48 };
+export const ICE = { 15: 10, 28: 22, 39: 31, 47: 41 };
 // Gifts on the way. Accounts with a study bar get Boosts and Rush Hours; Mega
 // Knox (no bar) gets Flame Shields in their place.
 const GIFTS = {
@@ -56,31 +65,48 @@ export function giftFor(n, hasBar) {
 }
 export const beatRookPrize = tier => tier === "mega" ? BEAT_ROOK.mega : BEAT_ROOK.free;
 
-// Rook: 2 spaces every day of the event (on space 2 on day 1).
-export function rookPos(day) {
-  const n = Math.floor((Date.parse(day + "T00:00:00Z") - Date.parse(boardStart() + "T00:00:00Z")) / 86400000) + 1;
-  return Math.max(0, Math.min(SPACES, n * ROOK_PER_DAY));
-}
+const dayNum = day => Math.floor(Date.parse(day + "T00:00:00Z") / 86400000);
 
 export function boardOf(data) {
   const b = data?.board && typeof data.board === "object" ? data.board : null;
   const n = v => Math.max(0, Math.floor(Number(v) || 0));
+  const w = b?.won && typeof b.won === "object" ? b.won : {};
   return {
     pos: Math.min(SPACES, n(b?.pos)),
     rolls: b ? Math.min(MAX_SAVED_ROLLS, n(b.rolls)) : 1, // your first roll is free
     day: typeof b?.day === "string" ? b.day : "",
     qToday: n(b?.qToday), rollsToday: n(b?.rollsToday),
+    start: typeof b?.start === "string" ? b.start : "",
+    studyDays: n(b?.studyDays),
     got: b?.got && typeof b.got === "object" ? { ...b.got } : {},
+    won: { boost: n(w.boost), rush: n(w.rush), shields: n(w.shields) },
     finishedAt: typeof b?.finishedAt === "string" ? b.finishedAt : "",
-    beatRook: b?.beatRook === true, rolled: n(b?.rolled),
+    beatRook: b?.beatRook === true,
+    rookWon: b?.rookWon && typeof b.rookWon === "object" ? b.rookWon : null,
+    rolled: n(b?.rolled),
   };
+}
+
+// Days you skipped since you started (today doesn't count until it's over).
+export function skippedDays(board, day) {
+  if (!board.start || day <= board.start) return 0;
+  const before = board.studyDays - (board.day === day ? 1 : 0);
+  return Math.max(0, dayNum(day) - dayNum(board.start) - before);
+}
+// Rook: starts when you do (your first question or roll), 3 spaces a day
+// (3 on your first day), plus 2 for every day you skip. 0 before you start.
+export function rookPos(board, day) {
+  if (!board.start || day < board.start) return 0;
+  const days = dayNum(day) - dayNum(board.start) + 1;
+  return Math.min(SPACES, days * ROOK_PER_DAY + skippedDays(board, day) * ROOK_PER_SKIP);
 }
 
 // A real question (Ask Knox or Learn) during the event. Returns the new board
 // and whether it earned a roll.
 export function countQuestion(board, day) {
   const b = { ...board };
-  if (b.day !== day) { b.day = day; b.qToday = 0; b.rollsToday = 0; }
+  if (!b.start) b.start = day;
+  if (b.day !== day) { b.day = day; b.qToday = 0; b.rollsToday = 0; b.studyDays += 1; }
   b.qToday += 1;
   let earned = false;
   if (b.rollsToday < ROLLS_PER_DAY && (b.qToday === 1 || b.qToday === 1 + MORE_FOR_SECOND)) {
@@ -96,29 +122,51 @@ export function nextRollIn(board, day) {
   return r === 0 ? 1 : Math.max(1, 1 + MORE_FOR_SECOND - q);
 }
 
-// Move by a die roll: the spaces Knox hops through, a sled ride, the gifts
-// passed on the way, and whether this roll finished the game.
-export function moveBy(board, dice) {
+// Move by a die roll. Knox hops forward space by space; past 50 he bounces
+// back (you need the exact number); then a sled or thin ice. Gifts passed on
+// the way are won, unless Rook (on space `rook`) reached them first.
+export function moveBy(board, dice, rook = 0) {
   const from = board.pos, path = [];
-  let to = Math.min(SPACES, from + dice);
-  for (let p = from + 1; p <= to; p++) path.push(p);
-  let sled = null;
+  const reach = from + dice;
+  for (let p = from + 1; p <= Math.min(SPACES, reach); p++) path.push(p);
+  let to = reach, bounce = null;
+  if (reach > SPACES) {
+    to = SPACES - (reach - SPACES);
+    for (let p = SPACES - 1; p >= to; p--) path.push(p);
+    bounce = { over: reach - SPACES, to };
+  }
+  const top = Math.min(SPACES, reach); // the furthest space reached
+  let sled = null, ice = null;
   if (SLEDS[to]) { sled = { from: to, to: SLEDS[to] }; to = SLEDS[to]; }
-  const gifts = GIFT_SPACES.filter(n => n > from && n <= to && !board.got[n]);
-  return { from, to, path, sled, gifts, finished: to >= SPACES && !board.finishedAt };
+  else if (ICE[to]) { ice = { from: to, to: ICE[to] }; to = ICE[to]; }
+  const finished = to >= SPACES && !board.finishedAt;
+  const passedTo = Math.max(sled ? to : 0, finished ? SPACES : Math.min(top, SPACES - 1));
+  const passed = GIFT_SPACES.filter(n => n > from && n <= passedTo && !board.got[n]);
+  // (Finishing after Rook won isn't a grab: the Finish badge is still yours.)
+  const gifts = passed.filter(n => n > rook), grabbed = passed.filter(n => n <= rook && n !== SPACES);
+  return { from, to, path, sled, ice, bounce, gifts, grabbed, finished };
+}
+
+// Rook reached 50 before you finished: he wins (once) and takes back the
+// board gifts you haven't used. `have` = what's still saved: { boost, rush, shields }.
+export const rookWinDue = (board, day) => !board.finishedAt && !board.rookWon && rookPos(board, day) >= SPACES;
+export function rookTakes(board, have) {
+  const t = k => Math.max(0, Math.min(board.won[k] || 0, have[k] || 0));
+  return { boost: t("boost"), rush: t("rush"), shields: t("shields") };
 }
 
 export function boardStatus(data, day, tier, hasBar) {
-  const b = boardOf(data), rook = rookPos(day);
+  const b = boardOf(data), rook = rookPos(b, day);
   return {
     event: { name: "Knox's Board Game", start: boardStart(), end: BOARD_END, playUntil: BOARD_PLAY_UNTIL },
     open: boardOpen(day), earning: boardEarning(day), day,
-    spaces: SPACES, sleds: SLEDS, pos: b.pos, rook, rolls: b.rolls,
+    spaces: SPACES, sleds: SLEDS, ice: ICE, pos: b.pos, rook, rolls: b.rolls, started: !!b.start,
     nextRollIn: boardEarning(day) ? nextRollIn(b, day) : 0,
-    gifts: GIFT_SPACES.map(n => ({ n, ...giftFor(n, hasBar), got: !!b.got[n], gives: undefined })),
+    gifts: GIFT_SPACES.map(n => ({ n, ...giftFor(n, hasBar), got: !!b.got[n], rook: !b.got[n] && n <= rook, gives: undefined })),
     beatRookPrize: (({ label, icon }) => ({ label, icon }))(beatRookPrize(tier)),
-    finished: !!b.finishedAt, beatRook: b.beatRook, rolled: b.rolled,
-    rookPerDay: ROOK_PER_DAY, perDay: ROLLS_PER_DAY, moreForSecond: MORE_FOR_SECOND,
+    finished: !!b.finishedAt, beatRook: b.beatRook, rookWon: b.rookWon, rolled: b.rolled,
+    skipped: skippedDays(b, day),
+    rookPerDay: ROOK_PER_DAY, rookPerSkip: ROOK_PER_SKIP, perDay: ROLLS_PER_DAY, moreForSecond: MORE_FOR_SECOND,
   };
 }
 

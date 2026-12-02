@@ -35,6 +35,8 @@ export const WINDOW_MS = 5 * 60 * 60 * 1000;
 export const CAPACITY = { free: 100, plus: 500 };
 export const BOOSTS_PER_WEEK = 2, BOOSTS_MAX = 4;
 export const RUSH_MS = 60 * 60 * 1000, RUSH_MAX = 3, RUSH_SAFETY = 120; // uses per Rush Hour
+// Prizes (Knox's Board Game) can go past the usual caps, up to this many saved.
+export const HOLD_MAX = 10;
 export const KINDS = {
   typed:     { min: 1,  max: 8,  reserve: 5 },
   photo:     { min: 8,  max: 12, reserve: 10 },
@@ -92,16 +94,16 @@ export function barState(saved, now = Date.now()) {
     used: Math.max(0, n(saved?.used)), windowStart: n(saved?.windowStart),
     boosts: saved && Number.isFinite(Number(saved.boosts)) ? n(saved.boosts) : BOOSTS_PER_WEEK,
     boostWeek: typeof saved?.boostWeek === "string" ? saved.boostWeek : "",
-    rush: clamp(n(saved?.rush), 0, RUSH_MAX), rushUntil: n(saved?.rushUntil), rushCount: n(saved?.rushCount),
+    rush: clamp(n(saved?.rush), 0, HOLD_MAX), rushUntil: n(saved?.rushUntil), rushCount: n(saved?.rushCount),
   };
   if (s.windowStart && now - s.windowStart >= WINDOW_MS) { s.used = 0; s.windowStart = 0; }
   if (!s.used) s.windowStart = 0;
   const wk = weekKey(now);
   if (s.boostWeek !== wk) {
-    if (s.boostWeek) s.boosts = Math.min(BOOSTS_MAX, s.boosts + BOOSTS_PER_WEEK); // a brand-new bar starts with 2
+    if (s.boostWeek) s.boosts = Math.max(s.boosts, Math.min(BOOSTS_MAX, s.boosts + BOOSTS_PER_WEEK)); // a brand-new bar starts with 2; prizes above 4 are kept
     s.boostWeek = wk;
   }
-  s.boosts = clamp(s.boosts, 0, BOOSTS_MAX);
+  s.boosts = clamp(s.boosts, 0, HOLD_MAX);
   if (s.rushUntil && s.rushUntil <= now) { s.rushUntil = 0; s.rushCount = 0; }
   return s;
 }
@@ -193,21 +195,21 @@ export async function barAction(db, uid, tier, action, now = Date.now()) {
   });
 }
 
-// Earned Rush Hours (a 7-day streak, events…), up to RUSH_MAX saved.
-export async function barGrantRush(db, uid, count = 1, now = Date.now()) {
+// Earned Rush Hours (a 7-day streak, events…), up to RUSH_MAX saved (board prizes: HOLD_MAX).
+export async function barGrantRush(db, uid, count = 1, now = Date.now(), cap = RUSH_MAX) {
   const ref = barRef(db, uid);
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
-    s.rush = Math.min(RUSH_MAX, s.rush + count); save(tx, ref, s);
+    s.rush = Math.max(s.rush, Math.min(cap, s.rush + count)); save(tx, ref, s);
   });
 }
 
-// Earned Boosts (Knox's Board Game…), up to BOOSTS_MAX saved.
-export async function barGrantBoost(db, uid, count = 1, now = Date.now()) {
+// Earned Boosts, up to BOOSTS_MAX saved (Knox's Board Game prizes: HOLD_MAX).
+export async function barGrantBoost(db, uid, count = 1, now = Date.now(), cap = BOOSTS_MAX) {
   const ref = barRef(db, uid);
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
-    s.boosts = Math.min(BOOSTS_MAX, s.boosts + count); save(tx, ref, s);
+    s.boosts = Math.max(s.boosts, Math.min(cap, s.boosts + count)); save(tx, ref, s);
   });
 }
 

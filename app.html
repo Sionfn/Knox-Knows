@@ -4351,7 +4351,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   window.knoxMegaBarPitch = megaBarPitch;
   function barPanelHtml(b, note) {
     const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
-    const slots = (have, max, icon) => Array.from({ length: max }, (_, i) => i < have ? `<span class="bst-slot full">${icon}</span>` : '<span class="bst-slot empty"></span>').join('');
+    const slots = (have, max, icon) => Array.from({ length: Math.max(max, have) }, (_, i) => i < have ? `<span class="bst-slot full">${icon}</span>` : '<span class="bst-slot empty"></span>').join('');
     return `
       <div class="ui-head"><span class="ui-ic" aria-hidden="true">${kic(plus ? 'bolt' : 'coin')}</span><div><span class="ui-name">${plus ? 'Knox Plus' : 'Free plan'}</span><span class="ui-tag">${plus ? '5 times the Free study bar' : 'Your study bar refills every 5 hours'}</span></div></div>
       ${rush ? `<div class="bst-on rh"><div class="bst-ring" id="usageCountdownClock">${barLeft(b.rushUntil)}</div><b>Rush Hour is on!</b><span>Nothing uses your bar until ${barTime(b.rushUntil)}</span></div>` : ''}

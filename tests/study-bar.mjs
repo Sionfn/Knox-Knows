@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   BAR_START, barOn, WINDOW_MS, CAPACITY, RUSH_MS, RUSH_SAFETY, KINDS,
   kindOf, unitsFor, weekKey, barState, barReport, barReserve, barSettle, barRefund,
-  barRead, barAction, barGrantRush, emptyMessage, barTierFor,
+  barRead, barAction, barGrantRush, barGrantBoost, emptyMessage, barTierFor, HOLD_MAX, BOOSTS_MAX, RUSH_MAX,
 } from '../api/_bar.js';
 
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -197,4 +197,20 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   const icons = src('knox-icons.js');
   assert.match(icons, /boost: FILL\(/); assert.match(icons, /alarm: FILL\(/);
   assert.match(app, /kic\('boost'\)/); assert.match(app, /kic\('alarm'\)/);
+});
+
+test('board game prizes are kept even past the usual caps (they used to vanish at 4 Boosts / 3 Rush Hours)', async () => {
+  const db = fakeDb(), uid = 'u';
+  await barGrantBoost(db, uid, 2, T0);               // 2 to start + 2 = the usual cap
+  await barGrantBoost(db, uid, 1, T0);               // a normal grant still stops at 4
+  assert.equal((await barRead(db, uid, 'free', T0)).boosts, BOOSTS_MAX);
+  await barGrantBoost(db, uid, 2, T0, HOLD_MAX);     // board prizes go past it
+  assert.equal((await barRead(db, uid, 'free', T0)).boosts, 6);
+  const nextMonday = T0 + 6 * 86400000;
+  assert.equal((await barRead(db, uid, 'free', nextMonday)).boosts, 6); // the weekly refill never takes any away
+  await barGrantRush(db, uid, 5, T0, HOLD_MAX);
+  assert.equal((await barRead(db, uid, 'free', nextMonday)).rush, 5);
+  await barGrantRush(db, uid, 1, T0);                // a streak Rush Hour past 3 isn't added…
+  assert.equal((await barRead(db, uid, 'free', nextMonday)).rush, 5); // …but never removes any either
+  assert.ok(RUSH_MAX < 5);
 });

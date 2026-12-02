@@ -31,8 +31,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
-import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, SPACES } from "./_board.js";
-import { barTierFor, barGrantBoost, barGrantRush } from "./_bar.js";
+import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES } from "./_board.js";
+import { barTierFor, barGrantBoost, barGrantRush, barState, HOLD_MAX } from "./_bar.js";
 import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 
 if (!getApps().length) {
@@ -87,6 +87,27 @@ const GIFT_DAYS = 7;
 // Which prizes a member gets: their real plan (paid or comped) — a gift or
 // Flame Fest week still gets the free-member prizes. Mega is plan 'max', or a
 // Mega comp (a paying Plus subscriber keeps plan 'super' with compedTier 'mega').
+// Knox's Board Game: Rook reached space 50 first. Once, he takes back the board
+// gifts the student hasn't used yet (Boosts / Rush Hours still saved on the bar,
+// Flame Shields still unused) — never more than they won on the board.
+async function rookWins(db, userRef, day) {
+  const barRef = userRef.collection("usage").doc("bar");
+  return db.runTransaction(async tx => {
+    const [snap, barSnap] = await Promise.all([tx.get(userRef), tx.get(barRef)]);
+    const data = snap.exists ? snap.data() : {}, b = boardOf(data);
+    if (!rookWinDue(b, day)) return data;
+    const bar = barState(barSnap.exists ? barSnap.data() : null);
+    const shields = Math.max(0, Math.floor(Number(data.flameShields) || 0));
+    const took = rookTakes(b, { boost: bar.boosts, rush: bar.rush, shields });
+    const raw = data.board && typeof data.board === "object" ? data.board : {};
+    const update = { board: { ...raw, rookWon: { day, at: new Date().toISOString(), took } } };
+    if (took.shields) update.flameShields = shields - took.shields;
+    tx.set(userRef, update, { merge: true });
+    if (took.boost || took.rush) tx.set(barRef, { ...bar, boosts: bar.boosts - took.boost, rush: bar.rush - took.rush, updatedAt: new Date().toISOString() });
+    return { ...data, ...update };
+  });
+}
+
 function prizeTier(d) {
   const now = Date.now();
   const apple = Number(d?.appleUntil) > now ? d?.appleTier : null;
@@ -275,7 +296,12 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const snap = await userRef.get();
       if (req.query?.event === "advent") return res.status(200).json(adventStatus(snap.exists ? snap.data() : {}, tester));
-      if (req.query?.event === "board") { const d = snap.exists ? snap.data() : {}; return res.status(200).json({ ...boardStatus(d, studyDay(req.query.day), prizeTier(d), !!barTierFor(d)), ...(tester ? { tester: true, rolls: 99 } : {}) }); }
+      if (req.query?.event === "board") {
+        const day = studyDay(req.query.day);
+        let d = snap.exists ? snap.data() : {};
+        if (rookWinDue(boardOf(d), day)) d = await rookWins(db, userRef, day);
+        return res.status(200).json({ ...boardStatus(d, day, prizeTier(d), !!barTierFor(d)), ...(tester ? { tester: true, rolls: 99 } : {}) });
+      }
       if (req.query?.event === "bags") return res.status(200).json({ ...bagStatus(snap.exists ? snap.data() : {}), ...(tester ? { unlimited: true, unopened: 99 } : {}) });
       return send(snap.exists ? snap.data() : {});
     }
@@ -366,28 +392,40 @@ export default async function handler(req, res) {
         const b = boardOf(data), tier = prizeTier(data), hasBar = !!barTierFor(data), st = status(data);
         if (b.pos >= SPACES) return { error: "You already finished the board!", code: 409 };
         if (b.rolls < 1 && !tester) return { error: "No rolls yet. Ask Knox a question to earn one!", code: 403 };
+        if (rookWinDue(b, day)) return { rookWinFirst: true };
+        if (!b.start) b.start = day; // Rook starts when you do
+        const rook = rookPos(b, day);
         const dice = 1 + Math.floor(Math.random() * 6);
-        const move = moveBy(b, dice);
+        const move = moveBy(b, dice, rook);
         const grant = { shields: 0, boost: 0, rush: 0, megaDays: 0, style: "" };
         const prizes = [];
         const add = (g, label, icon) => { for (const k of ["shields", "boost", "rush", "megaDays"]) grant[k] += g[k] || 0; if (g.style) grant.style = g.style; prizes.push({ label, icon }); };
         const got = { ...b.got }, when = new Date().toISOString();
         for (const n of move.gifts) { const g = giftFor(n, hasBar); add(g.gives, g.label, g.icon); got[n] = when; }
+        // What Rook can take back if he wins (board gifts only, never the grand prize).
+        const won = { boost: b.won.boost + grant.boost, rush: b.won.rush + grant.rush, shields: b.won.shields + grant.shields };
         let beat = false;
-        if (move.finished && rookPos(day) < SPACES) { beat = true; const p = beatRookPrize(tier); add(p.gives, p.label, p.icon); }
+        if (move.finished && rook < SPACES) { beat = true; const p = beatRookPrize(tier); add(p.gives, p.label, p.icon); }
+        const grabbed = move.grabbed.map(n => giftFor(n, hasBar)).map(g => ({ label: g.label, icon: g.icon }));
         const raw = data.board && typeof data.board === "object" ? data.board : {};
-        const board = { ...raw, ...b, pos: move.to, rolls: tester ? b.rolls : b.rolls - 1, got, rolled: b.rolled + 1, lastRoll: { dice, at: when },
+        const board = { ...raw, ...b, pos: move.to, rolls: tester ? b.rolls : b.rolls - 1, got, won, rolled: b.rolled + 1, lastRoll: { dice, at: when },
           ...(move.finished ? { finishedAt: when, beatRook: beat } : {}) };
         const update = { board };
         if (grant.shields) update.flameShields = st.shields + grant.shields;
         if (grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
         if (grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
         tx.set(userRef, update, { merge: true });
-        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, prizes, finishedNow: move.finished, beatRookNow: beat } };
+        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat } };
       });
+      // Rook reached 50 before this roll: settle that first (he takes back the
+      // board gifts), then show the board — the student can still roll to finish.
+      if (out.rookWinFirst) {
+        const d = await rookWins(db, userRef, day);
+        return res.status(200).json({ ...boardStatus(d, day, prizeTier(d), !!barTierFor(d)), rookWonNow: true });
+      }
       if (out.error) return res.status(out.code).json({ error: out.error });
       // Boosts and Rush Hours live on the study bar (their own record).
-      try { if (out.grant.boost) await barGrantBoost(db, uid, out.grant.boost); if (out.grant.rush) await barGrantRush(db, uid, out.grant.rush); }
+      try { if (out.grant.boost) await barGrantBoost(db, uid, out.grant.boost, Date.now(), HOLD_MAX); if (out.grant.rush) await barGrantRush(db, uid, out.grant.rush, Date.now(), HOLD_MAX); }
       catch (err) { console.error("Board game bar prize failed:", err?.message); }
       return res.status(200).json({ ...boardStatus(out.data, day, out.tier, out.hasBar), ...out.result, ...(tester ? { tester: true, rolls: 99 } : {}) });
     }

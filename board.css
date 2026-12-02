@@ -15,6 +15,14 @@ html[data-theme="dark"] .brd-card { --brd-l: color-mix(in srgb, #7C3AED 22%, var
   background: var(--brd-l); border: 2px solid var(--brd); color: var(--brd-d); font-size: 13px; font-weight: 900;
 }
 html[data-theme="dark"] .brd-badge { color: #C4B5FD; }
+.brd-head-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brd-rules-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--surface); border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border); color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 900;
+}
+.brd-rules-btn:hover, .brd-rules-btn:focus-visible { border-color: var(--brd); outline: none; }
+.brd-rules-btn:active { transform: translateY(2px); box-shadow: none; }
 .brd-head h2 { margin: 10px 0 6px; font-size: clamp(28px, 5.6vw, 38px); font-weight: 900; line-height: 1.02; letter-spacing: -.02em; color: var(--text); }
 .brd-head h2 span { color: var(--brd); }
 html[data-theme="dark"] .brd-head h2 span { color: #A78BFA; }
@@ -51,6 +59,16 @@ html[data-theme="dark"] .brd-lead.ahead { background: rgba(88,204,2,.14); color:
 .brd-tile.g-gift { background: #FFE8D6; border-color: #FF8A2B; box-shadow: 0 2px 0 #CC5500; }
 .brd-tile.sled { background: #E3F6FF; border-color: #5CC8FA; box-shadow: 0 2px 0 #0A85C2; }
 .brd-tile.landing { border-style: dashed; border-color: #5CC8FA; }
+/* Thin ice: slides you back */
+.brd-tile.ice { background: #EEF4F8; border-color: #9BB7CC; box-shadow: 0 2px 0 #6E8BA0; }
+.brd-tile.ice i { color: #4F6B80; }
+html[data-theme="dark"] .brd-tile.ice { background: color-mix(in srgb, #9BB7CC 16%, var(--surface)); }
+html[data-theme="dark"] .brd-tile.ice i { color: #B9D0E0; }
+.brd-tile i.exact { left: 0; right: 0; text-align: center; color: #9A6B00; font-size: 8px; letter-spacing: .03em; text-transform: uppercase; }
+/* A gift Rook reached first */
+.brd-tile.took { background: #ECECEF; border-color: #8A9099; box-shadow: 0 2px 0 #5C626B; }
+.brd-tile.took .kk-ic { opacity: .9; }
+html[data-theme="dark"] .brd-tile.took { background: color-mix(in srgb, #8A9099 18%, var(--surface)); }
 .brd-tile.finish { background: #FFF1B8; border-color: #F2B705; box-shadow: 0 2px 0 #C99404; }
 .brd-tile.got { opacity: .62; }
 .brd-check { font-size: 15px; font-weight: 900; color: #2D6A00; margin-top: 4px; }
@@ -118,6 +136,33 @@ html[data-theme="dark"] .brd-roll-btn:disabled { color: #C4B5FD; }
 html[data-theme="dark"] .brd-gift.big { background: color-mix(in srgb, #F2B705 10%, var(--surface)); }
 .brd-gift.got { opacity: .6; }
 .brd-gift em { position: absolute; top: 5px; right: 7px; font-style: normal; font-size: 10.5px; font-weight: 900; color: #2D6A00; }
+.brd-gift.took { opacity: .62; }
+.brd-gift em.rk { color: #5C626B; }
+html[data-theme="dark"] .brd-gift em.rk { color: #B5BAC2; }
+/* Rook won the race */
+.brd-rookwon {
+  display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; padding: 10px 12px; border-radius: 14px;
+  background: #F1F1F4; border: 2px solid #8A9099; box-shadow: 0 3px 0 #5C626B; font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4;
+}
+.brd-rookwon > .kk-ic { flex-shrink: 0; width: 34px; height: 34px; }
+html[data-theme="dark"] .brd-rookwon { background: color-mix(in srgb, #8A9099 16%, var(--surface)); }
+/* The rules */
+.brd-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: rule; }
+.brd-rules li {
+  counter-increment: rule; display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 14px;
+  background: var(--surface); border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border);
+  font-size: 13.5px; font-weight: 700; color: var(--text-light); line-height: 1.45;
+}
+.brd-rules li b { color: var(--text); }
+.brd-rules li .kk-ic { vertical-align: -0.2em; }
+.brd-rule-ic { position: relative; flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--brd-l); border: 2px solid var(--brd); }
+.brd-rule-ic .kk-ic { width: 20px; height: 20px; }
+.brd-rule-ic::after {
+  content: counter(rule); position: absolute; top: -7px; left: -7px; width: 17px; height: 17px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--brd); color: #fff; font-size: 10.5px; font-weight: 900; border: 2px solid var(--surface);
+}
+.brd-head + .brd-rules { margin-top: 16px; }
+.brd-rules-go { margin-top: 16px; }
 .brd-how { margin: 14px 0 2px; font-size: 13px; font-weight: 700; color: var(--text-light); line-height: 1.5; }
 .brd-how b { color: var(--text); }
 .brd-how .kk-ic { vertical-align: -0.25em; }

@@ -1,10 +1,12 @@
 // board.js — Knox's Board Game (the January 2027 event).
 //
-// Knox races Rook the raccoon to space 50. Studying earns dice rolls (the
-// first question of a day, then 5 more for a second); Rook moves 2 spaces a
-// day on his own. Gifts on the board are won by passing them; sleds slide you
-// ahead. The server (api/_board.js, routed by api/flame-fest.js) rolls the die
-// and gives the prizes; this file only shows the board.
+// Knox races Rook the raccoon to space 50. The rules live in api/_board.js
+// (made harder on Dec 2): studying earns rolls (the first question of a day,
+// then 10 more for a second); Rook moves 3 a day from when you start, +2 for
+// every day you skip; sleds slide you ahead, thin ice slides you back; Rook
+// grabs gifts he reaches first; land exactly on 50; if Rook wins he takes back
+// the board gifts you haven't used. The server rolls the die and gives the
+// prizes; this file only shows the board (and plays a pretend one for ?board=demo).
 //
 //   window.knoxBoard.open()    — open the board (sidebar card, the roll notice)
 //   window.knoxBoard.active()  — true while the event is on
@@ -28,10 +30,42 @@
   function demoState() {
     const gifts = [[5, 'A Boost', 'boost'], [11, 'A Flame Shield', 'shield'], [17, 'A Rush Hour', 'alarm'], [25, 'A Boost + a Flame Shield', 'gift'],
       [30, 'A Rush Hour', 'alarm'], [36, 'A Flame Shield', 'shield'], [42, 'A Boost', 'boost'], [50, 'A Rush Hour + the Finish badge', 'star']]
-      .map(([n, label, icon]) => ({ n, label, icon, got: n <= 5 }));
+      .map(([n, label, icon]) => ({ n, label, icon, got: false, rook: false }));
     return { event: { name: "Knox's Board Game" }, open: true, earning: true, spaces: 50, sleds: { 8: 13, 21: 26, 33: 38, 44: 48 },
-      pos: 6, rook: 8, rolls: 3, nextRollIn: 3, gifts, beatRookPrize: { label: '3 days of Mega Knox', icon: 'gem' },
-      finished: false, beatRook: false, rolled: 2, rookPerDay: 2, perDay: 2, moreForSecond: 5, demo: true };
+      ice: { 15: 10, 28: 22, 39: 31, 47: 41 }, pos: 0, rook: 0, rolls: 2, nextRollIn: 10, gifts, started: false,
+      beatRookPrize: { label: '3 days of Mega Knox', icon: 'gem' }, finished: false, beatRook: false, rookWon: null, rolled: 0,
+      rookPerDay: 3, rookPerSkip: 2, perDay: 2, moreForSecond: 10, demo: true, demoWon: { boost: 0, rush: 0, shields: 0 } };
+  }
+  // A pretend roll for ?board=demo (same rules as the server). Each roll counts
+  // as a day (a student who asks a few questions a day), so Rook moves 3 after it.
+  const DEMO_GIVES = { boost: { boost: 1 }, shield: { shields: 1 }, alarm: { rush: 1 }, gift: { boost: 1, shields: 1 }, star: { rush: 1 } };
+  function demoRoll() {
+    const s = state, dice = 1 + Math.floor(Math.random() * 6), from = s.pos, path = [], reach = from + dice;
+    if (!s.started) { s.started = true; s.rook = s.rookPerDay; }
+    for (let p = from + 1; p <= Math.min(s.spaces, reach); p++) path.push(p);
+    let to = reach, bounce = null, sled = null, ice = null;
+    if (reach > s.spaces) { to = s.spaces - (reach - s.spaces); for (let p = s.spaces - 1; p >= to; p--) path.push(p); bounce = { over: reach - s.spaces, to }; }
+    if (s.sleds[to]) { sled = { from: to, to: s.sleds[to] }; to = s.sleds[to]; }
+    else if (s.ice[to]) { ice = { from: to, to: s.ice[to] }; to = s.ice[to]; }
+    const finishedNow = to >= s.spaces && !s.finished;
+    const passedTo = Math.max(sled ? to : 0, finishedNow ? s.spaces : Math.min(reach, s.spaces - 1));
+    const passed = s.gifts.filter(g => g.n > from && g.n <= passedTo && !g.got);
+    const prizes = [], grabbed = [];
+    for (const g of passed) {
+      if (g.n <= s.rook) { if (g.n !== s.spaces) grabbed.push({ label: g.label, icon: g.icon }); continue; }
+      g.got = true; prizes.push({ label: g.label, icon: g.icon });
+      for (const [k, v] of Object.entries(DEMO_GIVES[g.icon] || {})) s.demoWon[k] += v;
+    }
+    const beatRookNow = finishedNow && s.rook < s.spaces && !s.rookWon;
+    if (beatRookNow) prizes.push(s.beatRookPrize);
+    Object.assign(s, { pos: to, rolled: s.rolled + 1, finished: s.finished || finishedNow, beatRook: s.beatRook || beatRookNow });
+    // A new pretend day after each roll: Rook moves, grabs gifts, maybe wins.
+    const rookFrom = s.rook;
+    if (!s.finished) s.rook = Math.min(s.spaces, s.rook + s.rookPerDay);
+    s.gifts.forEach(g => { g.rook = !g.got && g.n <= s.rook; });
+    if (s.rook >= s.spaces && !s.finished && !s.rookWon) s.rookWon = { took: { ...s.demoWon } };
+    s.rolls = s.rolls - 1 || 2;
+    return { ...s, dice, from, to, path, sled, iceRide: ice, bounce, prizes, grabbed, finishedNow, beatRookNow, rookFrom };
   }
   async function api(method, body) {
     const user = window.currentUser;
@@ -59,19 +93,6 @@
     pill.title = state.finished ? "Knox's Board Game — you finished!" : `Knox's Board Game — ${state.rolls} roll${state.rolls === 1 ? '' : 's'} ready`;
     pill.setAttribute('aria-label', pill.title);
   }
-  // A pretend roll for ?board=demo (same rules as the server).
-  function demoRoll() {
-    const s = state, dice = 1 + Math.floor(Math.random() * 6), from = s.pos, path = [];
-    let to = Math.min(s.spaces, from + dice);
-    for (let p = from + 1; p <= to; p++) path.push(p);
-    let sled = null;
-    if (s.sleds[to]) { sled = { from: to, to: s.sleds[to] }; to = s.sleds[to]; }
-    const prizes = s.gifts.filter(g => g.n > from && g.n <= to && !g.got).map(g => { g.got = true; return { label: g.label, icon: g.icon }; });
-    const finishedNow = to >= s.spaces && !s.finished, beatRookNow = finishedNow && s.rook < s.spaces;
-    if (beatRookNow) prizes.push(s.beatRookPrize);
-    Object.assign(s, { pos: to, rolls: s.rolls - 1 || 3, rolled: s.rolled + 1, finished: s.finished || finishedNow, beatRook: s.beatRook || beatRookNow });
-    return { ...s, dice, from, to, path, sled, prizes, finishedNow, beatRookNow };
-  }
 
   // ── The board: 50 spaces in 5 rows of 10, winding up from the bottom left ──
   const COLS = 10;
@@ -80,15 +101,20 @@
     return { row: 5 - r, col: (r % 2 === 0 ? c : COLS - 1 - c) + 1 };
   }
   function tile(n, s) {
-    const { row, col } = cellOf(n), gift = s.gifts.find(g => g.n === n), sledTo = s.sleds[n];
+    const { row, col } = cellOf(n), gift = s.gifts.find(g => g.n === n), sledTo = s.sleds[n], iceTo = s.ice?.[n];
     const landing = Object.values(s.sleds).includes(n);
-    const kind = n === s.spaces ? 'finish' : gift ? `gift g-${gift.icon}` : sledTo ? 'sled' : landing ? 'landing' : '';
-    const inner = n === s.spaces ? ic('flag') : gift ? (gift.got ? '<span class="brd-check" aria-hidden="true">✓</span>' : ic(gift.icon)) : sledTo ? ic('sled') + `<i>→${sledTo}</i>` : '';
-    const label = `Space ${n}` + (gift ? `: ${gift.label}${gift.got ? ' (won)' : ''}` : sledTo ? `: sled to space ${sledTo}` : '');
-    return `<div class="brd-tile ${kind}${gift?.got ? ' got' : ''}" data-n="${n}" style="grid-row:${row};grid-column:${col}" title="${esc(label)}"><span class="brd-n">${n}</span>${inner}</div>`;
+    const took = gift?.rook && !gift.got && n !== s.spaces;
+    const kind = n === s.spaces ? 'finish' : gift ? `gift g-${gift.icon}` : sledTo ? 'sled' : iceTo ? 'ice' : landing ? 'landing' : '';
+    const inner = n === s.spaces ? ic('flag') + '<i class="exact">exact</i>'
+      : gift ? (gift.got ? '<span class="brd-check" aria-hidden="true">✓</span>' : took ? ic('rook') : ic(gift.icon))
+      : sledTo ? ic('sled') + `<i>→${sledTo}</i>` : iceTo ? ic('snowflake') + `<i>←${iceTo}</i>` : '';
+    const label = `Space ${n}` + (n === s.spaces ? ': the finish (land exactly on it)' : gift ? `: ${gift.label}${gift.got ? ' (won)' : took ? ' (Rook took it)' : ''}` : sledTo ? `: sled to space ${sledTo}` : iceTo ? `: thin ice, back to space ${iceTo}` : '');
+    return `<div class="brd-tile ${kind}${gift?.got ? ' got' : ''}${took ? ' took' : ''}" data-n="${n}" style="grid-row:${row};grid-column:${col}" title="${esc(label)}"><span class="brd-n">${n}</span>${inner}</div>`;
   }
   const lead = s => {
     if (s.finished) return s.beatRook ? 'You beat Rook!' : 'You finished the board!';
+    if (s.rookWon) return 'Rook won the race.';
+    if (!s.started) return 'Rook starts when you do!';
     const d = s.pos - s.rook;
     return d > 0 ? `You're ahead by ${d}!` : d < 0 ? `Rook is ahead by ${-d} — study to catch up!` : 'Neck and neck!';
   };
@@ -100,22 +126,51 @@
   const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const dieFace = n => `<span class="brd-pips">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[n].includes(k + 1) ? ' class="on"' : ''}></i>`).join('')}</span>`;
 
+  // The rules (api/_board.js has the same ones).
+  function rulesList(s) {
+    const rules = [
+      ['die', `<b>Study to earn rolls.</b> Your first question each day earns one, and ${s.moreForSecond} more that day earn a second.`],
+      ['rook', `<b>Rook starts when you do.</b> He moves ${s.rookPerDay} spaces every day, and ${s.rookPerSkip} more for each day you skip.`],
+      ['sled', `<b>Sleds slide you ahead.</b> Thin ice ${ic('snowflake')} slides you back.`],
+      ['gift', `<b>Pass a gift to win it,</b> but Rook grabs any gift he reaches first.`],
+      ['flag', `<b>Land exactly on ${s.spaces} to finish.</b> Roll too high and you bounce back.`],
+      ['trophy', `<b>Beat Rook for ${esc(s.beatRookPrize.label)}.</b> If Rook gets there first, he takes back the board gifts you haven't used, so use them!`],
+    ];
+    return `<ol class="brd-rules">${rules.map(([icon, text]) => `<li><span class="brd-rule-ic">${ic(icon)}</span><span>${text}</span></li>`).join('')}</ol>`;
+  }
+  const tookText = t => {
+    const parts = [t?.boost && `${t.boost} Boost${t.boost === 1 ? '' : 's'}`, t?.rush && `${t.rush} Rush Hour${t.rush === 1 ? '' : 's'}`, t?.shields && `${t.shields} Flame Shield${t.shields === 1 ? '' : 's'}`].filter(Boolean);
+    return parts.length ? `He took back ${parts.join(', ')}.` : "You'd already used your board gifts, so he got nothing!";
+  };
+  let showRules = false;
+  function rulesScreen(s) {
+    return `
+      <div class="brd-head">
+        <span class="brd-badge">${ic('die')} January event</span>
+        <h2 id="brdTitle">How to <span>beat Rook.</span></h2>
+      </div>
+      ${rulesList(s)}
+      <button type="button" class="brd-roll-btn brd-rules-go" data-rules-done>${s.rolled || s.pos ? 'Back to the board' : "Let's play"}</button>`;
+  }
+
   function render() {
     if (!wrap) return;
+    if (showRules) { wrap.querySelector('.ff-body').innerHTML = rulesScreen(state); return; }
     const s = state, body = wrap.querySelector('.ff-body');
     const tiles = Array.from({ length: s.spaces }, (_, k) => tile(k + 1, s)).join('');
     const canRoll = s.rolls > 0 && !s.finished && s.open;
     body.innerHTML = `
       <div class="brd-head">
-        <span class="brd-badge">${ic('die')} January event</span>
+        <div class="brd-head-row"><span class="brd-badge">${ic('die')} January event</span><button type="button" class="brd-rules-btn" data-rules>${ic('book')} Rules</button></div>
         <h2 id="brdTitle">Race Rook to <span>the finish.</span></h2>
-        <p>Study to earn dice rolls. Pass a gift to win it. Beat Rook to space ${s.spaces} for <b>${esc(s.beatRookPrize.label)}</b>.</p>
+        <p>Study to earn dice rolls. Beat Rook to space ${s.spaces} for <b>${esc(s.beatRookPrize.label)}</b>. If he wins, he takes back your board gifts!</p>
       </div>
       <div class="brd-score">
         <div class="brd-who you"><span class="brd-face">${ic('fox')}</span><span><small>You</small><b>${s.pos ? 'Space ' + s.pos : 'Start'}</b></span></div>
         <div class="brd-lead${s.pos >= s.rook ? ' ahead' : ''}">${esc(lead(s))}</div>
         <div class="brd-who rook"><span><small>Rook</small><b>${s.rook ? 'Space ' + s.rook : 'Start'}</b></span><span class="brd-face">${ic('rook')}</span></div>
       </div>
+      ${s.rookWon && !s.beatRook ? `<div class="brd-rookwon">${ic('rook')}<span><b>Rook reached ${s.spaces} first.</b> ${esc(tookText(s.rookWon.took))} You can still finish for the Finish badge.</span></div>` : ''}
       <div class="brd-board-wrap">
         <div class="brd-board" aria-label="The board: you're on ${s.pos ? 'space ' + s.pos : 'the start'}, Rook is on ${s.rook ? 'space ' + s.rook : 'the start'}">${tiles}</div>
         <div class="brd-startpad" data-n="0">Start</div>
@@ -127,13 +182,15 @@
         <div class="brd-roll-copy">
           <b>${s.finished ? (s.beatRook ? 'Champion!' : 'Finished!') : s.rolls ? `${s.rolls} roll${s.rolls === 1 ? '' : 's'} ready` : 'No rolls yet'}</b>
           <button type="button" class="brd-roll-btn" data-roll${canRoll ? '' : ' disabled'}>${s.finished ? 'You finished the board' : 'Roll the die'}</button>
-          <small>${s.finished ? 'Your prizes are on your account.' : esc(rollHelp(s))}</small>
+          <small>${s.finished ? (s.beatRook ? 'Your prizes are on your account.' : 'Nice finish! The Finish badge is yours.') : esc(rollHelp(s))}</small>
         </div>
       </div>
       <p class="brd-gifts-title">Gifts on the board</p>
-      <div class="brd-gifts">${s.gifts.map(g => `<span class="brd-gift${g.got ? ' got' : ''}" title="${esc(g.label)}">${ic(g.icon)}<b>${g.n}</b><small>${esc(g.label)}</small>${g.got ? '<em>Won</em>' : ''}</span>`).join('')}
+      <div class="brd-gifts">${s.gifts.map(g => `<span class="brd-gift${g.got ? ' got' : g.rook ? ' took' : ''}" title="${esc(g.label)}">${ic(g.icon)}<b>${g.n}</b><small>${esc(g.label)}</small>${g.got ? '<em>Won</em>' : g.rook ? '<em class="rk">Rook took it</em>' : ''}</span>`).join('')}
         <span class="brd-gift big${s.beatRook ? ' got' : ''}">${ic(s.beatRookPrize.icon)}<b>Beat Rook</b><small>${esc(s.beatRookPrize.label)}</small>${s.beatRook ? '<em>Won</em>' : ''}</span></div>
-      <p class="brd-how"><b>How it works:</b> your first question each day earns a roll, and ${s.moreForSecond} more that day earn a second. Rook moves ${s.rookPerDay} spaces every day, so keep studying to stay ahead. Land on a ${ic('sled')} sled to slide ahead.${s.demo ? ' <em>(Demo: nothing is saved.)</em>' : ''}</p>
+      <p class="brd-gifts-title">Rules</p>
+      ${rulesList(s)}
+      ${s.demo ? '<p class="brd-how"><em>Demo: nothing is saved, and each roll counts as a day.</em></p>' : ''}
       ${onPreview && !s.demo ? '<div class="ub-test brd-test"><span>Preview only</span><button type="button" data-test-rolls>+ 3 rolls</button></div>' : ''}`;
     requestAnimationFrame(() => { place('you', s.pos, false); place('rook', s.rook, false); });
   }
@@ -161,6 +218,11 @@
     let r;
     try { r = demo ? demoRoll() : await api('POST', { board: 'roll', localDay: localDay() }); }
     catch (e) { clearInterval(shuffle); die.classList.remove('spin'); rolling = false; toast(e.message); render(); return; }
+    if (r.rookWonNow) { // Rook got to 50 before this roll: nothing rolled; show what happened.
+      clearInterval(shuffle); die.classList.remove('spin'); rolling = false;
+      state = r; render(); paintPill(); toast(`Rook reached the finish first! ${tookText(r.rookWon?.took)}`, 6000);
+      window.updateUsageIndicator?.(); return;
+    }
     await wait(500);
     clearInterval(shuffle); die.classList.remove('spin');
     die.innerHTML = dieFace(r.dice);
@@ -168,12 +230,19 @@
     await wait(450);
     // Hop space by space, then the sled ride.
     for (const n of r.path) { state.pos = n; place('you', n); await wait(210); }
+    if (r.bounce) { toast(`Too high! You needed exactly ${r.dice - r.bounce.over} — bounced back to ${r.bounce.to}.`); await wait(700); }
     if (r.sled) { toast(`Sled ride! Space ${r.sled.from} → ${r.sled.to}`); await wait(250); state.pos = r.sled.to; place('you', r.sled.to); await wait(500); }
+    if (r.iceRide) { toast(`Thin ice! You slid back from ${r.iceRide.from} to ${r.iceRide.to}.`); await wait(250); state.pos = r.iceRide.to; place('you', r.iceRide.to); await wait(600); }
+    if (r.demo && r.rook !== r.rookFrom) { state.rook = r.rook; place('rook', r.rook); await wait(400); }
     state = { ...r, lastDice: r.dice };
     rolling = false;
     render(); paintPill();
+    const grabbed = r.grabbed?.length ? `Rook already grabbed ${r.grabbed.map(g => g.label.replace(/^A /, 'the ')).join(' and ')}!` : '';
     if (r.prizes?.length) celebrate(r);
-    else toast(`You rolled a ${r.dice}!`);
+    else if (r.finishedNow) toast('You finished the board! The Finish badge is yours.', 5200);
+    else if (grabbed) toast(grabbed, 4200);
+    else if (r.rookWon && !state.beatRook && r.demo && !r.finishedNow && r.rook >= r.spaces && r.rookFrom < r.spaces) toast(`Rook reached the finish first! ${tookText(r.rookWon.took)}`, 6000);
+    else if (!r.bounce && !r.iceRide && !r.sled) toast(`You rolled a ${r.dice}!`);
     window.updateUsageIndicator?.(); // a Boost or Rush Hour shows on the study bar
   }
   function celebrate(r) {
@@ -212,13 +281,15 @@
     wrap.addEventListener('click', e => {
       if (e.target === wrap || e.target.closest('.ff-x')) { close(); return; }
       if (e.target.closest('[data-roll]')) roll();
+      if (e.target.closest('[data-rules]')) { showRules = true; render(); wrap.querySelector('.ff-card').scrollTop = 0; }
+      if (e.target.closest('[data-rules-done]')) { showRules = false; try { localStorage.setItem('knoxBoardRules', '1'); } catch (e2) {} render(); }
       if (e.target.closest('[data-test-rolls]')) api('POST', { board: 'testRolls', localDay: localDay() }).then(d => { state = d; render(); paintPill(); toast('Preview: 3 rolls added.'); }, e2 => toast(e2.message));
     });
     document.addEventListener('keydown', onKey, true);
     addEventListener('resize', onResize);
     document.body.append(wrap);
     const card = wrap.querySelector('.ff-card'); card.tabIndex = -1; card.focus({ preventScroll: true });
-    try { await load(); render(); }
+    try { showRules = false; try { showRules = !localStorage.getItem('knoxBoardRules'); } catch (e2) {} await load(); render(); }
     catch (e) { if (wrap && e.name !== 'AbortError') wrap.querySelector('.ff-body').innerHTML = `<p class="brd-error">${esc(e.message)}</p>`; }
   }
 
