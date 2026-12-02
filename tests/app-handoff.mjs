@@ -54,3 +54,75 @@ test('expired codes, bad codes and missing sign-in are refused', async () => {
   const get = await call((req, res) => handoff(req, res, { ...s, now: NOW }), { method: 'GET', query: { route: 'handoff' }, headers: {} });
   assert.equal(get.code, 405);
 });
+
+// ── The page side (/app-handoff.js): retries, waits, cleans the address ──
+import { appHandoff } from '../app-handoff.js';
+import { readFileSync } from 'node:fs';
+
+function page(search) {
+  globalThis.location = { search, pathname: '/about', hash: '#pricing' };
+  const seen = [];
+  globalThis.history = { state: null, replaceState(_s, _t, url) { seen.push(url); } };
+  return seen;
+}
+const fakeAuth = (uid = null) => {
+  const a = { currentUser: uid ? { uid } : null, signed: [], async authStateReady() {} };
+  return a;
+};
+const signIn = async (a, token) => { a.signed.push(token); a.currentUser = { uid: token.replace('custom-', '') }; };
+const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+const noWait = async () => {};
+
+test('page handoff: no code does nothing', () => {
+  page('?plan=mega');
+  assert.equal(appHandoff(fakeAuth(), signIn, { fetchImpl: () => assert.fail('no fetch') }), null);
+});
+
+test('page handoff: signs in, and the code leaves the address bar at once', async () => {
+  const urls = page('?plan=mega&handoff=' + code);
+  const a = fakeAuth();
+  const done = appHandoff(a, signIn, { fetchImpl: async () => reply(200, { uid: 'amy', customToken: 'custom-amy' }), wait: noWait });
+  assert.deepEqual(urls, ['/about?plan=mega#pricing']);
+  assert.equal(await done, true);
+  assert.deepEqual(a.signed, ['custom-amy']);
+});
+
+test('page handoff: a waking server (503 or offline) gets a second try', async () => {
+  for (const first of [() => reply(503, {}), () => { throw new TypeError('Load failed'); }]) {
+    page('?handoff=' + code);
+    const a = fakeAuth(); let calls = 0;
+    const done = appHandoff(a, signIn, { fetchImpl: async () => (++calls === 1 ? first() : reply(200, { uid: 'amy', customToken: 'custom-amy' })), wait: noWait });
+    assert.equal(await done, true);
+    assert.equal(calls, 2);
+  }
+});
+
+test('page handoff: a used or expired code stops (no retry), twice failing gives up', async () => {
+  page('?handoff=' + code);
+  let calls = 0;
+  assert.equal(await appHandoff(fakeAuth(), signIn, { fetchImpl: async () => { calls++; return reply(400, { error: 'That link has expired.' }); }, wait: noWait }), false);
+  assert.equal(calls, 1);
+  page('?handoff=' + code);
+  calls = 0;
+  const warn = console.warn; console.warn = () => {};
+  assert.equal(await appHandoff(fakeAuth(), signIn, { fetchImpl: async () => { calls++; return reply(503, {}); }, wait: noWait }), false);
+  console.warn = warn;
+  assert.equal(calls, 2);
+});
+
+test('page handoff: already signed in as that account → no second sign-in', async () => {
+  page('?handoff=' + code);
+  const a = fakeAuth('amy');
+  assert.equal(await appHandoff(a, signIn, { fetchImpl: async () => reply(200, { uid: 'amy', customToken: 'custom-amy' }), wait: noWait }), true);
+  assert.deepEqual(a.signed, []);
+});
+
+test('page handoff: the landing and the study app wait for it before showing "signed out"', () => {
+  for (const [file, version] of [['index.html', 'landingAuthVersion'], ['app.html', 'authLoadVersion']]) {
+    const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    assert.match(html, /import \{ appHandoff \} from ["']\/app-handoff\.js["']/, file);
+    assert.match(html, /const appHandoffDone = appHandoff\(auth, signInWithCustomToken\);/, file);
+    assert.ok(html.includes(`if (appHandoffDone && await appHandoffDone && loadVersion !== ${version}) return;`), file);
+    assert.doesNotMatch(html, /fetch\('\/api\/me\?route=handoff-redeem'/, file + ' uses the shared helper');
+  }
+});

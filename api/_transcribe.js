@@ -22,6 +22,8 @@ async function toText(audio, ext) {
     const form = new FormData();
     form.append('file', new Blob([audio]), 'question.' + ext);
     form.append('model', model);
+    // Students mean digits: "5 plus 3", not "five plus three".
+    form.append('prompt', 'A student asking a homework question. Numbers are written as digits, like 5, 12, 3.5 and 2/3.');
     const reply = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: form, signal: AbortSignal.timeout(25000),
     });

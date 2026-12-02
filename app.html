@@ -3549,8 +3549,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   import {
     getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider,
     signInWithCredential, getAdditionalUserInfo, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-    sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile
+    sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile, signInWithCustomToken
   } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+  import { appHandoff } from '/app-handoff.js';
   import {
     getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, deleteDoc,
     query, orderBy, limit, startAfter, serverTimestamp, writeBatch, runTransaction
@@ -3568,6 +3569,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   const fbApp = initializeApp(firebaseConfig);
   const auth  = getAuth(fbApp);
   const db    = getFirestore(fbApp);
+  // Opened from the iPhone app (?handoff=<one-time code>, e.g. Redeem a gift
+  // code): sign in as the same account (see /app-handoff.js).
+  const appHandoffDone = appHandoff(auth, signInWithCustomToken);
 
   // ── Friendly Firebase error messages ─────────────────────────
   function authErrorMessage(err) {
@@ -4585,6 +4589,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         }
       }
     } else {
+      // Signing in from the app's link: wait for it rather than show "signed out" first.
+      if (appHandoffDone && await appHandoffDone && loadVersion !== authLoadVersion) return;
       _firstAuth = false;
       window.userPlan = 'free';
       window.userTier = 'free';
