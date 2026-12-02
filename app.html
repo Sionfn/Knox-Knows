@@ -18,10 +18,8 @@
           document.documentElement.setAttribute('data-theme', 'dark');
         }
         if (t === 'seasonal') document.documentElement.classList.add('knox-seasonal');
-        // Christmas (December): Knox's light look in red and green (christmas.css).
-        if ((t === 'christmas' || t === 'christmas-night') && !(mo === 11||/preview|localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]christmas=demo/.test(location.search))) t = t === 'christmas-night' ? 'dark' : 'light';
-        if (t === 'christmas' || t === 'christmas-night') document.documentElement.classList.add('knox-christmas');
-        if (t === 'christmas-night') { document.documentElement.classList.add('knox-xmas-night'); document.documentElement.setAttribute('data-theme', 'dark'); }
+        // January update: the Christmas looks are over; a saved Christmas look opens in Light (Christmas night in Dark).
+        if (t === 'christmas-night') document.documentElement.setAttribute('data-theme', 'dark');
       } catch (e) { /* localStorage unavailable — default to light */ }
     })();
   </script>
@@ -331,15 +329,7 @@
     #headerUsage.danger .usage-dot .kk-ic { filter: grayscale(1); opacity: .55; } /* almost out */
 
     /* ── Study streak pill ─────────────────────────────────── */
-    /* Advent Calendar gift button beside the 🔥 (December; advent.js shows it). */
-    #adventPill:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 999px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); cursor: pointer; flex-shrink: 0; }
-    #adventPill .kk-ic { width: 18px; height: 18px; }
-    /* Phones (Dec 2026): the Advent gift is a small red tile in the top bar, with the
-       "to open" count on it — like the desktop sidebar's. */
-    #appHeader #adventPill:not([hidden]) { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; border: 2px solid #E5383B; background: #FFE1E2; box-shadow: 0 2px 0 #B3202A; }
-    #appHeader #adventPill .sidebar-control-label { display: none; }
     body:not(.app-guest) #appHeader #darkModeToggle { display: none; } /* signed in: Appearance is in the profile menu */
-    html[data-theme="dark"] #appHeader #adventPill:not([hidden]) { background: rgba(229,56,59,.18); }
     #streakPill {
       display: none;
       align-items: center;
@@ -1097,12 +1087,6 @@
       }
       #sidebarControlsSlot #headerUsage { flex: 1 1 0; min-width: 0; white-space: nowrap; }
       #sidebarControlsSlot #streakPill { flex: 0 0 auto; }
-      /* The Advent Calendar button beside the 🔥 (December): a red gift tile. */
-      #sidebarControlsSlot #adventPill:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 9px; border: 1.5px solid #E5383B; background: #FFE1E2; box-shadow: 0 2px 0 #B3202A; cursor: pointer; order: 2; }
-      #sidebarControlsSlot #adventPill:active { transform: translateY(1px); box-shadow: 0 1px 0 #B3202A; }
-      #sidebarControlsSlot #adventPill .kk-ic { width: 20px; height: 20px; }
-      html[data-theme="dark"] #sidebarControlsSlot #adventPill:not([hidden]) { background: rgba(229,56,59,.18); }
-      body.app-sidebar-collapsed:not(.app-guest) #sidebarControlsSlot #adventPill:not([hidden]) { order: -1; width: 46px; flex: 0 0 auto; height: 30px; }
       #sidebarControlsSlot #darkModeToggle { width: 36px; flex: 0 0 36px; }
       /* Member status row mirrors the guest one: the plan/credit pill fills the
          left, the compact streak sits to its right (🔥 on the right). */
@@ -2802,7 +2786,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css">
-<link rel="stylesheet" href="/christmas.css">
 <link rel="stylesheet" href="/mode-bg.css">
 <link rel="stylesheet" href="/sidebar-tools.css">
 <script>
@@ -2821,17 +2804,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/sidebar-tools.js" defer></script>
 <script src="/pumpkin-patch.js" defer></script>
 <link rel="stylesheet" href="/flamefest.css">
-<link rel="stylesheet" href="/advent.css">
-<link rel="stylesheet" href="/bags.css">
-<link rel="stylesheet" href="/bags3d.css">
 <link rel="stylesheet" href="/sims.css">
 <link rel="stylesheet" href="/simlab.css">
 <link rel="stylesheet" href="/knox-select.css">
 <script src="/knox-sound.js" defer></script>
 <script src="/flamefest.js" defer></script>
-<script src="/advent.js" defer></script>
-<script src="/bags.js" defer></script>
-<script src="/bags3d.js" defer></script>
 <link rel="stylesheet" href="/tour.css">
 <script src="/tour.js" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
@@ -2962,11 +2939,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <button type="button" class="sidebar-history-toggle sidebar-collapsible" id="sidebarHistoryToggle" aria-expanded="false" onclick="toggleHistoryExpanded()">Show all chats <span aria-hidden="true">↓</span></button>
       <!-- Discord and Chrome share one slot and take turns (see the script below). -->
       <div class="sidebar-promo-rotator sidebar-collapsible" id="sidebarPromoRotator" aria-roledescription="carousel" aria-label="Knox Knows links">
-<button type="button" class="sidebar-extension-card sidebar-advent-card is-active" onclick="window.knoxAdvent?.open()" aria-label="Open the Knox Advent Calendar — a surprise behind every door in December">
-          <span class="adv-card-icon" aria-hidden="true">🎄</span>
-          <span class="sidebar-extension-copy"><strong>Advent Calendar</strong><span>Open today’s door</span></span>
-          <span class="sidebar-extension-arrow" aria-hidden="true">→</span>
-        </button>
 <button type="button" class="sidebar-extension-card sidebar-flame-card" tabindex="-1" aria-hidden="true" onclick="window.knoxFlameFest?.open()" aria-label="Open the Flame Fest calendar — November study event with rewards">
           <span class="ff-card-icon" aria-hidden="true">🔥</span>
           <span class="sidebar-extension-copy ff-card-copy"><strong>Flame Fest is on!</strong><span>Light flames, win rewards</span></span>
@@ -2982,7 +2954,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           <span class="sidebar-extension-copy"><strong>Knox in your browser</strong><span>Get the Chrome extension</span></span>
           <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
         </a>
-        <div class="promo-dots"><button type="button" class="is-active adv-dot" aria-label="Show the Advent Calendar card" aria-current="true"></button><button type="button" class="ff-dot" aria-label="Show the Flame Fest card" aria-current="false"></button><button type="button" aria-label="Show the Discord card" aria-current="false"></button><button type="button" aria-label="Show the Chrome extension card" aria-current="false"></button></div>
+        <div class="promo-dots"><button type="button" class="ff-dot" aria-label="Show the Flame Fest card" aria-current="false"></button><button type="button" aria-label="Show the Discord card" aria-current="false"></button><button type="button" aria-label="Show the Chrome extension card" aria-current="false"></button></div>
       </div>
       <script>
         // Rotate the promo cards every 6s with a slide-and-fade. Pauses while
@@ -3001,10 +2973,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             });
           })();
           if (!window.knoxFlameFestWindow()) rot.querySelectorAll('.sidebar-flame-card, .ff-dot').forEach(function(el) { el.remove(); });
-          // The Advent Calendar card leads in December (advent.js); the preview and ?advent=demo show it any time.
-          var adventOn = (new Date() >= new Date(2026, 11, 1) && Date.now() < Date.parse('2027-01-01T12:00:00Z')) || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]advent=demo/.test(location.search);
-          try { adventOn = adventOn || sessionStorage.getItem('knoxAdventDemo') === '1'; } catch (e) {}
-          if (!adventOn) rot.querySelectorAll('.sidebar-advent-card, .adv-dot').forEach(function(el) { el.remove(); });
           if (!rot.querySelector('.sidebar-extension-card.is-active')) {
             var first = rot.querySelector('.sidebar-extension-card');
             if (first) { first.classList.add('is-active'); first.tabIndex = 0; first.setAttribute('aria-hidden', 'false'); }
@@ -3028,9 +2996,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             dots.forEach(function(d, k) { d.classList.toggle('is-active', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); });
           }
           function stop() { clearTimeout(timer); timer = null; }
-          // Every card takes its turn. The Mega Knox card stays longest (14s), the
-          // Advent card 10s while something is waiting to open, the rest 6s.
-          function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : c.classList.contains('adv-has-count') ? 10000 : 6000; }
+          // Every card takes its turn. The Mega Knox card stays longest (14s), the rest 6s.
+          function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : 6000; }
           function start() {
             stop();
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -3134,8 +3101,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="streakCount">0</span>
         <span class="sidebar-control-label">day streak</span>
       </button>
-      <!-- December: the Advent Calendar sits right next to the 🔥 (advent.js shows it). -->
-      <button id="adventPill" type="button" onclick="window.knoxAdvent?.open()" title="Advent Calendar" aria-label="Open the Advent Calendar" hidden><span class="adv-pill-ic" aria-hidden="true">🎁</span><span class="sidebar-control-label">Advent Calendar</span></button>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
         <span id="headerUsageText">10 questions left</span>
@@ -3400,11 +3365,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span class="sidebar-extension-arrow" aria-hidden="true">→</span>
       </button>
       <script>if (!window.knoxFlameFestWindow()) document.getElementById('mobileFlameCard')?.remove();</script>
-      <button type="button" class="sidebar-extension-card sidebar-advent-card" onclick="window.knoxAdvent?.open();closeMobileHistory();" aria-label="Open the Knox Advent Calendar" id="mobileAdventCard">
-        <span class="adv-card-icon" aria-hidden="true">🎄</span>
-        <span class="sidebar-extension-copy"><strong>Advent Calendar</strong><span>Open today’s door</span></span>
-        <span class="sidebar-extension-arrow" aria-hidden="true">→</span>
-      </button>
             <a class="sidebar-extension-card sidebar-discord-card" href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer" aria-label="Join the Knox Discord — get the free Slime Flame and become a Knox Ambassador" onclick="window.knoxFlameFest?.discordHint()">
         <span class="discord-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.84a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.43 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.92 1.53.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg></span>
         <span class="sidebar-extension-copy"><strong>Join the Knox Discord</strong><span>Join, then type /link to unlock it</span></span><span class="discord-slime-badge"><span class="knox-flame" data-look="slime" aria-hidden="true">🔥</span>Free Slime Flame</span>
@@ -4504,7 +4464,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     // The successful answer already advanced it in a server transaction.
     const previous = Number(document.getElementById('streakCount')?.textContent) || 0;
     const result = await loadStreak(uid);
-    dispatchEvent(new Event('knox-studied')); // the Advent Calendar's "to open" count (advent.js)
+    dispatchEvent(new Event('knox-studied')); // a study step happened (for events that count study days)
     if (window.currentUser?.uid === uid && result?.studiedToday && result.count > previous) window.knoxSound?.play('flame'); // today's flame lights
     if (window.currentUser?.uid === uid && result?.studiedToday && result.count > previous && STREAK_MILESTONES.includes(result.count)) celebrateStreak(result.count);
   }
@@ -4691,8 +4651,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // Streak detail popover when the pill is clicked
   window.showStreakDetail = async function() {
     if (!window.currentUser) return;
-    // The 🔥 opens Flame Fest in November and "Your flame" after it (streak,
-    // shields, flame looks, and the Advent Calendar in December).
+    // The 🔥 opens "Your flame" (streak, shields and flame looks).
     if (window.knoxFlameFest) { window.knoxFlameFest.open(); return; }
     try {
       const snap = await getDoc(doc(db, 'users', window.currentUser.uid));
@@ -5940,7 +5899,7 @@ window.appCopyAnswer = function(fbId, btn) {
 
     // Sound effects, like the iPhone app's: off until switched on, saved on this device (knox-sound.js).
     const snd = document.createElement('div'); snd.className = 'settings-answers settings-sound';
-    snd.innerHTML = '<span class="settings-label">Sound</span><div class="sa-row"><span class="sa-copy"><b>Sound effects</b><small>Knox’s sounds and celebrations: your flame, finished decks and lessons, card flips, Advent doors and blind bags.</small></span><button type="button" class="sa-switch" role="switch" aria-label="Sound effects"><span></span></button></div>';
+    snd.innerHTML = '<span class="settings-label">Sound</span><div class="sa-row"><span class="sa-copy"><b>Sound effects</b><small>Knox’s sounds and celebrations: your flame, finished decks and lessons, card flips and event rewards.</small></span><button type="button" class="sa-switch" role="switch" aria-label="Sound effects"><span></span></button></div>';
     const sndSw = snd.querySelector('.sa-switch');
     sndSw.setAttribute('aria-checked', String(!!window.knoxSound?.on()));
     sndSw.onclick = () => { const v = sndSw.getAttribute('aria-checked') !== 'true'; window.knoxSound?.set(v); sndSw.setAttribute('aria-checked', String(v)); };

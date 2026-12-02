@@ -34,15 +34,13 @@
   const pick = sel => [...document.querySelectorAll(sel)].find(visible) || (sel.includes('sidebar-quicknav-link') ? [...document.querySelectorAll('#rightSidebar .sq-more, #mobileHistoryBtn')].find(visible) : null) || null;
   const phone = () => !(window.knoxDeskLayout ? window.knoxDeskLayout() : innerWidth > 900);
   const kIcon = name => window.KI ? `<span class="kt-emoji" aria-hidden="true">${window.KI(name, { tint: false })}</span>` : '';
-  const PACK = '<img src="/bags/knox-pack.webp" alt="" style="object-fit:contain">';
   const navIcon = nav => { const i = document.querySelector(`.sidebar-quicknav-link${nav} .sq-icon`); return i ? i.outerHTML : ''; };
 
   function steps(name) {
     const tier = window.userTier;
     const paid = tier === 'plus' || tier === 'mega' || tier === 'paid';
     const plan = tier === 'mega' ? '💎 Mega Knox' : '⚡ Knox Plus';
-    const fest = window.knoxAdvent?.active?.() ? ' This month, studying also opens a door on your Advent Calendar.'
-      : window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
+    const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
     return [
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
         text: 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
@@ -67,10 +65,9 @@
 
   // The December 1 update, for students who already use Knox (shown once, Dec 1–31).
   function whatsNewSteps(name) {
-    const advent = !!window.knoxAdvent?.active?.();
     return [
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: name === 'there' ? 'The December update is here!' : `The December update is here, ${esc(name)}!`,
-        text: 'Simulations, a graphing calculator, an Advent Calendar and a lot more. It takes about 30 seconds.',
+        text: 'Simulations, a graphing calculator, better math and a lot more. It takes about 30 seconds.',
         next: 'Show me', skip: 'Later' },
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Answers you can play with',
         text: 'When it helps, Knox adds a hands-on simulation right in the answer. Move the sliders and watch what happens. Learn has them too.' },
@@ -82,15 +79,9 @@
         text: 'Knox checks the web when a question needs it and shows its sources, makes MLA/APA citations you can copy, and draws fractions, powers and roots like your textbook.' },
       { color: 'green', target: '.sidebar-quicknav-link.fc-nav', icon: navIcon('.fc-nav'), title: 'Flashcards: Quiz me and Community',
         text: 'Quiz yourself with multiple choice, add decks other students made, and share any deck with a link.' },
-      { color: 'red', target: '#darkModeToggle', icon: kIcon('tree'), title: 'Christmas mode',
-        text: 'Red, green and a little snow. Pick Christmas or Christmas night from the look button all December.' },
-      advent
-        ? { color: 'red', icon: PACK, title: 'Open the Advent Calendar', // centered: the sidebar card rotates
-            text: 'Study each day to open that day’s door: bonus questions, Flame Shields, new flame looks and a Knox blind bag behind every door. Collect all 12 figures!',
-            next: 'Open my calendar', skip: 'Done', finish: () => window.knoxAdvent?.open() }
-        : { color: 'orange', icon: kIcon('party'), title: 'That’s the big stuff!',
-            text: 'See the full list any time on the What’s new page.',
-            next: 'See everything new', skip: 'Done', finish: () => { location.href = '/updates'; } },
+      { color: 'orange', icon: kIcon('party'), title: 'That’s the big stuff!',
+        text: 'See the full list any time on the What’s new page.',
+        next: 'See everything new', skip: 'Done', finish: () => { location.href = '/updates'; } },
     ];
   }
 

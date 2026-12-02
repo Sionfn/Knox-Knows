@@ -14,16 +14,8 @@
   const originals = links.map(link => ({ link, href: link.getAttribute('href'), type: link.getAttribute('type') }));
   let previous;
   function sync() {
-    let christmas = root.classList.contains('knox-christmas');
-    if (inherit) {
-      let saved;
-      try { saved = localStorage.getItem('knoxTheme'); } catch (_) {}
-      const available = new Date().getMonth() === 11 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) ||
-        new URLSearchParams(location.search).get('christmas') === 'demo';
-      christmas = available && (saved === 'christmas' || saved === 'christmas-night');
-      root.toggleAttribute('data-christmas-logo', christmas);
-    }
-    const season = christmas ? 'christmas' : root.classList.contains('knox-seasonal') ? 'fall' : '';
+    // January update: the Christmas logo is retired; only Fall has its own logo.
+    const season = root.classList.contains('knox-seasonal') ? 'fall' : '';
     if (season === previous) return;
     previous = season;
     for (const { link, href, type } of originals) {

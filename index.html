@@ -28,10 +28,8 @@
           document.documentElement.setAttribute('data-theme', 'dark');
         }
         if (t === 'seasonal') document.documentElement.classList.add('knox-seasonal');
-        // Christmas (December): Knox's light look in red and green (christmas.css).
-        if ((t === 'christmas' || t === 'christmas-night') && !(mo === 11||/preview|localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]christmas=demo/.test(location.search))) t = t === 'christmas-night' ? 'dark' : 'light';
-        if (t === 'christmas' || t === 'christmas-night') document.documentElement.classList.add('knox-christmas');
-        if (t === 'christmas-night') { document.documentElement.classList.add('knox-xmas-night'); document.documentElement.setAttribute('data-theme', 'dark'); }
+        // January update: the Christmas looks are over; a saved Christmas look opens in Light (Christmas night in Dark).
+        if (t === 'christmas-night') document.documentElement.setAttribute('data-theme', 'dark');
       } catch (e) { /* localStorage unavailable — default to light */ }
     })();
   </script>
@@ -40,7 +38,6 @@
 <script src="/desktop-fit.js"></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css">
-<link rel="stylesheet" href="/christmas.css">
 <link rel="stylesheet" href="/flamefest.css">
 <link rel="stylesheet" href="/gift.css">
 <script src="/gift.js" defer></script>
@@ -870,7 +867,6 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     #main-header .header-open-knox { background: var(--orange); color: #fff; border: 2px solid var(--orange-dark); box-shadow: 0 3px 0 var(--orange-dark); }
     #main-header #accountBtn { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 0 var(--border); }
     #main-header #hamburgerBtn { background: var(--surface) !important; border: 2px solid var(--border) !important; box-shadow: 0 2px 0 var(--border); color: var(--orange) !important; }
-    html.knox-christmas #main-header { border-bottom-color: var(--border); }
 
     #accountBtn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--orange-dark); }
     #accountIcon { width:36px; height:36px; border-radius:50%; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--orange); color:white; font-size:15px; font-weight:900; box-shadow:0 0 0 2px var(--orange-light, #FFE0C2); }
@@ -2707,7 +2703,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <div class="kl-card kl-tool m-purple reveal">
         <span class="kl-ic"><svg><use href="#kli-spark"/></svg></span>
         <h3>Make Knox yours</h3>
-        <p>Pick Light, Dark or a Christmas look, a background for every part of Knox, and the 4 tools in your sidebar. <span class="kl-tag" style="vertical-align:middle;--m:#F2B705;--md:#B98500;--ml:#FFF4CC;color:#6B4A00">💎 Mega Knox</span> can use any color or a photo.</p>
+        <p>Pick Light or Dark, a background for every part of Knox, and the 4 tools in your sidebar. <span class="kl-tag" style="vertical-align:middle;--m:#F2B705;--md:#B98500;--ml:#FFF4CC;color:#6B4A00">💎 Mega Knox</span> can use any color or a photo.</p>
         <div class="kl-viz kl-looks" aria-hidden="true"><i style="--bg:#FFF8EC;--c1:#FFE9D4;--c2:#E6F5FC"></i><i style="--bg:#FFFFFF;--c1:#FFFFFF;--c2:#FFFFFF"></i><i style="--bg:#FFF2E5;--c1:#FFDDBB;--c2:#FFEFC7"></i><i style="--bg:#F8F2FF;--c1:#EAD9FF;--c2:#DDF1FD"></i><i style="--bg:#F1FAEA;--c1:#D7F3C1;--c2:#FFF2D1"></i><i style="--bg:#EDF8FE;--c1:#CFEEFC;--c2:#E0F6CF"></i><i style="--bg:#120D1E;--c1:#3A2558;--c2:#123247"></i><i style="--bg:#0C150D;--c1:#1E3A12;--c2:#2E2A10"></i></div>
       </div>
     </div>
@@ -2720,12 +2716,12 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     <header class="kl-head reveal">
       <span class="kl-eyebrow" style="--m:#FF4B4B">Streaks</span>
       <h2 class="kl-h2">A little every day, <em style="color:#FF4B4B">and it sticks</em></h2>
-      <p class="kl-sub">Study once a day to light your flame. Set a daily goal, earn Flame Shields for the days you miss, unlock new flame looks and join events like the Advent Calendar.</p>
+      <p class="kl-sub">Study once a day to light your flame. Set a daily goal, earn Flame Shields for the days you miss, unlock new flame looks and join a new Knox event every month.</p>
     </header>
     <!-- The real flame looks from the app (the same art as Flame Fest). -->
     <div class="kl-flames reveal">
       <div class="kl-card kl-flamecard m-orange"><span class="kl-realflame knox-flame" data-look="classic">🔥</span><b>Classic</b><small>Everyone's first flame</small></div>
-      <div class="kl-card kl-flamecard m-yellow"><span class="kl-realflame knox-flame flame-gold" data-look="gold">🔥</span><b>Golden</b><small>Collect all 12 Christmas figures</small></div>
+      <div class="kl-card kl-flamecard m-yellow"><span class="kl-realflame knox-flame flame-gold" data-look="gold">🔥</span><b>Golden</b><small>Earned in Knox events</small></div>
       <div class="kl-card kl-flamecard m-green"><span class="kl-realflame knox-flame flame-slime" data-look="slime"><svg class="slime-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="klSlimeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9F86E"/><stop offset=".55" stop-color="#6FD83C"/><stop offset="1" stop-color="#33A52A"/></linearGradient></defs><ellipse class="slime-drip" cx="15.2" cy="23.5" rx="1.7" ry="2.1" fill="#5BCB34" stroke="#2A8F22" stroke-width=".8"/><ellipse class="slime-drip slime-drip-2" cx="8.6" cy="22.8" rx="1.3" ry="1.6" fill="#5BCB34" stroke="#2A8F22" stroke-width=".7"/><g class="slime-body"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="url(#klSlimeFill)" stroke="#2A8F22" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="8.9" cy="16.2" rx="1.5" ry="2.7" fill="#fff" opacity=".6"/><circle cx="15.3" cy="19.4" r="1" fill="#fff" opacity=".45"/><circle cx="12.4" cy="13.2" r=".7" fill="#fff" opacity=".4"/></g></svg></span><b>Slime</b><small>Join the Knox Discord</small></div>
       <div class="kl-card kl-flamecard m-purple"><span class="kl-realflame knox-flame flame-galaxy" data-look="galaxy"><svg class="galaxy-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="klGalaxyFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7AD9"/><stop offset=".45" stop-color="#8B4FFF"/><stop offset="1" stop-color="#1E2A8C"/></linearGradient><radialGradient id="klGalaxyCore" cx=".5" cy=".62" r=".5"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".35" stop-color="#7FE3FF" stop-opacity=".7"/><stop offset="1" stop-color="#7FE3FF" stop-opacity="0"/></radialGradient></defs><g class="galaxy-body"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="url(#klGalaxyFill)" stroke="#3A1C8F" stroke-width="1.2" stroke-linejoin="round"/><ellipse class="galaxy-swirl" cx="12" cy="15.6" rx="6" ry="1.7" fill="#FF7AD9" opacity=".6"/><ellipse class="galaxy-swirl g2" cx="12" cy="18.4" rx="4.8" ry="1.2" fill="#FFD36E" opacity=".45"/><ellipse class="galaxy-core" cx="12" cy="17.5" rx="4.6" ry="5.4" fill="url(#klGalaxyCore)"/><circle class="galaxy-star s1" cx="9.2" cy="14" r=".85" fill="#fff"/><circle class="galaxy-star s2" cx="14.6" cy="11.8" r=".6" fill="#fff"/><circle class="galaxy-star s3" cx="15.4" cy="19.6" r=".7" fill="#FFE38A"/><circle class="galaxy-star s4" cx="10.4" cy="20.4" r=".5" fill="#fff"/><path class="galaxy-star s5" d="M12.3 7.2l.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45z" fill="#fff"/></g><g class="galaxy-orbit"><circle cx="21.2" cy="13" r=".9" fill="#FFE38A"/><circle cx="2.6" cy="20" r=".7" fill="#7FE3FF"/></g></svg></span><b>Galaxy</b><small>Subscribe on the website</small></div>
     </div>
@@ -2972,29 +2968,6 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   </div>
 </section>
 
-<!-- Holiday gifting (December), right after Pricing: give Knox Plus or Mega Knox as a gift code (gift.js). -->
-<section id="gift-christmas" class="kl-section kgx" hidden>
-  <div class="kl-wrap">
-    <div class="kgx-card reveal">
-      <svg class="kgx-box" viewBox="0 0 160 150" aria-hidden="true" focusable="false"><ellipse cx="80" cy="142" rx="60" ry="6" fill="#000" opacity=".08"/><rect x="22" y="62" width="116" height="76" rx="10" fill="#E5383B" stroke="#B3202A" stroke-width="4"/><rect x="14" y="44" width="132" height="26" rx="8" fill="#FF4F57" stroke="#B3202A" stroke-width="4"/><rect x="70" y="44" width="20" height="94" fill="#FFC800" stroke="#D9A300" stroke-width="3"/><path d="M80 44C70 22 46 14 42 28s20 16 38 16C98 44 122 42 118 28S90 22 80 44Z" fill="#FFC800" stroke="#D9A300" stroke-width="4" stroke-linejoin="round"/><g transform="translate(96 86) scale(.36)"><ellipse cx="60" cy="56" rx="35" ry="29" fill="#FF8A3D" stroke="#CC5500" stroke-width="4"/><path d="M30 44 24 12 52 32Z M90 44 96 12 68 32Z" fill="#FF8A3D" stroke="#CC5500" stroke-width="4" stroke-linejoin="round"/><path d="M32 62c8 14 18 20 28 20s20-6 28-20c-8 4-18 2-28 2s-20 2-28-2Z" fill="#fff"/><circle cx="47" cy="54" r="5" fill="#3C3C3C"/><circle cx="73" cy="54" r="5" fill="#3C3C3C"/><ellipse cx="60" cy="66" rx="5" ry="4" fill="#3C3C3C"/></g><rect x="30" y="92" width="52" height="30" rx="6" fill="#fff" stroke="#E6DCD8" stroke-width="3" transform="rotate(-6 56 107)"/><text x="56" y="112" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="11" fill="#B3202A" transform="rotate(-6 56 107)">FOR YOU</text></svg>
-      <div class="kgx-copy">
-        <span class="kl-eyebrow">Holiday gift</span>
-        <h2 class="kl-h2">Give Knox Knows <em>this Christmas</em></h2>
-        <p class="kl-sub">A gift code for 1, 3 or 12 months of Knox Plus or Mega Knox. One payment that never renews, and they can start studying the moment they open it.</p>
-        <ul class="kgx-points"><li>Arrives by email</li><li>Works once, never expires</li><li>They’re never charged</li></ul>
-        <div class="kgx-cta">
-          <button type="button" class="kl-btn kl-btn-orange" onclick="window.knoxGifts ? window.knoxGifts.openBuy() : (location.href='/app?buy_gift=1')">🎁 Give a gift</button>
-          <button type="button" class="kgx-redeem" onclick="window.knoxGifts ? window.knoxGifts.openRedeem() : (location.href='/redeem')">Got a code? Redeem it</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<script>
-  // Show the holiday gift section from December 1 to January 5 (always on the preview).
-  (function () { var d = new Date(), k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    if ((k >= 20261201 && k <= 20270105) || /preview|localhost|127\.0\.0\.1/.test(location.hostname)) { document.getElementById('gift-christmas').hidden = false; var row = document.getElementById('kpGiftRow'); if (row) row.style.display = 'none'; } })();
-</script>
 
 
 

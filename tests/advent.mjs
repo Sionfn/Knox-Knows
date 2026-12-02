@@ -23,10 +23,7 @@ test('opening a door is checked on the server: real door, its date, studied, not
   assert.match(s, /"frost", "ruby"/);
 });
 
-test('the calendar has a treat for every door and the new flames have looks', () => {
-  const a = src('advent.js');
-  const treats = a.slice(a.indexOf('const TREATS = ['), a.indexOf('];', a.indexOf('const TREATS = [')));
-  assert.equal((treats.match(/^    '/gm) || []).length, 25);
+test('the Advent flames (Frost and Ruby) keep their drawn, animated looks', () => {
   const css = src('flamefest.css');
   // Drawn and animated (Dec 1): snow drifts around Frost; Ruby is a cut gem with glints.
   const ff = src('flamefest.js');
@@ -43,8 +40,6 @@ test('blind bags: earned behind every Advent door and every 10 questions (3 a da
   assert.match(ff, /if \(st\.dupes < 3\) return/);
   assert.match(streak, /const BAG_EVERY = 10, BAGS_PER_DAY = 3;/);
   assert.match(ask, /await countQuestionForBags\(db, uid, localDay\)/);
-  const bags = src('bags.js');
-  for (const id of ['elf', 'snowman', 'reindeer', 'gingerbread', 'cocoa', 'sweater', 'skater', 'caroler', 'snowball', 'santa', 'nutcracker', 'golden']) assert.match(bags, new RegExp(`\\b${id}: \\(\\) => S\\(`));
 });
 
 test('blind bags: the published odds are the real odds (Golden Knox 1 in 100), and the bags screen shows them', () => {
@@ -63,19 +58,14 @@ test('blind bags: the published odds are the real odds (Golden Knox 1 in 100), a
   let golden = 0; const N = 200000;
   for (let i = 0; i < N; i++) if (pickFigure({}).id === 'golden') golden++;
   assert.ok(golden / N > .007 && golden / N < .013, `golden rate ${golden / N}`);
-  const bags = src('bags.js');
-  assert.match(bags, /const ODDS = \{ common: 64, rare: 25, epic: 10, secret: 1 \};/);
-  assert.match(bags, /<em>\$\{ODDS\[k\]\}%<\/em>/);
-  assert.match(bags, /\$\{oddsHtml\(\)\}/);
 });
 
 test('blind bags: opened, traded and claimed on the server (no step rewards any more)', () => {
-  const ff = src('api/flame-fest.js'), bags = src('bags.js');
+  const ff = src('api/flame-fest.js');
   assert.match(ff, /\["open", "trade", "claim", "reward"\]\.includes\(body\.bags\)/);
   assert.doesNotMatch(ff, /\["eleven", 11, null, "11\/12", 50, 4\]/);
   assert.match(ff, /if \(!st\.complete\) return \{ error: "Collect all 12 figures to claim the reward\."/);
-  assert.match(bags, /data-claim/);
-  assert.doesNotMatch(bags + ff, /halfOff/);
+  assert.doesNotMatch(ff, /halfOff/);
 });
 
 test('Advent prizes per plan (Dec 1): Free bonus questions, Knox Plus photo credits, door 25 gives Free a Knox Plus week', () => {
@@ -96,14 +86,12 @@ test('Advent prizes per plan (Dec 1): Free bonus questions, Knox Plus photo cred
 });
 
 test('blind bags (Dec 1): only all 12 earns a reward: 2 weeks of Mega Knox (or 2 weeks to gift) and the Golden Flame', () => {
-  const ff = src('api/flame-fest.js'), bags = src('bags.js');
+  const ff = src('api/flame-fest.js');
   assert.match(ff, /const BAG_REWARDS = \[\]\.map/);
   assert.match(ff, /const BAG_COMPLETE_DAYS = 14;/);
   assert.match(ff, /days: BAG_COMPLETE_DAYS,/);
   assert.match(ff, /BAG_COMPLETE_DAYS \* DAY_MS/);
-  assert.match(bags, /const DEMO_REWARDS = \[\];/);
-  assert.match(bags, /Collect all 12 to win<\/b><small>2 weeks of Mega Knox \(or 2 weeks to gift a friend if you already have Mega\) \+ the Golden Flame/);
-  assert.doesNotMatch(bags + ff, /30 days of Mega/);
+  assert.doesNotMatch(ff, /30 days of Mega/);
 });
 
 test('December extras: Free saves up to 30, half-price and unlimited 24-hour passes, 3-bag doors', async () => {
@@ -131,12 +119,6 @@ test('December extras: Free saves up to 30, half-price and unlimited 24-hour pas
   assert.match(ask, /charge: \{ kind: bankName \|\| 'free', cost: charge \}/); // refunds give back exactly what was taken
 });
 
-test('the practice calendar shows your own plan\'s prizes (same as the server)', () => {
-  const a = src('advent.js');
-  assert.match(a, /const tier = \['plus', 'mega'\]\.includes\(window\.userTier\) \? window\.userTier : 'free';/);
-  assert.match(a, /mega: \{ 4: '🛍️ 2 blind bags', 6: '🛡️🛡️ 2 Flame Shields'/);
-  assert.match(a, /25: '🎁 A Mega Knox week to gift a friend'/);
-});
 
 test('December refills: days before December stop at 20; only December refills save up to 30', async () => {
   const { refill } = await import('../api/_december.js');

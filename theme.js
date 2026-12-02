@@ -15,8 +15,6 @@
     { id: 'light',    ki: 'sun', icon: '☀️', name: 'Light', note: 'Knox’s classic look' },
     { id: 'dark',     ki: 'moon', icon: '🌙', name: 'Dark',  note: 'Easy on the eyes at night' },
     { id: 'seasonal', ki: 'leaf', icon: '🍁', name: 'Fall harvest', note: 'Warm colors, autumn leaves & Thanksgiving' },
-    { id: 'christmas', ki: 'snowDay', icon: '❄️', name: 'Christmas', note: 'Knox red & green, a tree and a little snow' },
-    { id: 'christmas-night', ki: 'snowNight', icon: '🌙', name: 'Christmas night', note: 'Snow under the stars, glowing lights' },
   ];
   const current = () => root.classList.contains('knox-christmas') ? (root.getAttribute('data-theme') === 'dark' ? 'christmas-night' : 'christmas') : root.classList.contains('knox-seasonal') ? 'seasonal' : root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   window.knoxTheme = current;
@@ -26,22 +24,16 @@
   // December update: Fall is over, so Light and Dark only (anyone on Fall goes back to Light).
   const fallSeason = () => false;
   if (!fallSeason()) MODES.splice(MODES.findIndex(m => m.id === 'seasonal'), 1);
-  // Christmas (christmas.css) is offered in December; the private preview and
-  // local copies always offer it, and ?christmas=demo shows it any time.
-  const christmasSeason = () => new Date().getMonth() === 11 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]christmas=demo/.test(location.search);
-  if (!christmasSeason()) MODES.splice(MODES.findIndex(m => m.id === 'christmas'), 2); // Christmas and Christmas night
+  // January update: the Christmas looks are over (a saved one goes back to Light, or Dark for Christmas night).
+  const christmasSeason = () => false;
   window.knoxSetTheme = function (mode) {
     if (!MODES.some(m => m.id === mode)) mode = 'light';
     // Pause color transitions while the look changes (see .knox-theme-switching)
     // so every element switches in the same frame.
     root.classList.add('knox-theme-switching');
-    // Christmas is built on Light (christmas.css); Fall on Dark (seasonal.css).
-    // Christmas night: Dark plus the Christmas look (christmas.css, .knox-xmas-night).
-    if (mode === 'light' || mode === 'christmas') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
+    // Fall is built on Dark (seasonal.css).
+    if (mode === 'light') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
     root.classList.toggle('knox-seasonal', mode === 'seasonal');
-    root.classList.toggle('knox-christmas', mode === 'christmas' || mode === 'christmas-night');
-    root.classList.toggle('knox-xmas-night', mode === 'christmas-night');
-    if (mode === 'christmas' || mode === 'christmas-night') requestAnimationFrame(() => { christmasDecorate(); document.querySelectorAll('.xmas-lights-host').forEach(drawLights); });
     try { localStorage.setItem('knoxTheme', mode); } catch (e) { /* best effort */ }
     syncIcons();
     syncMenu();
@@ -258,147 +250,11 @@
     document.body.appendChild(n);
     setTimeout(() => n.remove(), 7000);
   }
-  // ── Christmas decorations (christmas.css shows them only in Christmas) ──
-  // Flat Knox shapes: a tree, presents, hanging ornaments and slow snow.
-  const XMAS_TREE = '<svg class="xmas-tree" viewBox="0 0 150 190" aria-hidden="true" focusable="false"><rect x="64" y="160" width="22" height="26" rx="4" fill="#A5673A" stroke="#7A4A27" stroke-width="3"/><path d="M75 20 128 92H22Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 58 138 140H12Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 96 146 170H4Z" fill="#1FA45A" stroke="#157A41" stroke-width="4" stroke-linejoin="round"/><path d="M75 4l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1Z" fill="#FFC800" stroke="#D9A300" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="2.5"><circle cx="58" cy="82" r="6" fill="#E5383B" stroke="#B3202A"/><circle cx="96" cy="122" r="6" fill="#FFC800" stroke="#D9A300"/><circle cx="46" cy="132" r="6" fill="#1CB0F6" stroke="#0A85C2"/><circle cx="106" cy="160" r="6" fill="#E5383B" stroke="#B3202A"/><circle cx="62" cy="160" r="6" fill="#FFC800" stroke="#D9A300"/><circle cx="88" cy="74" r="5" fill="#CE82FF" stroke="#7C3AED"/></g></svg>';
-  const GIFT = (x, y, w, h, c, d, rib) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="5" fill="${c}" stroke="${d}" stroke-width="3"/><rect x="${w / 2 - 5}" width="10" height="${h}" fill="${rib}"/><rect y="${h / 2 - 5}" width="${w}" height="10" fill="${rib}" opacity=".9"/><path d="M${w / 2} 0c-6-10-18-10-16-2s16 2 16 2c6-10 18-10 16-2s-16 2-16 2" fill="${rib}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
-  // Big red present with a small gold one resting squarely on top, a green one beside them.
-  const XMAS_GIFTS = '<svg class="xmas-gifts" viewBox="0 -14 170 134" aria-hidden="true" focusable="false">' + GIFT(6, 44, 76, 72, '#E5383B', '#B3202A', '#FFC800') + GIFT(20, 8, 48, 36, '#FFC800', '#D9A300', '#E5383B') + GIFT(92, 60, 64, 56, '#1FA45A', '#157A41', '#FFFFFF') + '</svg>';
-  const BAUBLE = (x, len, r, c, d) => `<path d="M${x} 0v${len}" stroke="#C9B8B2" stroke-width="2"/><rect x="${x - 5}" y="${len - 2}" width="10" height="7" rx="2" fill="#FFC800" stroke="#D9A300" stroke-width="2"/><circle cx="${x}" cy="${len + 5 + r}" r="${r}" fill="${c}" stroke="${d}" stroke-width="3"/>`;
-  const XMAS_BAUBLES = '<svg class="xmas-baubles" viewBox="0 0 150 120" aria-hidden="true" focusable="false">' + BAUBLE(14, 30, 11, '#E5383B', '#B3202A') + BAUBLE(46, 56, 14, '#1FA45A', '#157A41') + BAUBLE(78, 22, 10, '#FFC800', '#D9A300') + BAUBLE(108, 46, 12, '#1CB0F6', '#0A85C2') + BAUBLE(138, 28, 9, '#CE82FF', '#7C3AED') + '</svg>';
-  // Falling snow over the whole page: six-armed flakes and soft dots in icy
-  // blue and white, so they show on the light background.
-  const FLAKE = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.2 3.8 12 6l2.8-2.2M9.2 20.2 12 18l2.8 2.2M3.6 10.4l3.4-.6-1.2-3.3M20.4 13.6l-3.4.6 1.2 3.3M3.6 13.6l3.4.6-1.2 3.3M20.4 10.4l-3.4-.6 1.2-3.3"/></g></svg>`;
-  function snow(n) {
-    let html = '';
-    for (let i = 0; i < n; i++) {
-      const flake = i % 3 !== 2, size = flake ? 12 + (i * 7) % 14 : 6 + (i * 5) % 7;
-      html += `<span class="xmas-flake${flake ? ' is-flake' : ''}" style="--x:${(i * 41 + 7) % 99}%;--s:${size}px;--d:${12 + (i * 7) % 14}s;--delay:-${((i * 4.3) % 24).toFixed(1)}s;--drift:${(i % 2 ? 1 : -1) * (14 + (i * 3) % 26)}px;--rest:${(4 + (i * 17) % 88)}%">${flake ? FLAKE(i % 2 ? '#8FC1E3' : '#B7D8EE') : ''}</span>`;
-    }
-    return html;
-  }
-  // String lights: a wire that droops between hooks, with each bulb's socket
-  // sitting exactly on the wire. Drawn at the real width (no stretching) and
-  // redrawn when the space changes size.
-  const BULB_COLORS = [['#E5383B', '#B3202A'], ['#1FA45A', '#157A41'], ['#FFC800', '#D9A300'], ['#1CB0F6', '#0A85C2']];
-  // The sidebar's short string: two twisted wires (a little tangled) with tiny
-  // bulbs hanging from it, along the bottom edge of the logo bar.
-  function tangledLightsSvg(w) {
-    const mid = 5, A = 2.6, P = 34, step = 2;
-    let a = '', b = '';
-    for (let x = 0; x <= w; x += step) { const y = A * Math.sin(2 * Math.PI * x / P); a += (x ? ' L' : 'M') + x + ' ' + (mid + y).toFixed(1); b += (x ? ' L' : 'M') + x + ' ' + (mid - y).toFixed(1); }
-    let bulbs = '', k = 0;
-    for (let x = P / 2 + 6; x < w - 6; x += P * 1.5) {
-      const [c, d] = BULB_COLORS[k % 4], sway = (k % 2 ? 9 : -9);
-      bulbs += `<g transform="translate(${x.toFixed(1)} ${mid}) rotate(${sway}) scale(.56)"><rect x="-4.5" y="-1" width="9" height="8" rx="2" fill="#4E6B57"/><path class="xb xb${k % 3}" d="M0 6c-8 4-9 17 0 24 9-7 8-20 0-24Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
-      k++;
-    }
-    return `<svg class="xmas-lights" viewBox="0 0 ${w} 24" width="${w}" height="24" aria-hidden="true" focusable="false"><path d="${a}" fill="none" stroke="#4E6B57" stroke-width="1.6"/><path d="${b}" fill="none" stroke="#6E8F7A" stroke-width="1.6"/>${bulbs}</svg>`;
-  }
-  function lightsSvg(w, mini) {
-    const top = mini ? 3 : 5, span = mini ? 110 : 210, sag = mini ? 9 : 20, bulbH = mini ? 15 : 24, per = mini ? 2 : 3;
-    const n = Math.max(1, Math.round(w / span)), L = w / n;
-    let wire = `M0 ${top}`, bulbs = '', k = 0;
-    for (let i = 0; i < n; i++) {
-      const x0 = i * L;
-      wire += ` Q${(x0 + L / 2).toFixed(1)} ${top + 2 * sag} ${(x0 + L).toFixed(1)} ${top}`;
-      for (let j = 1; j <= per; j++) {
-        const t = j / (per + 1), x = x0 + L * t, y = top + 4 * sag * t * (1 - t), slope = Math.atan2(4 * sag * (1 - 2 * t), L) * 180 / Math.PI, [c, d] = BULB_COLORS[k++ % 4];
-        const sc = bulbH / 30;
-        bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(slope * .6).toFixed(1)}) scale(${sc.toFixed(2)})"><rect x="-4.5" y="-1" width="9" height="8" rx="2" fill="#4E6B57"/><path class="xb xb${k % 3}" d="M0 6c-8 4-9 17 0 24 9-7 8-20 0-24Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
-      }
-    }
-    const h = top + sag * 2 + bulbH + 4;
-    return `<svg class="xmas-lights" viewBox="0 0 ${w.toFixed(0)} ${h}" width="${w.toFixed(0)}" height="${h}" aria-hidden="true" focusable="false"><path d="${wire}" fill="none" stroke="#4E6B57" stroke-width="${mini ? 2 : 3}" stroke-linecap="round"/>${bulbs}</svg>`;
-  }
-  const lightsSeen = new WeakMap();
-  const lightsRO = 'ResizeObserver' in window ? new ResizeObserver(entries => entries.forEach(e => drawLights(e.target))) : null;
-  function drawLights(el) {
-    const w = Math.round(el.clientWidth);
-    if (!w || lightsSeen.get(el) === w) return;
-    lightsSeen.set(el, w);
-    el.innerHTML = el.classList.contains('xmas-lights-tangle') ? tangledLightsSvg(w) : lightsSvg(w, el.classList.contains('xmas-lights-mini'));
-  }
-  function addLights(parent, mini, tangle) {
-    if (parent.querySelector(':scope > .xmas-lights-host')) return;
-    const el = document.createElement('div');
-    el.className = 'xmas-lights-host' + (mini ? ' xmas-lights-mini' : '') + (tangle ? ' xmas-lights-tangle' : '');
-    el.setAttribute('aria-hidden', 'true');
-    parent.appendChild(el);
-    lightsRO?.observe(el);
-    drawLights(el);
-  }
-  // Snowy hills along the bottom (stretch to any width) …
-  const XMAS_HILLS = '<svg class="xmas-hills" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="xh-back" d="M0 62C160 14 300 24 450 56S760 104 900 64 1120 24 1200 44V170H0Z" fill="#E4EFF7"/><path class="xh-mid" d="M0 92C200 52 360 62 520 88S820 122 980 90 1140 68 1200 76V170H0Z" fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3"/><path class="xh-front" d="M0 132C150 112 320 118 480 130S800 146 960 132 1130 118 1200 124V170H0Z" fill="#FFFFFF" stroke="#DCE9F3" stroke-width="2.5"/></svg>';
-  // … with little pines, a snowman and Knox-colored presents standing on them.
-  const PINE = (x, s, c = '#1FA45A', d = '#157A41') => `<g transform="translate(${x} 0) scale(${s})"><rect x="-6" y="78" width="12" height="14" rx="3" fill="#A5673A"/><path d="M0 0 26 36H-26Z M0 22 32 62H-32Z M0 44 38 84H-38Z" fill="${c}" stroke="${d}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-12 18 0 12 12 18M-16 42 0 35 16 42M-20 66 0 58 20 66" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></g>`;
-  const XMAS_PINES = `<svg class="xmas-pines" viewBox="-40 -6 230 100" aria-hidden="true" focusable="false">${PINE(0, 1)}${PINE(78, .78, '#28B565', '#157A41')}${PINE(140, .6)}</svg>`;
-  const XMAS_SNOWMAN = '<svg class="xmas-snowman" viewBox="0 -18 110 168" aria-hidden="true" focusable="false"><g fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3.5"><circle cx="55" cy="112" r="34"/><circle cx="55" cy="66" r="24"/><circle cx="55" cy="32" r="18"/></g><rect x="38" y="4" width="34" height="8" rx="3" fill="#3C3C3C"/><rect x="43" y="-14" width="24" height="20" rx="3" fill="#3C3C3C"/><rect x="43" y="-2" width="24" height="5" fill="#E5383B"/><circle cx="48" cy="29" r="2.6" fill="#3C3C3C"/><circle cx="62" cy="29" r="2.6" fill="#3C3C3C"/><path d="M55 34l16 4-16 3Z" fill="#FF8A3D" stroke="#CC5500" stroke-width="1.5" stroke-linejoin="round"/><path d="M33 48c14 7 30 7 44 0l3 8c-16 8-34 8-50 0Z" fill="#E5383B" stroke="#B3202A" stroke-width="2.5" stroke-linejoin="round"/><path d="M66 52l6 20 8-3-5-17" fill="#E5383B" stroke="#B3202A" stroke-width="2.5" stroke-linejoin="round"/><g fill="#3C3C3C"><circle cx="55" cy="60" r="2.6"/><circle cx="55" cy="72" r="2.6"/><circle cx="55" cy="104" r="2.6"/></g><path d="M31 66 8 52M79 66l22-12" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/></svg>';
-  // A wreath (top left), candy canes and a stocking.
-  const XMAS_WREATH = (() => { let leaves = ''; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = 60 + Math.cos(a) * 38, y = 60 + Math.sin(a) * 38; leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="15" ry="9" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i % 2 ? '#1FA45A' : '#28B565'}" stroke="#157A41" stroke-width="2.5"/>`; } return `<svg class="xmas-wreath" viewBox="0 -44 120 194" aria-hidden="true" focusable="false"><path d="M60 -44v64" stroke="#C9B8B2" stroke-width="2"/>${leaves}<g stroke-width="2.5"><circle cx="30" cy="44" r="5.5" fill="#E5383B" stroke="#B3202A"/><circle cx="92" cy="52" r="5.5" fill="#FFC800" stroke="#D9A300"/><circle cx="40" cy="94" r="5.5" fill="#FFC800" stroke="#D9A300"/><circle cx="86" cy="92" r="5.5" fill="#E5383B" stroke="#B3202A"/><circle cx="60" cy="24" r="5" fill="#1CB0F6" stroke="#0A85C2"/></g><path d="M60 98c-14-12-30-8-24 4s24-4 24-4c14-12 30-8 24 4s-24-4-24-4Z" fill="#E5383B" stroke="#B3202A" stroke-width="2.5" stroke-linejoin="round"/><path d="M54 100l-8 30 10-6 4 10 2-34M66 100l8 30-10-6-4 10-2-34" fill="#E5383B" stroke="#B3202A" stroke-width="2.5" stroke-linejoin="round"/></svg>`; })();
-  // White canes with red stripes (the stripes are short dashes along the cane).
-  const CANE_PATH = 'M14 92V24a12 12 0 0 0-24 0v4';
-  const CANE = (x, r) => `<g transform="translate(${x} 8) rotate(${r} 2 50)"><path d="${CANE_PATH}" fill="none" stroke="#CDB9B5" stroke-width="14" stroke-linecap="round"/><path d="${CANE_PATH}" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/><path d="${CANE_PATH}" fill="none" stroke="#E5383B" stroke-width="10" stroke-dasharray="5 6"/></g>`;
-  const XMAS_CANES = `<svg class="xmas-canes" viewBox="-22 0 96 110" aria-hidden="true" focusable="false">${CANE(10, -8)}${CANE(42, 10)}</svg>`;
-  const XMAS_STOCKING = '<svg class="xmas-stocking" viewBox="0 -40 70 150" aria-hidden="true" focusable="false"><path d="M35 -40v54" stroke="#C9B8B2" stroke-width="2"/><path d="M18 30h34v40c0 18-10 30-28 30H12c-8 0-10-12 0-16l6-4Z" fill="#E5383B" stroke="#B3202A" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="14" width="42" height="18" rx="6" fill="#FFFFFF" stroke="#E6DCD8" stroke-width="2.5"/><path d="M22 52h26M22 64h26" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="46" r="0"/></svg>';
-  // Section snow falls the section's full height at the same speed everywhere,
-  // and only moves while the section is on screen.
-  function sizeSectionSnow(layer) { const h = layer.clientHeight; if (!h) return; layer.style.setProperty('--fall', h + 'px'); layer.style.setProperty('--dm', Math.max(1, h / 800).toFixed(2)); }
-  const sectionSnowRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => sizeSectionSnow(e.target))) : null;
-  const sectionSnowIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('xmas-run', e.isIntersecting))) : null;
-  // Christmas night only (christmas.css): a moon and a few stars.
-  const XMAS_NIGHT_SKY = '<div class="xmas-night-sky"><svg class="xmas-moon" viewBox="0 0 60 60" focusable="false"><path d="M34 7A23 23 0 1 0 53 38A18 18 0 1 1 34 7Z" fill="#FFF3C4" stroke="#E8D48A" stroke-width="3" stroke-linejoin="round"/></svg>' +
-    Array.from({ length: 14 }, (_, i) => `<span class="xmas-star" style="left:${(i * 37 + 9) % 96}%;top:${8 + (i * 23) % 52}%;--s:${3 + i % 3}px"></span>`).join('') + '</div>';
-  // The same Christmas scene somewhere else (the blind bag opening, bags3d.js).
-  window.knoxXmasScene = host => {
-    host.insertAdjacentHTML('afterbegin', `<div class="xmas-deco" aria-hidden="true">${XMAS_NIGHT_SKY}<div class="xmas-snow-local">${snow(FEW_LEAVES ? 16 : 30)}</div>${XMAS_WREATH}${XMAS_BAUBLES}${XMAS_STOCKING}<div class="xmas-ground">${XMAS_HILLS}${XMAS_PINES}${XMAS_TREE}${XMAS_CANES}${XMAS_SNOWMAN}${XMAS_GIFTS}</div></div>`);
-    addLights(host.querySelector(':scope > .xmas-deco'), false);
-  };
-  function christmasDecorate() {
-    const host = document.getElementById('welcomeScreen') || document.getElementById('home');
-    if (host && !host.querySelector(':scope > .xmas-deco')) {
-      // Snow falls inside this space and scrolls with the page: behind the
-      // app's welcome screen (never over a chat) and the landing hero.
-      host.insertAdjacentHTML('afterbegin', `<div class="xmas-deco" aria-hidden="true">${XMAS_NIGHT_SKY}<div class="xmas-snow-local">${snow(FEW_LEAVES ? 16 : 30)}</div>${XMAS_WREATH}${XMAS_BAUBLES}${XMAS_STOCKING}<div class="xmas-ground">${XMAS_HILLS}${XMAS_PINES}${XMAS_TREE}${XMAS_CANES}${XMAS_SNOWMAN}${XMAS_GIFTS}</div></div>`);
-      addLights(host.querySelector(':scope > .xmas-deco'), host.id !== 'welcomeScreen'); // a shorter string under the landing header
-    }
-    // The landing's last section: snow and the snowy ground.
-    const fin = document.querySelector('.kl-final');
-    if (fin && !fin.querySelector(':scope > .xmas-deco')) {
-      fin.insertAdjacentHTML('afterbegin', `<div class="xmas-deco" aria-hidden="true"><div class="xmas-snow-local">${snow(FEW_LEAVES ? 12 : 24)}</div><div class="xmas-ground">${XMAS_HILLS}${XMAS_PINES}${XMAS_TREE}${XMAS_CANES}${XMAS_SNOWMAN}${XMAS_GIFTS}</div></div>`);
-    }
-    // Landing sections: snow falls in nearly every one, so there's snow wherever you scroll.
-    // Not in Pricing or the FAQ: their small print stays easy to read.
-    document.querySelectorAll('section.kl-section:not(#home):not(.kl-final):not(#pricing):not(#faq)').forEach(sec => {
-      if (sec.querySelector(':scope > .xmas-snow-sec')) return;
-      sec.insertAdjacentHTML('afterbegin', `<div class="xmas-snow-sec" aria-hidden="true">${snow(FEW_LEAVES ? 12 : 26)}</div>`);
-      const layer = sec.firstElementChild;
-      sectionSnowRO?.observe(layer); sectionSnowIO?.observe(layer); sizeSectionSnow(layer);
-    });
-    // Landing sections: a snowy edge along the top of each one.
-    document.querySelectorAll('section.kl-section:not(#home)').forEach(sec => { if (!sec.querySelector(':scope > .xmas-edge')) sec.insertAdjacentHTML('afterbegin', '<div class="xmas-edge" aria-hidden="true"></div>'); });
-    // Shorter lights under the sidebar logo and the landing header.
-    document.querySelectorAll('.sidebar-top').forEach(el => addLights(el, true)); // the drooping string under the logo bar
-  }
-  // "Christmas mode is here" tip (app welcome screen, December, dismissible).
-  function christmasTip() {
-    const ws = document.getElementById('welcomeScreen'), badge = ws?.querySelector('.welcome-badge');
-    if (!badge || ws.querySelector('.fall-tip') || current().startsWith('christmas')) return;
-    try { if (localStorage.getItem('knoxChristmasTip') === 'hidden') return; } catch (e) {}
-    const el = document.createElement('div');
-    el.className = 'fall-tip';
-    el.setAttribute('role', 'note');
-    el.innerHTML = '<span aria-hidden="true">🎄</span><span class="ft-text">Christmas mode is here! Red, green and a little snow.</span><button type="button" class="ft-btn">Try it</button><button type="button" class="ft-x" aria-label="Hide this tip" title="Hide">×</button>';
-    const hide = () => { el.remove(); try { localStorage.setItem('knoxChristmasTip', 'hidden'); } catch (e) {} };
-    el.querySelector('.ft-btn').addEventListener('click', () => { window.knoxSetTheme('christmas'); hide(); });
-    el.querySelector('.ft-x').addEventListener('click', hide);
-    badge.before(el);
-  }
   // After December, anyone still on Christmas goes back to Light.
   function christmasResting() {
     let saved = null; try { saved = localStorage.getItem('knoxTheme'); } catch (e) {}
     if ((saved === 'christmas' || saved === 'christmas-night') && !christmasSeason()) window.knoxSetTheme(saved === 'christmas-night' ? 'dark' : 'light');
   }
-  function ready() { fallResting(); christmasResting(); syncIcons(); decorate(); arrangeHarvest(); christmasDecorate(); if (fallSeason()) tip(); else if (christmasSeason()) christmasTip(); }
+  function ready() { fallResting(); christmasResting(); syncIcons(); decorate(); arrangeHarvest(); if (fallSeason()) tip(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();

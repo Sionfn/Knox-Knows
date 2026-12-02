@@ -3,25 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('blind bags: the real Christmas scene in every look, the real pack on the counter, the tear starts where you press', () => {
-  const js = src('bags3d.js'), css = src('bags3d.css');
-  assert.match(js, /const root = document\.documentElement, xmas = true, night = root\.getAttribute\('data-theme'\) === 'dark';/);
-  assert.match(css, /\.kb3-stage\.is-xmas \.xmas-deco \{ display: block;/);
-  assert.match(css, /\.kb3-stage\.is-night \.xmas-night-sky \{ display: block;/);
-  assert.match(js, /<img class="kb3-left-pack" src="\$\{packPic\}" alt="">/);
-  assert.doesNotMatch(js, /KI\('bag'/, 'no bag icon on the counter');
-  assert.match(js, /side = x > \(line\.x1 \+ line\.x2\) \/ 2 \? -1 : 1;/);
-  assert.match(js, /stage\.classList\.toggle\('dir-left', side < 0\)/);
-  assert.match(js, /peelStrip\(vf, dir \|\| side\)/);
-});
-
-test('badges never show a ? cursor; the landing keeps its colors in Dark; no snow over Pricing and FAQ small print; Family is 4 students', () => {
-  const app = src('app.html'), landing = src('landing.css'), theme = src('theme.js'), index = src('index.html');
+test('badges never show a ? cursor; the landing keeps its colors in Dark; Family is 4 students', () => {
+  const app = src('app.html'), landing = src('landing.css'), index = src('index.html');
   assert.doesNotMatch(app, /\.kbadge[^}]*cursor: help/);
-  assert.doesNotMatch(src('advent.css'), /cursor: help/);
   for (const [id, c] of [['#ask', '#FF6B00'], ['#learn', '#A560F2'], ['#flashcards', '#58CC02'], ['#streaks', '#FF4B4B']]) assert.match(landing, new RegExp(`html\\[data-theme="dark"\\] ${id}\\.kl-section \\{ background: color-mix\\(in srgb, ${c}`));
   assert.match(landing, /html\[data-theme="dark"\] #pricing\.kl-pricing \{ background: color-mix\(in srgb, #1CB0F6/);
-  assert.match(theme, /section\.kl-section:not\(#home\):not\(\.kl-final\):not\(#pricing\):not\(#faq\)/);
   for (const html of [index, app]) assert.equal((html.match(/<svg class="kk-ic kk-family"[^]*?<\/svg>/)[0].match(/<circle /g) || []).length, 4, 'four students');
 });
 
@@ -33,7 +19,6 @@ test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe si
   assert.match(tour, /\.adv-wrap, \.kb-wrap, \.kb3-stage/);
   assert.match(landing, /if \(reduced\) return; \/\/ less motion: the poster stays/);
   assert.match(app, /input\.placeholder = learn \? \(home \? \(narrow \? 'Learn about…' : 'What do you want to learn\?'\)/);
-  assert.doesNotMatch(src('advent.js'), /Anywhere on Earth/);
 });
 
 test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashcards, real pack everywhere, still tear, December What’s new', () => {
@@ -41,49 +26,16 @@ test('Nov 30 polish: Knox-look Support (no Beta), Simulations banner like Flashc
   assert.doesNotMatch(sw, /ks-beta|\(beta\)|👋/);
   assert.doesNotMatch(sc, /gradient/);
   assert.match(src('simlab.js'), /Your next “Whoa!” starts here\./);
-  assert.match(src('bags.js'), /bagPicUrl = '\/bags\/knox-pack\.webp'/);
-  assert.match(src('advent.js'), /\/\^🛍\/u\.test\(e\) \? PACK : e/);
-  assert.match(src('bags3d.js'), /const lean = tearing \|\| pressed \? 0 : 1;/);
   const tour = src('tour.js');
   assert.match(tour, /knoxWhatsNewDec2026/);
   assert.match(tour, /today\(\) >= '2026-12-01' && today\(\) <= '2026-12-31'/);
   assert.doesNotMatch(tour, /kt-emoji" aria-hidden="true">[^<$]/, 'no emoji icons in the tour');
 });
 
-test('Advent Calendar: plain Knox door tiles (red / green / gold), the preview demo opens all 25, the pack fits, opens at once', () => {
-  const js = src('advent.js'), css = src('advent.css');
-  assert.match(js, /const doorColor = n => n === 25 \? 'gold' : n % 2 \? 'red' : 'green';/);
-  assert.match(js, /const rb = doorColor\(d\.n\);/);
-  // The prize card takes its door's color; a red card gets a green button.
-  assert.match(js, /adv-reveal-card rv-\$\{doorColor\(d\.n\)\}/);
-  assert.match(src('advent.css'), /\.adv-reveal-card\.rv-red > \.adv-btn \{ background: #1FA45A;/);
-  // The preview's practice calendar ends at midnight Dec 1 even in an open tab, and says so up top.
-  assert.match(js, /const endPractice = \(\) => \{ if \(demo && !forcedDemo && season\(\)\)/);
-  assert.match(js, /Practice calendar:<\/b> try every door here, but nothing is saved/);
-  assert.match(js, /opened = \[\]; \/\/ the preview: every door closed and ready to open/);
-  assert.match(js, /await Promise\.all\(\[load\(\), refreshBags\(had\)\]\)/);
-  assert.match(js, /render\(\); \/\/ right away: the doors we already have, or the calendar's shape while they load/);
-  assert.match(js, /setTimeout\(\(\) => \{ if \(wrap === screen\) window\.knoxBagStage\?\.preload\?\.\(\); \}, 700\)/, 'three.js loads after the calendar is up');
-  assert.match(src('bags.js'), /loadBagPic\(\)\?\.catch\(\(\) => \{\}\); \/\/ in the background/, 'the bag picture never holds up the calendar');
-  assert.doesNotMatch(js, /🛍️ Open/);
-  assert.match(css, /\.adv-reveal-prize \.adv-pack \{ height: 76px; \}/);
-  assert.match(css, /\.adv-bagbtns \{ display: flex; flex-direction: column; align-items: stretch; gap: 12px; \}/);
-  assert.doesNotMatch(css, /adv-ribbon/);
-});
-
-test('Dec 1 last pass: Knox buttons (no Yay), bag count on the Advent square, a Christmas drawing on every door, no profile badges, owner-only walkthrough button, updated tour, sidebar icons on page badges', () => {
-  const adv = src('advent.js'), css = src('advent.css'), app = src('app.html'), tour = src('tour.js');
-  for (const f of ['advent.js', 'bags.js', 'bags3d.js']) assert.doesNotMatch(src(f), /Yay/, f);
-  assert.doesNotMatch(adv, /'[^'\n]*\$\{PACK\}[^'\n]*'/, 'no ${PACK} inside a plain string');
-  assert.doesNotMatch(adv, /data-bag>/, 'the prize card has one button');
-  assert.match(adv, />\$\{fresh \? 'Back to my calendar' : 'Close'\}</);
-  assert.equal((adv.match(/^    '<[^\n]*', \/\/ [a-z ]+$/gm) || []).length, 11, '11 Christmas drawings');
-  assert.match(adv, /\$\{deco\(d\.n\)\}\$\{inner\}/);
-  assert.match(adv, /addEventListener\('knox-studied'/);
+test('Dec 1 last pass: knox-studied event, every promo card rotates (Mega longest), no profile badges, owner-only walkthrough button, updated tour, sidebar icons on page badges', () => {
+  const app = src('app.html'), tour = src('tour.js');
   assert.match(app, /dispatchEvent\(new Event\('knox-studied'\)\)/);
-  assert.match(adv, /dot\.className = 'adv-count'/);
-  assert.match(css, /\.adv-count \{ position: absolute;[^}]*background: #E5383B/);
-  assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : c\.classList\.contains\('adv-has-count'\) \? 10000 : 6000/, 'every card rotates; Mega stays longest');
+  assert.match(app, /c\.classList\.contains\('sidebar-mega-card'\) \? 14000 : 6000/, 'every card rotates; Mega stays longest');
   // Badges came back (Dec 1) as simple Knox tiles, with a Christmas 2026 set; never the old game emblems.
   assert.doesNotMatch(app, /kbadge|knoxBadgeEmblem/);
   assert.match(app, /window\.knoxBadgeTile = \(b, size = ''\) =>/);
@@ -157,22 +109,21 @@ test('Flashcards pop-ups (on the page body) bring their own button colors', () =
   assert.match(src('flashcards.css'), /\.fc-modal \{ --fc-acc:var\(--green\); --fc-acc-dark:var\(--green-dark\); --fc-acc-light:var\(--green-light\);/);
 });
 
-test('phones: light Knox top bars (app and landing), 2×2 topics, Advent count on the menu button, no Chrome extension card in the phone menu, one-line Learn banner, no Mega gradients', () => {
+test('phones: light Knox top bars (app and landing), 2×2 topics, no Chrome extension card in the phone menu, one-line Learn banner, no Mega gradients', () => {
   const app = src('app.html'), index = src('index.html');
   assert.match(app, /#appHeader \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/);
   assert.match(index, /#main-header \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/);
   for (const f of [app, index]) assert.match(f, /<meta name="theme-color" content="#FFFFFF">/);
   assert.match(app, /\.suggestion-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 10px; \}/);
-  assert.match(src('app.html'), /#appHeader #adventPill:not\(\[hidden\]\) \{ width: 36px;/, 'the Advent gift tile is in the phone top bar');
   assert.match(src('app.html'), /body:not\(\.app-guest\) #appHeader #darkModeToggle \{ display: none; \}/);
   assert.match(src('theme.js'), /window\.knoxOpenLook = function/);
-  const drawer = app.slice(app.indexOf('id="mobileAdventCard"'), app.indexOf('id="drawerAccountBtn"'));
+  const drawer = app.slice(app.indexOf('id="mobileHistoryDrawer"'), app.indexOf('id="drawerAccountBtn"'));
   assert.doesNotMatch(drawer, /chromewebstore/, 'no Chrome extension card on phones');
   assert.match(app, /#learnModeBar \.lmb-more \{ display: none; \}/);
   assert.doesNotMatch(app, /linear-gradient/);
 });
 
-test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a clear "can’t add more" note, plan cards and pricing say so; tidy prize card; gift after Pricing; App Store hover', () => {
+test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a clear "can’t add more" note, plan cards and pricing say so; App Store hover', () => {
   const app = src('app.html'), ask = src('api/ask.js'), index = src('index.html');
   assert.match(app, /const PHOTOS_PER_MESSAGE = \{ free: 1, plus: 2, mega: 5 \};/);
   assert.match(app, /You can’t add any more photos/);
@@ -182,19 +133,13 @@ test('several photos in one message: Free 1, Plus 2, Mega 5 (app + server), a cl
   assert.match(ask, /\.\.\.extraPages\.map\(p => \(\{ type: "image_url"/);
   assert.match(app, /<li><strong>Up to 5 photos in one message<\/strong>/);
   assert.match(index, /Photos in one message<small>/);
-  assert.ok(index.indexOf('id="gift-christmas"') > index.indexOf('<section id="pricing"'), 'the gift section comes after Pricing');
-  assert.match(src('advent.js'), /class="adv-prizes"/);
   assert.match(src('landing.css'), /\.kl-store:hover, \.kl-app \.kl-store:hover, html\[data-theme="dark"\] \.kl-store:hover \{/);
 });
 
-test('Advent opens instantly (demo made at once, real calendars from this tab’s copy), Background tabs take you there, Quiz me icon is a test paper, Christmas thinking dots', () => {
-  const adv = src('advent.js');
-  assert.match(adv, /if \(!state\) state = demo \? demoState\(\) : readCache\('doors'\);/);
-  assert.match(adv, /setTimeout\(prefetch, 900\)/);
+test('Background tabs take you there, Quiz me icon is a test paper', () => {
   assert.match(src('mode-bg.js'), /window\._knoxKeepLookMenu = true;/);
   assert.match(src('theme.js'), /if \(window\._knoxKeepLookMenu\) return;/);
   assert.match(src('knox-icons.js'), /quiz: '<rect x="4" y="2\.5" width="16" height="19" rx="3"\/><path d="M8 7\.5h8M8 11\.5h5"\/>/);
-  assert.match(src('christmas.css'), /html\.knox-christmas \.thinking-dot:nth-child\(1\), html\.knox-christmas \.fc-dots span:nth-child\(1\) \{ background: #E5383B; \}/);
 });
 
 test('answers: only line-starting labels are blue (key words dark bold); Ask Knox answers land at their start, Learn stays at the bottom', () => {
@@ -205,12 +150,10 @@ test('answers: only line-starting labels are blue (key words dark bold); Ask Kno
   assert.match(app, /if \(learn \|\| t\.scrollHeight - top <= t\.clientHeight\) \{ t\.scrollTop = t\.scrollHeight; return; \}/);
 });
 
-test('Back to answer wears Ask/Learn color; tour pack fits; no hover lift that flashes; chat never slides sideways', () => {
+test('Back to answer wears Ask/Learn color; no hover lift that flashes; chat never slides sideways', () => {
   assert.match(src('simlab.js'), /'ghost sl-back-ans'/);
   assert.match(src('simlab.css'), /\.sl-back-ans\[data-from="learn"\] \{ background: var\(--purple-light\);/);
-  assert.match(src('tour.css'), /\.kt-icon img\[src\*="knox-pack"\] \{ width: auto; height: 34px;/);
   assert.doesNotMatch(src('tour.css'), /\.kt-main:hover \{ transform/);
-  assert.doesNotMatch(src('advent.css'), /\.adv-door\.is-ready:hover \{ transform/);
   assert.match(src('app.html'), /overflow-x: hidden;\n    \}\n    \.msg-knox-bubble, \.msg-user-bubble \{ max-width: 100%; overflow-wrap: anywhere; \}/);
 });
 
@@ -231,13 +174,6 @@ test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions un
   assert.match(index, /<span class="pt-text plus">50 credits a day\*<\/span>/);
   assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        \$\{passBanner\('plus'\)\}\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
   assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
-});
-
-test('Christmas night landing uses the Christmas light colors, made dark, and moonlit snow caps', () => {
-  const x = src('christmas.css');
-  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] \.kl-app \{ background: color-mix\(in srgb, #FF8A2B 11%, var\(--cream\)\); \}/, 'the iPhone panel is the dark version of light mode’s peach');
-  assert.match(x, /html\.knox-christmas\[data-theme="dark"\] #learn\.kl-section::before \{ background: rgba\(165, 96, 242, \.19\); \}/);
-  assert.match(x, /fill='%23D9E5F1'/);
 });
 
 test('Dark mode landing is Light’s colors made dark (Dark only)', () => {

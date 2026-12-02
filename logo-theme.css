@@ -29,12 +29,6 @@ html.knox-seasonal img[src*="knox-logo"] {
   object-position:center !important;
 }
 
-/* Both Christmas looks use the same artwork, including icons inserted later. */
-html:is(.knox-christmas, [data-christmas-logo]) img[src*="knox-logo"] {
-  content:url('/knox-logo-christmas.webp?v=2');
-  object-fit:cover !important;
-  object-position:center !important;
-}
 /* The big landing-page logo: no outline, a soft golden glow behind it like the
    sunset in the art, so it lifts off the cream page. */
 html.knox-seasonal #home img.hero-mascot {

@@ -173,7 +173,7 @@
   }
   // The flame you're using, big, so you can really see it (and pick another).
   function myFlame(picker, home) {
-    const tip = state.flameStyles.length > 1 ? '' : `<span class="ff-myflame-tip">${home ? 'Earn new flames in Knox events like the Advent Calendar' : 'Earn new flames from the rewards below'} — or link your Discord with /link for the 🟢 Slime Flame.</span>`;
+    const tip = state.flameStyles.length > 1 ? '' : `<span class="ff-myflame-tip">${home ? 'Earn new flames in Knox events' : 'Earn new flames from the rewards below'} — or link your Discord with /link for the 🟢 Slime Flame.</span>`;
     return `<div class="ff-myflame"><span class="knox-flame ff-myflame-icon" aria-hidden="true">🔥</span><div class="ff-myflame-copy"><span class="ff-myflame-label">Your flame</span><b>${STYLE_LABELS[state.flameStyle] || STYLE_LABELS.classic}</b>${tip}${picker}</div></div>`;
   }
   function testerPanel() {
@@ -301,8 +301,6 @@
     wrap.addEventListener('pointerup', e => { if (e.target.closest('.ff-x')) { e.preventDefault(); close(); } });
     wrap.addEventListener('click', e => {
       if (e.target === wrap || e.target.closest('.ff-x')) { close(); return; }
-      if (e.target.closest('[data-advent]')) { close(); window.knoxAdvent?.open(); return; }
-      if (e.target.closest('[data-bags]')) { close(); window.knoxBags?.open(); return; }
       const c = e.target.closest('[data-claim]'); if (c) { claim(c.dataset.claim, c); return; }
       const s = e.target.closest('[data-style]'); if (s) { pickStyle(s.dataset.style); return; }
       const t = e.target.closest('[data-test]'); if (t) { runTest(t.dataset.test, t); return; }
