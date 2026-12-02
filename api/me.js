@@ -22,6 +22,7 @@ import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
 import { bankMax, refill } from "./_december.js";
+import { barOn, barRead, barAction } from "./_bar.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -123,6 +124,7 @@ export default async function handler(req, res) {
     const { default: apple } = await import("./_apple.js");
     return apple(req, res, { db, auth: adminAuth });
   }
+  if (req.query?.route === "bar") return barRoute(req, res);
   res.setHeader('Cache-Control', 'no-store');
   // ── CORS for the extension (chrome-extension:// origin) ──
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -162,11 +164,19 @@ export default async function handler(req, res) {
     const plan     = planTierName === "mega" ? MEGA_PLAN : planTierName === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
     const tier     = planTier(plan);
 
-    let used, limit, remaining, resetInMs;
+    let used, limit, remaining, resetInMs, bar = null;
+    const barTier = barOn(now) ? barTierOf(planTierName, userData, now) : null;
 
     const plusCredits = planTierName === "plus" && plusUsesCredits(userData, now);
     const legacyUntil = planTierName === "plus" ? plusLegacyUntil(userData) : 0;
-    if (tier === "paid" && !plusCredits) {
+    if (barTier) {
+      // January: the study bar. The old fields stay for older apps: "about N questions left".
+      bar = await barRead(db, uid, barTier, now);
+      remaining = bar.estimate.questions;
+      limit = Math.floor(bar.cap / 5);
+      used = Math.max(0, limit - remaining);
+      resetInMs = bar.resetsAt ? Math.max(0, bar.resetsAt - now) : 0;
+    } else if (tier === "paid" && !plusCredits) {
       const usageSnap = await userRef.collection("usage").doc("rolling").get();
       const log    = usageSnap.exists ? (usageSnap.data().log || []) : [];
       const recent = log.filter(ts => now - ts < PLUS_WINDOW_MS);
@@ -232,7 +242,8 @@ export default async function handler(req, res) {
       tier: planTierName, // 'free' | 'plus' | 'mega'
       planStatus: userData.planStatus || "none",
       trialDenied: userData.trialDenied || null, // a repeat free trial was refused (see webhook.js)
-      usage: { used, limit, remaining, resetInMs, isDailyBank: tier === "free" || plusCredits, plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen,
+      bar, // the study bar (null when credits or unlimited)
+      usage: { used, limit, remaining, resetInMs, isDailyBank: bar ? barTier === "free" : (tier === "free" || plusCredits), plusCredits: bar ? false : plusCredits, regen: plusCredits ? BANKS.plus.regen : BANKS.free.regen,
         // Plus from before Dec 1: photos stay unlimited until this time (the app says so).
         plusLegacyUntil: legacyUntil > now ? legacyUntil : 0 },
       streak,
@@ -241,5 +252,43 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error("/api/me error:", e.message);
     return res.status(500).json({ error: "Could not load account." });
+  }
+}
+
+// The study bar's plan: Free has one bar, Knox Plus (since Dec 1) 5 bars' worth;
+// Mega Knox and Plus from before Dec 1 (until it renews) have none.
+function barTierOf(planTierName, userData, now) {
+  if (planTierName === "free") return "free";
+  if (planTierName === "plus" && plusUsesCredits(userData, now)) return "plus";
+  return null;
+}
+
+// POST /api/me?route=bar { action: 'boost' | 'rush' } — use a Boost or start a Rush Hour.
+async function barRoute(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  const h = req.headers.authorization || "";
+  if (!h.startsWith("Bearer ")) return res.status(401).json({ error: "Sign in first." });
+  let decoded;
+  try { decoded = await adminAuth.verifyIdToken(h.slice(7)); } catch { return res.status(401).json({ error: "Your sign-in expired. Sign in again." }); }
+  const now = Date.now();
+  if (!barOn(now)) return res.status(404).json({ error: "The study bar isn't on yet." });
+  try {
+    const userRef = db.collection("users").doc(decoded.uid);
+    let userData = (await userRef.get()).data() || {};
+    const planTierName = tierOf(userData, now);
+    if (planTierName === "plus") userData = await resolvePlusRollover(db, userRef, userData, now);
+    const barTier = barTierOf(planTierName, userData, now);
+    if (!barTier) return res.status(400).json({ error: "Your plan has no study bar — it's unlimited." });
+    const action = req.body?.action;
+    const out = await barAction(db, decoded.uid, barTier, action === "boost" || action === "rush" ? action : "", now);
+    return res.status(out.error ? 409 : 200).json(out);
+  } catch (err) {
+    console.error("Study bar action failed:", err?.message);
+    return res.status(503).json({ error: "That didn't go through. Please try again." });
   }
 }

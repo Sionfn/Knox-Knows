@@ -22,6 +22,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { tierOf, LIMITS, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
+import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -285,6 +286,16 @@ async function quizChoices(res, uid, quiz) {
     return res.status(400).json({ error: `Send 1–${QUIZ_MAX_CARDS} cards for a quiz.` });
   }
   const userRef = db.collection("users").doc(uid), capRef = userRef.collection("usage").doc("flashcardsQuiz");
+  // January: answer choices take a small bite of the study bar (once per deck — the app keeps them).
+  let barCharge = null;
+  try {
+    const barTier = barTierFor((await userRef.get()).data() || {});
+    if (barTier) {
+      const r = await barReserve(db, uid, barTier, "quiz");
+      if (!r.allowed) return res.status(402).json({ error: emptyMessage(r.bar, barTier) + " This quiz uses your other cards’ answers for now.", bar: r.bar });
+      barCharge = r.charge;
+    }
+  } catch (err) { console.error("Quiz study bar check failed:", err?.message); }
   let allowed;
   try {
     allowed = await db.runTransaction(async tx => {
@@ -299,11 +310,11 @@ async function quizChoices(res, uid, quiz) {
     console.error("Quiz usage check failed:", err);
     return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." });
   }
-  if (!allowed) return res.status(429).json({ error: "That’s a lot of quizzing today! Knox will use your other cards’ answers as choices until tomorrow." });
-  const giveBack = () => db.runTransaction(async tx => {
+  if (!allowed) { if (barCharge) await barRefund(db, uid, barCharge).catch(() => {}); return res.status(429).json({ error: "That’s a lot of quizzing today! Knox will use your other cards’ answers as choices until tomorrow." }); }
+  const giveBack = () => Promise.all([db.runTransaction(async tx => {
     const cap = await tx.get(capRef);
     if (cap.exists && cap.data().day === today() && cap.data().count > 0) tx.set(capRef, { count: cap.data().count - 1 }, { merge: true });
-  }).catch(() => {});
+  }), barCharge ? barRefund(db, uid, barCharge) : null]).catch(() => {});
 
   const cards = list.map((c, i) => ({ n: i + 1, question: clean(c.front, 300), answer: clean(c.back, 400) }));
   const title = clean(quiz.title, 100);
@@ -380,8 +391,8 @@ export default async function handler(req, res) {
   // credits. One transaction, so parallel requests can't overspend.
   const userRef = db.collection("users").doc(uid);
   // This plan's limits (free / Knox Plus / Mega Knox — api/_plans.js).
-  let tier;
-  try { const u = await userRef.get(); tier = tierOf(u.exists ? u.data() : {}); }
+  let tier, barTier = null;
+  try { const u = await userRef.get(); tier = tierOf(u.exists ? u.data() : {}); barTier = barTierFor(u.exists ? u.data() : {}); }
   catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
   const limits = LIMITS[tier];
   if (photos.length > limits.deckPhotos) return res.status(400).json({ error: `Your plan takes up to ${limits.deckPhotos} photos per deck${tier === "mega" ? "" : " — Mega Knox takes up to " + LIMITS.mega.deckPhotos}.`, upgrade: tier !== "mega" });
@@ -391,7 +402,11 @@ export default async function handler(req, res) {
   const bankRef = userRef.collection("usage").doc("bank");
   let charge;
   try {
-    charge = await db.runTransaction(async tx => {
+    // January: a deck takes 12% of the study bar (15% from photos or notes); any bar left and it goes through.
+    if (barTier) {
+      const r = await barReserve(db, uid, barTier, photos.length || doc ? "deckNotes" : "deck");
+      charge = r.allowed ? { status: 200, kind: "bar", barCharge: r.charge, bar: r.bar, barTier } : { status: 402, bar: r.bar, barTier };
+    } else charge = await db.runTransaction(async tx => {
       const user = await tx.get(userRef);
       if (isPaid(user.exists ? user.data() : {})) {
         const cap  = await tx.get(capRef);
@@ -417,14 +432,15 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." });
   }
   if (charge.status === 429) return res.status(429).json({ error: `You've made ${limits.decksPerDay} decks with Knox today — that's the daily limit. Try again tomorrow!` });
+  if (charge.status === 402 && charge.bar) return res.status(402).json({ error: emptyMessage(charge.bar, charge.barTier), upgrade: charge.barTier === "free", bar: charge.bar });
   if (charge.status === 402) return res.status(402).json({
     error: `Making a deck costs ${DECK_CREDIT_COST} credits — you have ${charge.remaining} left. You get 5 more every day, or get Knox Plus — its decks don't use credits.`,
     upgrade: true, remaining: charge.remaining,
   });
-  count = Math.min(count, charge.kind === "free" ? FREE_MAX_CARDS : limits.deckCards);
+  count = Math.min(count, charge.kind === "free" || (charge.kind === "bar" && charge.barTier === "free") ? FREE_MAX_CARDS : limits.deckCards);
 
   // A deck Knox couldn't deliver gives the credits (or the daily use) back.
-  const refund = () => db.runTransaction(async tx => {
+  const refund = () => charge.kind === "bar" ? barRefund(db, uid, charge.barCharge).catch(() => {}) : db.runTransaction(async tx => {
     if (charge.kind === "free") {
       const bank = await tx.get(bankRef);
       if (bank.exists) tx.set(bankRef, { balance: (bank.data().balance || 0) + DECK_CREDIT_COST }, { merge: true }); // exactly what was taken
@@ -494,5 +510,5 @@ export default async function handler(req, res) {
   const title = clean(parsed.title, MAX_TITLE) || clean(request.split(/[.\n]/)[0], 60) || "My Knox deck";
   if (pictures) await addPictures(cards, Math.min(Date.now()+12000, startedAt+55000));
   else for (const c of cards) { if (c.imageTitle) c.imageTopic = c.imageTitle; delete c.imageTitle; delete c.imageAlternatives; }
-  return res.status(200).json({ title, cards, ...(charge.kind === "free" ? { creditsLeft: charge.remaining, creditCost: DECK_CREDIT_COST } : {}) });
+  return res.status(200).json({ title, cards, ...(charge.kind === "free" ? { creditsLeft: charge.remaining, creditCost: DECK_CREDIT_COST } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) });
 }

@@ -11,6 +11,7 @@ import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } fr
 import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
+import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -164,6 +165,7 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
 
 async function refundUsage(uid, charge) {
   if (!charge) return;
+  if (charge.kind === 'bar') return barRefund(db, uid, charge); // the study bar (January)
   const usageRef = db.collection('users').doc(uid).collection('usage').doc(charge.kind === 'paid' ? 'rolling' : (BANKS[charge.kind] || BANKS.free).doc);
   await db.runTransaction(async tx => {
     const snap = await tx.get(usageRef);
@@ -1287,13 +1289,42 @@ export default async function handler(req, res) {
   let renewLearnSession = false;
   if (isLearnFollowUp === 'expired') {
     if (planTier(plan) !== 'paid' && renewLearn !== true) return res.status(409).json({
-      error: 'This Learn session has reached its 20-message or 2-hour limit. Keep going in this chat for 1 credit, or start a new Learn chat.',
+      error: barOn() ? 'This Learn session has reached its 20-message or 2-hour limit. Keep going in this chat (it uses a little of your study bar), or start a new Learn chat.'
+        : 'This Learn session has reached its 20-message or 2-hour limit. Keep going in this chat for 1 credit, or start a new Learn chat.',
       learnSessionExpired: true,
     });
     renewLearnSession = true;
     isLearnFollowUp = false;
   }
-  if (uid && !casual) {
+  let barKind = null, barReport = null, barApplies = false;
+  if (uid && !casual && !isLearnFollowUp && barOn()) {
+    // January: the study bar. Free has one bar, Knox Plus 5 bars' worth; Mega Knox
+    // and Plus from before Dec 1 (until it renews) stay unlimited, on the fair-use path below.
+    const now = Date.now();
+    const barTier = tier === 'free' ? 'free'
+      : tier === 'plus' && plusUsesCredits(await resolvePlusRollover(db, userRef, userData, now), now) ? 'plus' : null;
+    if (barTier) {
+      barApplies = true;
+      let passUnlimited = false; // a December Advent 24-hour pass still running works like a Rush Hour
+      try { passUnlimited = passesOf(userData).unlimited; } catch {}
+      if (!passUnlimited) {
+        barKind = kindOf({ images: image ? 1 + (Array.isArray(pages) ? pages.length : 0) : 0, doc: !!doc });
+        let r;
+        try { r = await barReserve(db, uid, barTier, barKind, now); }
+        catch (err) { console.error('Study bar check failed:', err?.message); return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' }); }
+        if (!r.allowed) {
+          return res.status(429).json({
+            error: 'Usage limit reached', limitReached: true, photoLimit: !!image, bar: r.bar,
+            message: r.rushLimit ? "You've asked a lot this Rush Hour. Take a short break and try again in a few minutes." : emptyMessage(r.bar, barTier, now),
+          });
+        }
+        chargedUsage = r.charge;
+        barReport = r.bar;
+      }
+    }
+  }
+  // Credits (until the study bar is on), and the fair-use limit for Mega Knox and earlier Plus.
+  if (uid && !casual && !barApplies) {
     if (!isLearnFollowUp) {
       // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
       const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
@@ -1640,8 +1671,18 @@ export default async function handler(req, res) {
       try { await countQuestionForBags(db, uid, localDay); }
       catch (err) { console.error('Blind bag count failed:', err?.message); }
     }
+    // The study bar: swap the usual bite for what this answer really used.
+    if (chargedUsage?.kind === 'bar') {
+      try {
+        const u = data.usage || {}, histChars = recentHistory.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0);
+        const units = unitsFor(barKind, { outputTokens: u.output_tokens ?? u.completion_tokens ?? 0, questionChars: trimmedQuestion.length,
+          historyChars: histChars, docChars: doc?.text?.length || 0, images: image ? 1 + (Array.isArray(pages) ? pages.length : 0) : 0,
+          searched: !!searched?.sources?.some(s => s.searched) });
+        barReport = await barSettle(db, uid, chargedUsage, units) || barReport;
+      } catch (err) { console.error('Study bar settle failed:', err?.message); }
+    }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
-      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined });
+      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}) });
 
   } catch (err) {
     console.error("Ask error:", err.message);

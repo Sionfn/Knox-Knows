@@ -145,6 +145,9 @@ const EVERYONE=true; // launched Nov 1: everyone can use Flashcards
 // accounts spend DECK_COST credits per deck, up to FREE_MAX cards (the server
 // in api/generate-flashcards.js enforces both).
 const DECK_COST=2, FREE_MAX=10;
+// January: with the study bar a deck uses 12% of the Free bar (15% from photos
+// or notes) — about 2–3% of Knox Plus's bar, which is 5 times bigger.
+const onBar=()=>!!window._knoxBar, barCost=()=>window._knoxBar?.tier==='plus'?'about 3% of your bar':'12% of your bar';
 // Plan limits for decks Knox makes (match api/_plans.js): free 10 cards,
 // Knox Plus 15, Mega Knox 40 plus difficulty and two more card styles.
 const tierNow=()=>window.userTier||(isPlus()?'plus':'free');
@@ -175,8 +178,8 @@ function makeView(){
       </div>
       <label class="fc-switch"><input type="checkbox" id="fcAutoPics"${autoPictures()?' checked':''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>Add pictures automatically</b><small>Knox adds a free picture to cards where one helps (a body part, a place, an artwork). You can always add or change pictures yourself.</small></span></label>
       ${makeOpts.upgrade?`<div class="fc-upsell">${mega?'⚡':'💎'} <span>${tier==='plus'?'<b>Mega Knox</b> makes decks up to 40 cards, with difficulty, more card styles and up to 10 photos.':'Make more and bigger decks with <b>Knox Plus</b> (40 a day, up to 15 cards each) or <b>Mega Knox</b> (100 a day, up to 40 cards, fully customizable).'}</span>${btn('See the plans','upgrade',{cls:'small'})}</div>`:''}
-      <div class="fc-toolbar" style="margin-top:20px">${btn(plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
-      <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
+      <div class="fc-toolbar" style="margin-top:20px">${btn(onBar()&&!mega?`✨ Make my deck · ${barCost()}`:plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
+      <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':onBar()?(plus?'⚡ Knox Plus — up to 15 cards each. A deck uses about 2% of your study bar (3% from photos or notes).':`Uses 12% of your study bar (15% from photos or notes) · up to ${FREE_MAX} cards · <b>Knox Plus</b> gets 5 times the bar.`):plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
       <p class="fc-note" style="margin-top:14px">Knox can make mistakes — read the cards over before you study them.</p>
     </div>`,true);
   panel.querySelector('#fcMakeReq')?.focus();
@@ -235,7 +238,7 @@ async function makeDeck(){
   window.updateUsageIndicator?.(); // the sidebar's credits reflect the deck
   editing={id:crypto.randomUUID(),title:data.title||'My Knox deck',cards:data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}))};
   renderEditor();dirty=true;makeOpts.request='';makeOpts.files=[];
-  const left=typeof data.creditsLeft==='number'?` You have ${data.creditsLeft} credit${data.creditsLeft===1?'':'s'} left.`:'';
+  const left=data.bar?` Your study bar is at ${data.bar.pct}%.`:typeof data.creditsLeft==='number'?` You have ${data.creditsLeft} credit${data.creditsLeft===1?'':'s'} left.`:'';
   message(`Knox made ${editing.cards.length} card${editing.cards.length===1?'':'s'}. Read them over, change anything you like, then save!${left}`,'ok');
 }
 
@@ -250,7 +253,7 @@ function home(query=''){
       ${way('create','green','✏️','Create your own','Type your own cards, add pictures, or paste a list.')}
       ${way('import','blue','📥','Import cards','Bring in cards you’ve already made — from Excel, Google Sheets, another study app or a Knox backup.')}
     </div>
-    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(isPlus()?'Try a sample deck':`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
+    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(isPlus()&&!onBar()||tierNow()==='mega'?'Try a sample deck':onBar()?`Try a sample deck · ${barCost()}`:`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
     <p class="fc-sync-note">${window.currentUser?'☁️ Your decks save to your account, so they follow you to any device.':'Sign in to keep your decks on every device.'}</p>
     ${decks.length?`<div class="fc-search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="fc-search" id="fcSearch" type="search" aria-label="Find a deck" placeholder="Find a deck…" value="${esc(query)}"></div>`:'<div style="height:14px"></div>'}
     <div class="fc-grid" id="fcDecks"></div>

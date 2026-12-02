@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  BAR_START, barOn, WINDOW_MS, CAPACITY, RUSH_MS, RUSH_SAFETY, KINDS,
+  kindOf, unitsFor, weekKey, barState, barReport, barReserve, barSettle, barRefund,
+  barRead, barAction, barGrantRush, emptyMessage, barTierFor,
+} from '../api/_bar.js';
+
+const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+// A tiny in-memory Firestore: enough for runTransaction + get/set on one doc path.
+function fakeDb() {
+  const docs = new Map();
+  const ref = path => ({
+    path,
+    collection: c => ({ doc: d => ref(`${path}/${c}/${d}`) }),
+  });
+  return {
+    docs,
+    collection: c => ({ doc: d => ref(`${c}/${d}`) }),
+    runTransaction: async fn => fn({
+      get: async r => ({ exists: docs.has(r.path), data: () => structuredClone(docs.get(r.path)) }),
+      set: (r, v) => docs.set(r.path, structuredClone(v)),
+    }),
+  };
+}
+const T0 = Date.parse('2027-01-05T18:00:00Z'); // a Tuesday
+
+test('the bar turns on Jan 1 on the live site (and always in the private preview)', () => {
+  const saved = process.env.VERCEL_ENV, savedFlag = process.env.KNOX_BAR;
+  delete process.env.VERCEL_ENV; delete process.env.KNOX_BAR;
+  try {
+    assert.equal(barOn(BAR_START - 1), false);
+    assert.equal(barOn(BAR_START), true);
+    process.env.VERCEL_ENV = 'preview';
+    assert.equal(barOn(BAR_START - 1e9), true);
+  } finally {
+    if (saved === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = saved;
+    if (savedFlag === undefined) delete process.env.KNOX_BAR; else process.env.KNOX_BAR = savedFlag;
+  }
+});
+
+test('Free gets one bar, Knox Plus 5 bars, Mega none', () => {
+  assert.equal(CAPACITY.plus, 5 * CAPACITY.free);
+  assert.equal(barTierFor({}, T0), 'free');
+  assert.equal(barTierFor({ plan: 'max' }, T0), null);
+});
+
+test('what kind of question it is', () => {
+  assert.equal(kindOf({}), 'typed');
+  assert.equal(kindOf({ images: 1 }), 'photo');
+  assert.equal(kindOf({ images: 3 }), 'worksheet');
+  assert.equal(kindOf({ doc: true }), 'file');
+});
+
+test('costs stay inside each range; quick questions barely move the bar; search adds 2', () => {
+  assert.equal(unitsFor('typed', { outputTokens: 40 }), 1);
+  assert.ok(unitsFor('typed', { outputTokens: 450 }) >= 4 && unitsFor('typed', { outputTokens: 450 }) <= 6);
+  assert.equal(unitsFor('typed', { outputTokens: 50000 }), 8);
+  assert.equal(unitsFor('photo', { outputTokens: 0 }), 8);
+  assert.equal(unitsFor('photo', { outputTokens: 99999 }), 12);
+  assert.equal(unitsFor('worksheet', { outputTokens: 0, images: 2 }), 13);
+  assert.equal(unitsFor('worksheet', { outputTokens: 99999, images: 5 }), 20);
+  assert.equal(unitsFor('file', { docChars: 1e7, outputTokens: 1e6 }), 15);
+  assert.equal(unitsFor('deck'), 12);
+  assert.equal(unitsFor('deckNotes'), 15);
+  assert.equal(unitsFor('quiz'), 3);
+  assert.equal(unitsFor('sim'), 8);
+  assert.equal(unitsFor('typed', { outputTokens: 40, searched: true }), 3);
+  // old chat history counts only lightly
+  assert.ok(unitsFor('typed', { outputTokens: 100, historyChars: 20000 }) <= 3);
+});
+
+test('weeks start on Monday (Pacific)', () => {
+  assert.equal(weekKey(Date.parse('2027-01-04T09:00:00Z')), '2027-01-04'); // Mon 1am Pacific
+  assert.equal(weekKey(Date.parse('2027-01-04T07:00:00Z')), '2026-12-28'); // still Sunday in Pacific
+  assert.equal(weekKey(T0), '2027-01-04');
+});
+
+test('a new bar is full with 2 Boosts; a finished window refills; a new week adds 2 (up to 4)', () => {
+  const s = barState(null, T0);
+  assert.equal(s.used, 0); assert.equal(s.boosts, 2); assert.equal(s.rush, 0);
+  const mid = barState({ used: 60, windowStart: T0, boosts: 1, boostWeek: weekKey(T0) }, T0 + WINDOW_MS - 1);
+  assert.equal(mid.used, 60);
+  const after = barState({ used: 60, windowStart: T0, boosts: 1, boostWeek: weekKey(T0) }, T0 + WINDOW_MS);
+  assert.equal(after.used, 0); assert.equal(after.windowStart, 0);
+  const nextWeek = barState({ boosts: 3, boostWeek: '2026-12-28' }, T0);
+  assert.equal(nextWeek.boosts, 4); // capped
+});
+
+test('the report: percent, estimate, refill time, Boost only when under half', () => {
+  const r = barReport({ used: 40, windowStart: T0, boosts: 2, rush: 1, rushUntil: 0 }, 'free', T0);
+  assert.equal(r.pct, 60); assert.equal(r.left, 60);
+  assert.deepEqual(r.estimate, { questions: 12, photos: 6 });
+  assert.equal(r.resetsAt, T0 + WINDOW_MS);
+  assert.equal(r.canBoost, false);
+  assert.equal(barReport({ used: 50, windowStart: T0, boosts: 2 }, 'free', T0).canBoost, true);
+  assert.equal(barReport({ used: 50, windowStart: T0, boosts: 2 }, 'plus', T0).pct, 90);
+});
+
+test('reserve → settle uses the real amount; the window starts with the first question', async () => {
+  const db = fakeDb();
+  const r = await barReserve(db, 'u1', 'free', 'typed', T0);
+  assert.equal(r.allowed, true); assert.equal(r.charge.reserved, KINDS.typed.reserve);
+  assert.equal(r.bar.resetsAt, T0 + WINDOW_MS);
+  const bar = await barSettle(db, 'u1', r.charge, 2, T0 + 1000);
+  assert.equal(bar.used, 2);
+  assert.equal(db.docs.get('users/u1/usage/bar').used, 2);
+});
+
+test('any bar left = the question goes through, then the bar is empty (finishing up)', async () => {
+  const db = fakeDb();
+  db.docs.set('users/u1/usage/bar', { used: 99, windowStart: T0, boosts: 0, boostWeek: weekKey(T0) });
+  const r = await barReserve(db, 'u1', 'free', 'photo', T0 + 1);
+  assert.equal(r.allowed, true); assert.equal(r.charge.reserved, 1);
+  const bar = await barSettle(db, 'u1', r.charge, 12, T0 + 2);
+  assert.equal(bar.used, 100); assert.equal(bar.pct, 0);
+  const no = await barReserve(db, 'u1', 'free', 'typed', T0 + 3);
+  assert.equal(no.allowed, false);
+  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /refills completely in 5h\. Knox Plus/); // never "4h 60m"; no Boosts left, so no "or use a Boost"
+  assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 90 * 60000), /in 1h 30m\./);
+  assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 20 * 1000), /in 1m\./);
+  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /Knox Plus gets 5 times the bar/);
+});
+
+test('a failed answer gives its bite back', async () => {
+  const db = fakeDb();
+  const r = await barReserve(db, 'u1', 'free', 'worksheet', T0);
+  await barRefund(db, 'u1', r.charge, T0 + 1);
+  const saved = db.docs.get('users/u1/usage/bar');
+  assert.equal(saved.used, 0); assert.equal(saved.windowStart, 0);
+});
+
+test('a Boost refills the bar now, only when it is under half', async () => {
+  const db = fakeDb();
+  db.docs.set('users/u1/usage/bar', { used: 30, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
+  const early = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
+  assert.match(early.error, /under half/);
+  db.docs.set('users/u1/usage/bar', { used: 70, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
+  const ok = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
+  assert.equal(ok.ok, true); assert.equal(ok.bar.pct, 100); assert.equal(ok.bar.boosts, 1); assert.equal(ok.bar.resetsAt, 0);
+});
+
+test('Rush Hour: earned, saved up to 3, an hour where nothing uses the bar, with a hidden safety limit', async () => {
+  const db = fakeDb();
+  const none = await barAction(db, 'u1', 'free', 'rush', T0);
+  assert.match(none.error, /7-day streak/);
+  await barGrantRush(db, 'u1', 5, T0);
+  assert.equal(db.docs.get('users/u1/usage/bar').rush, 3);
+  const go = await barAction(db, 'u1', 'free', 'rush', T0);
+  assert.equal(go.ok, true); assert.equal(go.bar.rushUntil, T0 + RUSH_MS); assert.equal(go.bar.rush, 2);
+  const again = await barAction(db, 'u1', 'free', 'rush', T0 + 1);
+  assert.match(again.error, /already running/);
+  const q = await barReserve(db, 'u1', 'free', 'worksheet', T0 + 2);
+  assert.equal(q.allowed, true); assert.equal(q.charge.rush, true);
+  assert.equal(await barSettle(db, 'u1', q.charge, 20, T0 + 3), null);
+  assert.equal(db.docs.get('users/u1/usage/bar').used, 0);
+  db.docs.set('users/u1/usage/bar', { ...db.docs.get('users/u1/usage/bar'), rushCount: RUSH_SAFETY });
+  assert.equal((await barReserve(db, 'u1', 'free', 'typed', T0 + 4)).rushLimit, true);
+  // after the hour, the bar counts again
+  const later = await barReserve(db, 'u1', 'free', 'typed', T0 + RUSH_MS + 1);
+  assert.equal(later.charge.rush, undefined); assert.equal(later.charge.reserved, 5);
+});
+
+test('reading the bar saves a new week of Boosts', async () => {
+  const db = fakeDb();
+  db.docs.set('users/u1/usage/bar', { used: 0, boosts: 0, boostWeek: '2026-12-28' });
+  const r = await barRead(db, 'u1', 'plus', T0);
+  assert.equal(r.boosts, 2); assert.equal(r.cap, 500);
+  assert.equal(db.docs.get('users/u1/usage/bar').boostWeek, '2027-01-04');
+});
+
+test('every place that uses AI is wired to the bar, and the app shows it', () => {
+  const ask = src('api/ask.js'), me = src('api/me.js'), fc = src('api/generate-flashcards.js'), sim = src('api/_sim-build.js'), streak = src('api/_streak.js'), app = src('app.html');
+  assert.match(ask, /barReserve\(/); assert.match(ask, /barSettle\(/); assert.match(ask, /charge\.kind === ['"]bar['"]/);
+  assert.match(me, /route === ['"]bar['"]|route=bar|"bar"/); assert.match(me, /barAction\(/);
+  assert.match(fc, /barReserve\(db, uid, barTier, photos\.length \|\| doc \? "deckNotes" : "deck"\)/);
+  assert.match(fc, /barReserve\(db, uid, barTier, "quiz"\)/);
+  assert.match(sim, /barReserve\(db, uid, barTier, "sim"\)/);
+  assert.match(streak, /barGrantRush\(/);
+  assert.match(app, /href="\/study-bar\.css"/);
+  assert.match(app, /window\.knoxBarAction = async function/);
+  assert.match(app, /fetch\('\/api\/me\?route=bar'/);
+  assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
+});

@@ -869,7 +869,9 @@
   function costLine() {
     const t = tier();
     return t === 'mega' ? '💎 Mega Knox — up to 100 Knox builds a day, every simulation and setting, unlimited saves and Compare runs.'
+      : t === 'plus' && window._knoxBar ? '⚡ Knox Plus — each Knox build uses about 2% of your study bar, every simulation and setting, 25 saves. 💎 Mega Knox has no bar and adds Compare runs.'
       : t === 'plus' ? '⚡ Knox Plus — up to 20 Knox builds a day, every simulation and setting, 25 saves. 💎 Mega Knox adds 100 builds a day and Compare runs.'
+      : window._knoxBar ? 'Free — each Knox build uses 8% of your study bar; the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting.'
       : 'Free — each Knox build costs 2 credits and uses the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting and 20 builds a day.';
   }
   // ── Pieces shared with Flashcards (flashcards.css): the header, way cards,
@@ -935,7 +937,7 @@
             ? `<label class="fc-switch"><input type="checkbox" data-bswitch="${k}"${buildOpts[k] ? ' checked' : ''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>${t}</b><small>${sub}</small></span></label>`
             : `<button type="button" class="fc-switch sl-switch-locked" data-upgrade><span class="fc-switch-track" aria-hidden="true"></span><span><b>${t} ${planTag('mega')}</b><small>${sub}</small></span></button>`).join('')}
           ${buildMsg ? `<p class="sl-msg" role="status">${buildMsg}</p>` : ''}
-          <div class="fc-toolbar" style="margin-top:20px">${B(`${ki('spark', false)} Build it${tier() === 'free' ? ' · 2 credits' : ''}`, 'data-build', 'primary')}</div>
+          <div class="fc-toolbar" style="margin-top:20px">${B(`${ki('spark', false)} Build it${tier() === 'free' ? (window._knoxBar ? ' · 8% of your bar' : ' · 2 credits') : ''}`, 'data-build', 'primary')}</div>
           <p class="fc-note" style="margin-top:14px">Knox can make mistakes — check the numbers before you use them for homework.</p>
         </div>
         <p class="fc-note">${costLine()}</p></div>`;
@@ -1005,10 +1007,10 @@
       const r = await fetch('/api/me?route=sim-build', { method: 'POST', signal: ctl.signal, headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, kind: buildOpts.kind, level: buildOpts.level === 'Any' ? '' : buildOpts.level, steps: buildOpts.steps, compare: buildOpts.compare }) });
       const j = await r.json().catch(() => ({}));
       if (buildCtl !== ctl || tab !== 'build') return; // cancelled, or you went somewhere else
-      if (r.ok && j.sim?.type === 'custom' && j.sim.scene) { buildBusy = false; if (typeof j.creditsLeft === 'number') window.knoxRefreshPlan?.(); openBuilder(j.sim.scene, { explain: j.sim.explain, steps: j.sim.steps, fromBuild: true }); return; }
+      if (r.ok && j.sim?.type === 'custom' && j.sim.scene) { buildBusy = false; if (typeof j.creditsLeft === 'number' || j.bar) window.knoxRefreshPlan?.(); openBuilder(j.sim.scene, { explain: j.sim.explain, steps: j.sim.steps, fromBuild: true }); return; }
       if (!r.ok || !j.sim || !T[j.sim.type]) throw Object.assign(new Error(j.error || 'Knox couldn’t build that one. Try saying it another way.'), { upgrade: j.upgrade });
       buildBusy = false;
-      if (typeof j.creditsLeft === 'number') window.knoxRefreshPlan?.();
+      if (typeof j.creditsLeft === 'number' || j.bar) window.knoxRefreshPlan?.();
       open(j.sim.type, j.sim.values, { title: j.sim.title, explain: j.sim.explain, prompt, fromBuild: true, steps: j.sim.steps, compare: j.sim.compare ? { values: j.sim.compare, label: j.sim.compareLabel } : null });
     } catch (e) {
       if (buildCtl !== ctl || e.name === 'AbortError') return;

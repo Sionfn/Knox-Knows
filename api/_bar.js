@@ -1,0 +1,211 @@
+// api/_bar.js — the study bar (January 2027 update; replaces question credits).
+//
+// One bar per account. Everything that uses AI takes a bite out of it, sized by
+// how much work the AI really did (within a range per kind, so nothing jumps).
+// Numbers are "% of the Free bar"; Knox Plus has 5 Free bars' worth; Mega Knox
+// has no bar.
+//
+//   free (no AI or not real work): small talk, calculator, graphing, playing
+//     sims, studying flashcards, Community, replies inside a Learn lesson
+//   typed question          1–8   (quick 1–3, with steps 4–6, long up to 8)
+//   one photo / snip        8–12
+//   worksheet / several     12–20
+//   PDF / Word / PowerPoint 8–15
+//   web search              +2
+//   flashcard deck          12 (15 from photos or notes)
+//   Quiz me choices         3 (once per deck)
+//   Knox builds a sim       8
+//
+// The bar refills completely 5 hours after the first use of a session (nothing
+// counts down while it's full). If any bar is left, a question always goes
+// through. Boosts: 2 every Monday (save up to 4) — a Boost refills the bar now
+// (only when it's under half). Rush Hour: earned (save up to 3); for 60 minutes
+// nothing uses the bar (a hidden safety limit stops bots).
+//
+// Stored in users/{uid}/usage/bar (server only; the browser never writes it).
+
+import { tierOf, plusUsesCredits } from "./_plans.js";
+
+export const BAR_START = Date.parse("2027-01-01T08:00:00Z"); // midnight Pacific, Jan 1
+// On in the private preview (Vercel preview deploys) and from Jan 1 on the live site.
+export const barOn = (now = Date.now()) =>
+  process.env.VERCEL_ENV === "preview" || process.env.KNOX_BAR === "1" || now >= BAR_START;
+
+export const WINDOW_MS = 5 * 60 * 60 * 1000;
+export const CAPACITY = { free: 100, plus: 500 };
+export const BOOSTS_PER_WEEK = 2, BOOSTS_MAX = 4;
+export const RUSH_MS = 60 * 60 * 1000, RUSH_MAX = 3, RUSH_SAFETY = 120; // uses per Rush Hour
+export const KINDS = {
+  typed:     { min: 1,  max: 8,  reserve: 5 },
+  photo:     { min: 8,  max: 12, reserve: 10 },
+  worksheet: { min: 12, max: 20, reserve: 16 },
+  file:      { min: 8,  max: 15, reserve: 12 },
+  deck:      { min: 12, max: 12, reserve: 12 },
+  deckNotes: { min: 15, max: 15, reserve: 15 },
+  quiz:      { min: 3,  max: 3,  reserve: 3 },
+  sim:       { min: 8,  max: 8,  reserve: 8 },
+};
+export const SEARCH_EXTRA = 2;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Which bar an account uses: Free one bar, Knox Plus (since Dec 1) 5 bars' worth;
+// Mega Knox and Plus from before Dec 1 (until it renews) have none (null).
+export function barTierFor(userData, now = Date.now()) {
+  if (!barOn(now)) return null;
+  const t = tierOf(userData || {}, now);
+  return t === "free" ? "free" : t === "plus" && plusUsesCredits(userData || {}, now) ? "plus" : null;
+}
+
+// Which kind of question this is (Ask Knox and a Learn lesson's first message).
+export const kindOf = ({ images = 0, doc = false } = {}) =>
+  images > 1 ? "worksheet" : images === 1 ? "photo" : doc ? "file" : "typed";
+
+// How much of the bar an answer really used. Counts the student's part: the
+// answer Knox wrote (by far the biggest), what they sent, and old chat history
+// only lightly (re-reading earlier messages shouldn't make later ones pricey).
+// Knox's own instructions don't count.
+export function unitsFor(kind, { outputTokens = 0, questionChars = 0, historyChars = 0, docChars = 0, images = 0, searched = false } = {}) {
+  const k = KINDS[kind] || KINDS.typed;
+  const out = Math.max(0, Number(outputTokens) || 0);
+  const said = (Number(questionChars) || 0) / 4 * 0.2 + (Number(historyChars) || 0) / 4 * 0.03;
+  let u;
+  if (kind === "typed") u = (out + said) / 85;                                  // ~100 tokens → 1, ~450 → 5, ~700+ → 8
+  else if (kind === "photo") u = 8 + (out + said) / 250;                        // ~500 → 10, ~1000 → 12
+  else if (kind === "worksheet") u = 9 + 2 * Math.max(2, images) + (out + said) / 350;
+  else if (kind === "file") u = 8 + (Number(docChars) || 0) / 5000 + (out + said) / 400;
+  else u = k.reserve;
+  return clamp(Math.round(u), k.min, k.max) + (searched ? SEARCH_EXTRA : 0);
+}
+
+// The Monday that starts this week (Pacific time), as a key like "2026-12-28".
+export function weekKey(now = Date.now()) {
+  const d = new Date(now - 8 * 3600e3); // Pacific (good enough for a weekly gift)
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10);
+}
+
+// The bar as of now: a finished 5-hour window refills it; a new week adds 2 Boosts;
+// a finished Rush Hour ends.
+export function barState(saved, now = Date.now()) {
+  const n = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+  const s = {
+    used: Math.max(0, n(saved?.used)), windowStart: n(saved?.windowStart),
+    boosts: saved && Number.isFinite(Number(saved.boosts)) ? n(saved.boosts) : BOOSTS_PER_WEEK,
+    boostWeek: typeof saved?.boostWeek === "string" ? saved.boostWeek : "",
+    rush: clamp(n(saved?.rush), 0, RUSH_MAX), rushUntil: n(saved?.rushUntil), rushCount: n(saved?.rushCount),
+  };
+  if (s.windowStart && now - s.windowStart >= WINDOW_MS) { s.used = 0; s.windowStart = 0; }
+  if (!s.used) s.windowStart = 0;
+  const wk = weekKey(now);
+  if (s.boostWeek !== wk) {
+    if (s.boostWeek) s.boosts = Math.min(BOOSTS_MAX, s.boosts + BOOSTS_PER_WEEK); // a brand-new bar starts with 2
+    s.boostWeek = wk;
+  }
+  s.boosts = clamp(s.boosts, 0, BOOSTS_MAX);
+  if (s.rushUntil && s.rushUntil <= now) { s.rushUntil = 0; s.rushCount = 0; }
+  return s;
+}
+export const rushOn = (s, now = Date.now()) => s.rushUntil > now;
+
+// What the app shows: how full, when it refills, about how many more, Boosts and Rush Hours.
+export function barReport(s, tier, now = Date.now()) {
+  const cap = CAPACITY[tier] || CAPACITY.free, left = Math.max(0, cap - s.used);
+  return {
+    on: true, tier, cap, used: Math.min(cap, s.used), left, pct: Math.round(100 * left / cap),
+    resetsAt: s.used > 0 && s.windowStart ? s.windowStart + WINDOW_MS : 0,
+    estimate: { questions: Math.floor(left / 5), photos: Math.floor(left / 10) },
+    boosts: s.boosts, boostsMax: BOOSTS_MAX, canBoost: s.boosts > 0 && s.used >= cap / 2,
+    rush: s.rush, rushMax: RUSH_MAX, rushUntil: rushOn(s, now) ? s.rushUntil : 0,
+  };
+}
+
+const barRef = (db, uid) => db.collection("users").doc(uid).collection("usage").doc("bar");
+const save = (tx, ref, s) => tx.set(ref, { ...s, updatedAt: new Date().toISOString() });
+
+// Before an answer: take its usual bite now (so two tabs can't both spend the
+// last bit), settled to the real amount afterwards. Rush Hour takes nothing.
+export async function barReserve(db, uid, tier, kind, now = Date.now()) {
+  const ref = barRef(db, uid), cap = CAPACITY[tier] || CAPACITY.free;
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    if (rushOn(s, now)) {
+      if (s.rushCount >= RUSH_SAFETY) { save(tx, ref, s); return { allowed: false, rushLimit: true, bar: barReport(s, tier, now) }; }
+      s.rushCount += 1; save(tx, ref, s);
+      return { allowed: true, charge: { kind: "bar", tier, reserved: 0, windowStart: s.windowStart, rush: true }, bar: barReport(s, tier, now) };
+    }
+    if (s.used >= cap) { save(tx, ref, s); return { allowed: false, bar: barReport(s, tier, now) }; }
+    const reserved = Math.min(cap - s.used, (KINDS[kind] || KINDS.typed).reserve);
+    if (!s.windowStart) s.windowStart = now;
+    s.used += reserved; save(tx, ref, s);
+    return { allowed: true, charge: { kind: "bar", tier, reserved, windowStart: s.windowStart }, bar: barReport(s, tier, now) };
+  });
+}
+
+// After a usable answer: swap the usual bite for what it really used (never
+// past an empty bar — if any bar was left, the question goes through).
+export async function barSettle(db, uid, charge, units, now = Date.now()) {
+  if (!charge || charge.rush) return null;
+  const ref = barRef(db, uid), cap = CAPACITY[charge.tier] || CAPACITY.free;
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    if (s.windowStart === charge.windowStart) { s.used = Math.max(0, Math.min(cap, s.used - charge.reserved + Math.max(0, units))); save(tx, ref, s); }
+    return barReport(s, charge.tier, now);
+  });
+}
+
+// A failed answer gives its bite back.
+export async function barRefund(db, uid, charge, now = Date.now()) {
+  if (!charge) return;
+  const ref = barRef(db, uid);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    if (charge.rush) { s.rushCount = Math.max(0, s.rushCount - 1); save(tx, ref, s); return; }
+    if (s.windowStart === charge.windowStart) { s.used = Math.max(0, s.used - charge.reserved); if (!s.used) s.windowStart = 0; save(tx, ref, s); }
+  });
+}
+
+// For /api/me: the bar right now (saves a new week's Boosts or a finished window).
+export async function barRead(db, uid, tier, now = Date.now()) {
+  const ref = barRef(db, uid);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref), raw = snap.exists ? snap.data() : null, s = barState(raw, now);
+    if (!raw || raw.used !== s.used || raw.boosts !== s.boosts || raw.boostWeek !== s.boostWeek || raw.rushUntil !== s.rushUntil) save(tx, ref, s);
+    return barReport(s, tier, now);
+  });
+}
+
+// The student's buttons: use a Boost (refill now) or start a Rush Hour.
+export async function barAction(db, uid, tier, action, now = Date.now()) {
+  const ref = barRef(db, uid), cap = CAPACITY[tier] || CAPACITY.free;
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    if (action === "boost") {
+      if (s.boosts < 1) return { error: "You don't have a Boost right now. New ones come every Monday.", bar: barReport(s, tier, now) };
+      if (s.used < cap / 2) return { error: "Boosts work once your bar is under half, so none go to waste.", bar: barReport(s, tier, now) };
+      s.boosts -= 1; s.used = 0; s.windowStart = 0;
+    } else if (action === "rush") {
+      if (rushOn(s, now)) return { error: "A Rush Hour is already running.", bar: barReport(s, tier, now) };
+      if (s.rush < 1) return { error: "You don't have a Rush Hour yet. Earn one with a 7-day streak.", bar: barReport(s, tier, now) };
+      s.rush -= 1; s.rushUntil = now + RUSH_MS; s.rushCount = 0;
+    } else return { error: "Unknown action.", bar: barReport(s, tier, now) };
+    save(tx, ref, s);
+    return { ok: true, bar: barReport(s, tier, now) };
+  });
+}
+
+// Earned Rush Hours (a 7-day streak, events…), up to RUSH_MAX saved.
+export async function barGrantRush(db, uid, count = 1, now = Date.now()) {
+  const ref = barRef(db, uid);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref), s = barState(snap.exists ? snap.data() : null, now);
+    s.rush = Math.min(RUSH_MAX, s.rush + count); save(tx, ref, s);
+  });
+}
+
+// The message when the bar is empty.
+export function emptyMessage(bar, tier, now = Date.now()) {
+  const mins = Math.max(1, Math.ceil(((bar?.resetsAt || 0) - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
+  const when = bar?.resetsAt ? `in ${h ? `${h}h` : ""}${h && m ? " " : ""}${m || !h ? `${m}m` : ""}` : "soon";
+  const extra = [bar?.canBoost ? "use a Boost to refill it now" : "", bar?.rush ? "start a Rush Hour" : ""].filter(Boolean).join(", or ");
+  return `Your study bar is empty. It refills completely ${when}${extra ? ` — or ${extra}` : ""}.` + (tier === "free" ? " Knox Plus gets 5 times the bar." : "");
+}

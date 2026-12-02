@@ -21,6 +21,7 @@
 //   Mega Knox up to 100 builds a day, every sim
 import { tierOf, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
+import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
 
 const BUILD_COST = 2;
 const PER_DAY = { plus: 20, mega: 100 };
@@ -66,15 +67,19 @@ export default async function simBuild(req, res, { db, auth }) {
   if (prompt.length < 3) return res.status(400).json({ error: "Tell Knox what you want to see." });
 
   const userRef = db.collection("users").doc(uid);
-  let tier;
-  try { const u = await userRef.get(); tier = tierOf(u.exists ? u.data() : {}); }
+  let tier, barTier = null;
+  try { const u = await userRef.get(); tier = tierOf(u.exists ? u.data() : {}); barTier = barTierFor(u.exists ? u.data() : {}); }
   catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
 
   // Pay for it first (refunded if Knox can't build it).
   const bankRef = userRef.collection("usage").doc("bank"), capRef = userRef.collection("usage").doc("simBuild");
   let charge;
   try {
-    charge = await db.runTransaction(async tx => {
+    // January: Knox building a sim takes 8% of the study bar; any bar left and it goes through.
+    if (barTier) {
+      const r = await barReserve(db, uid, barTier, "sim");
+      charge = r.allowed ? { status: 200, kind: "bar", barCharge: r.charge, bar: r.bar } : { status: 402, bar: r.bar };
+    } else charge = await db.runTransaction(async tx => {
       if (tier !== "free") {
         const cap = await tx.get(capRef), used = cap.exists && cap.data().day === today() ? cap.data().count || 0 : 0;
         if (used >= PER_DAY[tier]) return { status: 429 };
@@ -90,8 +95,9 @@ export default async function simBuild(req, res, { db, auth }) {
     });
   } catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
   if (charge.status === 429) return res.status(429).json({ error: `You've had Knox build ${PER_DAY[tier]} simulations today — that's the daily limit. Try again tomorrow!` });
+  if (charge.status === 402 && charge.bar) return res.status(402).json({ error: emptyMessage(charge.bar, barTier), upgrade: barTier === "free", bar: charge.bar });
   if (charge.status === 402) return res.status(402).json({ error: `Having Knox build a simulation costs ${BUILD_COST} credits — you have ${charge.remaining} left. You get 5 more every day, or go unlimited with Knox Plus.`, upgrade: true, remaining: charge.remaining });
-  const refund = () => db.runTransaction(async tx => {
+  const refund = () => charge.kind === "bar" ? barRefund(db, uid, charge.barCharge).catch(() => {}) : db.runTransaction(async tx => {
     if (charge.kind === "free") { const b = await tx.get(bankRef); if (b.exists) tx.set(bankRef, { balance: (b.data().balance || 0) + BUILD_COST }, { merge: true }); return; }
     const c = await tx.get(capRef); if (c.exists && c.data().day === today()) tx.set(capRef, { count: Math.max(0, (c.data().count || 1) - 1) }, { merge: true });
   }).catch(() => {});
@@ -138,7 +144,7 @@ Use the numbers from the student's request. Leave out settings you don't need. I
       if (json.length > 12000) throw new Error("scene too big");
       const scene = JSON.parse(json.replace(/[<>]/g, ""));
       scene.title = clean(out.title).slice(0, 40);
-      return res.status(200).json({ sim: { type: "custom", scene, title: scene.title, explain: clean(out.explain), ...stepsOf(out) }, ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}) });
+      return res.status(200).json({ sim: { type: "custom", scene, title: scene.title, explain: clean(out.explain), ...stepsOf(out) }, ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) });
     }
     if (!allowed.some(s => s[0] === type)) throw new Error("bad type");
     const valuesOf = obj => {
@@ -157,6 +163,7 @@ Use the numbers from the student's request. Leave out settings you don't need. I
       sim: { type, values, title: clean(out.title).slice(0, 40), explain: clean(out.explain), ...stepsOf(out),
         ...(compare && Object.keys(compare).length ? { compare, compareLabel: clean(out.compareLabel).slice(0, 40) || "the second setup" } : {}) },
       ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}),
+      ...(charge.kind === "bar" ? { bar: charge.bar } : {}),
     });
   } catch (e) {
     console.error("sim-build:", e.message);

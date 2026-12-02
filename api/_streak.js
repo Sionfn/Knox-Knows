@@ -7,6 +7,7 @@
 // at their midnight, not 5pm in California. The server only accepts a date
 // within one day of real UTC time and never moves a streak backwards, so a
 // changed browser clock or timezone can't farm extra days.
+import { barOn, barGrantRush } from "./_bar.js";
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const utcDayKey = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
 export function studyDay(clientDay) {
@@ -48,7 +49,7 @@ const addDays = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString
 export async function advanceStudyStreak(db, uid, clientDay, { earnsAdvent = true } = {}) {
   const ref = db.collection('users').doc(uid);
   const today = studyDay(clientDay);
-  await db.runTransaction(async tx => {
+  const advanced = await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() : {};
     const last = data.streakLastDay;
@@ -95,5 +96,11 @@ export async function advanceStudyStreak(db, uid, clientDay, { earnsAdvent = tru
       update.advent = { ...adv, days: [...days].sort() };
     }
     tx.set(ref, update, { merge: true });
+    return count;
   });
+  // January: every 7 days of streak earns a Rush Hour (an hour where nothing uses the study bar).
+  if (advanced && advanced % 7 === 0 && barOn()) {
+    try { await barGrantRush(db, uid); } catch (err) { console.error('Rush Hour grant failed:', err?.message); }
+  }
+  return advanced || null;
 }

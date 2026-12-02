@@ -2783,6 +2783,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
 </style>
 <link rel="stylesheet" href="/logo-theme.css">
+<link rel="stylesheet" href="/study-bar.css">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css">
@@ -3949,11 +3950,15 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
     const tier = planTier(window.userPlan);
     const isCompact = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    // January: the study bar. Keep showing the last bar while the new one loads.
+    const haveBar = window._knoxBar?.uid === uid;
+    if (haveBar) paintBar();
 
     // Paid users see "⚡ Knox Plus" instead of a countdown — Knox Plus is
     // marketed and treated as unlimited (the real ceiling is a very high,
     // abuse-only safety net no genuine user will ever reach).
-    if (tier === 'paid') {
+    if (haveBar) { /* the bar stays until the new one arrives */ }
+    else if (tier === 'paid') {
       // Knox Plus on photo credits: keep showing the last balance while the new
       // one loads — resetting to "⚡ Knox Plus" first made it flicker after every question.
       const keepPlusCredits = window.userTier !== 'mega' && window._knoxUsageState?.tier === 'plus' && window._knoxUsageState.uid === uid;
@@ -3991,6 +3996,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const data = await res.json();
       if (window.currentUser?.uid !== uid) return;
       const u = data.usage || {};
+      // The study bar (Free, and Knox Plus with 5 times the bar). Mega has none.
+      if (data.bar) { window._knoxBar = { ...data.bar, uid }; paintBar(); return; }
+      window._knoxBar = null;
+      usage.classList.remove('ub-on', 'ub-rush', 'ub-plus');
       // The plan can finish loading while this request is in flight. If the
       // server says this is a paid account, show the Knox Plus pill — never the
       // abuse-only safety ceiling as if it were a question count.
@@ -4125,6 +4134,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let _usageCountdownInterval = null;
 
   function openUsageInfo() {
+    if (window._knoxBar && window._knoxBar.uid === window.currentUser?.uid) return openBarInfo();
     const tier = planTier(window.userPlan);
     let html;
     const mega = tier === 'paid' && window.userTier === 'mega';
@@ -4259,6 +4269,112 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     if (_usageCountdownInterval) { clearInterval(_usageCountdownInterval); _usageCountdownInterval = null; }
   }
   window.closeUsageInfo = closeUsageInfo;
+
+  // ── The study bar (January) ─────────────────────────────────────────────
+  // One bar that refills 5 hours after your first question; bigger things use
+  // more of it (api/_bar.js). Boosts refill it now; a Rush Hour makes an hour free.
+  const barTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const barLeft = t => { const mins = Math.max(1, Math.ceil((t - Date.now()) / 60000)), h = Math.floor(mins / 60), m = mins % 60; return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`; };
+  let barClock = null;
+  function paintBar() {
+    const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
+    if (!b || !usage || !text) return;
+    const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
+    usage.style.display = 'inline-flex';
+    usage.classList.remove('unlimited');
+    usage.classList.add('ub-on');
+    usage.classList.toggle('ub-rush', rush);
+    usage.classList.toggle('ub-plus', plus);
+    usage.classList.toggle('danger', !rush && b.pct <= 10);
+    text.innerHTML = rush ? `🚀 Rush Hour · ${barLeft(b.rushUntil)}`
+      : `${plus ? '⚡ ' : ''}<span class="ub-meter" aria-hidden="true"><i style="width:${b.pct}%"></i></span>${b.pct}%${b.canBoost ? ' <span class="ub-hint">🚀</span>' : ''}`;
+    usage.title = rush ? `Rush Hour: nothing uses your study bar until ${barTime(b.rushUntil)}`
+      : `Study bar: ${b.pct}% left — about ${b.estimate.questions} more questions or ${b.estimate.photos} photos` + (b.resetsAt ? `. Refills at ${barTime(b.resetsAt)}` : '');
+    usage.setAttribute('aria-label', usage.title);
+    setUsageShort(rush ? '∞' : b.pct + '%');
+    // Repaint each minute; when it refills or a Rush Hour ends, read the new bar.
+    clearInterval(barClock);
+    if (rush || b.resetsAt) barClock = setInterval(() => {
+      const x = window._knoxBar;
+      if (!x) return clearInterval(barClock);
+      if ((x.rushUntil && x.rushUntil <= Date.now()) || (x.resetsAt && x.resetsAt <= Date.now())) { clearInterval(barClock); updateUsageIndicator(); return; }
+      paintBar();
+    }, 60000);
+  }
+  function barPanelHtml(b, note) {
+    const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
+    const slots = (have, max, full, empty) => Array.from({ length: max }, (_, i) => i < have ? full : empty).join('');
+    return `
+      <div class="ui-head"><span class="ui-ic" aria-hidden="true">${plus ? '⚡' : '🪙'}</span><div><span class="ui-name">${plus ? 'Knox Plus' : 'Free plan'}</span><span class="ui-tag">${plus ? '5 times the Free study bar' : 'Your study bar refills every 5 hours'}</span></div></div>
+      ${rush ? `<div class="ub-rushon"><b>🚀 Rush Hour is on</b><span>Nothing uses your bar for <strong id="usageCountdownClock">${barLeft(b.rushUntil)}</strong> (until ${barTime(b.rushUntil)})</span></div>` : ''}
+      <div class="ub-big"><div class="ub-track" role="img" aria-label="${b.pct}% of your study bar left"><i style="width:${b.pct}%"></i></div><div class="ub-num"><b>${b.pct}%</b> left</div></div>
+      <p class="ub-est">About <b>${b.estimate.questions}</b> more questions or <b>${b.estimate.photos}</b> photos</p>
+      <p class="usage-info-next ui-next">${b.resetsAt ? `Full again in <strong id="${rush ? 'ubRefillClock' : 'usageCountdownClock'}">${barLeft(b.resetsAt)}</strong> (at ${barTime(b.resetsAt)})` : 'Your bar is full. The 5 hours start with your next question.'}</p>
+      ${note ? `<p class="ub-note" role="status">${note}</p>` : ''}
+      <div class="ub-box ub-boosts">
+        <div class="ub-top"><b>🚀 Boosts</b><span>${b.boosts} of ${b.boostsMax} · 2 new every Monday</span></div>
+        <div class="ub-slots">${slots(b.boosts, b.boostsMax, '<span class="ub-slot full">🚀</span>', '<span class="ub-slot"></span>')}</div>
+        <button type="button" class="ub-btn ub-btn-boost" onclick="knoxBarAction('boost')"${b.canBoost ? '' : ' disabled'}>Use a Boost · refill my bar</button>
+        <small>${b.canBoost ? 'Refills your whole bar right now.' : b.boosts ? 'Boosts work once your bar is under half, so none go to waste.' : 'No Boosts left this week. New ones come Monday.'}</small>
+      </div>
+      <div class="ub-box ub-rushbox">
+        <div class="ub-top"><b>⏰ Rush Hour</b><span>${b.rush} of ${b.rushMax} saved</span></div>
+        <div class="ub-slots">${slots(b.rush, b.rushMax, '<span class="ub-slot full">⏰</span>', '<span class="ub-slot"></span>')}</div>
+        <button type="button" class="ub-btn ub-btn-rush" onclick="knoxBarAction('rush')"${b.rush && !rush ? '' : ' disabled'}>${rush ? 'Rush Hour running' : 'Start a Rush Hour · 1 hour free'}</button>
+        <small>For one hour, nothing uses your bar. Earn one with every 7 days of streak.</small>
+      </div>
+      <p class="ui-how">What uses the bar</p>
+      <ul class="ui-list">
+        <li><strong>Free:</strong> small talk, the Calculator and graphing, playing sims, studying flashcards, Community, and replies inside a Learn lesson.</li>
+        ${plus ? `<li><strong>Your bar is 5 times the Free bar.</strong> A typed question uses under 2%, <strong>a photo</strong> about 2%, a <strong>whole worksheet</strong> 2–4%, a <strong>file</strong> 2–3%.</li>
+        <li><strong>A flashcard deck</strong> about 2–3%, <strong>Quiz me</strong> under 1%, <strong>Knox builds a sim</strong> about 2%.</li>`
+        : `<li><strong>A typed question</strong> uses 1–8% (quick ones barely move it). <strong>A photo</strong> 8–12%, a <strong>whole worksheet</strong> 12–20%, a <strong>file</strong> 8–15%.</li>
+        <li><strong>A flashcard deck</strong> 12% (15% from photos or notes), <strong>Quiz me</strong> 3% once, <strong>Knox builds a sim</strong> 8%. A web search adds 2%.</li>`}
+        <li><strong>If any bar is left, your question always goes through</strong>, however big it is.</li>
+      </ul>
+      ${window.knoxNativeApp ? '' : plus ? '<button class="usage-info-upgrade ui-btn-mega" onclick="closeUsageInfo(); goToPricing();">💎 Mega Knox has no bar — see Mega</button>'
+        : '<button class="usage-info-upgrade" onclick="closeUsageInfo(); goToPricing();">⚡ Knox Plus gets 5 times the bar</button>'}`;
+  }
+  function openBarInfo(note) {
+    const b = window._knoxBar; if (!b) return;
+    let modal = document.getElementById('usageInfoModal');
+    if (!modal) {
+      modal = document.createElement('div'); modal.id = 'usageInfoModal'; modal.className = 'usage-info-overlay';
+      modal.onclick = (e) => { if (e.target === modal) closeUsageInfo(); };
+      document.body.appendChild(modal);
+    }
+    const html = barPanelHtml(b, note);
+    modal.innerHTML = `<div class="usage-info-card ui-card ${b.tier === 'plus' ? 'ui-plus' : 'ui-free'} ub-card">
+      <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">✕</button>
+      ${window.KI?.fill ? window.KI.fill(html) : html}
+    </div>`;
+    modal.classList.add('open');
+    if (_usageCountdownInterval) clearInterval(_usageCountdownInterval);
+    const target = b.rushUntil > Date.now() ? b.rushUntil : b.resetsAt;
+    if (target) _usageCountdownInterval = setInterval(() => {
+      const el = document.getElementById('usageCountdownClock');
+      if (!el) { clearInterval(_usageCountdownInterval); return; }
+      if (target <= Date.now()) { clearInterval(_usageCountdownInterval); updateUsageIndicator().then(() => document.getElementById('usageInfoModal')?.classList.contains('open') && openBarInfo()); return; }
+      el.textContent = barLeft(target);
+    }, 15000);
+  }
+  // Use a Boost or start a Rush Hour (the server checks and saves it).
+  window.paintKnoxBar = paintBar;
+  window.knoxBarAction = async function (action) {
+    const user = window.currentUser; if (!user) return;
+    const btn = document.querySelector(action === 'boost' ? '.ub-btn-boost' : '.ub-btn-rush'); if (btn) btn.disabled = true;
+    let note = '';
+    try {
+      const r = await fetch('/api/me?route=bar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ action }) });
+      const d = await r.json().catch(() => ({}));
+      if (window.currentUser?.uid !== user.uid) return;
+      if (d.bar) window._knoxBar = { ...d.bar, uid: user.uid };
+      note = d.error || (action === 'boost' ? 'Boost used. Your bar is full again!' : 'Rush Hour started. Ask away for the next hour!');
+      if (d.ok) window.knoxSound?.play?.('reward');
+    } catch (_) { note = "That didn't go through. Please try again."; }
+    paintBar();
+    openBarInfo(note);
+  };
 
   // ── Sidebar collapse toggle — remembers state across visits ────────────────
   function toggleAppSidebar() {
@@ -7328,6 +7444,7 @@ window.appHandleAsk = async function() {
       // Rich rate-limit handling — show upgrade card on quota errors
       if (data.limitReached) {
         if (!window.currentUser) window.markGuestBlocked?.(); // keep the pill honest
+        if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); }
         replaceThinking(thinkId, renderLimitCard(data, window.currentUser));
       } else if (data.learnSessionExpired) {
         // Keep going in this chat for 1 credit (the lesson stays), or start fresh.
@@ -7335,7 +7452,7 @@ window.appHandleAsk = async function() {
         const expiredBtn = 'margin-top:10px;margin-right:8px;padding:10px 16px;border-radius:12px;border:2px solid var(--purple);font-weight:900;font-family:inherit;cursor:pointer;';
         replaceThinking(thinkId,
           '<p style="font-weight:800;">🎓 ' + escHtml(data.error || 'This Learn session has ended.') + '</p>' +
-          (q ? '<button type="button" class="learn-restart-btn" onclick="window.learnKeepGoing(this)" style="' + expiredBtn + 'background:var(--purple);color:#fff;">Keep going here · 1 credit</button>' : '') +
+          (q ? '<button type="button" class="learn-restart-btn" onclick="window.learnKeepGoing(this)" style="' + expiredBtn + 'background:var(--purple);color:#fff;">Keep going here' + (window._knoxBar ? '' : ' · 1 credit') + '</button>' : '') +
           '<button type="button" class="learn-restart-btn" onclick="window.openLearnMode()" style="' + expiredBtn + 'background:var(--purple-light);color:var(--purple);">Start a new Learn chat</button>');
       } else {
         const errMsg = data.error || 'Something went wrong. Try again.';
@@ -7415,6 +7532,8 @@ window.appHandleAsk = async function() {
         source: newLessonSource, photos: historyPhotos,
       });
     }
+    // The study bar moved: show it right away (the indicator then re-reads it).
+    if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); }
     if (window.updateUsageIndicator) window.updateUsageIndicator();
 
   } catch (e) {
@@ -7485,6 +7604,18 @@ function scrollToAnswer(row) {
 // ── Render the upgrade card for rate-limit errors ──────────
 function renderLimitCard(data, isSignedIn) {
   const plan = window.userPlan;
+  // The study bar is empty: when it refills, and the Boost / Rush Hour way out.
+  if (isSignedIn && data.bar) {
+    const b = data.bar, at = b.resetsAt ? new Date(b.resetsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const btns = (b.canBoost ? '<button class="limit-card-btn" onclick="knoxBarAction(\'boost\')">🚀 Use a Boost · refill now</button>' : '')
+      + (b.rush ? '<button class="limit-card-btn" onclick="knoxBarAction(\'rush\')">⏰ Start a Rush Hour</button>' : '')
+      + (b.tier === 'free' && !window.knoxNativeApp ? '<button class="limit-card-btn mega" onclick="goToPricing()">⚡ Knox Plus gets 5 times the bar</button>' : '');
+    return '<div class="limit-card ub-limit">' +
+      '<h3>🦊 Your study bar is empty</h3>' +
+      '<p>' + escHtml(at ? 'It fills back up completely at ' + at + '.' : 'It fills back up soon.') + (b.canBoost || b.rush ? ' Or keep going right now:' : '') + '</p>' +
+      '<div class="ub-limit-btns">' + btns + '</div>' +
+      '</div>';
+  }
   const msg  = data.message || data.error || "You've hit today's limit.";
   let title  = "You've reached today's limit";
   let cta    = '';

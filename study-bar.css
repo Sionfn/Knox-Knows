@@ -1,0 +1,86 @@
+/* The study bar (January update) — the sidebar pill's mini meter, the bar
+   panel (Boosts and Rush Hour) and the "bar is empty" card in the chat.
+   Knox look: flat colors, solid borders with a darker bottom edge. */
+
+/* ── The pill ── */
+#headerUsage.ub-on .usage-dot { display: none; } /* the meter replaces the coin */
+#headerUsage .ub-meter {
+  display: inline-block; position: relative; flex-shrink: 0;
+  width: 46px; height: 9px; margin-right: 6px; vertical-align: -1px;
+  border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border: 1.5px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+#headerUsage .ub-meter i {
+  position: absolute; inset: 0 auto 0 0; display: block;
+  min-width: 3px; border-radius: 999px; background: #1CB0F6;
+}
+body.knox-plus #headerUsage .ub-meter i, #headerUsage.ub-plus .ub-meter i { background: #58CC02; }
+#headerUsage.danger .ub-meter i { background: #FF4B4B; }
+#headerUsage .ub-hint { font-size: 11px; margin-left: 2px; }
+#headerUsage.ub-rush { background: #FFF1B8; border-color: #F2B705; color: #7A4F00; }
+html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); color: #FFD45C; }
+/* A shorter meter in the phone header. */
+@media (max-width: 768px) {
+  #appHeader #headerUsage .ub-meter { width: 34px; }
+}
+
+/* ── The panel ── */
+.ub-card { max-height: calc(92vh / var(--kz, 1)); max-height: calc(92dvh / var(--kz, 1)); overflow-y: auto; }
+.ub-rushon {
+  display: flex; flex-direction: column; gap: 2px;
+  margin: 0 0 12px; padding: 10px 14px; border-radius: 14px;
+  background: #FFF1B8; border: 2px solid #F2B705; box-shadow: 0 3px 0 #C99404;
+  color: #6B4600; font-size: 13.5px; font-weight: 700;
+}
+.ub-rushon b { font-size: 15px; font-weight: 900; }
+html[data-theme="dark"] .ub-rushon { background: color-mix(in srgb, #F2B705 14%, var(--surface)); color: #FFD45C; }
+.ub-big { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
+.ub-track {
+  position: relative; flex: 1; height: 20px; border-radius: 999px; overflow: hidden;
+  background: var(--pl); border: 2px solid var(--p); box-shadow: 0 3px 0 var(--pd);
+}
+.ub-track i { position: absolute; inset: 0 auto 0 0; display: block; min-width: 6px; background: var(--p); border-radius: 999px; }
+.ub-num { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--text-light); }
+.ub-num b { font-size: 24px; font-weight: 900; color: var(--text); }
+.ui-card p.ub-est { margin: 2px 0 4px; font-size: 14px; font-weight: 700; color: var(--text); text-align: left; }
+.ui-card p.ub-est b { color: var(--pt); font-weight: 900; }
+.ui-card p.ub-note {
+  margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; text-align: left;
+  background: var(--pl); border: 2px solid var(--p); color: var(--pt); font-size: 13.5px; font-weight: 800;
+}
+.ub-box {
+  margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; text-align: left;
+  background: var(--surface); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
+}
+.ub-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ub-top b { font-size: 15px; font-weight: 900; color: var(--text); }
+.ub-top span { font-size: 12.5px; font-weight: 800; color: var(--text-light); }
+.ub-slots { display: flex; gap: 6px; margin: 8px 0 10px; }
+.ub-slot {
+  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px;
+  border: 2px dashed var(--border); background: transparent;
+}
+.ub-slot.full { border-style: solid; }
+.ub-boosts .ub-slot.full { background: #FFE8D6; border-color: #FF9600; box-shadow: 0 2px 0 #E07F00; }
+.ub-rushbox .ub-slot.full { background: #FFF1B8; border-color: #F2B705; box-shadow: 0 2px 0 #C99404; }
+html[data-theme="dark"] .ub-boosts .ub-slot.full { background: color-mix(in srgb, #FF9600 18%, var(--surface)); }
+html[data-theme="dark"] .ub-rushbox .ub-slot.full { background: color-mix(in srgb, #F2B705 18%, var(--surface)); }
+.ub-btn {
+  display: block; width: 100%; padding: 11px 12px; border-radius: 14px; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 900; color: #fff;
+  border: 2px solid transparent; transition: filter .15s;
+}
+.ub-btn-boost { background: #FF9600; border-color: #E07F00; box-shadow: 0 4px 0 #C26E00; }
+.ub-btn-rush { background: #FFC800; border-color: #D9A300; box-shadow: 0 4px 0 #B98500; color: #3D2800; }
+.ub-btn:not(:disabled):hover { filter: brightness(1.05); }
+.ub-btn:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.ub-btn:disabled {
+  cursor: default; background: var(--bg, #F7F3EE); color: var(--text-light);
+  border-color: var(--border); box-shadow: 0 3px 0 var(--border);
+}
+.ub-box small { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-light); line-height: 1.45; }
+
+/* ── "Your study bar is empty" in the chat ── */
+.ub-limit-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.ub-limit-btns .limit-card-btn { cursor: pointer; }
