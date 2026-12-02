@@ -3127,8 +3127,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="headerUsageShort" aria-hidden="true">10</span>
       </button>
       </span>
-      <!-- Look A (being compared with the dots, Dec 2; ?bar=a / ?bar=c): the bar on its
-           own line with Boost and Rush Hour buttons under it. Tapping one asks first. -->
+      <!-- Look A, "one card" (being compared with the dots, Dec 2; ?bar=a / ?bar=c): the
+           bar on top, Boosts | Rush Hours | board | streak under it. Tapping one asks first. -->
       <button id="barBoostBtn" class="bar-stat bs-boost" type="button" onclick="knoxBarTap('boost')"></button>
       <button id="barRushBtn" class="bar-stat bs-rush" type="button" onclick="knoxBarTap('rush')"></button>
       <!-- January: Knox's Board Game, with your rolls ready (board.js shows it). -->
@@ -4311,11 +4311,12 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // itself turns gold, so the clock dot steps aside.
   //
   // Two looks are being compared on the preview (user, Dec 2): C = these dots
-  // (default) and A = the bar on its own line with Boost / Rush Hour buttons
-  // under it. ?bar=a or ?bar=c switches and remembers. Delete the one not picked.
+  // (default) and A = "one card": the bar on top with Boosts | Rush Hours |
+  // board | streak under it. ?bar=a (or ?bar=1) / ?bar=c switches and remembers.
+  // Delete the one not picked.
   (() => {
     let look = 'c';
-    try { const q = new URLSearchParams(location.search).get('bar'); if (q === 'a' || q === 'c') localStorage.setItem('knoxBarLook', q); look = localStorage.getItem('knoxBarLook') || 'c'; } catch {}
+    try { const q = new URLSearchParams(location.search).get('bar'); if (q === 'a' || q === '1' || q === 'c') localStorage.setItem('knoxBarLook', q === '1' ? 'a' : q); look = localStorage.getItem('knoxBarLook') || 'c'; } catch {}
     document.documentElement.classList.toggle('bar-look-a', look === 'a');
   })();
   function paintBarStats(b) {
