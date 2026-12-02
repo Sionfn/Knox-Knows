@@ -45,6 +45,29 @@ body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
 .bd-rush { border-color: #FFC800; z-index: 1; }
 .bd-dot .kk-ic { width: 11px; height: 11px; }
 
+/* ── Look A (compared with the dots on the preview, Dec 2; ?bar=a) ──
+   The bar gets its own full-width line; under it, equal buttons: Boosts, Rush
+   Hours, board rolls, streak. Full sidebar only. Delete whichever look loses. */
+.bar-stat { display: none; }
+html.bar-look-a .bar-dots { display: none !important; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar { flex-wrap: wrap; row-gap: 6px; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .ub-wrap { flex: 1 1 100%; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage .ub-meter { width: 120px; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .bar-stat { display: inline-flex; order: 1; flex: 1 1 0; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .bs-rush { order: 2; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #brdPill { order: 3; flex: 1 1 0; padding: 0 6px; }
+html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #streakPill { order: 4; flex: 1 1 0; }
+.bar-stat {
+  align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 36px; padding: 0 6px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer; transition: background-color .15s;
+}
+.bar-stat:hover, .bar-stat:focus-visible { background: var(--orange-cream); outline: none; }
+.bar-stat:active { transform: translateY(1px); }
+.bar-stat .kk-ic { width: 17px; height: 17px; }
+.bar-stat.empty { color: color-mix(in srgb, var(--text) 45%, transparent); }
+.bar-stat.empty .kk-ic { filter: grayscale(1); opacity: .5; }
+
 /* ── Knox's Board Game button, beside the bar (January; board.js) ── */
 #brdPill[hidden] { display: none !important; }
 #appHeader #brdPill { display: none !important; }
