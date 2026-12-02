@@ -1,8 +1,9 @@
-/* The study bar (January update) — the sidebar pill's mini meter, the bar
-   panel (Boosts and Rush Hour) and the "bar is empty" card in the chat.
-   Knox look: flat colors, solid borders with a darker bottom edge. */
+/* The study bar (January update) — the sidebar pill's mini meter, the pink
+   Boost pill, the bar panel (Boosts and Rush Hour) and the "bar is empty"
+   card in the chat. Knox look: flat colors, solid borders with a darker
+   bottom edge. Boosts are pink, Rush Hour is gold. */
 
-/* ── The pill ── */
+/* ── The bar pill ── */
 #headerUsage.ub-on .usage-dot { display: none; } /* the meter replaces the coin */
 #headerUsage .ub-meter {
   display: inline-block; position: relative; flex-shrink: 0;
@@ -15,26 +16,34 @@
   position: absolute; inset: 0 auto 0 0; display: block;
   min-width: 3px; border-radius: 999px; background: #1CB0F6;
 }
-body.knox-plus #headerUsage .ub-meter i, #headerUsage.ub-plus .ub-meter i { background: #58CC02; }
+#headerUsage.ub-plus .ub-meter i { background: #58CC02; }
 #headerUsage.danger .ub-meter i { background: #FF4B4B; }
-#headerUsage .ub-hint { font-size: 11px; margin-left: 2px; }
+#headerUsage.ub-on .kk-ic { width: 16px; height: 16px; }
 #headerUsage.ub-rush { background: #FFF1B8; border-color: #F2B705; color: #7A4F00; }
 html[data-theme="dark"] #headerUsage.ub-rush { background: rgba(242,183,5,.16); color: #FFD45C; }
-/* A shorter meter in the phone header. */
 @media (max-width: 768px) {
   #appHeader #headerUsage .ub-meter { width: 34px; }
 }
 
+/* ── The pink Boost pill (next to the bar) ── */
+#bstPill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  flex: 0 0 auto; height: 34px; padding: 0 11px;
+  border: 2px solid #EC4899; background: #FFE0F0; color: #B8246F;
+  border-radius: 999px; box-shadow: 0 2px 0 #D63F8C;
+  font: inherit; font-size: 13px; font-weight: 900; white-space: nowrap; cursor: pointer;
+}
+#bstPill .kk-ic { width: 18px; height: 18px; }
+#bstPill.ready { background: #EC4899; color: #fff; border-color: #D63F8C; box-shadow: 0 2px 0 #B8246F; }
+#bstPill:active { transform: translateY(1px); box-shadow: 0 1px 0 #D63F8C; }
+html[data-theme="dark"] #bstPill:not(.ready) { background: color-mix(in srgb, #EC4899 18%, var(--surface)); color: #F9A8D4; }
+#sidebarControlsSlot .account-status-row #headerUsage.ub-on { flex: 1 1 auto; }
+#sidebarControlsSlot .account-status-row #bstPill { order: 0; }
+body.app-sidebar-collapsed #sidebarControlsSlot #bstPill { width: 46px; height: 30px; padding: 0 5px; gap: 3px; font-size: 11px; }
+body.app-sidebar-collapsed #sidebarControlsSlot #bstPill .kk-ic { width: 14px; height: 14px; }
+
 /* ── The panel ── */
 .ub-card { max-height: calc(92vh / var(--kz, 1)); max-height: calc(92dvh / var(--kz, 1)); overflow-y: auto; }
-.ub-rushon {
-  display: flex; flex-direction: column; gap: 2px;
-  margin: 0 0 12px; padding: 10px 14px; border-radius: 14px;
-  background: #FFF1B8; border: 2px solid #F2B705; box-shadow: 0 3px 0 #C99404;
-  color: #6B4600; font-size: 13.5px; font-weight: 700;
-}
-.ub-rushon b { font-size: 15px; font-weight: 900; }
-html[data-theme="dark"] .ub-rushon { background: color-mix(in srgb, #F2B705 14%, var(--surface)); color: #FFD45C; }
 .ub-big { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .ub-track {
   position: relative; flex: 1; height: 20px; border-radius: 999px; overflow: hidden;
@@ -43,44 +52,57 @@ html[data-theme="dark"] .ub-rushon { background: color-mix(in srgb, #F2B705 14%,
 .ub-track i { position: absolute; inset: 0 auto 0 0; display: block; min-width: 6px; background: var(--p); border-radius: 999px; }
 .ub-num { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--text-light); }
 .ub-num b { font-size: 24px; font-weight: 900; color: var(--text); }
-.ui-card p.ub-est { margin: 2px 0 4px; font-size: 14px; font-weight: 700; color: var(--text); text-align: left; }
-.ui-card p.ub-est b { color: var(--pt); font-weight: 900; }
 .ui-card p.ub-note {
   margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; text-align: left;
   background: var(--pl); border: 2px solid var(--p); color: var(--pt); font-size: 13.5px; font-weight: 800;
 }
-.ub-box {
-  margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; text-align: left;
-  background: var(--surface); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border);
+
+/* Boosts (pink) and Rush Hour (.rh, gold): the same box */
+.bst-box {
+  --b: #EC4899; --bd: #D63F8C; --bdd: #B8246F; --bl: #FFE0F0; --bbg: #FFF0F7; --bt: #B8246F; --bs: #C0508A; --bsub: #A0688A; --bdash: #F4B6D2;
+  margin: 14px 0 6px; padding: 14px 14px 16px; border: 3px solid var(--b); border-radius: 20px;
+  background: var(--bbg); box-shadow: 0 4px 0 var(--bd); text-align: left;
 }
-.ub-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ub-top b { font-size: 15px; font-weight: 900; color: var(--text); }
-.ub-top span { font-size: 12.5px; font-weight: 800; color: var(--text-light); }
-.ub-slots { display: flex; gap: 6px; margin: 8px 0 10px; }
-.ub-slot {
-  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px;
-  border: 2px dashed var(--border); background: transparent;
+.bst-box.rh, .bst-on.rh {
+  --b: #F2B705; --bd: #C99404; --bdd: #B98500; --bl: #FFF1B8; --bbg: #FFFBEA; --bt: #8A5A00; --bs: #9A6B00; --bsub: #9A7A3A; --bdash: #F5D77A;
 }
-.ub-slot.full { border-style: solid; }
-.ub-boosts .ub-slot.full { background: #FFE8D6; border-color: #FF9600; box-shadow: 0 2px 0 #E07F00; }
-.ub-rushbox .ub-slot.full { background: #FFF1B8; border-color: #F2B705; box-shadow: 0 2px 0 #C99404; }
-html[data-theme="dark"] .ub-boosts .ub-slot.full { background: color-mix(in srgb, #FF9600 18%, var(--surface)); }
-html[data-theme="dark"] .ub-rushbox .ub-slot.full { background: color-mix(in srgb, #F2B705 18%, var(--surface)); }
-.ub-btn {
-  display: block; width: 100%; padding: 11px 12px; border-radius: 14px; cursor: pointer;
-  font: inherit; font-size: 14px; font-weight: 900; color: #fff;
-  border: 2px solid transparent; transition: filter .15s;
+html[data-theme="dark"] .bst-box { --bbg: color-mix(in srgb, var(--b) 10%, var(--surface)); --bl: color-mix(in srgb, var(--b) 22%, var(--surface)); --bt: color-mix(in srgb, var(--b) 70%, #fff); --bs: var(--bt); --bsub: var(--text-light); }
+.bst-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.bst-title { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 900; color: var(--bt); }
+.bst-title .kk-ic { width: 22px; height: 22px; }
+.bst-count { font-size: 12.5px; font-weight: 800; color: var(--bs); }
+.bst-slots { display: flex; gap: 10px; justify-content: center; margin: 2px 0 14px; }
+.bst-slot { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; }
+.bst-slot.full { background: var(--bl); border: 3px solid var(--b); box-shadow: 0 3px 0 var(--bd); }
+.bst-slot.full .kk-ic { width: 28px; height: 28px; }
+.bst-slot.empty { border: 3px dashed var(--bdash); }
+.bst-use {
+  width: 100%; padding: 13px; border-radius: 16px; border: 0; cursor: pointer;
+  background: var(--b); color: #fff; box-shadow: 0 4px 0 var(--bdd);
+  font: inherit; font-size: 15px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase;
 }
-.ub-btn-boost { background: #FF9600; border-color: #E07F00; box-shadow: 0 4px 0 #C26E00; }
-.ub-btn-rush { background: #FFC800; border-color: #D9A300; box-shadow: 0 4px 0 #B98500; color: #3D2800; }
-.ub-btn:not(:disabled):hover { filter: brightness(1.05); }
-.ub-btn:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
-.ub-btn:disabled {
-  cursor: default; background: var(--bg, #F7F3EE); color: var(--text-light);
-  border-color: var(--border); box-shadow: 0 3px 0 var(--border);
+.bst-box.rh .bst-use { color: #3D2800; }
+.bst-use:not(:disabled):hover { filter: brightness(1.05); }
+.bst-use:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--bdd); }
+.bst-use:disabled { cursor: progress; opacity: .75; } /* only while it's being saved */
+.bst-sub { margin: 10px 0 0; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--bsub); }
+
+/* Rush Hour running: the countdown ring */
+.bst-on { margin: 4px 0 12px; text-align: center; }
+.bst-ring {
+  width: 96px; height: 96px; margin: 0 auto 10px; border-radius: 50%;
+  border: 7px solid var(--b); box-shadow: 0 4px 0 var(--bd);
+  display: grid; place-items: center; font-size: 24px; font-weight: 900; color: var(--bt); background: var(--surface);
 }
-.ub-box small { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-light); line-height: 1.45; }
+.bst-on b { display: block; font-size: 18px; font-weight: 900; color: var(--bt); }
+.bst-on span { font-size: 13.5px; font-weight: 700; color: var(--bsub); }
+html[data-theme="dark"] .bst-on.rh { --bt: #FFD45C; --bsub: var(--text-light); }
 
 /* ── "Your study bar is empty" in the chat ── */
+.ub-limit h3 { display: flex; align-items: center; gap: 8px; }
+.ub-limit h3 .kk-ic { width: 26px; height: 26px; }
 .ub-limit-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-.ub-limit-btns .limit-card-btn { cursor: pointer; }
+.ub-limit-btns .limit-card-btn { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ub-limit-btns .limit-card-btn .kk-ic { width: 18px; height: 18px; }
+.ub-limit-btns .ub-limit-boost { background: #EC4899; box-shadow: 0 4px 0 #B8246F; }
+.ub-limit-btns .ub-limit-rush { background: #FFC800; color: #3D2800; box-shadow: 0 4px 0 #B98500; }

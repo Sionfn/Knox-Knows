@@ -207,5 +207,5 @@ export function emptyMessage(bar, tier, now = Date.now()) {
   const mins = Math.max(1, Math.ceil(((bar?.resetsAt || 0) - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
   const when = bar?.resetsAt ? `in ${h ? `${h}h` : ""}${h && m ? " " : ""}${m || !h ? `${m}m` : ""}` : "soon";
   const extra = [bar?.canBoost ? "use a Boost to refill it now" : "", bar?.rush ? "start a Rush Hour" : ""].filter(Boolean).join(", or ");
-  return `Your study bar is empty. It refills completely ${when}${extra ? ` — or ${extra}` : ""}.` + (tier === "free" ? " Knox Plus gets 5 times the bar." : "");
+  return `Your study bar is empty. It refills completely ${when}${extra ? ` — or ${extra}` : ""}.` + " Mega Knox has no bar at all.";
 }

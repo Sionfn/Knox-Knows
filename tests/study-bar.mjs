@@ -118,10 +118,10 @@ test('any bar left = the question goes through, then the bar is empty (finishing
   assert.equal(bar.used, 100); assert.equal(bar.pct, 0);
   const no = await barReserve(db, 'u1', 'free', 'typed', T0 + 3);
   assert.equal(no.allowed, false);
-  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /refills completely in 5h\. Knox Plus/); // never "4h 60m"; no Boosts left, so no "or use a Boost"
+  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /refills completely in 5h\. Mega Knox/); // never "4h 60m"; no Boosts left, so no "or use a Boost"
   assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 90 * 60000), /in 1h 30m\./);
   assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 20 * 1000), /in 1m\./);
-  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /Knox Plus gets 5 times the bar/);
+  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /Mega Knox has no bar at all/); // Free points to Mega (3-day free trial)
 });
 
 test('a failed answer gives its bite back', async () => {
@@ -183,4 +183,10 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(app, /window\.knoxBarAction = async function/);
   assert.match(app, /fetch\('\/api\/me\?route=bar'/);
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
+  // The user asked (Dec 2): never show "about N more questions" — only the bar.
+  assert.doesNotMatch(app, /more questions or|estimate\.questions|estimate\.photos/);
+  // Knox's own icons: the pink Boost rocket and the gold Rush Hour clock.
+  const icons = src('knox-icons.js');
+  assert.match(icons, /boost: FILL\(/); assert.match(icons, /alarm: FILL\(/);
+  assert.match(app, /kic\('boost'\)/); assert.match(app, /kic\('alarm'\)/);
 });
