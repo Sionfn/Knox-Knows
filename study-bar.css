@@ -45,42 +45,6 @@ body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
 .bd-rush { border-color: #FFC800; z-index: 1; }
 .bd-dot .kk-ic { width: 11px; height: 11px; }
 
-/* ── Look A, "one card" (compared with the dots on the preview, Dec 2; ?bar=a) ──
-   The bar and the four stats share ONE card: the bar runs along the top, and
-   Boosts | Rush Hours | board rolls | streak sit underneath with thin dividers.
-   Each part is still its own button. Full sidebar only. Delete whichever look loses. */
-.bar-stat { display: none; }
-html.bar-look-a .bar-dots { display: none !important; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar {
-  flex-wrap: wrap; gap: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden;
-  box-shadow: 0 2px 0 var(--border);
-}
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .ub-wrap { flex: 1 1 100%; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage { height: 38px; min-height: 38px; border: 0; border-radius: 0; background: transparent; padding: 0 12px; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage.ub-rush { background: #FFF1B8; }
-html[data-theme="dark"].bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage.ub-rush { background: rgba(242,183,5,.16); }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsageText { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12.5px; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage .ub-meter { flex: 1 1 auto; width: auto; height: 10px; margin-right: 0; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar :is(.bar-stat, #brdPill, #streakPill) {
-  display: inline-flex; flex: 1 1 0; min-width: 0; height: 34px; min-height: 34px; margin: 0; padding: 0 4px; gap: 4px;
-  border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; color: var(--text);
-  font-size: 12.5px; font-weight: 900; transform: none;
-}
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar :is(.bs-rush, #brdPill, #streakPill) { border-left: 1px solid var(--border); }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .bs-boost { order: 1; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar .bs-rush { order: 2; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #brdPill { order: 3; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #brdPill.ready { color: #6D28D9; }
-html[data-theme="dark"].bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #brdPill.ready { color: #C4B5FD; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #streakPill { order: 4; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar :is(#headerUsage, .bar-stat, #brdPill, #streakPill):hover { background: var(--orange-cream); transform: none; }
-html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar #headerUsage.ub-rush:hover { background: #FFE98A; }
-.bar-stat { align-items: center; justify-content: center; font: inherit; cursor: pointer; transition: background-color .15s; }
-.bar-stat:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
-.bar-stat .kk-ic { width: 17px; height: 17px; }
-.bar-stat.empty, html.bar-look-a body:not(.app-sidebar-collapsed) #sidebarControlsSlot .account-status-row.has-bar :is(#barBoostBtn, #barRushBtn).empty { color: color-mix(in srgb, var(--text) 45%, transparent); }
-.bar-stat.empty .kk-ic { filter: grayscale(1); opacity: .5; }
-
 /* ── Knox's Board Game button, beside the bar (January; board.js) ── */
 #brdPill[hidden] { display: none !important; }
 #appHeader #brdPill { display: none !important; }

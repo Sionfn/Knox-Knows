@@ -3127,10 +3127,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span id="headerUsageShort" aria-hidden="true">10</span>
       </button>
       </span>
-      <!-- Look A, "one card" (being compared with the dots, Dec 2; ?bar=a / ?bar=c): the
-           bar on top, Boosts | Rush Hours | board | streak under it. Tapping one asks first. -->
-      <button id="barBoostBtn" class="bar-stat bs-boost" type="button" onclick="knoxBarTap('boost')"></button>
-      <button id="barRushBtn" class="bar-stat bs-rush" type="button" onclick="knoxBarTap('rush')"></button>
       <!-- January: Knox's Board Game, with your rolls ready (board.js shows it). -->
       <button id="brdPill" type="button" onclick="window.knoxBoard?.open()" hidden><span class="brd-pill-ic" aria-hidden="true">🎲</span><span class="brd-pill-n"></span></button>
       </div>
@@ -4309,38 +4305,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // is saved; both = two stacked dots. No numbers here: the bar panel shows the
   // counts and the Use buttons (which ask first). While a Rush Hour runs the bar
   // itself turns gold, so the clock dot steps aside.
-  //
-  // Two looks are being compared on the preview (user, Dec 2): C = these dots
-  // (default) and A = "one card": the bar on top with Boosts | Rush Hours |
-  // board | streak under it. ?bar=a (or ?bar=1) / ?bar=c switches and remembers.
-  // Delete the one not picked.
-  (() => {
-    let look = 'c';
-    try { const q = new URLSearchParams(location.search).get('bar'); if (q === 'a' || q === '1' || q === 'c') localStorage.setItem('knoxBarLook', q === '1' ? 'a' : q); look = localStorage.getItem('knoxBarLook') || 'c'; } catch {}
-    document.documentElement.classList.toggle('bar-look-a', look === 'a');
-  })();
-  function paintBarStats(b) {
-    document.getElementById('headerUsage')?.closest('.account-status-row')?.classList.toggle('has-bar', !!b);
-    const bb = document.getElementById('barBoostBtn'), rb = document.getElementById('barRushBtn');
-    if (!b || !bb || !rb) return;
-    const running = b.rushUntil > Date.now();
-    bb.innerHTML = `${kic('boost')}<span>${b.boosts}</span>`;
-    bb.classList.toggle('empty', !b.boosts);
-    bb.title = !b.boosts ? 'Boosts: none right now — 2 new ones every Monday' : `Boosts: ${b.boosts} saved — tap to refill your study bar`;
-    rb.innerHTML = `${kic('alarm')}<span>${b.rush}</span>`;
-    rb.classList.toggle('empty', !b.rush);
-    rb.title = running ? `Rush Hour on until ${barTime(b.rushUntil)} (${b.rush} more saved)` : b.rush ? `Rush Hours: ${b.rush} saved — tap to start one (an hour where nothing uses your bar)` : 'Rush Hours: none yet — earn one with every 7 days of streak';
-    bb.setAttribute('aria-label', bb.title); rb.setAttribute('aria-label', rb.title);
-  }
-  // Look A's buttons: use it (after asking), or open the bar panel to explain.
-  window.knoxBarTap = function (kind) {
-    const b = window._knoxBar; if (!b) return;
-    if (kind === 'boost' && b.boosts) return window.knoxBarAction('boost');
-    if (kind === 'rush' && b.rush && !(b.rushUntil > Date.now())) return window.knoxBarAction('rush');
-    openUsageInfo();
-  };
   function paintBarDots(b) {
-    paintBarStats(b);
     const dots = document.getElementById('barDots'); if (!dots) return;
     const boost = !!b?.boosts, rush = !!b?.rush && !(b.rushUntil > Date.now());
     dots.hidden = !boost && !rush;
