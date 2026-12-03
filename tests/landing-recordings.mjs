@@ -18,6 +18,7 @@ function setup({ reduced = false, block = false } = {}) {
       this.attempts++;
       if (this.blocked) return Promise.reject(new Error('Autoplay blocked'));
       this.paused = false;
+      this.dispatchEvent(new Event('playing'));
       return Promise.resolve();
     },
     pause() {
@@ -25,28 +26,42 @@ function setup({ reduced = false, block = false } = {}) {
       this.paused = true;
     },
   });
+  const frame = Object.assign(new EventTarget(), {
+    attributes: new Map(),
+    setAttribute(name, value) { this.attributes.set(name, value); },
+    removeAttribute(name) { this.attributes.delete(name); },
+  });
+  video.parentElement = frame;
   const document = Object.assign(new EventTarget(), {
     hidden: false,
     querySelectorAll(selector) { return selector.includes('video') ? [video] : []; },
     getElementById() { return null; },
     createElement() { assert.fail('Recordings should not insert playback controls'); },
   });
-  let intersect;
+  let intersect, warm;
   class IntersectionObserver {
-    constructor(callback) {
-      intersect = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+    constructor(callback, options) {
+      const notify = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+      if (options.rootMargin) warm = notify;
+      else intersect = notify;
     }
+    disconnect() {}
     observe(element) { assert.equal(element, video); }
   }
   const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: true });
   runInNewContext(script, {
     document, window, IntersectionObserver, matchMedia: () => ({ matches: reduced }),
   });
-  return { video, document, intersect };
+  return { video, frame, document, intersect, warm };
 }
 
-test('recordings stay inline and play again when they return to view', () => {
-  const { video, document, intersect } = setup();
+test('nearby recordings warm up without playing, then play inline in view', () => {
+  const { video, document, intersect, warm } = setup();
+  warm(0);
+  assert.equal(video.preload, undefined);
+  warm(1);
+  assert.equal(video.preload, 'metadata');
+  assert.equal(video.attempts, 0);
   assert.equal(video.muted, true);
   assert.equal(video.playsInline, true);
   assert.ok(video.attributes.has('webkit-playsinline'));
@@ -68,14 +83,25 @@ test('recordings stay inline and play again when they return to view', () => {
 });
 
 test('autoplay can retry on reentry after the browser rejects playback', async () => {
-  const { video, intersect } = setup({ block: true });
+  const { video, frame, intersect } = setup({ block: true });
   intersect(1);
   await Promise.resolve();
   assert.equal(video.paused, true);
+  assert.equal(frame.attributes.get('role'), 'button');
   intersect(0);
   video.blocked = false;
   intersect(1);
   assert.equal(video.paused, false);
+});
+
+test('the frame itself can start inline playback when autoplay is blocked', async () => {
+  const { video, frame, intersect } = setup({ block: true });
+  intersect(1);
+  await Promise.resolve();
+  video.blocked = false;
+  frame.dispatchEvent(new Event('click'));
+  assert.equal(video.paused, false);
+  assert.equal(frame.attributes.has('role'), false);
 });
 
 test('reduced motion leaves recordings on their poster', () => {
