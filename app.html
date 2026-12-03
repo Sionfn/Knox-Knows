@@ -198,6 +198,14 @@
       /* Prevent rubber-band scroll exposing white edges on iOS */
       overscroll-behavior-y: none;
     }
+    /* Phone browsers colour their top strip (around the web address) from the
+       page background. The app's screens all paint their own background, so
+       this only sets that strip: white like the app's top bar and the landing
+       page (it was tan). Dark gets the dark top bar's color. !important so
+       the Christmas look's page color (christmas.css) doesn't tint it blue. */
+    @media (max-width: 900px) and (display-mode: browser), (hover: none) and (pointer: coarse) and (display-mode: browser) {
+      html, body { background: var(--surface) !important; }
+    }
     body {
       display: flex; flex-direction: column;
       /* On iOS, 100vh includes the address bar — use dvh (dynamic viewport
