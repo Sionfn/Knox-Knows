@@ -48,9 +48,10 @@
     }, { threshold: threshold || 0.35 }).observe(el);
   }
 
-  // Loop recordings inline while they are in view. Keep the poster when
-  // the browser blocks autoplay or the viewer prefers reduced motion.
+  // Warm the next recording without starting playback offscreen.
+  // If the browser requires a gesture, the recording frame itself can play it.
   function setupRecording(video) {
+    var frame = video.parentElement;
     var poster = video.getAttribute('poster');
     if (poster) video.style.backgroundImage = 'url("' + poster + '")';
     video.muted = true;
@@ -60,21 +61,63 @@
     video.setAttribute('disableremoteplayback', '');
     video.setAttribute('aria-hidden', 'true');
 
-    var visible = false;
+    var visible = false, tapRequired = reduced, attempt = 0;
+    function setTapRequired(required) {
+      tapRequired = required;
+      if (required) {
+        frame.setAttribute('role', 'button');
+        frame.setAttribute('aria-label', 'Play recording inline');
+        frame.tabIndex = 0;
+      } else {
+        frame.removeAttribute('role');
+        frame.removeAttribute('aria-label');
+        frame.removeAttribute('tabindex');
+      }
+    }
     function play(start) {
+      if (video.error) video.load();
       if (start !== undefined) video.currentTime = start;
       if (!video.paused) return;
+      var request = ++attempt;
       var result = video.play();
-      if (result && result.catch) result.catch(function () {});
+      if (result && result.catch) result.catch(function () {
+        if (request === attempt) setTapRequired(true);
+      });
     }
     function sync() {
-      if (!visible || document.hidden) video.pause();
-      else if (!reduced) play();
+      if (!visible || document.hidden) {
+        attempt++;
+        video.pause();
+        if (reduced) setTapRequired(true);
+      } else if (!reduced) {
+        play();
+      }
     }
 
+    if (reduced) setTapRequired(true);
+    frame.addEventListener('click', function () { if (tapRequired) play(); });
+    frame.addEventListener('keydown', function (event) {
+      if (tapRequired && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        play();
+      }
+    });
+    video.addEventListener('playing', function () { if (tapRequired) setTapRequired(false); });
+    video.addEventListener('pause', function () {
+      if (visible && !document.hidden && video.paused) setTapRequired(true);
+    });
+    video.addEventListener('error', function () { setTapRequired(true); });
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
     if ('IntersectionObserver' in window) {
+      if (!reduced) {
+        var warmup = new IntersectionObserver(function (entries) {
+          if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+          warmup.disconnect();
+          video.preload = 'metadata';
+        }, { rootMargin: '280px 0px' });
+        warmup.observe(video);
+      }
       new IntersectionObserver(function (entries) {
         var entry = entries[entries.length - 1];
         visible = entry.isIntersecting && entry.intersectionRatio >= 0.2;
