@@ -13,7 +13,9 @@ test('badges never show a ? cursor; the landing keeps its colors in Dark; Family
 
 test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe sign-in, tour waits for the Advent Calendar, lazy videos with less motion, Learn input', () => {
   const landing = src('landing.js'), index = src('index.html'), app = src('app.html'), tour = src('tour.js');
-  assert.match(landing, /var APP_STORE_URL = '';/);
+  // The iPhone app is live (Dec 2): every App Store button links to it, no "Coming soon" left.
+  assert.match(landing, /var APP_STORE_URL = 'https:\/\/apps\.apple\.com\/app\/id6833644500';/);
+  assert.doesNotMatch(index, /[Cc]oming soon/);
   assert.match(index, /if \(e\.target\.closest\?\.\('button, a'\)\) return;/);
   for (const page of [index, app]) assert.match(page, /Keep Tab \/ Shift\+Tab inside the open sign-in dialog/);
   assert.match(tour, /\.adv-wrap, \.kb-wrap, \.kb3-stage/);
@@ -42,8 +44,8 @@ test('Dec 1 last pass: knox-studied event, every promo card rotates (Mega longes
   for (const id of ['advent', 'advent25', 'xmasday', 'collector', 'golden', 'joined', 'founder', 's3', 's7', 's30', 's100', 'discord', 'flamefest']) assert.match(app, new RegExp(`\\{ id: '${id}', set: '(xmas|knox)'`));
   assert.match(app, /id="ddEarnedBadges"/);
   assert.match(app, /el\.appendChild\(window\.knoxBadgesSection\(\)\)/);
-  assert.match(app, /<div id="ddOwnerPreview" hidden>/);
-  assert.match(app, /if \(own\) own\.hidden = !window\.knoxIsOwner\?\.\(\);/);
+  // The owner's "December update walkthrough" box is gone from the account menu (user, Dec 2).
+  assert.doesNotMatch(app, /ddOwnerPreview|See the December update walkthrough/);
   assert.match(tour, /title: 'Simulations',/);
   assert.match(tour, /'Basic, scientific and graphing\./);
   assert.doesNotMatch(app, /kb-fox-wrap"><img/, 'Ask Knox badge uses its sidebar icon');
@@ -117,8 +119,9 @@ test('phones: light Knox top bars (app and landing), 2×2 topics, no Chrome exte
   assert.match(app, /\.suggestion-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 10px; \}/);
   assert.match(src('app.html'), /body:not\(\.app-guest\) #appHeader #darkModeToggle \{ display: none; \}/);
   assert.match(src('theme.js'), /window\.knoxOpenLook = function/);
-  const drawer = app.slice(app.indexOf('id="mobileHistoryDrawer"'), app.indexOf('id="drawerAccountBtn"'));
+  const drawer = app.slice(app.indexOf('id="mobileHistoryList"'), app.indexOf('id="drawerAccountBtn"'));
   assert.doesNotMatch(drawer, /chromewebstore/, 'no Chrome extension card on phones');
+  assert.doesNotMatch(drawer, /sidebar-advent-card|sidebar-discord-card/, 'no promo cards in the phone menu (Dec 2)');
   assert.match(app, /#learnModeBar \.lmb-more \{ display: none; \}/);
   assert.doesNotMatch(app, /linear-gradient/);
 });
@@ -188,4 +191,22 @@ test('What’s New has the full December 1 entry (incl. the Plus credits change)
   for (const t of ['The Simulation Lab', 'Graph anything', 'The Knox Advent Calendar', 'Knox’s Christmas blind bags', 'Christmas looks', 'Answers that check the web', 'Several photos in one message', 'Flashcards: Quiz me', 'Flashcards: Community and share links', 'Knox Plus: unlimited typed questions + 50 photo credits a day', 'Knox for iPhone is coming']) assert.ok(dec.includes(t), t);
   assert.match(dec, /stays fully unlimited until your next renewal/);
   assert.match(src('legal-theme.css'), /header \{ background:#FFFFFF !important; border-bottom:2px solid #E5E5E5 !important;/);
+});
+
+test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, posters behind every recording, two flames a row, no Chrome card on phones, iPhone app is out', () => {
+  const app = src('app.html'), index = src('index.html'), l = src('landing.css'), lj = src('landing.js');
+  const ddApp = app.slice(app.indexOf('#appAccountDropdown {'), app.indexOf('}', app.indexOf('#appAccountDropdown {')));
+  assert.match(ddApp, /overflow-y: auto/);
+  const ddLanding = index.slice(index.indexOf('.account-dropdown {'), index.indexOf('}', index.indexOf('.account-dropdown {')));
+  assert.match(ddLanding, /max-height: calc\(100dvh/); assert.match(ddLanding, /overflow-y: auto/);
+  assert.match(l, /\.kl-app-phones \{ height:470px; transform:scale\(\.76\); \}/);
+  assert.match(l, /\.kl-app-phones \.kl-phone\.back \{ transform:translateX\(-80px\)/);
+  assert.match(l, /\.kl-app-phones \.kl-phone\.front \{ transform:translateX\(68px\)/);
+  assert.match(lj, /v\.style\.backgroundImage = 'url\("' \+ poster \+ '"\)'/);
+  assert.match(lj, /whenNear\(v, function \(\) \{ if \(v\.preload !== 'auto'\) v\.preload = 'auto'; \}\);/);
+  assert.match(index, /threshold: 0\.05, rootMargin: '0px 0px 25% 0px'/);
+  assert.match(l, /\.kl-flames \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(l, /\.kl-platform\[href\*="chromewebstore"\] \{ display:none; \}/);
+  assert.match(app, /\.sa-row:has\(\.sa-size\) \.sa-copy \{ flex-basis: 100%; \}/);
+  assert.doesNotMatch(index, /soon on iPhone/);
 });
