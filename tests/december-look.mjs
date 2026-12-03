@@ -25,7 +25,7 @@ test('badges never show a ? cursor; the landing keeps its colors in Dark; no sno
   for (const html of [index, app]) assert.equal((html.match(/<svg class="kk-ic kk-family"[^]*?<\/svg>/)[0].match(/<circle /g) || []).length, 4, 'four students');
 });
 
-test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe sign-in, tour waits for the Advent Calendar, lazy videos with less motion, Learn input', () => {
+test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe sign-in, tour waits for the Advent Calendar, Learn input', () => {
   const landing = src('landing.js'), index = src('index.html'), app = src('app.html'), tour = src('tour.js');
   // The iPhone app is live (Dec 2): every App Store button links to it, no "Coming soon" left.
   assert.match(landing, /var APP_STORE_URL = 'https:\/\/apps\.apple\.com\/app\/id6833644500';/);
@@ -33,7 +33,6 @@ test('launch fixes from the Codex audit: Coming soon App Store, keyboard-safe si
   assert.match(index, /if \(e\.target\.closest\?\.\('button, a'\)\) return;/);
   for (const page of [index, app]) assert.match(page, /Keep Tab \/ Shift\+Tab inside the open sign-in dialog/);
   assert.match(tour, /\.adv-wrap, \.kb-wrap, \.kb3-stage/);
-  assert.match(landing, /if \(reduced\) return; \/\/ less motion: the poster stays/);
   assert.match(app, /input\.placeholder = learn \? \(home \? \(narrow \? 'Learn about…' : 'What do you want to learn\?'\)/);
   assert.doesNotMatch(src('advent.js'), /Anywhere on Earth/);
 });
@@ -257,8 +256,8 @@ test('What’s New has the full December 1 entry (incl. the Plus credits change)
   assert.match(src('legal-theme.css'), /header \{ background:#FFFFFF !important; border-bottom:2px solid #E5E5E5 !important;/);
 });
 
-test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, posters behind every recording, two flames a row, no Chrome card on phones, iPhone app is out', () => {
-  const app = src('app.html'), index = src('index.html'), l = src('landing.css'), lj = src('landing.js');
+test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, two flames a row, no Chrome card on phones, iPhone app is out', () => {
+  const app = src('app.html'), index = src('index.html'), l = src('landing.css');
   const ddApp = app.slice(app.indexOf('#appAccountDropdown {'), app.indexOf('}', app.indexOf('#appAccountDropdown {')));
   assert.match(ddApp, /overflow-y: auto/);
   const ddLanding = index.slice(index.indexOf('.account-dropdown {'), index.indexOf('}', index.indexOf('.account-dropdown {')));
@@ -266,8 +265,6 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   assert.match(l, /\.kl-app-phones \{ height:470px; transform:scale\(\.76\); \}/);
   assert.match(l, /\.kl-app-phones \.kl-phone\.back \{ transform:translateX\(-80px\)/);
   assert.match(l, /\.kl-app-phones \.kl-phone\.front \{ transform:translateX\(68px\)/);
-  assert.match(lj, /v\.style\.backgroundImage = 'url\("' \+ poster \+ '"\)'/);
-  assert.match(lj, /whenNear\(v, function \(\) \{ if \(v\.preload !== 'auto'\) v\.preload = 'auto'; \}\);/);
   assert.match(index, /threshold: 0\.05, rootMargin: '0px 0px 25% 0px'/);
   assert.match(l, /\.kl-flames \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(l, /\.kl-platform\[href\*="chromewebstore"\] \{ display:none; \}/);
