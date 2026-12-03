@@ -18,22 +18,18 @@ function setup({ reduced = false, block = false } = {}) {
       this.attempts++;
       if (this.blocked) return Promise.reject(new Error('Autoplay blocked'));
       this.paused = false;
-      this.dispatchEvent(new Event('playing'));
       return Promise.resolve();
     },
     pause() {
       if (this.paused) return;
       this.paused = true;
-      this.dispatchEvent(new Event('pause'));
     },
   });
-  const button = Object.assign(new EventTarget(), { setAttribute() {} });
-  video.parentElement = { appendChild(child) { assert.equal(child, button); } };
   const document = Object.assign(new EventTarget(), {
     hidden: false,
     querySelectorAll(selector) { return selector.includes('video') ? [video] : []; },
     getElementById() { return null; },
-    createElement() { return button; },
+    createElement() { assert.fail('Recordings should not insert playback controls'); },
   });
   let intersect;
   class IntersectionObserver {
@@ -45,13 +41,12 @@ function setup({ reduced = false, block = false } = {}) {
   const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: true });
   runInNewContext(script, {
     document, window, IntersectionObserver, matchMedia: () => ({ matches: reduced }),
-    setTimeout, clearTimeout,
   });
-  return { video, button, document, intersect };
+  return { video, document, intersect };
 }
 
 test('recordings stay inline and play again when they return to view', () => {
-  const { video, button, document, intersect } = setup();
+  const { video, document, intersect } = setup();
   assert.equal(video.muted, true);
   assert.equal(video.playsInline, true);
   assert.ok(video.attributes.has('webkit-playsinline'));
@@ -60,7 +55,6 @@ test('recordings stay inline and play again when they return to view', () => {
   assert.equal(video.attempts, 0);
   intersect(0.5);
   assert.equal(video.paused, false);
-  assert.equal(button.hidden, true);
   intersect(0.1);
   assert.equal(video.paused, true);
   intersect(0.5);
@@ -73,27 +67,29 @@ test('recordings stay inline and play again when they return to view', () => {
   assert.equal(video.paused, false);
 });
 
-test('an autoplay rejection offers tap to play, while a stale rejection stays hidden', async () => {
-  const { video, button, intersect } = setup({ block: true });
+test('autoplay can retry on reentry after the browser rejects playback', async () => {
+  const { video, intersect } = setup({ block: true });
   intersect(1);
+  await Promise.resolve();
+  assert.equal(video.paused, true);
   intersect(0);
-  await Promise.resolve();
-  assert.equal(button.hidden, true);
-
-  intersect(1);
-  await Promise.resolve();
-  assert.equal(button.hidden, false);
   video.blocked = false;
-  button.dispatchEvent(new Event('click'));
+  intersect(1);
   assert.equal(video.paused, false);
-  assert.equal(button.hidden, true);
 });
 
-test('reduced motion keeps demos still until the viewer presses Play', () => {
-  const { video, button, intersect } = setup({ reduced: true });
+test('reduced motion leaves recordings on their poster', () => {
+  const { video, intersect } = setup({ reduced: true });
   intersect(1);
   assert.equal(video.attempts, 0);
-  assert.equal(button.hidden, false);
-  button.dispatchEvent(new Event('click'));
-  assert.equal(video.paused, false);
+});
+
+test('all landing recordings use muted inline loops without native controls', () => {
+  const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const tags = [...markup.matchAll(/<video class="kl-rec"[^>]*>/g), ...script.matchAll(/<video class="kl-rec"[^>]*>/g)];
+  assert.equal(tags.length, 8);
+  for (const [tag] of tags) {
+    for (const attr of ['muted', 'playsinline', 'loop']) assert.match(tag, new RegExp(' ' + attr + '\\b'));
+    assert.doesNotMatch(tag, / controls\b/);
+  }
 });
