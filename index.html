@@ -75,7 +75,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=4">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
-  <!-- No home-screen web app any more (Dec 2026): the iPhone app is coming, so Add to Home Screen just makes a bookmark. -->
+  <!-- No home-screen web app any more (Dec 2026): there's a real iPhone app, so Add to Home Screen just makes a bookmark. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FFFFFF">
   <title>Knox Knows — Stop Guessing. Start Knowing.</title>
@@ -538,9 +538,12 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 
     /* ── PHONE MENU — matches the app's phone drawer ───────────────── */
     #mobileNav { position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,0.45); }
+    /* The whole menu scrolls (the "On this page" list used to be squeezed
+       into a small box, cut off below "FAQ"); account row pinned at the bottom. */
     #mobileNav .ln-panel {
       position:absolute; top:0; left:0; bottom:0; width:85%; max-width:300px;
-      background:var(--surface); display:flex; flex-direction:column; overflow:hidden;
+      background:var(--surface); display:flex; flex-direction:column;
+      overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
       box-shadow:8px 0 32px rgba(0,0,0,0.15); animation:lnSlide .25s ease;
     }
     @keyframes lnSlide { from { transform:translateX(-100%); } to { transform:translateX(0); } }
@@ -561,7 +564,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       padding:15px 15px 8px; font-size:11px; font-weight:900; letter-spacing:0.08em;
       text-transform:uppercase; color:var(--text-light); flex-shrink:0;
     }
-    #mobileNav .ln-body { flex:1; overflow-y:auto; padding:0 10px 8px; display:flex; flex-direction:column; gap:3px; overscroll-behavior:contain; }
+    #mobileNav .ln-body { flex:1 0 auto; padding:0 10px 8px; display:flex; flex-direction:column; gap:3px; }
     #mobileNav .ln-link {
       display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px;
       font-size:14px; font-weight:800; color:var(--text-light); text-decoration:none;
@@ -584,23 +587,10 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     #mobileNav .ln-price { color:var(--purple); background:var(--purple-light); box-shadow:0 3px 0 var(--purple-dark); }
     #mobileNav .ln-faq   { color:var(--orange); background:var(--orange-cream); box-shadow:0 3px 0 var(--orange-dark); }
     #mobileNav .ln-rev   { color:var(--blue); background:var(--blue-light); box-shadow:0 3px 0 var(--blue-dark, #0A85C2); }
-    #mobileNav .ln-ext {
-      display:flex; align-items:center; gap:10px; margin:8px; padding:10px 12px; border-radius:14px;
-      background:var(--blue-light); border:2px solid var(--blue); box-shadow:0 3px 0 var(--blue-dark);
-      text-decoration:none; flex-shrink:0;
-    }
-    #mobileNav .ln-ext img { width:36px; height:36px; border-radius:10px; object-fit:cover; border:2px solid var(--orange); flex-shrink:0; }
-    #mobileNav .ln-ext-copy { display:flex; flex-direction:column; min-width:0; flex:1; }
-    #mobileNav .ln-ext-copy strong { font-size:13px; font-weight:900; color:var(--text); }
-    #mobileNav .ln-ext-copy span { font-size:12px; font-weight:800; color:var(--blue); }
-    #mobileNav .ln-ext-arrow { color:var(--blue); font-weight:900; font-size:18px; }
-    #mobileNav .ln-discord { --discord:#5865F2; border-color:var(--discord); box-shadow:0 3px 0 #3C45A5; background:color-mix(in srgb, var(--discord) 12%, var(--surface)); margin-bottom:8px; }
-    #mobileNav .ln-discord .discord-icon { width:36px; height:36px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--discord); color:#fff; box-shadow:0 2px 0 #3C45A5; }
-    #mobileNav .ln-discord .ln-ext-copy span, #mobileNav .ln-discord .ln-ext-arrow { color:var(--discord); }
-    html[data-theme="dark"] #mobileNav .ln-discord .ln-ext-copy span, html[data-theme="dark"] #mobileNav .ln-discord .ln-ext-arrow { color:#8C95FF; }
     #mobileNav .ln-footer {
       flex-shrink:0; padding:10px 10px calc(10px + env(safe-area-inset-bottom));
       border-top:1px solid var(--border);
+      position:sticky; bottom:0; z-index:1; background:var(--surface);
     }
     #lnAccountBtn {
       display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px;
@@ -773,7 +763,12 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       border-radius: 20px;
       box-shadow: 0 12px 28px rgba(0,0,0,0.15);
       min-width: 260px;
-      overflow: hidden;
+      /* Scrolls when it's taller than the screen, so Sign out is always reachable. */
+      max-height: calc(100dvh / var(--kz, 1) - 90px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       display: none;
       z-index: 9999;
     }
@@ -2463,16 +2458,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       </a>
     </div>
 
-    <a class="ln-ext ln-discord" href="https://discord.gg/34mMzXc5zG" target="_blank" rel="noopener noreferrer" aria-label="Join the Knox Discord — become a Knox Ambassador">
-      <span class="discord-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.84a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.43 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.92 1.53.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg></span>
-      <span class="ln-ext-copy"><strong>Join the Knox Discord</strong><span>Become a Knox Ambassador</span></span>
-      <span class="ln-ext-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="ln-ext" href="https://chromewebstore.google.com/detail/knox-knows-%E2%80%94-ai-homework/pjhciemclfgmgfapnecoageieniegfnp" target="_blank" rel="noopener noreferrer" aria-label="Get the Knox Knows Chrome extension from the Chrome Web Store">
-      <img src="./knox-logo-square.jpg" alt="" loading="lazy">
-      <span class="ln-ext-copy"><strong>Knox in your browser</strong><span>Get the Chrome extension</span></span>
-      <span class="ln-ext-arrow" aria-hidden="true">↗</span>
-    </a>
+    <!-- No promo cards in the phone menu (a Chrome extension can't be added on a phone). -->
 
     <div class="ln-footer">
       <button id="lnAccountBtn" onclick="closeMobileNav();window.openSettings&&window.openSettings();" aria-label="Account and plan">
@@ -2531,7 +2517,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <span><b>New</b> · Simulations, graphs &amp; more</span><span aria-hidden="true">→</span>
       </a>
       <h1 class="kl-h1"><span class="kl-line"><span class="kl-c-orange">Snap</span> it.</span><span class="kl-line"><span class="kl-c-purple">Learn</span> it.</span><span class="kl-line"><span class="kl-c-green">Remember</span> it.</span></h1>
-      <p class="kl-lead">Knox Knows is the AI tutor that teaches instead of just telling. Snap any homework question, get it explained step by step, then lock it in with flashcards timed for right before you'd forget. Free on the web, and the iPhone app is coming soon.</p>
+      <p class="kl-lead">Knox Knows is the AI tutor that teaches instead of just telling. Snap any homework question, get it explained step by step, then lock it in with flashcards timed for right before you'd forget. Free on the web and on iPhone.</p>
       <div class="kl-cta-row">
         <a class="kl-btn kl-btn-orange" href="/app">Try Knox free <span aria-hidden="true">→</span></a>
         <a class="kl-store" data-appstore href="#get-the-app"><svg><use href="#kli-apple"/></svg><span><small>Download on the</small>App Store</span></a>
@@ -2574,7 +2560,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     <header class="kl-head reveal">
       <span class="kl-eyebrow">How Knox works</span>
       <h2 class="kl-h2">One app for <em>every part</em> of studying</h2>
-      <p class="kl-sub">Ask a question, learn it step by step, remember it with flashcards and keep a streak going — on the web now, and soon on iPhone. Here's each part, recorded for real.</p>
+      <p class="kl-sub">Ask a question, learn it step by step, remember it with flashcards and keep a streak going — on the web and on iPhone. Here's each part, recorded for real.</p>
     </header>
     <nav class="kl-modes reveal" aria-label="Knox modes">
       <a class="kl-mode m-orange" href="#ask" onclick="smoothScroll('ask',event)"><i><svg><use href="#kli-ask"/></svg></i>Ask Knox</a>
@@ -2732,7 +2718,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     <div class="kl-streak-grid">
       <div class="kl-card m-green reveal"><span class="kl-ic"><svg><use href="#kli-target"/></svg></span><h3>Daily goal</h3><p>Pick how much to study each day. Your goal ring fills as you go.</p></div>
       <div class="kl-card m-blue reveal"><span class="kl-ic"><svg><use href="#kli-shield"/></svg></span><h3>Flame Shields</h3><p>Missed a day? A shield keeps your streak safe.</p></div>
-      <div class="kl-card m-orange reveal"><span class="kl-ic"><svg><use href="#kli-bell"/></svg></span><h3>Reminders</h3><p>Coming soon: the iPhone app reminds you before your flame goes out.</p></div>
+      <div class="kl-card m-orange reveal"><span class="kl-ic"><svg><use href="#kli-bell"/></svg></span><h3>Reminders</h3><p>The iPhone app reminds you before your flame goes out.</p></div>
     </div>
   </div>
 </section>
@@ -2764,7 +2750,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   <div class="kl-wrap">
     <div class="kl-app-grid">
       <div class="reveal-left">
-        <span class="kl-eyebrow"><svg><use href="#kli-apple"/></svg>Knox Knows for iPhone · Coming soon</span>
+        <span class="kl-eyebrow"><svg><use href="#kli-apple"/></svg>Knox Knows for iPhone</span>
         <h2 class="kl-h2">Knox <em>in your pocket.</em></h2>
         <p class="kl-sub">The whole Knox Knows app, made for iPhone. Snap questions with your camera, keep your flame on your Home Screen, and pick up right where you left off on the web.</p>
         <div class="kl-app-feats">
@@ -3216,7 +3202,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   <div class="kl-wrap reveal">
     <img src="./knox-logo-square.jpg" alt="Knox the fox">
     <h2 class="kl-h2">Stop guessing. <em>Start knowing.</em></h2>
-    <p class="kl-sub" style="max-width:620px;margin:0 auto">Free forever, no credit card. On the web and in Chrome, and soon on iPhone.</p>
+    <p class="kl-sub" style="max-width:620px;margin:0 auto">Free forever, no credit card. On the web, in Chrome and on iPhone.</p>
     <div class="kl-cta-row">
       <a class="kl-btn kl-btn-orange" href="/app">Try Knox free <span aria-hidden="true">→</span></a>
       <a class="kl-store" data-appstore href="#get-the-app"><svg><use href="#kli-apple"/></svg><span><small>Download on the</small>App Store</span></a>
@@ -5769,7 +5755,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         entry.target.classList.add('visible');
       }
     });
-  }, { threshold: 0.05 });
+  }, { threshold: 0.05, rootMargin: '0px 0px 25% 0px' }); // fades in just before it scrolls on screen, so fast scrolling doesn't show blank space
 
   document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-pop, .section-title-underline').forEach(el => {
     revealObserver.observe(el);

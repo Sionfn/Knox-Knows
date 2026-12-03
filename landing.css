@@ -525,10 +525,18 @@ html[data-theme="dark"] .kl-msg.good { color:var(--green); } html[data-theme="da
   .kl-qgrid, .kl-app-feats { grid-template-columns:1fr; }
   .kl-window-body { padding:14px; min-height:330px; }
   .kl-window-body .kl-me { margin-left:30px; }
-  .kl-app-phones { height:520px; transform:scale(.86); }
-  .kl-app-phones .kl-phone.back { transform:translateX(-90px) rotate(-7deg) scale(.86); }
-  .kl-app-phones .kl-phone.front { transform:translateX(50px) rotate(4deg); }
+  /* The pair is centered on the screen as a whole (the back phone used to
+     hang off the left edge while the right side had room to spare). */
+  .kl-app-phones { height:470px; transform:scale(.76); }
+  .kl-app-phones .kl-phone.back { transform:translateX(-80px) rotate(-7deg) scale(.86); }
+  .kl-app-phones .kl-phone.front { transform:translateX(68px) rotate(4deg); }
+  .kl-app-phones .kl-widget { right:-22px; }
   .kl-camstage { height:400px; }
+  /* No Chrome extension card on phones: it can't be added there. */
+  .kl-platform[href*="chromewebstore"] { display:none; }
+  /* Two flame cards a row (they were one tall card a row). */
+  .kl-flames { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .kl-flamecard { width:auto; padding:16px 10px; }
 }
 .kl-caption { display:none; }
 
@@ -586,7 +594,7 @@ nav.kl-modes { overflow:visible; padding-bottom:6px; }
    status bar, Dynamic Island and tab bar). */
 .kl-rec-phone::after { display:none; }
 .kl-rec-phone .kl-scene { padding:0; }
-.kl-rec { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#FFF8EC; }
+.kl-rec { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#FFF8EC center / cover no-repeat; }
 .kl-rec-stage { display:flex; justify-content:center; }
 .kl-widget .kl-emoji-flame { font-size:36px; }
 

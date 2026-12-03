@@ -6,9 +6,8 @@
 
   // The App Store link (Knox Knows, app id 6833644500). Every App Store button
   // uses it. Emptying it turns the buttons back into "Coming soon to the App Store".
-  // Empty until the app is public on the App Store (id 6833644500 is still in review): then
-  // set it to 'https://apps.apple.com/app/id6833644500'.
-  var APP_STORE_URL = '';
+  // Live on the App Store since December 2026.
+  var APP_STORE_URL = 'https://apps.apple.com/app/id6833644500';
 
   // Opening the page always starts at the top, so the hero is never half under the
   // header (browsers bring back an old scroll spot on reload). Links to a section
@@ -101,12 +100,31 @@
     whenSeen(tour, function () { inView = true; if (!reduced) tv.preload = 'auto'; sync(); }, function () { inView = false; sync(); }, 0.25); // with less motion it loads when you tap a step
   }
 
+  // Scrolling fast used to show empty cream screens for a moment: Safari can
+  // drop a video's poster while the video itself is still loading. The poster
+  // now also sits behind the video, so a screen is never blank once its
+  // picture is in, and each video starts loading a screen before it's reached.
+  var backdrop = function (v) {
+    var poster = v && v.getAttribute('poster');
+    if (poster) v.style.backgroundImage = 'url("' + poster + '")';
+  };
+  function whenNear(el, fn) {
+    if (!('IntersectionObserver' in window)) { fn(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); fn(); }
+    }, { rootMargin: '100% 0px 100% 0px' });
+    io.observe(el);
+  }
+
   // A looping recording that plays only while it's on screen.
   var loopWhenSeen = function (v) {
     if (!v) return;
+    backdrop(v);
     if (reduced) return; // less motion: the poster stays, nothing downloads
+    whenNear(v, function () { if (v.preload !== 'auto') v.preload = 'auto'; });
     whenSeen(v, function () { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); }, function () { v.pause(); }, 0.3);
   };
+  if (tour) backdrop($('#klTourVideo', tour));
 
   // ── ASK, LEARN, SNAP, FLASHCARDS: real recordings of the website and the iPhone app ──
   $$('.kl-feature .kl-rec-stage video, .kl-feature .kl-duo video').forEach(loopWhenSeen);
