@@ -209,4 +209,10 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   assert.match(l, /\.kl-platform\[href\*="chromewebstore"\] \{ display:none; \}/);
   assert.match(app, /\.sa-row:has\(\.sa-size\) \.sa-copy \{ flex-basis: 100%; \}/);
   assert.doesNotMatch(index, /soon on iPhone/);
+  // The landing hero is Knox tan under the white top bar, like the app.
+  assert.match(l, /#home\.kl-hero \{ background: var\(--cream\); \}/);
+  // Free saves 30 in December on the landing page too (same dates as the app and api/_december.js).
+  assert.match(index, /window\.knoxFreeCap = function \(\) \{ var t = Date\.now\(\); return t >= Date\.parse\('2026-12-01T08:00:00Z'\) && t < Date\.parse\('2027-01-01T08:00:00Z'\) \? 30 : 20; \};/);
+  assert.equal((index.match(/<span data-free-cap>20<\/span>/g) || []).length, 4);
+  assert.match(index, /up to ' \+ window\.knoxFreeCap\(\) \+ ' saved'/);
 });

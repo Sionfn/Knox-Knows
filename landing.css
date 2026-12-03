@@ -1106,3 +1106,9 @@ html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::before { backg
 html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::after { background: rgba(255, 138, 43, .13); }
 html[data-theme="dark"]:not(.knox-christmas) :is(#how-it-works, #faq) { background: color-mix(in srgb, #FFB866 5%, var(--cream)) !important; }
 html[data-theme="dark"]:not(.knox-christmas) :is(#tools, #subjects, #reviews, #gift-christmas, .kl-final) { background: var(--cream) !important; }
+
+/* Dec 2: the hero under the white top bar is Knox tan, like the app's main
+   area (it was white). The Christmas look keeps its frosty blue; Dark has its
+   own. The little platform pills turn white so they still stand out. */
+#home.kl-hero { background: var(--cream); }
+#home .kl-platforms span { background: var(--surface); }
