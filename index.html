@@ -2288,6 +2288,12 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   <link rel="stylesheet" href="/pumpkin-patch.css">
 <link rel="stylesheet" href="/hover-steady.css">
   <link rel="stylesheet" href="./landing.css">
+<script>
+  // Free saves up to 30 credits all December (api/_december.js), 20 otherwise,
+  // same as the app. Numbers marked data-free-cap follow it.
+  window.knoxFreeCap = function () { var t = Date.now(); return t >= Date.parse('2026-12-01T08:00:00Z') && t < Date.parse('2027-01-01T08:00:00Z') ? 30 : 20; };
+  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('[data-free-cap]').forEach(function (s) { s.textContent = window.knoxFreeCap(); }); });
+</script>
 </head>
 <body class="landing-loading">
 
@@ -2840,7 +2846,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <div class="pt-sub">No card needed</div>
         <ul class="kp-list">
           <li><i aria-hidden="true">✓</i>10 credits to start, then +5 every day</li>
-          <li><i aria-hidden="true">✓</i>Save up to 20 (a photo or file is 2)</li>
+          <li><i aria-hidden="true">✓</i>Save up to <span data-free-cap>20</span> (a photo or file is 2)</li>
           <li><i aria-hidden="true">✓</i>Ask Knox, Learn, Simulations and the Calculator</li>
           <li><i aria-hidden="true">✓</i>Flashcards, 10 cards per Knox deck</li>
           <li><i aria-hidden="true">✓</i>Learn lessons up to 20 replies</li>
@@ -2933,7 +2939,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <div class="pt-row pt-last"><div class="pt-label">Mega extras***<small>Custom flashcard decks and backgrounds, the Mega badge and the highest limits on everything.</small></div><div><span class="pt-no">—</span></div><div><span class="pt-no">—</span></div><div><span class="pt-yes">✓</span></div></div>
     </div>
 
-    <p class="kp-foot" style="text-align:center;font-size:12px;font-weight:600;color:var(--text-light);margin-top:14px;">*Credits refill every day: Free starts at 10, then +5 a day, saving up to 20. A typed question is 1 credit, a photo or file 2. Knox Plus has unlimited typed questions and gets +50 credits a day for photos and files, saving up to 200. Every plan gets Ask Knox, Learn mode and the Calculator, with the same AI.</p>
+    <p class="kp-foot" style="text-align:center;font-size:12px;font-weight:600;color:var(--text-light);margin-top:14px;">*Credits refill every day: Free starts at 10, then +5 a day, saving up to <span data-free-cap>20</span>. A typed question is 1 credit, a photo or file 2. Knox Plus has unlimited typed questions and gets +50 credits a day for photos and files, saving up to 200. Every plan gets Ask Knox, Learn mode and the Calculator, with the same AI.</p>
     <p class="kp-foot" style="text-align:center;font-size:12px;font-weight:600;color:var(--text-light);margin:6px auto 0;max-width:760px;line-height:1.5;">**Knox Knows Discord Server: everyone can join the community server. Knox Plus members get their own Plus lounge. Mega Knox members get the private Mega lounge, an early-access channel, the Mega hangout voice chat and a direct line to the founder, plus a vote on what Knox builds next.</p>
     <p class="kp-foot" style="text-align:center;font-size:12px;font-weight:600;color:var(--text-light);margin:6px auto 0;max-width:760px;line-height:1.5;">***Mega extras: custom flashcard decks (choose the difficulty, plus fill-in-the-blank and true/false cards), the <svg class="kk-ic kk-gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/></svg> Mega badge, and the highest limits — files twice as long, decks made from up to 10 photos of your notes (Plus: 5), 100 Knox-made decks a day (Plus: 40) and Learn lessons of 50 replies (Plus: 30, Free: 20).</p>
 
@@ -3067,7 +3073,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
           <span class="knox-faq-icon" aria-hidden="true">+</span>
         </summary>
         <div class="knox-faq-body">
-          Knox lives at <a href="/app">knoxknowsapp.com/app</a>. Sign up free and get 10 questions to start, then 5 more every day (save up to 20) — the same quality as paid. Knox Plus gets unlimited typed questions and 50 credits a day for photos and files; Mega Knox is unlimited.
+          Knox lives at <a href="/app">knoxknowsapp.com/app</a>. Sign up free and get 10 questions to start, then 5 more every day (save up to <span data-free-cap>20</span>) — the same quality as paid. Knox Plus gets unlimited typed questions and 50 credits a day for photos and files; Mega Knox is unlimited.
         </div>
       </details>
 
@@ -3838,7 +3844,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
         <p style="margin:0 0 22px;font-size:15px;font-weight:600;color:var(--text-light);line-height:1.5;">Your Knox Knows account is ready to go.</p>
         <div style="background:var(--cream);border:1.5px solid #FFE0C2;border-radius:16px;padding:18px 20px;margin-bottom:24px;text-align:left;">
           <p style="margin:0;font-size:14px;font-weight:600;color:var(--text-light);line-height:1.6;">
-            You've got <strong style="color:var(--text);">10 free questions to start</strong>, plus 5 more every day (up to 20 saved) across every subject. Type a question or snap a photo of your homework — Knox handles both.
+            You've got <strong style="color:var(--text);">10 free questions to start</strong>, plus 5 more every day (up to <span data-free-cap>20</span> saved) across every subject. Type a question or snap a photo of your homework — Knox handles both.
           </p>
         </div>
         <button id="knoxWelcomeCta" style="width:100%;padding:15px;border-radius:16px;font-size:15px;font-weight:900;font-family:inherit;border:none;background:var(--orange);color:white;cursor:pointer;box-shadow:0 4px 0 var(--orange-dark);transition:filter 0.12s,box-shadow 0.12s;margin-bottom:8px;" onmouseover="this.style.filter='brightness(1.07)';this.style.boxShadow='0 5px 0 var(--orange-dark)'" onmouseout="this.style.filter='';this.style.boxShadow='0 4px 0 var(--orange-dark)'">
@@ -4091,7 +4097,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
                 ? { cls: 'mega',  icon: '💎', name: 'Mega Knox', tag: window.userAmbassador ? 'Knox Ambassador · everything Knox has' : 'Everything Knox has' }
                 : tier === 'plus'
                 ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited typed questions' }
-                : { cls: 'free',  icon: '🪙', name: 'Free',      tag: '5 free/day, up to 20 saved' };
+                : { cls: 'free',  icon: '🪙', name: 'Free',      tag: '5 free/day, up to ' + window.knoxFreeCap() + ' saved' };
       dPlan.innerHTML = '';
       const card = document.createElement('div');
       card.className = 'dd-plan-card dd-plan-' + cfg.cls;
@@ -4689,7 +4695,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     const planColors = { free: '#6B7280', super: '#22C55E', plus: '#22C55E', max: '#D4A000' };
     const planEmojis = { free: '🐾', super: '⚡', plus: '⚡', max: '💎' };
     const planDescs  = {
-      free:   'You\'re on the free plan — 5 questions a day, save up to 20, no card needed.',
+      free:   'You\'re on the free plan — 5 questions a day, save up to ' + window.knoxFreeCap() + ', no card needed.',
       super:  'Unlimited typed questions, plus 50 credits a day for photos and files (save up to 200).',
       plus:   'Unlimited typed questions, plus 50 credits a day for photos and files (save up to 200).',
       max:    'Everything Knox has — the biggest custom flashcard decks, early access and the highest limits.',
