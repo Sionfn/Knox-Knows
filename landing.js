@@ -77,10 +77,13 @@
       if (!active() || preview) return;
       preview = document.createElement('img');
       preview.alt = '';
+      preview.onerror = function () {
+        if (this.src.endsWith('.avif')) this.src = this.src.replace(/\.avif$/, '.webp');
+      };
       preview.className = 'kl-rec-preview';
       frame.appendChild(preview);
       if (showChapters) stopChapters = showChapters(preview);
-      else preview.src = poster.replace('/landing/', '/landing/previews/').replace(/\.jpg$/, '.webp');
+      else preview.src = poster.replace('/landing/', '/landing/previews/').replace(/\.jpg$/, '.avif');
     }
     function watchForStall() {
       clearTimeout(stallTimer);
@@ -161,7 +164,7 @@
       var chapter = stepAt(tv.currentTime || 0);
       function loadChapter() {
         mark(chapter);
-        image.src = '/media/landing/previews/tour-' + chapter + '.webp';
+        image.src = '/media/landing/previews/tour-' + chapter + '.avif';
       }
       image.onload = function () {
         var began = performance.now();

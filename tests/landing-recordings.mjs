@@ -95,7 +95,7 @@ test('autoplay retries as soon as the video enters view if the early attempt was
   warm(1);
   await Promise.resolve();
   assert.equal(video.paused, true);
-  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.webp');
+  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.avif');
   video.blocked = false;
   intersect(0.001);
   assert.equal(video.paused, false);
@@ -106,6 +106,8 @@ test('a blocked nearby recording shows a looping preview even with reduced motio
   const { frame, warm } = setup({ reduced: true, block: true });
   warm(1);
   await Promise.resolve();
+  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.avif');
+  frame.preview.onerror();
   assert.equal(frame.preview.src, '/media/landing/previews/web-ask.webp');
   warm(0);
   assert.equal(frame.preview, null);
