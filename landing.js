@@ -48,8 +48,8 @@
     }, { threshold: threshold || 0.35 }).observe(el);
   }
 
-  // Keep the videos inside their demo frames. Browsers may block muted
-  // autoplay (for example, on low power), so provide an inline play button.
+  // Loop recordings inline while they are in view. Keep the poster when
+  // the browser blocks autoplay or the viewer prefers reduced motion.
   function setupRecording(video) {
     var poster = video.getAttribute('poster');
     if (poster) video.style.backgroundImage = 'url("' + poster + '")';
@@ -60,54 +60,18 @@
     video.setAttribute('disableremoteplayback', '');
     video.setAttribute('aria-hidden', 'true');
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'kl-rec-play';
-    button.setAttribute('aria-label', 'Play recording');
-    button.textContent = '▶';
-    button.hidden = !reduced;
-    video.parentElement.appendChild(button);
-
-    var visible = false, request = 0, loadingTimer = 0;
-    function clearLoading() {
-      clearTimeout(loadingTimer);
-      loadingTimer = 0;
-    }
-    function showPlay() {
-      clearLoading();
-      button.hidden = false;
-    }
-    function play(manual, start) {
-      if (!manual && (!video.paused || loadingTimer)) return;
-      var attempt = ++request;
-      clearLoading();
-      if (manual && video.error) video.load();
+    var visible = false;
+    function play(start) {
       if (start !== undefined) video.currentTime = start;
-      loadingTimer = setTimeout(showPlay, 4000);
+      if (!video.paused) return;
       var result = video.play();
-      if (result && result.catch) result.catch(function () {
-        if (attempt === request) showPlay();
-      });
+      if (result && result.catch) result.catch(function () {});
     }
     function sync() {
-      if (!visible || document.hidden) {
-        request++;
-        clearLoading();
-        video.pause();
-      } else if (!reduced) {
-        play(false);
-      }
+      if (!visible || document.hidden) video.pause();
+      else if (!reduced) play();
     }
 
-    video.addEventListener('playing', function () {
-      clearLoading();
-      button.hidden = true;
-    });
-    video.addEventListener('pause', function () {
-      if (visible && !document.hidden && video.paused && !loadingTimer) showPlay();
-    });
-    video.addEventListener('error', showPlay);
-    button.addEventListener('click', function () { play(true); });
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
     if ('IntersectionObserver' in window) {
@@ -154,7 +118,7 @@
     tv.addEventListener('seeked', function () { if (!raf) tick(); });
     var go = function (k) {
       k = (k + starts.length) % starts.length;
-      playTour(true, starts[k] + 0.02);
+      playTour(starts[k] + 0.02);
       mark(k); if (!raf) tick();
     };
     steps.forEach(function (b, k) { b.addEventListener('click', function () { go(k); }); });
