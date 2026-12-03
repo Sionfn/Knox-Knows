@@ -49,8 +49,8 @@
   }
 
   // Start recordings just before they enter the viewport.
-  // If the browser requires a gesture, the recording frame itself can play it.
-  function setupRecording(video) {
+  // A looping image covers rejected or stalled playback without a gesture.
+  function setupRecording(video, showChapters) {
     var frame = video.parentElement;
     var poster = video.getAttribute('poster');
     if (poster) video.style.backgroundImage = 'url("' + poster + '")';
@@ -61,61 +61,64 @@
     video.setAttribute('disableremoteplayback', '');
     video.setAttribute('aria-hidden', 'true');
 
-    var nearby = false, visible = false, tapRequired = reduced, attempt = 0;
-    function setTapRequired(required) {
-      tapRequired = required;
-      if (required) {
-        frame.setAttribute('role', 'button');
-        frame.setAttribute('aria-label', 'Play recording inline');
-        frame.tabIndex = 0;
-      } else {
-        frame.removeAttribute('role');
-        frame.removeAttribute('aria-label');
-        frame.removeAttribute('tabindex');
-      }
+    var nearby = false, visible = false, attempt = 0;
+    var preview = null, stopChapters = null, stallTimer = 0;
+
+    function active() { return (visible || nearby) && !document.hidden; }
+    function hidePreview() {
+      clearTimeout(stallTimer);
+      if (stopChapters) stopChapters();
+      stopChapters = null;
+      if (preview) preview.remove();
+      preview = null;
+    }
+    function showPreview() {
+      clearTimeout(stallTimer);
+      if (!active() || preview) return;
+      preview = document.createElement('img');
+      preview.alt = '';
+      preview.className = 'kl-rec-preview';
+      frame.appendChild(preview);
+      if (showChapters) stopChapters = showChapters(preview);
+      else preview.src = poster.replace('/landing/', '/landing/previews/').replace(/\.jpg$/, '.webp');
+    }
+    function watchForStall() {
+      clearTimeout(stallTimer);
+      if (active() && !preview) stallTimer = setTimeout(showPreview, 2000);
     }
     function play(start) {
-      if (video.error) video.load();
-      if (start !== undefined) video.currentTime = start;
+      if (start !== undefined) {
+        hidePreview();
+        video.currentTime = start;
+      }
       if (!video.paused) return;
       var request = ++attempt;
+      watchForStall();
       var result = video.play();
       if (result && result.catch) result.catch(function () {
-        if (request === attempt) setTapRequired(true);
+        if (request === attempt) showPreview();
       });
     }
     function sync() {
-      if (document.hidden || !(visible || nearby)) {
+      if (active()) play();
+      else {
         attempt++;
         video.pause();
-        if (reduced) setTapRequired(true);
-      } else if (!reduced) {
-        play();
+        hidePreview();
       }
     }
 
-    if (reduced) setTapRequired(true);
-    frame.addEventListener('click', function () { if (tapRequired) play(); });
-    frame.addEventListener('keydown', function (event) {
-      if (tapRequired && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        play();
-      }
-    });
-    video.addEventListener('playing', function () { if (tapRequired) setTapRequired(false); });
-    video.addEventListener('pause', function () {
-      if (visible && !document.hidden && video.paused) setTapRequired(true);
-    });
-    video.addEventListener('error', function () { setTapRequired(true); });
+    video.addEventListener('playing', hidePreview);
+    video.addEventListener('waiting', watchForStall);
+    video.addEventListener('pause', function () { if (video.paused) showPreview(); });
+    video.addEventListener('error', showPreview);
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
     if ('IntersectionObserver' in window) {
-      if (!reduced) {
-        new IntersectionObserver(function (entries) {
-          nearby = entries[entries.length - 1].isIntersecting;
-          sync();
-        }, { rootMargin: '320px 0px' }).observe(video);
-      }
+      new IntersectionObserver(function (entries) {
+        nearby = entries[entries.length - 1].isIntersecting;
+        sync();
+      }, { rootMargin: '320px 0px' }).observe(video);
       // Retry at the first visible pixel if the browser deferred the early attempt.
       new IntersectionObserver(function (entries) {
         visible = entries[entries.length - 1].isIntersecting;
@@ -138,7 +141,6 @@
     var tv = $('#klTourVideo', tour), steps = $$('.kl-step', tour), nextBtn = $('#klNext'), caption = $('.kl-caption', tour);
     var starts = steps.map(function (b) { return +b.dataset.start || 0; });
     var at = -1, raf = 0;
-    var playTour = setupRecording(tv);
     var endOf = function (k) { return k + 1 < starts.length ? starts[k + 1] : (tv.duration || starts[k] + 9); };
     var stepAt = function (t) { var k = 0; for (var i = 0; i < starts.length; i++) if (t >= starts[i] - 0.04) k = i; return k; };
     var mark = function (k) {
@@ -150,9 +152,37 @@
       nextBtn.className = 'kl-next ' + mode;
       caption.textContent = $('strong', steps[k]).textContent + ' — ' + $('em', steps[k]).textContent;
     };
-    var tick = function () {
-      var t = tv.currentTime || 0, k = stepAt(t); mark(k);
+    var paintProgress = function (t) {
+      var k = stepAt(t); mark(k);
       steps[k].style.setProperty('--p', Math.max(0, Math.min(1, (t - starts[k]) / Math.max(0.1, endOf(k) - starts[k]))));
+    };
+    var playTour = setupRecording(tv, function (image) {
+      var timer = 0;
+      var chapter = stepAt(tv.currentTime || 0);
+      function loadChapter() {
+        mark(chapter);
+        image.src = '/media/landing/previews/tour-' + chapter + '.webp';
+      }
+      image.onload = function () {
+        var began = performance.now();
+        var length = endOf(chapter) - starts[chapter];
+        function advance() {
+          var elapsed = (performance.now() - began) / 1000;
+          if (elapsed >= length) {
+            chapter = (chapter + 1) % starts.length;
+            loadChapter();
+          } else {
+            paintProgress(starts[chapter] + elapsed);
+            timer = setTimeout(advance, 125);
+          }
+        }
+        advance();
+      };
+      loadChapter();
+      return function () { image.onload = null; clearTimeout(timer); };
+    });
+    var tick = function () {
+      paintProgress(tv.currentTime || 0);
       raf = !tv.paused ? requestAnimationFrame(tick) : 0;
     };
     tv.addEventListener('play', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
@@ -168,7 +198,7 @@
   }
 
   // ── ASK, LEARN, SNAP, FLASHCARDS: real recordings of the website and the iPhone app ──
-  $$('.kl-feature .kl-rec-stage video, .kl-feature .kl-duo video').forEach(setupRecording);
+  $$('.kl-feature .kl-rec-stage video, .kl-feature .kl-duo video').forEach(function (video) { setupRecording(video); });
 
   // ── CALCULATOR GRAPH ───────────────────────────────────────────────────
   function canvasLoop(canvas, draw) {

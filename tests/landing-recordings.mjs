@@ -27,16 +27,18 @@ function setup({ reduced = false, block = false } = {}) {
     },
   });
   const frame = Object.assign(new EventTarget(), {
-    attributes: new Map(),
-    setAttribute(name, value) { this.attributes.set(name, value); },
-    removeAttribute(name) { this.attributes.delete(name); },
+    preview: null,
+    appendChild(img) { this.preview = img; },
   });
   video.parentElement = frame;
   const document = Object.assign(new EventTarget(), {
     hidden: false,
     querySelectorAll(selector) { return selector.includes('video') ? [video] : []; },
     getElementById() { return null; },
-    createElement() { assert.fail('Recordings should not insert playback controls'); },
+    createElement(tag) {
+      assert.equal(tag, 'img');
+      return { remove() { frame.preview = null; } };
+    },
   });
   let intersect, warm;
   class IntersectionObserver {
@@ -51,10 +53,14 @@ function setup({ reduced = false, block = false } = {}) {
     observe(element) { assert.equal(element, video); }
   }
   const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: true });
+  const timers = new Map();
+  let nextTimer = 1;
   runInNewContext(script, {
+    setTimeout(fn) { timers.set(nextTimer, fn); return nextTimer++; },
+    clearTimeout(id) { timers.delete(id); },
     document, window, IntersectionObserver, matchMedia: () => ({ matches: reduced }),
   });
-  return { video, frame, document, intersect, warm };
+  return { video, frame, document, intersect, warm, timers };
 }
 
 test('recordings start inline before entering view and stop outside the nearby zone', () => {
@@ -89,26 +95,39 @@ test('autoplay retries as soon as the video enters view if the early attempt was
   warm(1);
   await Promise.resolve();
   assert.equal(video.paused, true);
-  assert.equal(frame.attributes.get('role'), 'button');
+  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.webp');
   video.blocked = false;
   intersect(0.001);
   assert.equal(video.paused, false);
+  assert.equal(frame.preview, null);
 });
 
-test('the frame itself can start inline playback when autoplay is blocked', async () => {
-  const { video, frame, intersect } = setup({ block: true });
-  intersect(1);
+test('a blocked nearby recording shows a looping preview even with reduced motion', async () => {
+  const { frame, warm } = setup({ reduced: true, block: true });
+  warm(1);
   await Promise.resolve();
-  video.blocked = false;
-  frame.dispatchEvent(new Event('click'));
-  assert.equal(video.paused, false);
-  assert.equal(frame.attributes.has('role'), false);
+  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.webp');
+  warm(0);
+  assert.equal(frame.preview, null);
 });
 
-test('reduced motion leaves recordings on their poster', () => {
-  const { video, intersect } = setup({ reduced: true });
-  intersect(1);
-  assert.equal(video.attempts, 0);
+test('buffering gets a preview until playback resumes', () => {
+  const { frame, video, warm, timers } = setup();
+  warm(1);
+  video.dispatchEvent(new Event('waiting'));
+  assert.equal(timers.size, 1);
+  timers.values().next().value();
+  assert.ok(frame.preview);
+  video.dispatchEvent(new Event('playing'));
+  assert.equal(frame.preview, null);
+});
+
+test('late autoplay rejection after leaving the section never displays a preview', async () => {
+  const { frame, warm } = setup({ block: true });
+  warm(1);
+  warm(0);
+  await Promise.resolve();
+  assert.equal(frame.preview, null);
 });
 
 test('all landing recordings use muted inline loops without native controls', () => {
