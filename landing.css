@@ -594,7 +594,9 @@ nav.kl-modes { overflow:visible; padding-bottom:6px; }
    status bar, Dynamic Island and tab bar). */
 .kl-rec-phone::after { display:none; }
 .kl-rec-phone .kl-scene { padding:0; }
-.kl-rec { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#FFF8EC center / cover no-repeat; }
+.kl-rec { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#FFF8EC center / cover no-repeat; pointer-events:none; }
+.kl-rec-play { position:absolute; inset:0; width:100%; height:100%; border:0; background:#38281E36; color:#fff; font-size:64px; text-shadow:0 1px 6px #38281E; cursor:pointer; }
+.kl-rec-play:focus-visible { outline:3px solid var(--orange); outline-offset:-4px; }
 .kl-rec-stage { display:flex; justify-content:center; }
 .kl-widget .kl-emoji-flame { font-size:36px; }
 

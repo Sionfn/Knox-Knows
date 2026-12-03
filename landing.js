@@ -48,11 +48,79 @@
     }, { threshold: threshold || 0.35 }).observe(el);
   }
 
-  // Where an element sits inside a container (CSS pixels — safe with the page zoom).
-  function offsetIn(el, root) {
-    var x = 0, y = 0;
-    while (el && el !== root) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
-    return { x: x, y: y };
+  // Keep the videos inside their demo frames. Browsers may block muted
+  // autoplay (for example, on low power), so provide an inline play button.
+  function setupRecording(video) {
+    var poster = video.getAttribute('poster');
+    if (poster) video.style.backgroundImage = 'url("' + poster + '")';
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('disablepictureinpicture', '');
+    video.setAttribute('disableremoteplayback', '');
+    video.setAttribute('aria-hidden', 'true');
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'kl-rec-play';
+    button.setAttribute('aria-label', 'Play recording');
+    button.textContent = '▶';
+    button.hidden = !reduced;
+    video.parentElement.appendChild(button);
+
+    var visible = false, request = 0, loadingTimer = 0;
+    function clearLoading() {
+      clearTimeout(loadingTimer);
+      loadingTimer = 0;
+    }
+    function showPlay() {
+      clearLoading();
+      button.hidden = false;
+    }
+    function play(manual, start) {
+      if (!manual && (!video.paused || loadingTimer)) return;
+      var attempt = ++request;
+      clearLoading();
+      if (manual && video.error) video.load();
+      if (start !== undefined) video.currentTime = start;
+      loadingTimer = setTimeout(showPlay, 4000);
+      var result = video.play();
+      if (result && result.catch) result.catch(function () {
+        if (attempt === request) showPlay();
+      });
+    }
+    function sync() {
+      if (!visible || document.hidden) {
+        request++;
+        clearLoading();
+        video.pause();
+      } else if (!reduced) {
+        play(false);
+      }
+    }
+
+    video.addEventListener('playing', function () {
+      clearLoading();
+      button.hidden = true;
+    });
+    video.addEventListener('pause', function () {
+      if (visible && !document.hidden && video.paused && !loadingTimer) showPlay();
+    });
+    video.addEventListener('error', showPlay);
+    button.addEventListener('click', function () { play(true); });
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        var entry = entries[entries.length - 1];
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+        sync();
+      }, { threshold: 0.2 }).observe(video);
+    } else {
+      visible = true;
+      sync();
+    }
+    return play;
   }
 
   // ── HERO TOUR (one real recording of the iPhone app) ───────────────────
@@ -64,7 +132,8 @@
   if (tour) {
     var tv = $('#klTourVideo', tour), steps = $$('.kl-step', tour), nextBtn = $('#klNext'), caption = $('.kl-caption', tour);
     var starts = steps.map(function (b) { return +b.dataset.start || 0; });
-    var at = -1, inView = false, raf = 0;
+    var at = -1, raf = 0;
+    var playTour = setupRecording(tv);
     var endOf = function (k) { return k + 1 < starts.length ? starts[k + 1] : (tv.duration || starts[k] + 9); };
     var stepAt = function (t) { var k = 0; for (var i = 0; i < starts.length; i++) if (t >= starts[i] - 0.04) k = i; return k; };
     var mark = function (k) {
@@ -81,53 +150,20 @@
       steps[k].style.setProperty('--p', Math.max(0, Math.min(1, (t - starts[k]) / Math.max(0.1, endOf(k) - starts[k]))));
       raf = !tv.paused ? requestAnimationFrame(tick) : 0;
     };
-    var sync = function () {
-      if (reduced) return;
-      if (inView && !document.hidden) { var p = tv.play(); if (p && p.catch) p.catch(function () {}); } else tv.pause();
-    };
     tv.addEventListener('play', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
     tv.addEventListener('seeked', function () { if (!raf) tick(); });
     var go = function (k) {
       k = (k + starts.length) % starts.length;
-      if (tv.preload !== 'auto') tv.preload = 'auto';
-      try { tv.currentTime = starts[k] + 0.02; } catch (_) {}
-      mark(k); if (!raf) tick(); sync();
+      playTour(true, starts[k] + 0.02);
+      mark(k); if (!raf) tick();
     };
     steps.forEach(function (b, k) { b.addEventListener('click', function () { go(k); }); });
     nextBtn.addEventListener('click', function () { go(at + 1); });
-    document.addEventListener('visibilitychange', sync);
     mark(0);
-    whenSeen(tour, function () { inView = true; if (!reduced) tv.preload = 'auto'; sync(); }, function () { inView = false; sync(); }, 0.25); // with less motion it loads when you tap a step
   }
-
-  // Scrolling fast used to show empty cream screens for a moment: Safari can
-  // drop a video's poster while the video itself is still loading. The poster
-  // now also sits behind the video, so a screen is never blank once its
-  // picture is in, and each video starts loading a screen before it's reached.
-  var backdrop = function (v) {
-    var poster = v && v.getAttribute('poster');
-    if (poster) v.style.backgroundImage = 'url("' + poster + '")';
-  };
-  function whenNear(el, fn) {
-    if (!('IntersectionObserver' in window)) { fn(); return; }
-    var io = new IntersectionObserver(function (entries) {
-      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); fn(); }
-    }, { rootMargin: '100% 0px 100% 0px' });
-    io.observe(el);
-  }
-
-  // A looping recording that plays only while it's on screen.
-  var loopWhenSeen = function (v) {
-    if (!v) return;
-    backdrop(v);
-    if (reduced) return; // less motion: the poster stays, nothing downloads
-    whenNear(v, function () { if (v.preload !== 'auto') v.preload = 'auto'; });
-    whenSeen(v, function () { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); }, function () { v.pause(); }, 0.3);
-  };
-  if (tour) backdrop($('#klTourVideo', tour));
 
   // ── ASK, LEARN, SNAP, FLASHCARDS: real recordings of the website and the iPhone app ──
-  $$('.kl-feature .kl-rec-stage video, .kl-feature .kl-duo video').forEach(loopWhenSeen);
+  $$('.kl-feature .kl-rec-stage video, .kl-feature .kl-duo video').forEach(setupRecording);
 
   // ── CALCULATOR GRAPH ───────────────────────────────────────────────────
   function canvasLoop(canvas, draw) {
@@ -243,6 +279,6 @@
     widget.innerHTML = '<span class="kl-emoji-flame kl-widget-flame" aria-hidden="true"></span><b>18</b><small>day streak</small>';
     if (galaxy) $('.kl-widget-flame', widget).appendChild(galaxy.cloneNode(true)); else $('.kl-widget-flame', widget).textContent = '🔥';
     phones.appendChild(widget);
-    loopWhenSeen(backClip); loopWhenSeen(frontClip);
+    setupRecording(backClip); setupRecording(frontClip);
   }
 })();
