@@ -40,12 +40,14 @@ function setup({ reduced = false, block = false } = {}) {
   });
   let intersect, warm;
   class IntersectionObserver {
-    constructor(callback, options) {
+    constructor(callback, options = {}) {
       const notify = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
-      if (options.rootMargin) warm = notify;
+      if (options.rootMargin) {
+        assert.equal(options.rootMargin, '320px 0px');
+        warm = notify;
+      }
       else intersect = notify;
     }
-    disconnect() {}
     observe(element) { assert.equal(element, video); }
   }
   const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: true });
@@ -55,24 +57,24 @@ function setup({ reduced = false, block = false } = {}) {
   return { video, frame, document, intersect, warm };
 }
 
-test('nearby recordings warm up without playing, then play inline in view', () => {
+test('recordings start inline before entering view and stop outside the nearby zone', () => {
   const { video, document, intersect, warm } = setup();
   warm(0);
-  assert.equal(video.preload, undefined);
-  warm(1);
-  assert.equal(video.preload, 'metadata');
   assert.equal(video.attempts, 0);
+  warm(1);
+  assert.equal(video.attempts, 1);
+  assert.equal(video.paused, false);
   assert.equal(video.muted, true);
   assert.equal(video.playsInline, true);
   assert.ok(video.attributes.has('webkit-playsinline'));
   assert.equal(video.style.backgroundImage, 'url("/media/landing/web-ask.jpg")');
-  intersect(0.05);
-  assert.equal(video.attempts, 0);
-  intersect(0.5);
+  intersect(0.001);
+  assert.equal(video.attempts, 1);
+  intersect(0);
   assert.equal(video.paused, false);
-  intersect(0.1);
+  warm(0);
   assert.equal(video.paused, true);
-  intersect(0.5);
+  warm(1);
   assert.equal(video.paused, false);
   document.hidden = true;
   document.dispatchEvent(new Event('visibilitychange'));
@@ -82,15 +84,14 @@ test('nearby recordings warm up without playing, then play inline in view', () =
   assert.equal(video.paused, false);
 });
 
-test('autoplay can retry on reentry after the browser rejects playback', async () => {
-  const { video, frame, intersect } = setup({ block: true });
-  intersect(1);
+test('autoplay retries as soon as the video enters view if the early attempt was blocked', async () => {
+  const { video, frame, intersect, warm } = setup({ block: true });
+  warm(1);
   await Promise.resolve();
   assert.equal(video.paused, true);
   assert.equal(frame.attributes.get('role'), 'button');
-  intersect(0);
   video.blocked = false;
-  intersect(1);
+  intersect(0.001);
   assert.equal(video.paused, false);
 });
 

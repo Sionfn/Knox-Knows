@@ -48,7 +48,7 @@
     }, { threshold: threshold || 0.35 }).observe(el);
   }
 
-  // Warm the next recording without starting playback offscreen.
+  // Start recordings just before they enter the viewport.
   // If the browser requires a gesture, the recording frame itself can play it.
   function setupRecording(video) {
     var frame = video.parentElement;
@@ -61,7 +61,7 @@
     video.setAttribute('disableremoteplayback', '');
     video.setAttribute('aria-hidden', 'true');
 
-    var visible = false, tapRequired = reduced, attempt = 0;
+    var nearby = false, visible = false, tapRequired = reduced, attempt = 0;
     function setTapRequired(required) {
       tapRequired = required;
       if (required) {
@@ -85,7 +85,7 @@
       });
     }
     function sync() {
-      if (!visible || document.hidden) {
+      if (document.hidden || !(visible || nearby)) {
         attempt++;
         video.pause();
         if (reduced) setTapRequired(true);
@@ -111,18 +111,16 @@
     window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
     if ('IntersectionObserver' in window) {
       if (!reduced) {
-        var warmup = new IntersectionObserver(function (entries) {
-          if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-          warmup.disconnect();
-          video.preload = 'metadata';
-        }, { rootMargin: '280px 0px' });
-        warmup.observe(video);
+        new IntersectionObserver(function (entries) {
+          nearby = entries[entries.length - 1].isIntersecting;
+          sync();
+        }, { rootMargin: '320px 0px' }).observe(video);
       }
+      // Retry at the first visible pixel if the browser deferred the early attempt.
       new IntersectionObserver(function (entries) {
-        var entry = entries[entries.length - 1];
-        visible = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+        visible = entries[entries.length - 1].isIntersecting;
         sync();
-      }, { threshold: 0.2 }).observe(video);
+      }).observe(video);
     } else {
       visible = true;
       sync();
