@@ -630,6 +630,11 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     @media (max-width: 900px) and (display-mode: browser) {
       #main-header { position: relative !important; }
     }
+    /* …and that top strip is the top bar's white in every look, the same as
+       the app (the Christmas look's page color used to tint it blue). */
+    @media (max-width: 900px) and (display-mode: browser), (hover: none) and (pointer: coarse) and (display-mode: browser) {
+      html, body { background: var(--surface) !important; }
+    }
     #main-header {
       background:var(--orange);
       position:sticky; top:0; z-index:200;
