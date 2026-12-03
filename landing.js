@@ -75,19 +75,33 @@
     function showPreview() {
       clearTimeout(stallTimer);
       if (!active() || preview) return;
-      preview = document.createElement('img');
-      preview.alt = '';
-      preview.onerror = function () {
-        if (this.src.endsWith('.avif')) this.src = this.src.replace(/\.avif$/, '.webp');
+      preview = document.createElement('picture');
+      var source = document.createElement('source');
+      var image = document.createElement('img');
+      source.type = 'video/mp4';
+      image.alt = '';
+      image.className = 'kl-rec-preview';
+      image.onerror = function () {
+        if (source.parentNode) source.remove();
+        else if (image.src.endsWith('.avif')) image.src = image.src.replace(/\.avif$/, '.webp');
       };
-      preview.className = 'kl-rec-preview';
+      preview.appendChild(source);
+      preview.appendChild(image);
+      function selectClip(mp4, avif) {
+        source.srcset = mp4;
+        image.src = avif;
+      }
+      if (showChapters) stopChapters = showChapters(image, selectClip);
+      else selectClip(video.getAttribute('src'), poster.replace('/landing/', '/landing/previews/').replace(/\.jpg$/, '.avif'));
       frame.appendChild(preview);
-      if (showChapters) stopChapters = showChapters(preview);
-      else preview.src = poster.replace('/landing/', '/landing/previews/').replace(/\.jpg$/, '.avif');
     }
     function watchForStall() {
       clearTimeout(stallTimer);
-      if (active() && !preview) stallTimer = setTimeout(showPreview, 2000);
+      if (!active() || preview) return;
+      var position = video.currentTime;
+      stallTimer = setTimeout(function () {
+        if (video.currentTime === position) showPreview();
+      }, 6000);
     }
     function play(start) {
       if (start !== undefined) {
@@ -99,7 +113,7 @@
       watchForStall();
       var result = video.play();
       if (result && result.catch) result.catch(function () {
-        if (request === attempt) showPreview();
+        if (request === attempt && active() && video.paused) showPreview();
       });
     }
     function sync() {
@@ -121,7 +135,7 @@
       new IntersectionObserver(function (entries) {
         nearby = entries[entries.length - 1].isIntersecting;
         sync();
-      }, { rootMargin: '320px 0px' }).observe(video);
+      }, { rootMargin: '96px 0px' }).observe(video);
       // Retry at the first visible pixel if the browser deferred the early attempt.
       new IntersectionObserver(function (entries) {
         visible = entries[entries.length - 1].isIntersecting;
@@ -159,12 +173,13 @@
       var k = stepAt(t); mark(k);
       steps[k].style.setProperty('--p', Math.max(0, Math.min(1, (t - starts[k]) / Math.max(0.1, endOf(k) - starts[k]))));
     };
-    var playTour = setupRecording(tv, function (image) {
+    var playTour = setupRecording(tv, function (image, selectClip) {
       var timer = 0;
       var chapter = stepAt(tv.currentTime || 0);
       function loadChapter() {
         mark(chapter);
-        image.src = '/media/landing/previews/tour-' + chapter + '.avif';
+        var clip = '/media/landing/previews/tour-' + chapter;
+        selectClip(clip + '.mp4', clip + '.avif');
       }
       image.onload = function () {
         var began = performance.now();

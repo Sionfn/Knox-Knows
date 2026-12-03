@@ -12,7 +12,7 @@ function setup({ reduced = false, block = false } = {}) {
     paused: true,
     attempts: 0,
     blocked: block,
-    getAttribute(name) { return name === 'poster' ? '/media/landing/web-ask.jpg' : null; },
+    getAttribute(name) { return name === 'poster' ? '/media/landing/web-ask.jpg' : name === 'src' ? '/media/landing/web-ask.mp4' : null; },
     setAttribute(name, value) { this.attributes.set(name, value); },
     play() {
       this.attempts++;
@@ -36,8 +36,11 @@ function setup({ reduced = false, block = false } = {}) {
     querySelectorAll(selector) { return selector.includes('video') ? [video] : []; },
     getElementById() { return null; },
     createElement(tag) {
-      assert.equal(tag, 'img');
-      return { remove() { frame.preview = null; } };
+      return {
+        appendChild(child) { this[child.tag] = child; child.parentNode = this; },
+        tag,
+        remove() { if (tag === 'picture') frame.preview = null; this.parentNode = null; },
+      };
     },
   });
   let intersect, warm;
@@ -45,7 +48,7 @@ function setup({ reduced = false, block = false } = {}) {
     constructor(callback, options = {}) {
       const notify = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
       if (options.rootMargin) {
-        assert.equal(options.rootMargin, '320px 0px');
+        assert.equal(options.rootMargin, '96px 0px');
         warm = notify;
       }
       else intersect = notify;
@@ -95,7 +98,7 @@ test('autoplay retries as soon as the video enters view if the early attempt was
   warm(1);
   await Promise.resolve();
   assert.equal(video.paused, true);
-  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.avif');
+  assert.equal(frame.preview.img.src, '/media/landing/previews/web-ask.avif');
   video.blocked = false;
   intersect(0.001);
   assert.equal(video.paused, false);
@@ -106,9 +109,12 @@ test('a blocked nearby recording shows a looping preview even with reduced motio
   const { frame, warm } = setup({ reduced: true, block: true });
   warm(1);
   await Promise.resolve();
-  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.avif');
-  frame.preview.onerror();
-  assert.equal(frame.preview.src, '/media/landing/previews/web-ask.webp');
+  assert.equal(frame.preview.img.src, '/media/landing/previews/web-ask.avif');
+  assert.equal(frame.preview.source.type, 'video/mp4');
+  assert.equal(frame.preview.source.srcset, '/media/landing/web-ask.mp4');
+  frame.preview.img.onerror();
+  frame.preview.img.onerror();
+  assert.equal(frame.preview.img.src, '/media/landing/previews/web-ask.webp');
   warm(0);
   assert.equal(frame.preview, null);
 });

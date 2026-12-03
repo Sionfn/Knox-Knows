@@ -870,7 +870,7 @@ html[data-theme="dark"] #pricing .kp-divider .kp-compare-title, html[data-theme=
 #pricing.kl-pricing .pt-btn { box-shadow:0 5px 0 var(--edge); }
 
 /* The tour's step bar follows the video (landing.js sets --p from 0 to 1). */
-.kl-step-bar i { width:calc(var(--p, 0) * 100%); }
+.kl-step-bar i { width:100%; transform-origin:left; transform:scaleX(var(--p, 0)); }
 .kl-step.on.running .kl-step-bar i { animation:none; }
 
 /* Flat Knox circles behind the colored sections, like the app's backgrounds. */
