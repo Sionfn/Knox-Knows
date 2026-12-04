@@ -340,7 +340,7 @@
       const W = stage.clientWidth, H = stage.clientHeight;
       const x1 = (a.x + 1) / 2 * W, x2 = (b.x + 1) / 2 * W, y = (1 - (a.y + 1) / 2) * H;
       tearline.style.left = x1 + 'px'; tearline.style.width = Math.max(0, x2 - x1) + 'px'; tearline.style.top = y + 'px';
-      return { x1, x2, y };
+
     }
 
     // Pointer: the bag tilts toward it. Hold (click, press the trackpad or touch)
@@ -353,7 +353,12 @@
     const setTear = v => { tear = v; stage.style.setProperty('--tear', v.toFixed(3)); if (v - lastCrinkle >= .09) { lastCrinkle = v; SFX.crinkle(); buzz(4); } };
     const onDown = e => {
       if (pressed || torn || autoTear || e.button !== 0 || e.target.closest("button")) return;
-      const line = placeTearline(), r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      // Pointer events and the rendered seam both use viewport coordinates.
+      // The layout coordinates used to draw the seam differ under desktop-fit zoom.
+      const bounds = tearline.getBoundingClientRect();
+      if (!bounds.width) return;
+      const line = { x1: bounds.left, x2: bounds.right, y: bounds.top + bounds.height / 2 };
+      const x = e.clientX, y = e.clientY;
       if (Math.abs(y - line.y) > band(line) || x < line.x1 - 60 || x > line.x2 + 60) return;
       window.knoxSound?.unlock?.();
       e.preventDefault(); pointerId = e.pointerId;
@@ -367,7 +372,7 @@
       const r = stage.getBoundingClientRect(), x = e.clientX - r.left;
       px = x / r.width; py = (e.clientY - r.top) / r.height;
       if (!pressed || e.pointerId !== pointerId || !tearing || torn) return;
-      const delta = x - startX;
+      const delta = e.clientX - startX;
       if (Math.abs(delta) <= 8) return;
       const direction = delta > 0 ? 1 : -1;
       if (dir !== direction) {
