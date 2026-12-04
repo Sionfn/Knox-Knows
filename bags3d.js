@@ -346,47 +346,50 @@
     // Pointer: the bag tilts toward it. Hold (click, press the trackpad or touch)
     // on the dotted line and drag across: the tear starts on the side you start
     // from and follows you. Let go early and it settles back.
+    let pointerId = null;
     let px = .5, py = .5, tear = 0, tearing = false, pressed = false, dir = 0, side = 1, startX = 0, tearLine = null, lastCrinkle = 0;
     let torn = false, autoTear = 0, dropT = 0, t0 = performance.now();
     const band = line => Math.max(70, (line.x2 - line.x1) * .45);
     const setTear = v => { tear = v; stage.style.setProperty('--tear', v.toFixed(3)); if (v - lastCrinkle >= .09) { lastCrinkle = v; SFX.crinkle(); buzz(4); } };
     const onDown = e => {
-      if (torn || dropT < 1 || autoTear) return;
+      if (pressed || torn || autoTear || e.button !== 0 || e.target.closest("button")) return;
       const line = placeTearline(), r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (Math.abs(y - line.y) > band(line) || x < line.x1 - 60 || x > line.x2 + 60) return;
       window.knoxSound?.unlock?.();
+      e.preventDefault(); pointerId = e.pointerId;
       pressed = tearing = true; dir = 0; startX = x; tearLine = line; lastCrinkle = 0; setTear(0);
       // Start on the side you pressed (pressing the right half starts the tear from the right).
       side = x > (line.x1 + line.x2) / 2 ? -1 : 1;
       stage.classList.add('is-tearing'); stage.classList.toggle('dir-left', side < 0);
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
     };
     const onMove = e => {
       const r = stage.getBoundingClientRect(), x = e.clientX - r.left;
       px = x / r.width; py = (e.clientY - r.top) / r.height;
-      if (!pressed || !tearing || torn) return;
+      if (!pressed || e.pointerId !== pointerId || !tearing || torn) return;
       const delta = x - startX;
-      if (!dir) {
-        if (Math.abs(delta) <= 8) return;
-        const width = tearLine.x2 - tearLine.x1;
-        const nearCenter = Math.abs(startX - (tearLine.x1 + tearLine.x2) / 2) < width * .12;
-        if (!nearCenter && delta * side < 0) return;
-        dir = delta > 0 ? 1 : -1;
+      if (Math.abs(delta) <= 8) return;
+      const direction = delta > 0 ? 1 : -1;
+      if (dir !== direction) {
+        dir = direction;
+        setTear(0);
         stage.classList.toggle('dir-left', dir < 0);
       }
       // Allow completion at the opposite end even when the drag starts slightly
       // inside the seam. Use the original bounds so the bag's tilt can't move the target.
       const width = tearLine.x2 - tearLine.x1;
       const remaining = dir > 0 ? tearLine.x2 - startX : startX - tearLine.x1;
-      const distance = Math.max(12, Math.min(width * .7, remaining));
+      const distance = Math.max(width * .35, Math.min(width * .7, remaining));
       setTear(Math.max(tear, Math.min(1, delta * dir / distance)));
       if (tear >= 1) rip();
     };
-    const onUp = () => {
-      if (!pressed) return; pressed = false;
+    const onUp = e => {
+      if (!pressed || e.pointerId !== pointerId) return;
+      if (e.type === 'pointerup') onMove(e);
+      pressed = false; pointerId = null;
       if (!torn && tear < 1) { tearing = false; dir = dir || 1; setTear(0); lastCrinkle = 0; stage.classList.remove('is-tearing'); }
     };
-    canvas.addEventListener('pointerdown', onDown); stage.addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
+    stage.addEventListener('lostpointercapture', onUp); stage.addEventListener('pointerdown', onDown); stage.addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
     const tearBtn = stage.querySelector('.kb3-tear-btn');
     const startAutoTear = () => { if (torn || dropT < 1 || autoTear) return; window.knoxSound?.unlock?.(); autoTear = performance.now(); dir = side = 1; lastCrinkle = 0; tearing = true; stage.classList.add('is-tearing'); stage.classList.remove('dir-left'); };
     tearBtn.addEventListener('click', startAutoTear);
