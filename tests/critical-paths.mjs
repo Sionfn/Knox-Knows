@@ -633,7 +633,7 @@ test('Account usage initializes the bank through a transaction', async () => {
   assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
-test('Free usage refills once per full day and preserves signup credits above the cap', async () => {
+test('Free usage refills once per full day and preserves rewards above the cap', async () => {
   const { db, store } = memoryDb();
   const handler = await load('api/me.js', { db });
   const key = 'users/u1/usage/bank';
@@ -643,7 +643,7 @@ test('Free usage refills once per full day and preserves signup credits above th
     assert.equal(res.code, 200);
     return res.body.usage.remaining;
   };
-  for (const [balance, expected] of [[48, 48], [0, 20]]) {
+  for (const [balance, expected] of [[48, 68], [90, 100], [105, 105], [0, 20]]) {
     store.set(key, { balance, lastRegenAt: Date.now() - 86400001 });
     assert.equal(await read(), expected);
     assert.equal(await read(), expected);
@@ -1496,10 +1496,10 @@ test('Flame Fest Plus week counts as Plus; bonus questions survive the daily ref
   assert.equal(store.get('users/u1/usage/bank').balance, 3, 'Plus week: free questions not used');
 
   store.set('users/u1', { plan: 'free', plusUntil: Date.now() - 1000 });
-  store.set('users/u1/usage/bank', { balance: 30, lastRegenAt: Date.now() - 2 * 86400000 });
+  store.set('users/u1/usage/bank', { balance: 130, lastRegenAt: Date.now() - 2 * 86400000 });
   res = response(); await handler(askRequest({ question: 'Solve 2x = 8' }), res);
   assert.equal(res.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 29, 'a refill never trims bonus questions down to 20');
+  assert.equal(store.get('users/u1/usage/bank').balance, 129, 'a refill preserves bonus credits above the cap');
 });
 
 test('Flame Fest for paid members: each plan has its own prizes — Plus wins two Mega Knox weeks; Mega gets more shields, the Diamond Flame and a week to gift', async () => {

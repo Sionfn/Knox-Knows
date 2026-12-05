@@ -50,7 +50,7 @@ export const LIMITS = {
 // can exceed the refill cap and stay available until spent.
 // A typed question costs 1, a photo or file 2; replies inside a Learn lesson are free.
 export const BANKS = {
-  free: { regen: 20, max: 20,  start: 50, doc: "bank" },
+  free: { regen: 20, max: 100, start: 50, doc: "bank" },
   plus: { regen: 50, max: 200, start: 50, doc: "plusBank" },
 };
 // Keep the remaining pre-cutoff paid period or gift time. These can overlap,

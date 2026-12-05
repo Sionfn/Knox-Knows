@@ -3853,7 +3853,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           ? { cls: 'mega',  icon: '💎', name: 'Mega Knox', tag: window.userAmbassador ? 'Knox Ambassador · everything Knox has' : 'Everything Knox has' }
           : planTier(plan) === 'paid'
           ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited typed questions' }
-          : { cls: 'free',  icon: '🪙', name: 'Free',      tag: `5 free/day, up to ${(window.knoxFreeCap?.() || 20)} saved` };
+          : { cls: 'free',  icon: '🪙', name: 'Free',      tag: `20 credits/day, up to ${(window.knoxFreeCap?.() || 100)} saved` };
         ddPlan.innerHTML = '';
         const card = document.createElement('div');
         card.className = 'dd-plan-card dd-plan-' + cfg.cls;
@@ -3941,7 +3941,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // A photo costs PHOTO_CREDIT_COST credits from this same pool, a text
   // question costs 1 — there's no separate daily photo cap.
   const FREE_DAILY_REGEN      = 20;
-  const FREE_MAX_BALANCE      = 20;
+  const FREE_MAX_BALANCE      = 100;
   const FREE_STARTING_BALANCE = 50;
   const PHOTO_CREDIT_COST     = 2;
   const oneDayMs = () => 24 * 60 * 60 * 1000;
@@ -4064,7 +4064,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         return;
       }
       const plusCredits = !!u.plusCredits && window._viewAs !== 'free';
-      const max = plusCredits ? (u.limit || 200) : (u.limit || FREE_MAX_BALANCE), regen = plusCredits ? (u.regen || 50) : FREE_DAILY_REGEN; // Free saves up to 30 in December
+      const max = plusCredits ? (u.limit || 200) : (u.limit || FREE_MAX_BALANCE), regen = plusCredits ? (u.regen || 50) : FREE_DAILY_REGEN;
       const left = window._viewAs === 'free' || typeof u.remaining !== 'number' ? (plusCredits ? regen : FREE_STARTING_BALANCE) : u.remaining;
       const now = Date.now();
       const lastRegenAt = now - ((oneDayMs()) - (u.resetInMs || 0)); // derive the real anchor from resetInMs
@@ -4117,8 +4117,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     } catch (e) { /* silent */ }
   }
   window.updateUsageIndicator = updateUsageIndicator;
-  // Free saves up to 30 in December (api/_december.js), 20 otherwise.
-  window.knoxFreeCap = () => { const t = Date.now(); return t >= Date.parse('2026-12-01T08:00:00Z') && t < Date.parse('2027-01-01T08:00:00Z') ? 30 : 20; };
+  window.knoxFreeCap = () => 100;
   // ── Advent pass clock: "23h" / "45m" left, the end time, and a once-a-minute repaint ──
   function passLeftShort(until) { const ms = until - Date.now(); if (ms <= 0) return ''; const h = Math.floor(ms / 3600000); return h >= 1 ? h + 'h left' : Math.max(1, Math.ceil(ms / 60000)) + 'm left'; }
   function passLeftLong(until) { const ms = Math.max(0, until - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return h ? `${h}h ${m}m` : `${Math.max(1, m)}m`; }
@@ -5785,7 +5784,7 @@ window.appCopyAnswer = function(fbId, btn) {
         '</div>' +
         '<div class="auth-body">' +
           '<div style="background:var(--cream-warm);border:2px solid var(--orange-light);border-radius:16px;padding:16px 18px;margin-bottom:20px;box-shadow:0 3px 0 var(--orange-light);">' +
-            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">50 credits to start</strong>, plus 20 more every day (up to ' + (window.knoxFreeCap?.() || 20) + ' saved) across every subject. Type a question or snap a photo of your homework.</p>' +
+            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">50 credits to start</strong>, plus 20 more every day (up to ' + (window.knoxFreeCap?.() || 100) + ' saved) across every subject. Type a question or snap a photo of your homework.</p>' +
           '</div>' +
           '<button id="welcomeStartBtn" class="auth-submit">Ask Knox your first question</button>' +
           '<button id="welcomeCloseBtn" style="width:100%;padding:11px;border-radius:12px;border:none;background:transparent;color:var(--text-light);font-size:13px;font-weight:800;font-family:inherit;">Maybe later</button>' +

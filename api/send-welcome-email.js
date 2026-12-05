@@ -147,7 +147,7 @@ export default async function handler(req, res) {
 
 Thanks for signing up for Knox Knows — your account is ready to use.
 
-Ask Knox any homework question at https://knoxknowsapp.com. You get 50 credits to start, then 20 more each day (save up to 20), every subject, and you can snap a photo of your homework (or upload a PDF, Word doc or slides) instead of typing it.
+Ask Knox any homework question at https://knoxknowsapp.com. You get 50 credits to start, then 20 more each day (save up to 100), every subject, and you can snap a photo of your homework (or upload a PDF, Word doc or slides) instead of typing it.
 
 Want to really learn it? Turn on Learn mode and Knox teaches you step by step instead of handing over the answer. And Flashcards turns any topic or your notes into a study deck. Simulations and the graphing calculator let you move sliders and watch math and science happen.
 

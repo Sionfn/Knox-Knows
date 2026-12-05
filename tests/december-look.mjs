@@ -274,8 +274,9 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   assert.match(app, /\(display-mode: browser\) \{\n      html, body \{ background: var\(--surface\) !important; \}/);
   assert.match(l, /#home\.kl-hero \{ position:relative; overflow:hidden; background:var\(--surface\);/);
   assert.match(index, /\(display-mode: browser\) \{\n      html, body \{ background: var\(--surface\) !important; \}/);
-  // Free saves 30 in December on the landing page too (same dates as the app and api/_december.js).
-  assert.match(index, /window\.knoxFreeCap = function \(\) \{ var t = Date\.now\(\); return t >= Date\.parse\('2026-12-01T08:00:00Z'\) && t < Date\.parse\('2027-01-01T08:00:00Z'\) \? 30 : 20; \};/);
-  assert.equal((index.match(/<span data-free-cap>20<\/span>/g) || []).length, 4);
-  assert.match(index, /up to ' \+ window\.knoxFreeCap\(\) \+ ' saved'/);
+  for (const page of [app, index]) {
+    assert.match(page, /20 credits\/day, up to /);
+    assert.match(page, /window\.knoxFreeCap = \(\) => 100;/);
+  }
+  assert.equal((index.match(/<span data-free-cap>100<\/span>/g) || []).length, 4);
 });

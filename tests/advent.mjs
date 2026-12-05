@@ -109,9 +109,9 @@ test('blind bags (Dec 1): only all 12 earns a reward: 2 weeks of Mega Knox (or 2
 test('December extras: Free saves up to 30, half-price and unlimited 24-hour passes, 3-bag doors', async () => {
   const { bankMax, passesOf, halfCharge, DECEMBER_FREE_MAX } = await import('../api/_december.js');
   assert.equal(DECEMBER_FREE_MAX, 30);
-  const free = { max: 20, doc: 'bank' }, plus = { max: 200, doc: 'plusBank' };
-  assert.equal(bankMax(free, Date.parse('2026-12-10T12:00:00Z')), 30);
-  assert.equal(bankMax(free, Date.parse('2027-01-02T12:00:00Z')), 20);
+  const free = { max: 100, doc: 'bank' }, plus = { max: 200, doc: 'plusBank' };
+  assert.equal(bankMax(free, Date.parse('2026-12-03T12:00:00Z')), 30);
+  assert.equal(bankMax(free, Date.parse('2027-01-02T12:00:00Z')), 100);
   assert.equal(bankMax(plus, Date.parse('2026-12-10T12:00:00Z')), 200);
   // Half price: a photo costs 1; typed questions alternate 0, 1, 0…
   assert.deepEqual(halfCharge(2, false), { charge: 1, carry: false });
@@ -140,10 +140,10 @@ test('the practice calendar shows your own plan\'s prizes (same as the server)',
 
 test('December refills: days before December stop at 20; only December refills save up to 30', async () => {
   const { refill } = await import('../api/_december.js');
-  const bank = { max: 20, regen: 5, doc: 'bank' }, D = 86400000;
+  const bank = { max: 100, regen: 5, doc: 'bank' }, D = 86400000;
   const nov20 = Date.parse('2026-11-20T08:00:00Z');
   assert.equal(refill(20, nov20, 12, bank, D), 20 + 5 * 1); // 11 pre-December days add nothing at 20; 1 December day adds 5
-  assert.equal(refill(28, Date.parse('2026-12-05T08:00:00Z'), 3, bank, D), 30);
+  assert.equal(refill(28, Date.parse('2026-12-03T08:00:00Z'), 3, bank, D), 35);
   assert.equal(refill(45, nov20, 3, bank, D), 45); // bonus balances are never lowered
 });
 

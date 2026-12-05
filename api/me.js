@@ -43,7 +43,7 @@ const db = getFirestore();
 // a text question; see PHOTO_CREDIT_COST in ask.js). The regen/cap numbers
 // below are what matter for display and are unaffected by that weighting.
 const FREE_DAILY_REGEN      = 20;
-const FREE_MAX_BALANCE      = 20;
+const FREE_MAX_BALANCE      = 100;
 const FREE_STARTING_BALANCE = 50;
 const PLUS_LIMIT            = 500;              // effectively unlimited; abuse-only ceiling
 const PLUS_WINDOW_MS        = 3 * 60 * 60 * 1000; // 3 hours
@@ -187,7 +187,7 @@ export default async function handler(req, res) {
       // "starts now" countdown, which is why the timer looked like it kept
       // resetting to 24h — it genuinely was, because nothing was ever saved.
       const bank = BANKS[plusCredits ? "plus" : "free"];
-      const max = bankMax(bank, now); // Free saves up to 30 in December
+      const max = bankMax(bank, now);
       const bankRef = userRef.collection("usage").doc(bank.doc);
       // The read and any regeneration must be atomic with /api/ask's spend;
       // otherwise a simultaneous page refresh can overwrite a new charge.

@@ -169,7 +169,7 @@ async function sendRefundEmail(email, plan) {
 
 Your ${p.name} subscription has been cancelled and you won't be charged again.
 
-Your account is still here — you're back on the free plan with 20 credits a day (save up to 20), so you can keep using Knox anytime.
+Your account is still here — you're back on the free plan with 20 credits a day (save up to 100), so you can keep using Knox anytime.
 
 If this was a mistake, or there was something about Knox that didn't work for you, just reply to this email and let me know. I read every message personally, and I'd genuinely like to hear what happened.
 
@@ -181,7 +181,7 @@ Knox Knows`;
   const htmlBody = knoxEmailShell(`
     <p style="margin:0 0 16px;">Hey,</p>
     <p style="margin:0 0 16px;">Your <strong>${p.name}</strong> subscription has been cancelled and you won't be charged again.</p>
-    <p style="margin:0 0 16px;">Your account is still here — you're back on the free plan with 20 credits a day (save up to 20), so you can keep using Knox anytime.</p>
+    <p style="margin:0 0 16px;">Your account is still here — you're back on the free plan with 20 credits a day (save up to 100), so you can keep using Knox anytime.</p>
     <p style="margin:0 0 16px;">If this was a mistake, or there was something about Knox that didn't work for you, just reply to this email and let me know. I read every message personally, and I'd genuinely like to hear what happened.</p>
     <p style="margin:0 0 16px;">Thanks for giving Knox Knows a try.</p>
     <p style="margin:0 0 2px;">— Sion</p>
@@ -211,7 +211,7 @@ async function sendCancelScheduledEmail(email, plan, { trial, endsAt }) {
 
 You've cancelled your ${what}. ${charge}
 
-${keep}, you'll be back on the free plan with 20 credits a day (save up to 20), so you can keep using Knox anytime.
+${keep}, you'll be back on the free plan with 20 credits a day (save up to 100), so you can keep using Knox anytime.
 
 Changed your mind? Open the account menu on knoxknowsapp.com and choose Manage Billing to keep your plan.
 
@@ -223,7 +223,7 @@ Knox Knows`;
   const htmlBody = knoxEmailShell(`
     <p style="margin:0 0 16px;">Hey,</p>
     <p style="margin:0 0 16px;">You've cancelled your <strong>${what}</strong>. ${charge}</p>
-    <p style="margin:0 0 16px;">${keep}, you'll be back on the free plan with 20 credits a day (save up to 20), so you can keep using Knox anytime.</p>
+    <p style="margin:0 0 16px;">${keep}, you'll be back on the free plan with 20 credits a day (save up to 100), so you can keep using Knox anytime.</p>
     <p style="margin:0 0 16px;">Changed your mind? Open the account menu on <a href="https://knoxknowsapp.com" style="color:#FF6B00;font-weight:600;">knoxknowsapp.com</a> and choose <strong>Manage Billing</strong> to keep your plan.</p>
     <p style="margin:0 0 16px;">If something about Knox didn't work for you, just reply to this email — I read every message personally.</p>
     <p style="margin:0 0 2px;">— Sion</p>

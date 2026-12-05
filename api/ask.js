@@ -27,7 +27,7 @@ const db        = getFirestore();
 
 // ── Usage limits ─────────────────────────────────────────────────────────
 // FREE: a daily-bank system, not a flat "reset at midnight" cap. Free users
-// regenerate 20 credits/day, up to a maximum bank of 20 — so a light week
+// regenerate 20 credits/day, up to a maximum bank of 100 — so a light week
 // lets you build up room for a heavy one (homework is bursty: light weeks,
 // then a midterm week), instead of punishing bursty use the way a flat
 // daily reset would. New signups start with FREE_STARTING_BALANCE (50) so
@@ -51,7 +51,7 @@ const db        = getFirestore();
 // enough that it doesn't matter, and there's no need to add that
 // complexity where it isn't protecting anything.
 const FREE_DAILY_REGEN = BANKS.free.regen;
-const FREE_MAX_BALANCE      = 20;
+const FREE_MAX_BALANCE      = 100;
 const FREE_STARTING_BALANCE = 50;
 const PHOTO_CREDIT_COST     = 2;   // a photo or a PDF/Word file costs 2 credits; a text question costs 1
 // PDF/Word uploads arrive as text read in the browser (doc-extract.js).
@@ -81,7 +81,7 @@ function planTier(plan) {
 async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
   let tier = bankName ? 'bank' : planTier(plan);
   const bank = BANKS[bankName || 'free'];
-  const max = bankMax(bank); // Free saves up to 30 in December (api/_december.js)
+  const max = bankMax(bank);
   // December Advent passes: an unlimited day moves Free typed questions (and
   // Knox Plus photos) onto the Plus fair-use limit; a half-price day halves costs.
   let half = false;

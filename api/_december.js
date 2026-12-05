@@ -1,8 +1,5 @@
 // api/_december.js — December 2026 extras for questions and credits.
 //
-// • All December, Free saves up to 30 credits instead of 20 (a holiday bonus).
-//   Anything saved above 20 stays afterwards until it's used (the regen never
-//   lowers a balance).
 // • The Advent Calendar's 24-hour passes (api/flame-fest.js, users/{uid}.adventPass):
 //     door 4  — halfUntil:      everything that uses credits costs half
 //               (photos 1 instead of 2; a typed question every other one)
@@ -15,20 +12,29 @@ const DEC_START = Date.parse("2026-12-01T08:00:00Z"); // midnight Pacific, with 
 const DEC_END = Date.parse("2027-01-01T08:00:00Z");
 export const inDecember = (now = Date.now()) => now >= DEC_START && now < DEC_END;
 
-// The most a bank saves up to right now (Free: 30 in December).
-export const bankMax = (bank, now = Date.now()) =>
-  bank?.doc === "bank" && inDecember(now) ? Math.max(bank.max, DECEMBER_FREE_MAX) : bank.max;
+// Use the cap in effect when each refill was earned. Older unused days
+// cannot fill the newly expanded bank retroactively.
+const FREE_CAP_INCREASE = Date.parse("2026-12-05T22:00:00Z");
+export const bankMax = (bank, now = Date.now()) => {
+  if (bank.doc !== "bank" || now >= FREE_CAP_INCREASE) return bank.max;
+  return now >= DEC_START ? DECEMBER_FREE_MAX : 20;
+};
 
-// Daily refills for days that passed: days before December still stop at the
-// normal cap (20), so an old unused balance never jumps to 30 at once — only
-// refills from December on can save up past 20.
 export function refill(balance, lastRegenAt, days, bank, dayMs) {
-  const max = bankMax(bank, lastRegenAt + days * dayMs);
-  const before = max > bank.max ? Math.max(0, Math.min(days, Math.floor((DEC_START - lastRegenAt) / dayMs))) : 0;
-  let b = balance;
-  if (before) b = Math.max(b, Math.min(bank.max, b + before * bank.regen));
-  if (days - before) b = Math.max(b, Math.min(max, b + (days - before) * bank.regen));
-  return b;
+  let applied = 0;
+  function applyUntil(count, cap) {
+    if (count <= applied) return;
+    balance = Math.max(balance, Math.min(cap, balance + (count - applied) * bank.regen));
+    applied = count;
+  }
+  if (bank.doc === "bank") {
+    for (const [boundary, cap] of [[DEC_START + 1, 20], [FREE_CAP_INCREASE, DECEMBER_FREE_MAX]]) {
+      const before = Math.min(days, Math.ceil((boundary - lastRegenAt) / dayMs) - 1);
+      applyUntil(before, cap);
+    }
+  }
+  applyUntil(days, bank.max);
+  return balance;
 }
 
 // A Free bank as of now: the saved balance plus any full days of refill, by the
