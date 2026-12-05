@@ -147,7 +147,7 @@ export default async function handler(req, res) {
 
 Thanks for signing up for Knox Knows — your account is ready to use.
 
-Ask Knox any homework question at https://knoxknowsapp.com. You get 10 free questions to start, then 5 more each day (save up to 20), every subject, and you can snap a photo of your homework (or upload a PDF, Word doc or slides) instead of typing it.
+Ask Knox any homework question at https://knoxknowsapp.com. You get 50 credits to start, then 20 more each day (save up to 20), every subject, and you can snap a photo of your homework (or upload a PDF, Word doc or slides) instead of typing it.
 
 Want to really learn it? Turn on Learn mode and Knox teaches you step by step instead of handing over the answer. And Flashcards turns any topic or your notes into a study deck. Simulations and the graphing calculator let you move sliders and watch math and science happen.
 
@@ -164,7 +164,7 @@ Knox Knows`;
     <p style="margin:0 0 14px;">Thanks for signing up for <strong style="color:#FF6B00;">Knox Knows</strong> — your account is ready to use.</p>
     <p style="margin:0 0 14px;">Ask Knox any homework question at <a href="https://knoxknowsapp.com" style="color:#FF6B00;font-weight:800;text-decoration:none;">knoxknowsapp.com</a>. Here's what you get:</p>
     <ul style="margin:0 0 14px;padding-left:20px;">
-      <li style="margin-bottom:6px;"><strong style="color:#FF6B00;">10 free questions to start</strong>, then +5 daily</li>
+      <li style="margin-bottom:6px;"><strong style="color:#FF6B00;">50 credits to start</strong>, then +20 daily</li>
       <li style="margin-bottom:6px;"><strong style="color:#FF6B00;">Every subject</strong> — math, science, history, english</li>
       <li style="margin-bottom:6px;"><strong style="color:#FF6B00;">Snap a photo</strong> of your homework (or upload a PDF, Word doc or slides)</li>
       <li style="margin-bottom:6px;"><strong style="color:#7C3AED;">Learn mode</strong> — Knox teaches you step by step instead of handing over the answer</li>

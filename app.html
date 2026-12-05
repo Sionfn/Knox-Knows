@@ -3169,7 +3169,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <button id="adventPill" type="button" onclick="window.knoxAdvent?.open()" title="Advent Calendar" aria-label="Open the Advent Calendar" hidden><span class="adv-pill-ic" aria-hidden="true">🎁</span><span class="sidebar-control-label">Advent Calendar</span></button>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
-        <span id="headerUsageText">10 questions left</span>
+        <span id="headerUsageText">50 credits left</span>
         <span id="headerUsageShort" aria-hidden="true">10</span>
       </button>
       </div>
@@ -3335,7 +3335,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
           <!-- GUEST CTA -->
           <div id="guestCta">
-            <p>You've used your free question! <strong>Sign up free</strong> for 10 questions to start, then 5 more every day — no credit card.</p>
+            <p>You've used your free question! <strong>Sign up free</strong> for 50 credits to start, then 20 more every day — no credit card.</p>
             <button onclick="openAuthModal('signup')">Sign up free</button>
           </div>
 
@@ -3940,9 +3940,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // unused days build up room for a heavy one instead of resetting to zero.
   // A photo costs PHOTO_CREDIT_COST credits from this same pool, a text
   // question costs 1 — there's no separate daily photo cap.
-  const FREE_DAILY_REGEN      = 5;
+  const FREE_DAILY_REGEN      = 20;
   const FREE_MAX_BALANCE      = 20;
-  const FREE_STARTING_BALANCE = 10;
+  const FREE_STARTING_BALANCE = 50;
   const PHOTO_CREDIT_COST     = 2;
   const oneDayMs = () => 24 * 60 * 60 * 1000;
 
@@ -4105,10 +4105,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           text.textContent = isCompact ? 'Unlimited' : `Unlimited questions ⏰ ${passLeftShort(pass.unlimitedUntil)}`;
           usage.title = 'Unlimited typed questions until ' + passEndText(pass.unlimitedUntil);
         } else if (pass.halfUntil > t) {
-          text.textContent = isCompact ? `${left}/${max} left` : `${left} left · half price ⏰ ${passLeftShort(pass.halfUntil)}`;
+          text.textContent = isCompact ? `${left} left` : `${left} left · half price ⏰ ${passLeftShort(pass.halfUntil)}`;
           usage.title = 'Questions and photos cost half until ' + passEndText(pass.halfUntil);
         } else {
-          text.textContent = isCompact ? `${left}/${max} left` : `${left} question${left === 1 ? '' : 's'} left`;
+          text.textContent = isCompact ? `${left} left` : `${left} question${left === 1 ? '' : 's'} left`;
           usage.title = 'Tap to see how questions work';
         }
       });
@@ -4212,7 +4212,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">⚡</span><div><span class="ui-name">Knox Plus</span><span class="ui-tag">Unlimited typed questions</span></div></div>
         ${passBanner('plus')}
         <div class="ui-big"><b>${st.left}</b><span>photo credit${st.left === 1 ? '' : 's'} left</span></div>
-        <p class="usage-info-next ui-next">${atMax ? `You're at your max saved balance.` : `+${st.regen} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
+        <p class="usage-info-next ui-next">${atMax ? `Your daily refill resumes below ${st.max || FREE_MAX_BALANCE} credits.` : `+${st.regen} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
         <p class="ui-how">How this works</p>
         <ul class="ui-list">
           <li><strong>Typed questions are unlimited</strong> — they never use credits.</li>
@@ -4251,13 +4251,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         ${passBanner('free')}
         <div class="ui-big"><b>${left}</b><span>credit${left === 1 ? '' : 's'} left</span></div>
         <p class="usage-info-next ui-next">${atMax
-          ? `You're at your max saved balance.`
+          ? `Your daily refill resumes below ${st.max || FREE_MAX_BALANCE} credits.`
           : `+${FREE_DAILY_REGEN} more in <strong id="usageCountdownClock">calculating…</strong>`}</p>
         <p class="ui-how">How this works</p>
         <ul class="ui-list">
           <li>New accounts start with <strong>${FREE_STARTING_BALANCE} credits</strong>.</li>
           <li>You get <strong>+${FREE_DAILY_REGEN} more every 24 hours</strong> — not at midnight, exactly 24h after your last refill.</li>
-          <li>Unused credits save up, up to <strong>${st.max || FREE_MAX_BALANCE} total</strong> — so a light week means more room during a busy one.</li>
+          <li>Daily refills stop at <strong>${st.max || FREE_MAX_BALANCE} credits</strong>. You keep any signup or bonus credits above that amount.</li>
           <li>A typed question costs <strong>1 credit</strong>; a photo costs <strong>${PHOTO_CREDIT_COST}</strong>, since it takes more work to read.</li>
           <li><strong>Learn mode</strong> only charges once per topic — starting one costs 1 credit (even with a photo), and the whole guided back-and-forth after that is free.</li>
           <li>Casual chit-chat with Knox doesn't use any credits — only real homework help does.</li>
@@ -5785,7 +5785,7 @@ window.appCopyAnswer = function(fbId, btn) {
         '</div>' +
         '<div class="auth-body">' +
           '<div style="background:var(--cream-warm);border:2px solid var(--orange-light);border-radius:16px;padding:16px 18px;margin-bottom:20px;box-shadow:0 3px 0 var(--orange-light);">' +
-            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">10 free questions to start</strong>, plus 5 more every day (up to ' + (window.knoxFreeCap?.() || 20) + ' saved) across every subject. Type a question or snap a photo of your homework.</p>' +
+            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">50 credits to start</strong>, plus 20 more every day (up to ' + (window.knoxFreeCap?.() || 20) + ' saved) across every subject. Type a question or snap a photo of your homework.</p>' +
           '</div>' +
           '<button id="welcomeStartBtn" class="auth-submit">Ask Knox your first question</button>' +
           '<button id="welcomeCloseBtn" style="width:100%;padding:11px;border-radius:12px;border:none;background:transparent;color:var(--text-light);font-size:13px;font-weight:800;font-family:inherit;">Maybe later</button>' +

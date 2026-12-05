@@ -355,12 +355,12 @@ test('Learn history alone cannot bypass credits; a saved session can continue', 
   const first = response();
   await handler(askRequest(body), first);
   assert.equal(first.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 9);
+  assert.equal(store.get('users/u1/usage/bank').balance, 49);
   assert.equal(store.get(`users/u1/learnSessions/${sessionId}`).turns, 1);
   const second = response();
   await handler(askRequest({ ...body, question: 'What next?' }), second);
   assert.equal(second.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 9);
+  assert.equal(store.get('users/u1/usage/bank').balance, 49);
   assert.equal(store.get(`users/u1/learnSessions/${sessionId}`).turns, 2);
 });
 
@@ -370,7 +370,7 @@ test('Failed AI request returns the free credit', async () => {
   const res = response();
   await handler(askRequest({ question: 'Explain algebra', history: [] }), res);
   assert.equal(res.code, 500);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
 test('Ask preserves code, currency, decimals and full follow-up context', async () => {
@@ -396,7 +396,7 @@ test('Ask refunds nonempty but truncated output', async () => {
   const res = response();
   await handler(askRequest({question:'Solve this problem'}), res);
   assert.equal(res.code, 502);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
 test('Legacy model flags never disclose provider errors', async () => {
@@ -628,8 +628,26 @@ test('Account usage initializes the bank through a transaction', async () => {
   const res = response();
   await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
   assert.equal(res.code, 200);
-  assert.equal(res.body.usage.remaining, 10);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(res.body.usage.regen, 20);
+  assert.equal(res.body.usage.remaining, 50);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
+});
+
+test('Free usage refills once per full day and preserves signup credits above the cap', async () => {
+  const { db, store } = memoryDb();
+  const handler = await load('api/me.js', { db });
+  const key = 'users/u1/usage/bank';
+  const read = async () => {
+    const res = response();
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
+    assert.equal(res.code, 200);
+    return res.body.usage.remaining;
+  };
+  for (const [balance, expected] of [[48, 48], [0, 20]]) {
+    store.set(key, { balance, lastRegenAt: Date.now() - 86400001 });
+    assert.equal(await read(), expected);
+    assert.equal(await read(), expected);
+  }
 });
 
 test('Comped Plus: admin grants and revokes free Plus; paid Plus survives a revoke', async () => {

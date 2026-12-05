@@ -46,11 +46,11 @@ export const LIMITS = {
   mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPer3h: 1000, learnTurns: 50 },
 };
 
-// Daily credit banks. Free and Knox Plus earn credits every 24 hours and save
-// unused ones for up to 4 days' worth; Mega Knox is unlimited (fair-use only).
+// Free and Plus refill every 24 hours up to their bank caps. Free signup credits
+// can exceed the refill cap and stay available until spent.
 // A typed question costs 1, a photo or file 2; replies inside a Learn lesson are free.
 export const BANKS = {
-  free: { regen: 5,  max: 20,  start: 10, doc: "bank" },
+  free: { regen: 20, max: 20,  start: 50, doc: "bank" },
   plus: { regen: 50, max: 200, start: 50, doc: "plusBank" },
 };
 // Keep the remaining pre-cutoff paid period or gift time. These can overlap,

@@ -42,9 +42,9 @@ const db = getFirestore();
 // need to know about per-action costs (a photo now costs more credits than
 // a text question; see PHOTO_CREDIT_COST in ask.js). The regen/cap numbers
 // below are what matter for display and are unaffected by that weighting.
-const FREE_DAILY_REGEN      = 5;
+const FREE_DAILY_REGEN      = 20;
 const FREE_MAX_BALANCE      = 20;
-const FREE_STARTING_BALANCE = 10;
+const FREE_STARTING_BALANCE = 50;
 const PLUS_LIMIT            = 500;              // effectively unlimited; abuse-only ceiling
 const PLUS_WINDOW_MS        = 3 * 60 * 60 * 1000; // 3 hours
 const oneDayMs = () => 24 * 60 * 60 * 1000;

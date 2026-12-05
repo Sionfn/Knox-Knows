@@ -90,7 +90,7 @@ export default async function simBuild(req, res, { db, auth }) {
     });
   } catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
   if (charge.status === 429) return res.status(429).json({ error: `You've had Knox build ${PER_DAY[tier]} simulations today — that's the daily limit. Try again tomorrow!` });
-  if (charge.status === 402) return res.status(402).json({ error: `Having Knox build a simulation costs ${BUILD_COST} credits — you have ${charge.remaining} left. You get 5 more every day, or go unlimited with Knox Plus.`, upgrade: true, remaining: charge.remaining });
+  if (charge.status === 402) return res.status(402).json({ error: `Having Knox build a simulation costs ${BUILD_COST} credits — you have ${charge.remaining} left. You get 20 more every day, or go unlimited with Knox Plus.`, upgrade: true, remaining: charge.remaining });
   const refund = () => db.runTransaction(async tx => {
     if (charge.kind === "free") { const b = await tx.get(bankRef); if (b.exists) tx.set(bankRef, { balance: (b.data().balance || 0) + BUILD_COST }, { merge: true }); return; }
     const c = await tx.get(capRef); if (c.exists && c.data().day === today()) tx.set(capRef, { count: Math.max(0, (c.data().count || 1) - 1) }, { merge: true });

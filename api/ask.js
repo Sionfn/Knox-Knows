@@ -27,10 +27,10 @@ const db        = getFirestore();
 
 // ── Usage limits ─────────────────────────────────────────────────────────
 // FREE: a daily-bank system, not a flat "reset at midnight" cap. Free users
-// regenerate 5 credits/day, up to a maximum bank of 20 — so a light week
+// regenerate 20 credits/day, up to a maximum bank of 20 — so a light week
 // lets you build up room for a heavy one (homework is bursty: light weeks,
 // then a midterm week), instead of punishing bursty use the way a flat
-// daily reset would. New signups start with FREE_STARTING_BALANCE (10) so
+// daily reset would. New signups start with FREE_STARTING_BALANCE (50) so
 // their very first session isn't limited — first impressions matter.
 //
 // A single credit pool covers both text questions and photo uploads —
@@ -50,9 +50,9 @@ const db        = getFirestore();
 // Paid users are NOT cost-weighted by photo vs text — the ceiling is high
 // enough that it doesn't matter, and there's no need to add that
 // complexity where it isn't protecting anything.
-const FREE_DAILY_REGEN      = 5;
+const FREE_DAILY_REGEN = BANKS.free.regen;
 const FREE_MAX_BALANCE      = 20;
-const FREE_STARTING_BALANCE = 10;
+const FREE_STARTING_BALANCE = 50;
 const PHOTO_CREDIT_COST     = 2;   // a photo or a PDF/Word file costs 2 credits; a text question costs 1
 // PDF/Word uploads arrive as text read in the browser (doc-extract.js).
 const DOC_TEXT_LIMIT        = 30000; // characters — matches doc-extract.js
@@ -133,7 +133,7 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
         balance = typeof d.balance === "number" ? d.balance : bank.start;
         lastRegenAt = d.lastRegenAt || now;
         // Regenerate once per full day elapsed since the last regen —
-        // e.g. 3 days unused = +15 (capped), not an infinite backlog.
+        // e.g. 3 days unused = +60 (capped), not an infinite backlog.
         const daysElapsed = Math.floor((now - lastRegenAt) / oneDayMs());
         if (daysElapsed > 0) {
           // Never lowers a balance that's above the cap (Flame Fest bonus questions).
@@ -1092,7 +1092,7 @@ export default async function handler(req, res) {
   const ipCheck  = checkIpRateLimit(isBot ? 'bot' : uid ? `user:${uid}` : `guest:${ip}`, ipLimit);
   if (!ipCheck.allowed) {
     const msg = isGuest
-      ? "You've hit the guest limit. Sign up free for 10 questions to start, then 5 more each day — same AI quality, no card needed."
+      ? "You've hit the guest limit. Sign up free for 50 credits to start, then 20 more each day — same AI quality, no card needed."
       : "Too many requests. Please slow down and try again in an hour.";
     return res.status(429).json({ error: msg, limitReached: true });
   }
@@ -1165,7 +1165,7 @@ export default async function handler(req, res) {
     if (!await reserveRequestBudget(budgetKey, ipLimit)) {
       return res.status(429).json({ error: uid
         ? 'Too many requests. Please try again in an hour. Free conversation does not use question credits, but request limits still apply.'
-        : "You've used your free guest messages for now. Sign up free for 10 questions to start, then 5 more each day — no card needed.", limitReached: true });
+        : "You've used your free guest messages for now. Sign up free for 50 credits to start, then 20 more each day — no card needed.", limitReached: true });
     }
   } catch (err) {
     console.error('Request budget unavailable:', err);
@@ -1232,7 +1232,7 @@ export default async function handler(req, res) {
       const hours = Math.max(1, Math.ceil((guestUsage.retryAfterMs || 0) / 3600000));
       return res.status(429).json({
         error: "Usage limit reached",
-        message: `You've hit the guest limit of ${guestUsage.limit} questions per day — resets in about ${hours} hour${hours === 1 ? '' : 's'}. Sign up free for 10 questions to start, then 5 more each day, no card needed.`,
+        message: `You've hit the guest limit of ${guestUsage.limit} questions per day — resets in about ${hours} hour${hours === 1 ? '' : 's'}. Sign up free for 50 credits to start, then 20 more each day, no card needed.`,
         limitReached: true,
       });
     }
