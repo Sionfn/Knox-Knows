@@ -43,7 +43,9 @@ export const isPaidTier = tier => tier === "plus" || tier === "mega";
 export const LIMITS = {
   free: { deckCards: 10, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 0,    learnTurns: 20 },
   plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 500,  learnTurns: 30 },
-  mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPer3h: 1000, learnTurns: 50 },
+  // Mega Knox's hidden fair-use line (user, Dec 7 2026): 500 questions every 3 hours
+  // and 1,000 in any 24 hours, so a shared or scripted account can't run up costs.
+  mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPer3h: 500, askPerDay: 1000, learnTurns: 50 },
 };
 
 // Daily credit banks. Free and Knox Plus earn credits every 24 hours and save

@@ -97,6 +97,8 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
   }
   // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
   const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
+  // Mega Knox also has a 24-hour line, so its log keeps a day of questions.
+  const DAY_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPerDay : 0;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
   const now = Date.now();
 
@@ -105,14 +107,20 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
       const result = await db.runTransaction(async (tx) => {
         const snap = await tx.get(usageRef);
         const log  = snap.exists ? (snap.data().log || []) : [];
-        const recent = log.filter(ts => now - ts < PLUS_WINDOW_MS);
+        const kept = log.filter(ts => now - ts < (DAY_LIMIT ? oneDayMs() : PLUS_WINDOW_MS));
+        const recent = kept.filter(ts => now - ts < PLUS_WINDOW_MS);
         if (recent.length >= PAID_LIMIT) {
           const oldest = Math.min(...recent);
           return { allowed: false, remaining: 0, limit: PAID_LIMIT, retryAfterMs: PLUS_WINDOW_MS - (now - oldest) };
         }
-        recent.push(now);
-        tx.set(usageRef, { log: recent, updatedAt: new Date().toISOString() });
-        return { allowed: true, remaining: PAID_LIMIT - recent.length, limit: PAID_LIMIT, charge: { kind: 'paid', timestamp: now } };
+        if (DAY_LIMIT && kept.length >= DAY_LIMIT) {
+          // Room opens when the question that put them over is a day old.
+          const frees = [...kept].sort((a, b) => a - b)[kept.length - DAY_LIMIT];
+          return { allowed: false, remaining: 0, limit: DAY_LIMIT, retryAfterMs: oneDayMs() - (now - frees) };
+        }
+        kept.push(now);
+        tx.set(usageRef, { log: kept, updatedAt: new Date().toISOString() });
+        return { allowed: true, remaining: PAID_LIMIT - recent.length - 1, limit: PAID_LIMIT, charge: { kind: 'paid', timestamp: now } };
       });
       return result;
     } catch (err) {
