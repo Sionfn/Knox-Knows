@@ -10,6 +10,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from 'firebase-admin/firestore';
 import { GIFTS } from './_gifts.js';
 import { MEGA_PLAN, FAMILY_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice, activeAppleTier } from './_plans.js';
+import { privateGate, isPrivateBuild } from './_private.js';
 
 if (!getApps().length) {
   initializeApp({
@@ -97,6 +98,8 @@ function planOfPrice(priceId) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
+  if (isPrivateBuild()) return res.status(403).json({ error: 'Buying is turned off on the private version. Use the real Knox Knows site to buy.' });
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   // Preview shares the production Stripe keys but cannot receive production
   // webhooks behind Vercel Authentication. Never create a real charge there.

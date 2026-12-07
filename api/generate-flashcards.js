@@ -22,6 +22,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { tierOf, LIMITS, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -340,6 +341,7 @@ async function quizChoices(res, uid, quiz) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   const startedAt = Date.now();
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });

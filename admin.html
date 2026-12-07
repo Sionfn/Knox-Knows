@@ -511,6 +511,29 @@
     }
     .comp-empty { margin-top: 16px; font-size: 13px; font-weight: 700; color: var(--text-light); }
 
+    /* ─── PRIVATE VERSION + PUBLISH (api/_private.js) ─── */
+    .pv-note { font-size: 13px; font-weight: 700; color: var(--text-light); margin: 6px 0 14px; line-height: 1.5; }
+    .pv-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 2px solid var(--border); border-radius: 14px; background: var(--gray); font-size: 13.5px; font-weight: 800; }
+    .pv-status b { font-weight: 900; }
+    .pv-status .pv-grow { flex: 1 1 220px; min-width: 0; }
+    .pv-open { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 12px; border: 2px solid #5B21B6; background: #7C3AED; color: white; font-size: 14px; font-weight: 900; text-decoration: none; box-shadow: 0 3px 0 #5B21B6; white-space: nowrap; }
+    .pv-sub { margin: 22px 0 10px; font-size: 11px; font-weight: 900; color: var(--text-light); text-transform: uppercase; letter-spacing: .08em; }
+    .pv-tests { font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .pv-tests.passed { background: var(--green-light); color: var(--green-dark); }
+    .pv-tests.untested { background: var(--orange-light); color: var(--orange-dark); }
+    .pv-tests.failed { background: var(--red-light); color: var(--red); }
+    .pv-changes { margin: 12px 0 0; padding-left: 20px; font-size: 13.5px; font-weight: 700; line-height: 1.6; }
+    .pv-changes li::marker { color: var(--text-light); }
+    .pv-why { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--orange-cream); border: 2px solid var(--orange-light); font-size: 13px; font-weight: 800; }
+    .pv-publish { margin-top: 16px; background: var(--green); border-color: var(--green-dark); box-shadow: 0 4px 0 var(--green-dark); }
+    .pv-publish:hover { box-shadow: 0 5px 0 var(--green-dark); }
+    .pv-hist { padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px; background: white; }
+    .pv-hist + .pv-hist { margin-top: 8px; }
+    .pv-hist-head { font-size: 13px; font-weight: 900; }
+    .pv-hist-head span { font-weight: 700; color: var(--text-light); }
+    .pv-hist ul { margin: 6px 0 0; padding-left: 20px; font-size: 13px; font-weight: 700; line-height: 1.55; }
+    .pv-setup { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--text-light); line-height: 1.6; }
+
     /* ─── FREE TRIALS ───────────────────────────────────── */
     .trial-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .trial-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -625,6 +648,7 @@
 
 <main style="display:none;" id="adminMain">
   <div id="errorBanner" style="display:none;" class="error-banner"></div>
+  <div id="privatePanel"></div>
   <div id="dashboard"></div>
   <div id="compPanel"></div>
 </main>
@@ -758,6 +782,7 @@
       // The Comped Knox Plus manager has its own endpoint, so keep it usable.
       if (!document.getElementById('compForm')) renderCompPanel();
       loadComped();
+      loadPrivate();
       return;
     }
 
@@ -773,7 +798,103 @@
     if (!document.getElementById('compForm')) renderCompPanel();
     loadComped();
     loadReports();
+    loadPrivate();
   };
+
+  // ─── Private version + Publish (api/_private.js) ───
+  // The next update with real accounts at next.knoxknowsapp.com, who can open it,
+  // what's waiting to go live, the Publish button, and everything published so far.
+  async function privFetch(method, body) {
+    const user = auth.currentUser; if (!user) throw new Error('Please sign in again.');
+    const res = await fetch('/api/admin-comp?route=private', { method, headers: Object.assign({ 'Authorization': 'Bearer ' + await user.getIdToken() }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`); return data;
+  }
+  const escP = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const whenP = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  let privState = null, privMsg = null;
+  async function loadPrivate() {
+    const box = document.getElementById('privatePanel'); if (!box) return;
+    if (!privState) box.innerHTML = '<h2 class="section-title">🔒 Private version</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Loading…</div></div>';
+    try { privState = await privFetch('GET'); }
+    catch (e) { box.innerHTML = `<h2 class="section-title">🔒 Private version</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Couldn't load the private version: ${escP(e.message)}</div></div>`; return; }
+    renderPrivate();
+  }
+  function renderPrivate() {
+    const box = document.getElementById('privatePanel'), s = privState; if (!box || !s) return;
+    const v = s.version, w = s.waiting;
+    const testsLabel = { passed: `✅ ${w?.testCount ? w.testCount + ' tests' : 'Tests'} passed`, untested: '⚠️ Not tested', failed: '❌ Tests failed' };
+    const people = s.members.map(m => `<div class="comp-row"><div class="comp-who"><strong>${escP(m.name || m.email || m.uid)}</strong><span>${escP(m.name ? m.email || '' : '')}${m.name && m.email ? ' · ' : ''}added ${escP(whenP(m.addedAt))}</span></div><button class="comp-remove" type="button" data-pv-remove="${escP(m.uid)}" data-label="${escP(m.email || m.name || 'them')}">Remove</button></div>`).join('');
+    let publish;
+    if (!s.github) publish = `<div class="pv-why">Publishing needs one setup step: the GitHub key has to be added in Vercel. Until then, publishing works the same way it does now.</div>`;
+    else if (s.githubError) publish = `<div class="pv-why">${escP(s.githubError)}</div>`;
+    else if (!v) publish = `<div class="pv-why">Publish turns on once the private version is online.</div>`;
+    else if (!w) publish = `<div class="pv-why">Couldn't check what's waiting. Try Refresh.</div>`;
+    else {
+      const shown = w.changes.slice(-15);
+      publish = `<div class="pv-status"><span class="pv-grow"><b>${w.ahead} change${w.ahead === 1 ? '' : 's'}</b> waiting to go live</span><span class="pv-tests ${escP(w.tests)}">${testsLabel[w.tests] || escP(w.tests)}</span></div>
+        ${shown.length ? `<ul class="pv-changes">${shown.reverse().map(c => `<li>${escP(c.title)}</li>`).join('')}</ul>${w.changes.length > shown.length ? `<div class="pv-setup">…and ${w.changes.length - shown.length} more</div>` : ''}` : ''}
+        ${w.reason ? `<div class="pv-why">${escP(w.reason)}</div>` : ''}
+        <button class="pick-go pv-publish" type="button" data-pv-publish ${w.canPublish ? '' : 'disabled'}>🚀 Publish to the real website</button>`;
+    }
+    const history = s.history.length ? s.history.map(h => `<div class="pv-hist"><div class="pv-hist-head">${escP(whenP(h.publishedAt))} <span>· ${escP(h.by)} · ${h.count} change${h.count === 1 ? '' : 's'}</span></div>
+        <ul>${(h.summary && h.summary.length ? h.summary : (h.changes || []).slice(0, 8)).map(x => `<li>${escP(x)}</li>`).join('') || '<li>Small behind-the-scenes changes.</li>'}</ul></div>`).join('')
+      : '<div class="comp-empty" style="margin:0">Nothing recorded yet. Every publish from now on shows up here, and you get an email.</div>';
+    box.innerHTML = `
+      <h2 class="section-title">🔒 Private version</h2>
+      <div class="card card-lg">
+        <div class="metric-label">The next update, before it goes live</div>
+        <p class="pv-note">The next update running with real accounts and real data, just not public. Only you and the people you add below can open it. Anything you do there really happens to your account. Buying is turned off there.</p>
+        <div class="pv-status">${v
+          ? `<span class="pv-grow">Showing <b>${escP(v.branch || 'the next update')}</b>${v.builtAt ? ` · updated ${escP(whenP(v.builtAt))}` : ''} · <span style="color:var(--text-light)">${escP(v.sha.slice(0, 7))}</span></span><a class="pv-open" href="${escP(s.url)}/app" target="_blank" rel="noopener">Open private version ↗</a>`
+          : `<span class="pv-grow">The private version isn't online yet. It needs its web address set up first (one-time setup).</span>`}</div>
+        <div class="pv-sub">Who can see it</div>
+        <form class="pick-inputs" id="pvAddForm" autocomplete="off"><input id="pvEmail" type="email" placeholder="their@email.com" maxlength="254" aria-label="Their email" required><button class="pick-go" type="submit">Add</button></form>
+        <div class="comp-msg ${privMsg?.ok ? 'ok' : 'err'}" id="pvMsg">${escP(privMsg?.text || '')}</div>
+        <div class="comp-list" style="margin-top:8px"><div class="comp-row"><div class="comp-who"><strong>You</strong><span>Always has access</span></div><span class="comp-tag">Owner</span></div>${people}</div>
+      </div>
+      <h2 class="section-title">🚀 Publish</h2>
+      <div class="card card-lg">
+        <div class="metric-label">Put the private version live for everyone</div>
+        <p class="pv-note">Publishing makes the real website exactly what you checked on the private version. Vercel puts it live in about 1–2 minutes, and you get an email listing what went live.</p>
+        ${publish}
+        <div class="pv-sub">Publish history</div>
+        ${history}
+      </div>`;
+    privMsg = null;
+    box.querySelector('#pvAddForm').onsubmit = async e => {
+      e.preventDefault();
+      const input = box.querySelector('#pvEmail'), btn = e.target.querySelector('button'), email = input.value.trim();
+      if (!email) return;
+      btn.disabled = true;
+      try {
+        const r = await privFetch('POST', { action: 'private-add', email });
+        privMsg = { ok: true, text: r.owner ? 'That’s you, and you always have access.' : r.already ? `${r.email} already has access.` : `Added ${r.email}. They can open the private version now.` };
+        await loadPrivate();
+      } catch (err) { const m = box.querySelector('#pvMsg'); m.textContent = err.message; m.className = 'comp-msg err'; btn.disabled = false; }
+    };
+    box.onclick = async e => {
+      const rm = e.target.closest('[data-pv-remove]');
+      if (rm) {
+        if (!confirm(`Remove ${rm.dataset.label} from the private version?`)) return;
+        rm.disabled = true;
+        try { await privFetch('POST', { action: 'private-remove', uid: rm.dataset.pvRemove }); privMsg = { ok: true, text: `Removed ${rm.dataset.label}.` }; await loadPrivate(); }
+        catch (err) { alert(err.message); rm.disabled = false; }
+        return;
+      }
+      const pub = e.target.closest('[data-pv-publish]');
+      if (!pub || !privState?.version || !privState.waiting?.canPublish) return;
+      const n = privState.waiting.ahead;
+      if (prompt(`Publish ${n} change${n === 1 ? '' : 's'} to the real Knox Knows website for everyone?\n\nType PUBLISH to confirm.`)?.trim().toUpperCase() !== 'PUBLISH') return;
+      pub.disabled = true; pub.textContent = 'Publishing…';
+      try {
+        const r = await privFetch('POST', { action: 'publish', sha: privState.version.sha });
+        pub.textContent = '✅ Published';
+        const went = (r.summary || []).map(x => '• ' + x).join('\n');
+        alert('Published! Vercel is putting it live now (about 1–2 minutes).' + (went ? '\n\nWhat went live:\n' + went : '') + (r.emailed ? '\n\nThis was emailed to you too, and it’s in Publish history.' : '\n\nIt’s in Publish history.'));
+        loadPrivate();
+      } catch (err) { alert(err.message); pub.disabled = false; pub.textContent = '🚀 Publish to the real website'; }
+    };
+  }
 
   // ─── Community reports (Simulation Lab + Flashcards; api/_community-admin.js) ───
   // Anything students reported. 3 reports hide it automatically; here you restore or delete.

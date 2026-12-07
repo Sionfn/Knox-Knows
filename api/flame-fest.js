@@ -33,6 +33,7 @@ import { MEGA_PLAN, BANKS } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
 import { advanceStudyStreak, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 import { discordFlames } from "./_discord-flame.js";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -247,6 +248,7 @@ function pickFigure(got, rand = Math.random) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 

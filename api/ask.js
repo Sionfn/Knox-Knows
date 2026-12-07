@@ -11,6 +11,7 @@ import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } fr
 import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
+import { privateGate } from './_private.js';
 
 if (!getApps().length) {
   initializeApp({
@@ -1030,6 +1031,7 @@ async function reserveRequestBudget(key, limit) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   const startedAt = Date.now(); // the function has 60s in all (vercel.json)
   // Handle CORS preflight
   // localhost is only allowed in non-production environments

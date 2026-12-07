@@ -8,6 +8,7 @@
 
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -22,6 +23,7 @@ if (!getApps().length) {
 const adminAuth = getAdminAuth();
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   // CORS — same policy as ask.js: website origins + any extension origin.
   const allowedOrigins = ["https://knoxknowsapp.com", "https://www.knoxknowsapp.com"];
   const origin = req.headers.origin || "";

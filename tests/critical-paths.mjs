@@ -2596,3 +2596,224 @@ test('Website sign-ins are unchanged by the Discord lookup', async () => {
   assert.equal(r.code, 200); assert.equal(r.body.discord, undefined);
   assert.equal(store.get('users/u1/usage/bank').balance, 4);
 });
+
+// ── The private version + Publish (api/_private.js) ──
+const OWNER = 'owner1';
+const privReq = (method, body, { route = 'private', auth = true, query = {} } = {}) => ({ method, headers: auth ? { authorization: 'Bearer test' } : {}, query: { route, ...query }, body });
+const WORKSHEETS = { sha: 'c1'.padEnd(40, '0'), commit: { message: 'Mega Knox makes worksheets\n\nPrintable, with an answer key.' } };
+const MERGE = { sha: 'c2'.padEnd(40, '0'), commit: { message: "Merge branch 'main' into jan-1-update" } };
+const WINTER = { sha: 'c3'.padEnd(40, '0'), commit: { message: 'Winter look' } };
+// GitHub, the private version, OpenAI (the summary) and Resend (the email), all fake.
+function githubFetch({ version = { branch: 'jan-1-update', sha: 'a'.repeat(40), builtAt: '2026-12-07T20:00:00Z', tests: { passed: true, count: 368 } }, ahead = 3, behind = 0, main = 'd'.repeat(40), compares = {}, patch = 200, calls = [], sent = [] } = {}) {
+  return async (url, options = {}) => {
+    url = String(url); calls.push({ url, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null, headers: options.headers });
+    if (url === 'https://next.knoxknowsapp.com/private-version.json') return version ? { ok: true, json: async () => version } : { ok: false, json: async () => ({}) };
+    if (url.includes('/compare/main...')) return { ok: true, json: async () => ({ ahead_by: ahead, behind_by: behind, base_commit: { sha: main }, commits: [WORKSHEETS, MERGE, WINTER] }) };
+    const cmp = url.match(/\/compare\/(\w+)\.\.\.(\w+)$/);
+    if (cmp) { const r = compares[`${cmp[1]}...${cmp[2]}`]; if (!r) throw new Error('Unexpected compare ' + url); return { ok: true, json: async () => r }; }
+    if (url.endsWith('/git/ref/heads/main')) return { ok: true, json: async () => ({ object: { sha: main } }) };
+    if (url.endsWith('/git/refs/heads/main')) return { ok: patch === 200, status: patch, json: async () => (patch === 200 ? { object: { sha: version.sha } } : { message: 'Update is not a fast forward' }) };
+    if (url.endsWith('/chat/completions')) return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ changes: ['Mega members can make printable practice worksheets.', 'A new winter look.'] }) } }] }) };
+    if (url === 'https://api.resend.com/emails') { sent.push(JSON.parse(options.body)); return { ok: true, json: async () => ({}) }; }
+    throw new Error('Unexpected ' + url);
+  };
+}
+
+test('Private version: on the real site the lock does nothing; on the private version only the owner and the list get in', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'free' });
+  // The real site (the flag is off in git): answers work as always.
+  let res = response();
+  await (await load('api/ask.js', { db, fetch: askFetch(), adminUid: OWNER }))(askRequest({ question: 'Solve 2x = 8' }), res);
+  assert.equal(res.code, 200);
+  const flag = readFileSync('api/_private-flag.js', 'utf8');
+  assert.match(flag, /export const PRIVATE_BUILD = false;/, 'never switched on in git');
+
+  // The private version: u1 isn't on the list.
+  const env = { KNOX_PRIVATE_VERSION: '1' };
+  const ask = await load('api/ask.js', { db, fetch: askFetch(), adminUid: OWNER, env });
+  res = response(); await ask(askRequest({ question: 'Solve 2x = 8' }), res);
+  assert.equal(res.code, 403);
+  assert.equal(res.body.private, true);
+  const me = await load('api/me.js', { db, adminUid: OWNER, env });
+  res = response(); await me({ method: 'GET', headers: { authorization: 'Bearer test' }, query: { route: 'private-check' } }, res);
+  assert.deepEqual(plain(res.body), { private: true, signedIn: true, allowed: false, owner: false });
+  res = response(); await me({ method: 'GET', headers: {}, query: { route: 'private-check' } }, res);
+  assert.equal(res.body.signedIn, false);
+
+  // Added to the list: in. Buying stays off there.
+  store.set('config/privateVersion', { members: { u1: { email: 'u1@x.com', addedAt: '2026-12-07T00:00:00Z' } } });
+  const ask2 = await load('api/ask.js', { db, fetch: askFetch(), adminUid: OWNER, env });
+  res = response(); await ask2(askRequest({ question: 'Solve 2x = 8' }), res);
+  assert.equal(res.code, 200);
+  const checkout = await load('api/create-checkout-session.js', { db, adminUid: OWNER, env, stripe: {} });
+  res = response(); await checkout({ method: 'POST', headers: { authorization: 'Bearer test' }, body: { plan: 'max' } }, res);
+  assert.equal(res.code, 403);
+  assert.match(res.body.error, /Buying is turned off/);
+
+  // The owner is always in.
+  const owner = await load('api/me.js', { db, adminUid: 'u9', env, token: { uid: 'u9', email: 'o@x.com', email_verified: true } });
+  res = response(); await owner({ method: 'GET', headers: { authorization: 'Bearer test' }, query: { route: 'private-check' } }, res);
+  assert.equal(res.body.allowed, true);
+  assert.equal(res.body.owner, true);
+});
+
+test('Private version: the owner adds and removes people from the admin panel', async () => {
+  const { db, store } = memoryDb();
+  const auth = { getUserByEmail: async email => { if (email === 'nobody@x.com') throw Object.assign(new Error('x'), { code: 'auth/user-not-found' }); return { uid: email.split('@')[0], email, displayName: 'Ava' }; } };
+  const admin = await load('api/admin-comp.js', { db, adminUid: 'u1', auth, fetch: githubFetch({ version: null }) });
+  const call = async (method, body, opts) => { const r = response(); await admin(privReq(method, body, opts), r); return r; };
+  let r = await call('POST', { action: 'private-add', email: 'ava@x.com' });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.already, false);
+  assert.equal(store.get('config/privateVersion').members.ava.email, 'ava@x.com');
+  assert.equal((await call('POST', { action: 'private-add', email: 'ava@x.com' })).body.already, true);
+  assert.equal((await call('POST', { action: 'private-add', email: 'nobody@x.com' })).code, 404);
+  assert.equal((await call('POST', { action: 'private-add', email: 'not an email' })).code, 400);
+  r = await call('GET');
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body.members.map(m => m.email)), ['ava@x.com']);
+  assert.equal(r.body.version, null, 'not online yet');
+  assert.equal(r.body.github, false);
+  r = await call('POST', { action: 'private-remove', uid: 'ava' });
+  assert.equal(r.code, 200);
+  assert.equal(Object.keys(store.get('config/privateVersion').members).length, 0);
+  assert.equal((await call('POST', { action: 'private-remove', uid: 'ava' })).code, 404);
+
+  // Only the owner.
+  const other = await load('api/admin-comp.js', { db, adminUid: 'someone-else', auth });
+  const denied = response(); await other(privReq('POST', { action: 'private-add', email: 'ava@x.com' }), denied);
+  assert.equal(denied.code, 403);
+});
+
+test('Publish: shows what is waiting, and only publishes a tested version that has everything already live', async () => {
+  const { db, store } = memoryDb();
+  const sha = 'a'.repeat(40), main = 'd'.repeat(40), sent = [];
+  const env = { GITHUB_PUBLISH_TOKEN: 'ghp_test', ADMIN_EMAIL: 'owner@example.com', RESEND_API_KEY: 're_test' };
+  const run = async (opts, method, body) => {
+    const calls = [];
+    const admin = await load('api/admin-comp.js', { db, adminUid: 'u1', env, fetch: githubFetch({ ...opts, calls, sent }) });
+    const r = response(); await admin(privReq(method, body), r); return { r, calls };
+  };
+  let { r } = await run({}, 'GET');
+  assert.equal(r.body.version.sha, sha);
+  assert.equal(r.body.waiting.canPublish, true);
+  assert.deepEqual(plain(r.body.waiting.changes.map(c => c.title)), ['Mega Knox makes worksheets', 'Winter look'], 'merges left out');
+  assert.equal(r.body.waiting.tests, 'passed');
+  assert.equal(r.body.waiting.testCount, 368);
+  assert.equal(r.body.waiting.full, undefined, 'the details stay on the server');
+  assert.equal(store.get('config/publishLog').lastSha, main, 'the first look only notes where the live site is');
+  assert.equal(sent.length, 0);
+
+  ({ r } = await run({ behind: 2 }, 'GET'));
+  assert.equal(r.body.waiting.canPublish, false);
+  assert.match(r.body.waiting.reason, /2 changes the private version doesn't have/);
+  const untested = { branch: 'jan-1-update', sha, builtAt: '2026-12-07T20:00:00Z' };
+  ({ r } = await run({ version: untested }, 'GET'));
+  assert.equal(r.body.waiting.tests, 'untested');
+  assert.match(r.body.waiting.reason, /without its tests passing/);
+  ({ r } = await run({ version: { ...untested, tests: { passed: false, count: 368 } } }, 'GET'));
+  assert.equal(r.body.waiting.tests, 'failed');
+  assert.equal(r.body.waiting.canPublish, false);
+  ({ r } = await run({ ahead: 0 }, 'GET'));
+  assert.match(r.body.waiting.reason, /Nothing new/);
+
+  // Publishing: blocked when it isn't safe, nothing sent to GitHub.
+  let calls;
+  ({ r, calls } = await run({ behind: 1 }, 'POST', { action: 'publish', sha }));
+  assert.equal(r.code, 409);
+  assert.equal(calls.some(c => c.method === 'PATCH'), false);
+  ({ r, calls } = await run({ version: untested }, 'POST', { action: 'publish', sha }));
+  assert.equal(r.code, 409);
+  assert.equal(calls.some(c => c.method === 'PATCH'), false);
+  ({ r } = await run({}, 'POST', { action: 'publish', sha: 'b'.repeat(40) }));
+  assert.equal(r.code, 409, 'the private version changed since the page loaded');
+
+  // Safe: the live site moves to exactly that version (a fast-forward, never forced),
+  // it's saved to the history and the owner gets an email of what went live.
+  ({ r, calls } = await run({}, 'POST', { action: 'publish', sha }));
+  assert.equal(r.code, 200);
+  assert.equal(r.body.published, true);
+  const patch = calls.find(c => c.method === 'PATCH');
+  assert.deepEqual(patch.body, { sha, force: false });
+  assert.equal(patch.headers.Authorization, 'Bearer ghp_test');
+  assert.deepEqual(plain(r.body.summary), ['Mega members can make printable practice worksheets.', 'A new winter look.']);
+  assert.equal(r.body.emailed, true);
+  const log = store.get('config/publishLog');
+  assert.equal(log.lastSha, sha);
+  assert.equal(log.entries.length, 1);
+  assert.equal(log.entries[0].by, 'Publish button');
+  assert.equal(log.entries[0].before, main);
+  assert.equal(log.entries[0].count, 2);
+  assert.deepEqual(plain(log.entries[0].changes), ['Mega Knox makes worksheets', 'Winter look']);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].to, ['owner@example.com']);
+  assert.match(sent[0].text, /printable practice worksheets/);
+  assert.match(sent[0].text, /Publish button/);
+
+  // Opening the panel afterwards (GitHub main is now that version): nothing saved twice.
+  ({ r } = await run({ main: sha, ahead: 0 }, 'GET'));
+  assert.equal(r.body.history.length, 1);
+  assert.equal(sent.length, 1);
+
+  ({ r } = await run({ patch: 422, main: sha }, 'POST', { action: 'publish', sha }));
+  assert.equal(r.code, 409);
+
+  // No GitHub key yet: the panel says so, and Publish refuses.
+  const admin = await load('api/admin-comp.js', { db, adminUid: 'u1', fetch: githubFetch() });
+  const none = response(); await admin(privReq('POST', { action: 'publish', sha }), none);
+  assert.equal(none.code, 503);
+});
+
+test('Publish history: anything pushed straight to GitHub is caught up (admin panel or the daily check), saved once and emailed', async () => {
+  const { db, store } = memoryDb();
+  const e = 'e'.repeat(40), f = 'f'.repeat(40), g = '1'.repeat(40), sent = [];
+  store.set('config/publishLog', { lastSha: e, entries: [] });
+  const env = { GITHUB_PUBLISH_TOKEN: 'ghp_test', ADMIN_EMAIL: 'owner@example.com', RESEND_API_KEY: 're_test' };
+  const compares = {
+    [`${e}...${f}`]: { ahead_by: 3, behind_by: 0, commits: [WORKSHEETS, MERGE, WINTER] },
+    [`${f}...${g}`]: { ahead_by: 1, behind_by: 0, commits: [WINTER] },
+    [`${g}...${e}`]: { ahead_by: 0, behind_by: 4, commits: [] },
+  };
+  const admin = async (main, req, extraEnv = {}) => {
+    const fn = await load('api/admin-comp.js', { db, adminUid: 'u1', env: { ...env, ...extraEnv }, fetch: githubFetch({ version: null, main, compares, sent }) });
+    const r = response(); await fn(req, r); return r;
+  };
+
+  // Codex pushed to main: opening the admin panel saves and emails it.
+  let r = await admin(f, privReq('GET'));
+  assert.equal(r.code, 200);
+  assert.equal(r.body.history.length, 1);
+  const entry = store.get('config/publishLog').entries[0];
+  assert.equal(entry.sha, f);
+  assert.equal(entry.before, e);
+  assert.equal(entry.by, 'Pushed to GitHub');
+  assert.equal(entry.count, 2);
+  assert.deepEqual(plain(entry.summary), ['Mega members can make printable practice worksheets.', 'A new winter look.']);
+  assert.equal(sent.length, 1);
+  r = await admin(f, privReq('GET'));
+  assert.equal(r.body.history.length, 1, 'saved once');
+  assert.equal(sent.length, 1, 'emailed once');
+
+  // The daily Vercel cron does the same, at most every 10 minutes, and credits the button when it was the button.
+  store.set('config/publishLog', { ...store.get('config/publishLog'), lastButton: { sha: g } });
+  const cron = { method: 'GET', headers: { 'user-agent': 'vercel-cron/1.0' }, query: {} };
+  r = await admin(g, cron);
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body), { checked: true, recorded: true });
+  assert.equal(store.get('config/publishLog').entries[0].by, 'Publish button');
+  assert.equal(sent.length, 2);
+  r = await admin(g, cron);
+  assert.deepEqual(plain(r.body), { checked: false });
+
+  // Not the cron: the normal admin lock.
+  assert.equal((await admin(g, { method: 'GET', headers: {}, query: {} })).code, 401);
+  assert.equal((await admin(g, cron, { CRON_SECRET: 'cron_test' })).code, 401, 'with a cron secret set, the header alone is not enough');
+
+  // The live site moved back to an earlier version: said plainly.
+  store.set('config/publishLog', { ...store.get('config/publishLog'), checkedAt: null });
+  r = await admin(e, { method: 'GET', headers: { authorization: 'Bearer cron_test' }, query: {} }, { CRON_SECRET: 'cron_test' });
+  assert.equal(r.body.recorded, true);
+  assert.deepEqual(plain(store.get('config/publishLog').entries[0].summary), ['The live site went back to an earlier version.']);
+  assert.equal(store.get('config/publishLog').entries.length, 3);
+});

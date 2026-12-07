@@ -7,6 +7,8 @@
 //        → make Knox Plus gift codes (giveaways; see api/_gifts.js)
 //   POST { action: 'flame-codes', flame: 'slime'|'galaxy', count, uses?, note? }  (uses = people per code)
 //        → make codes that unlock a flame look (giveaways)
+//   ?route=private   → the private version: access list, Publish, publish history (api/_private.js)
+//   GET from the daily Vercel cron (vercel.json) → catch up the publish history (api/_private.js)
 //
 // A comped user is stored as plan 'super' (what the rest of the app treats
 // as Knox Plus) plus comped: true. The webhook keeps Knox Plus for comped users
@@ -20,6 +22,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { ADMIN_GIFTS, FLAME_GIFTS, createGiftCodes, formatCode } from "./_gifts.js";
 import { MEGA_PLAN, PLUS_PLAN } from "./_plans.js";
+import { privateGate, privateAdmin, isCronCall, checkLive } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -40,8 +43,14 @@ const hasLiveSubscription = d => !!d.stripeSubscription && LIVE_SUBSCRIPTION.inc
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (await privateGate(req, res)) return;
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+  // The daily check for anything that went live without the Publish button (api/_private.js).
+  if (isCronCall(req)) {
+    try { return await checkLive(req, res, { db }); }
+    catch (err) { console.error("Publish history check:", err?.status, err?.message); return res.status(500).json({ error: "Could not check what went live." }); }
   }
 
   const authHeader = req.headers.authorization || "";
@@ -54,6 +63,12 @@ export default async function handler(req, res) {
   if (!ADMIN_UID) return res.status(503).json({ error: "Admin access is not configured." });
   if (decoded.uid !== ADMIN_UID || decoded.email_verified !== true) {
     return res.status(403).json({ error: "Forbidden" });
+  }
+
+  // Private version: who can see it, what's waiting, Publish, publish history.
+  if (req.query?.route === "private") {
+    try { return await privateAdmin(req, res, { db, auth: adminAuth, adminUid: decoded.uid }); }
+    catch (err) { console.error("Private version admin error:", err); return res.status(500).json({ error: "Something went wrong. Please try again." }); }
   }
 
   try {

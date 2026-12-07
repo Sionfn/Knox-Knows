@@ -11,6 +11,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { GIFTS, newGiftCode, formatCode, giftEmail } from "./_gifts.js";
 import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice } from "./_plans.js";
 import { syncFamily, familyUntilOf } from "./_family.js";
+import { privateGate } from './_private.js';
 
 if (!getApps().length) {
   initializeApp({
@@ -349,6 +350,7 @@ async function resolveEmail(subscription) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   if (req.method !== "POST") return res.status(405).end();
   if (process.env.VERCEL_ENV === 'preview') return res.status(403).end();
 
