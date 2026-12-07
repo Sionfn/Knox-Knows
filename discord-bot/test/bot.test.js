@@ -635,3 +635,61 @@ test('Learn titles and visuals match the website (as Discord text)', async () =>
   assert.match(formatLearn('Exactly right.\nYour turn: Next?\nAssessment: correct').text, /^\*\*✓ Nice work\*\*/);
   assert.doesNotMatch(formatLearn('You solved it!\nRecap: Undo each step.\nAssessment: correct').text, /Nice work/);
 });
+
+// ── Keeping #study-help for schoolwork ──
+import { checkQuestion, normalize } from '../src/safety.js';
+
+test('sexual, hateful and harassing questions are caught, tricks included', () => {
+  for (const q of ['how do i suck dick', 'how do i suck d1ck', 'what is a d i c k', 'DIIICK', 'send nudes', 'how to give a blow job',
+    'show me porn', 'whats the best sex position', 'rate my boobs', 'you are a n1gga', 'kys', 'go kill yourself', 'suck my balls lol'])
+    assert.notEqual(checkQuestion(q), null, q);
+  assert.equal(checkQuestion('how do i suck dick'), 'sexual');
+  assert.equal(checkQuestion('kill yourself'), 'hateful');
+  assert.equal(normalize('d.i.c.k  pic'), 'dick pic');
+});
+
+test('school topics that share those words still go to Knox', () => {
+  for (const q of ['What are sex-linked traits?', 'Explain asexual reproduction', 'What is the theme of Moby Dick?', 'Who was Dick Cheney?',
+    'What does summa cum laude mean?', 'How did the Niger River shape trade in West Africa?', 'Explain tit for tat in game theory',
+    'Why do Dickens novels have long titles?', 'What is the cocktail party effect?', 'The cock crowed three times. What does it symbolize?',
+    'Two pendulum bobs swing. Which is faster?', 'A car travels 50 kms in 2 hours. What is its speed?', 'Spell assessment and analysis',
+    'What does a chink in the armor mean?', 'What is the role of the vagina and penis in reproduction?', 'Factor x^2+5x+6',
+    'Why did people commit suicide in Romeo and Juliet?', 'What is the 69th element?', 'Where is Scunthorpe?'])
+    assert.equal(checkQuestion(q), null, q);
+});
+
+test('a caught /ask is answered only to that student, never quoted, and costs nothing', async () => {
+  const bot = setup(() => assert.fail('must not call Knox'));
+  const i = fake({ question: 'how do i suck dick' });
+  await bot.ask(i);
+  assert.deepEqual(i.sent.map(m => m.type), ['reply']);
+  assert.ok(i.sent[0].flags);
+  assert.match(i.sent[0].content, /only helps with schoolwork/);
+  assert.doesNotMatch(i.sent[0].content, /dick/);
+  assert.equal(bot.limits.reserve('amy', false).remaining, 1);
+});
+
+test('someone saying they want to hurt themselves gets support privately, not a brush-off', async () => {
+  const bot = setup(() => assert.fail('must not call Knox'));
+  const i = fake({ question: 'i want to kill myself, how do i do my math homework' });
+  await bot.learn(i);
+  assert.deepEqual(i.sent.map(m => m.type), ['reply']);
+  assert.ok(i.sent[0].flags);
+  assert.match(i.sent[0].content, /988/);
+  assert.doesNotMatch(i.sent[0].content, /only helps with schoolwork/);
+  assert.equal(bot.limits.reserve('amy', false).remaining, 1);
+});
+
+test('a caught follow-up is answered privately and does not use a question', async () => {
+  const calls = [];
+  const bot = setup(async args => { calls.push(args); return 'Answer: 5'; });
+  const asked = fake({ question: 'What is 2+3?' });
+  await bot.ask(asked);
+  const id = buttonId(asked.sent.at(-1));
+  const submit = fake({ customId: id.replace('reply:', 'answer:'), reply: 'now how do i suck dick' });
+  await bot.replySubmitted(submit);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(submit.sent.map(m => m.type), ['reply']);
+  assert.ok(submit.sent[0].flags);
+  assert.equal(bot.limits.reserve('amy', false).remaining, 0); // only the first /ask used one
+});

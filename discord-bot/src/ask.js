@@ -6,6 +6,7 @@ import { KnoxError, MAX_PHOTO_BYTES, PHOTO_TYPES, downloadPhoto as defaultDownlo
 import { MAX_REPLIES, REPLIES_BY_TIER, historyForKnox } from './lessons.js';
 import { splitMessage } from './split.js';
 import { formatLearn, parseLearn } from './learn-format.js';
+import { checkQuestion, refusalFor } from './safety.js';
 
 // Never ping anyone from text a student typed (e.g. "@everyone").
 export const noPings = { parse: [] };
@@ -59,6 +60,16 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
   const privately = (interaction, text) =>
     interaction.reply({ content: text, flags: MessageFlags.Ephemeral, allowedMentions: noPings });
 
+  // Not schoolwork (sexual, hateful, or someone saying they want to hurt
+  // themselves): answer only them, never quote it in the channel, and don't
+  // use a question. The log line lets moderators see who without the text.
+  function kept(interaction, text) {
+    const kind = checkQuestion(text);
+    if (!kind) return null;
+    console.log(`Kept a ${kind} question out of #study-help (user ${interaction.user.id}).`);
+    return privately(interaction, refusalFor(kind));
+  }
+
   // Ask Knox and post the answer (split if long), with a Reply button on the last part.
   // Returns the answer, or null after telling the student what went wrong.
   // photo: the student's photo to send to Knox. showPhoto posts it with the
@@ -105,6 +116,8 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     const photo = interaction.options.getAttachment?.('photo') || null;
     const photoType = photo?.contentType?.split(';')[0];
     if (!question && !photo) return privately(interaction, 'Add a question, a photo of your homework, or both.');
+    const refused = kept(interaction, question);
+    if (refused) return refused;
     if (photo && !PHOTO_TYPES.includes(photoType)) return privately(interaction, 'Photos need to be JPG, PNG, GIF or WebP.');
     if (photo && photo.size > MAX_PHOTO_BYTES) return privately(interaction, 'That photo is too big. Please use one under 3 MB.');
 
@@ -191,6 +204,9 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     const problem = lessonProblem(lesson, interaction.user.id);
     if (problem) return privately(interaction, problem);
     if (lessons.busy.has(lessonId)) return privately(interaction, 'Knox is still answering your last reply. One sec!');
+    const reply = readReply();
+    const refused = kept(interaction, reply);
+    if (refused) return refused;
     const mode = lesson.mode || 'learn', userId = interaction.user.id;
     const tier = await memberTier(interaction);
     // An Ask Knox follow-up is a new question (like on the website); Learn replies are free.
@@ -204,7 +220,6 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     lessons.busy.add(lessonId);
     try {
       await interaction.deferReply();
-      const reply = readReply();
       const repliesLeft = (lesson.maxReplies || MAX_REPLIES) - lesson.replies - 1;
       // Learn replies never use a daily question; Plus and Mega members just see their plan.
       const label = mode === 'answer'
