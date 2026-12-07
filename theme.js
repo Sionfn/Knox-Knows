@@ -271,7 +271,7 @@
   }
 
   // ── Winter decorations (winter.css shows them only in the Winter looks) ──
-  // Flat Knox shapes: snow clouds, hanging snowflakes, slow snow, and
+  // Flat Knox shapes: snow clouds, slow snow, and
   // snowy hills with pines, a sled and a snowman. Winter night uses the very
   // same scene (only the page around it is dark).
   const W_FLAKE = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.2 3.8 12 6l2.8-2.2M9.2 20.2 12 18l2.8 2.2M3.6 10.4l3.4-.6-1.2-3.3M20.4 13.6l-3.4.6 1.2 3.3M3.6 13.6l3.4.6-1.2 3.3M20.4 10.4l-3.4-.6 1.2-3.3"/></g></svg>`;
@@ -283,13 +283,12 @@
     }
     return html;
   }
-  // Big flat snowflakes hanging on strings (top right).
-  const HANG = (x, len, r, c, d) => `<path class="wn-string" d="M${x} 0v${len}" stroke="#C9D6E2" stroke-width="2"/><g transform="translate(${x - r} ${len}) scale(${r / 12})"><circle cx="12" cy="12" r="11" fill="${c}" stroke="${d}" stroke-width="2"/><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M5 8l14 8M5 16 19 8"/></g></g>`;
-  const W_HANG = '<svg class="wn-hang" viewBox="0 0 180 130" aria-hidden="true" focusable="false">' + HANG(20, 34, 14, '#1CB0F6', '#0A85C2') + HANG(62, 62, 17, '#7FD0F7', '#1CB0F6') + HANG(104, 26, 12, '#A560F2', '#7C3AED') + HANG(146, 50, 15, '#1CB0F6', '#0A85C2') + '</svg>';
-  // Two flat snow clouds (top left), in the sky where the snow comes from.
+  // Flat snow clouds (top left and top right), in the sky where the snow comes from.
   // Puffy flat clouds with a level bottom (no tilt): one big, one smaller and a little lower.
   const CLOUD = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="wn-cloud-body" d="M18 68C8 68 2 61 2 52C2 43 9 36 18 36C19 20 30 8 46 8C58 8 67 15 70 25C73 23 77 22 81 22C92 22 100 30 100 40C108 41 114 47 114 54C114 62 107 68 98 68Z" fill="#FFFFFF" stroke="#C9DDEC" stroke-width="3" stroke-linejoin="round"/><path class="wn-cloud-fold" d="M26 56c6-4 14-4 20 0M70 52c5-3 11-3 16 0" fill="none" stroke="#DCE9F3" stroke-width="3" stroke-linecap="round"/></g>`;
   const W_CLOUDS = `<svg class="wn-clouds" viewBox="0 0 240 100" aria-hidden="true" focusable="false">${CLOUD(2, 0, 1)}${CLOUD(136, 30, .76)}</svg>`;
+  // The same on the right, mirrored: the smaller one lower on the left, the big one higher on the right.
+  const W_CLOUDS_R = `<svg class="wn-clouds-r" viewBox="0 0 240 100" aria-hidden="true" focusable="false">${CLOUD(0, 34, .7)}${CLOUD(112, 4, .98)}</svg>`;
   // Snowy hills (stretch to any width).
   const W_HILLS = '<svg class="wn-hills" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="wh-back" d="M0 62C160 14 300 24 450 56S760 104 900 64 1120 24 1200 44V170H0Z" fill="#E4EFF7"/><path class="wh-mid" d="M0 92C200 52 360 62 520 88S820 122 980 90 1140 68 1200 76V170H0Z" fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3"/><path class="wh-front" d="M0 132C150 112 320 118 480 130S800 146 960 132 1130 118 1200 124V170H0Z" fill="#FFFFFF" stroke="#DCE9F3" stroke-width="2.5"/></svg>';
   // Snowy pines.
@@ -308,7 +307,7 @@
     if (!root.classList.contains('knox-winter')) return; // only built when a Winter look is on
     const host = document.getElementById('welcomeScreen') || document.getElementById('home');
     if (host && !host.querySelector(':scope > .wn-deco')) {
-      host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${W_CLOUDS}${W_HANG}${W_GROUND}</div>`);
+      host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${W_CLOUDS}${W_CLOUDS_R}${W_GROUND}</div>`);
     }
     const fin = document.querySelector('.kl-final');
     if (fin && !fin.querySelector(':scope > .wn-deco')) fin.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 24)}</div>${W_GROUND}</div>`);
