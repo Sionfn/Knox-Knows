@@ -1044,6 +1044,8 @@
     .sidebar-discord-card { position: relative; }
     .discord-slime-badge { position: absolute; top: -16px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 5px; border-radius: 999px; background: #58CC02; color: #fff; border: 2px solid var(--surface); box-shadow: 0 2px 0 #2F7A00; font-size: 9.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
     .discord-slime-badge .knox-flame { font-size: 12px; line-height: 1; }
+    /* From Dec 11 the badge offers the 🍬 Candy Cane Flame: candy red. */
+    .discord-slime-badge.is-candy { background: #E8253A; box-shadow: 0 2px 0 #A30D24; }
     html[data-theme="dark"] .sidebar-discord-card .sidebar-extension-copy span, html[data-theme="dark"] .sidebar-discord-card .sidebar-extension-arrow { color: #8C95FF; }
     #mobileHistoryDrawer .sidebar-discord-card { margin-bottom: 0; margin-top: 22px; }
     .sidebar-control-label { display: none; }
@@ -4728,15 +4730,20 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
   // Reads the current streak (without advancing) and renders it. Also
   // detects a broken streak on load (missed day → show 0 / hide).
-  // The Discord card says when this account is already linked (Slime Flame unlocked).
+  // The Discord card says when this account is already linked (its Discord flame unlocked):
+  // the 🟢 Slime Flame through Dec 10, then the 🍬 Candy Cane Flame (flamefest.js knoxDiscordFlame).
   function syncDiscordCards(linked) {
     window.knoxDiscordLinked = linked;
+    const look = window.knoxDiscordFlame?.() || 'slime', name = look === 'candy' ? 'Candy Cane Flame' : 'Slime Flame';
     document.querySelectorAll('.sidebar-discord-card').forEach(card => {
       card.classList.toggle('is-linked', linked);
       card.querySelector('.sidebar-extension-copy strong').textContent = linked ? 'Discord linked ✓' : 'Join the Knox Discord';
-      card.querySelector('.sidebar-extension-copy span').textContent = linked ? 'Your Slime Flame is unlocked' : 'Join, then type /link to unlock it';
-      card.querySelector('.discord-slime-badge').lastChild.textContent = linked ? 'Linked' : 'Free Slime Flame';
-      if (card.getAttribute('aria-hidden') !== 'true') card.setAttribute('aria-label', linked ? 'Your Discord is linked to Knox Knows. Open the Knox Discord' : 'Join the Knox Discord — get the free Slime Flame and become a Knox Ambassador');
+      card.querySelector('.sidebar-extension-copy span').textContent = linked ? `Your ${name} is unlocked` : 'Join, then type /link to unlock it';
+      const badge = card.querySelector('.discord-slime-badge'), flame = badge.querySelector('.knox-flame');
+      badge.classList.toggle('is-candy', look === 'candy');
+      if (flame && flame.dataset.look !== look) { flame.dataset.look = look; flame.textContent = '🔥'; window.knoxFlameFest?.applyFlameStyle(); }
+      badge.lastChild.textContent = linked ? 'Linked' : `Free ${name}`;
+      if (card.getAttribute('aria-hidden') !== 'true') card.setAttribute('aria-label', linked ? 'Your Discord is linked to Knox Knows. Open the Knox Discord' : `Join the Knox Discord — get the free ${name} and become a Knox Ambassador`);
     });
   }
   window.syncDiscordCards = syncDiscordCards;
@@ -6206,12 +6213,13 @@ window.appCopyAnswer = function(fbId, btn) {
     const connStatus = conn.querySelector('.conn-status'), connBtn = conn.querySelector('.conn-btn');
     const showConn = linked => {
       conn.classList.toggle('linked', linked);
-      connStatus.textContent = linked ? '✓ Connected — Discord perks and the 🟢 Slime Flame are on' : 'Not connected — join the Knox Discord and type /link';
+      const dFlame = window.knoxDiscordFlame?.() === 'candy' ? '🍬 Candy Cane Flame' : '🟢 Slime Flame';
+      connStatus.textContent = linked ? `✓ Connected — Discord perks and the ${dFlame} are on` : 'Not connected — join the Knox Discord and type /link';
       connBtn.disabled = false;
       connBtn.textContent = linked ? 'Disconnect' : 'Connect';
       connBtn.classList.toggle('danger', linked);
       connBtn.onclick = linked ? async () => {
-        if (!confirm('Disconnect your Discord?\n\nKnox Knows perks in Discord (your plan, its role and unlimited questions) and the 🟢 Slime Flame stop until you type /link in the Knox Discord again.')) return;
+        if (!confirm(`Disconnect your Discord?\n\nKnox Knows perks in Discord (your plan, its role and unlimited questions) and the ${dFlame} stop until you type /link in the Knox Discord again.`)) return;
         connBtn.disabled = true; connBtn.textContent = 'Disconnecting…';
         try {
           const res = await fetch('/api/discord-link', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ action: 'unlink' }) });
@@ -8459,6 +8467,7 @@ if (savedQuestion) {
           ? 'Your plan now works in the Knox Knows Discord too. Head back to Discord and click \u201cCheck my plan\u201d to get your role.'
           : 'Your Discord is linked to this account. Get Knox Plus or Mega Knox and the bot will give you unlimited questions in Discord automatically.';
         if (data.slime) { message += ' \uD83D\uDFE2 You also unlocked the Slime Flame \u2014 it\u2019s on your streak now!'; window.knoxFlameFest?.applyFlameStyle('slime'); }
+        if (data.candy) { message += ' \uD83C\uDF6C You also unlocked the Candy Cane Flame \u2014 it\u2019s on your streak now!'; window.knoxFlameFest?.applyFlameStyle('candy'); }
       } else {
         title = 'Couldn\u2019t connect Discord';
         message = data.error || 'Please run /link in Discord and try again.';

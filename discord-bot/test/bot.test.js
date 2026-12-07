@@ -489,7 +489,7 @@ test('/link only works inside the Knox server (linking unlocks the Slime Flame)'
   assert.equal(elsewhere.sent[0].components, undefined, 'no link button outside the server');
   const inServer = { ...fake(), guildId: 'knox' };
   await handlers.link(inServer);
-  assert.match(inServer.sent[0].content, /Slime Flame/);
+  assert.match(inServer.sent[0].content, /Slime Flame|Candy Cane Flame/);
   assert.ok(inServer.sent[0].components?.length, 'gets the Connect button');
 });
 

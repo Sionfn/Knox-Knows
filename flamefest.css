@@ -390,3 +390,17 @@ html[data-theme="dark"]:not(.knox-seasonal) .ff-rarity { color:var(--r); }
 .fp-layer :is(.flame-frost, .flame-ruby) > svg { animation: none; }
 .ff-style :is(.frost-flame, .ruby-flame) { filter: none; }
 /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .frost-flame *, html.knox-reduce-motion .ruby-flame * { animation: none !important; } html.knox-reduce-motion .frost-flame .fs { opacity: .9; } html.knox-reduce-motion .ruby-flame .rg { opacity: 0; }
+
+/* 🍬 Candy Cane Flame (link your Discord, from Dec 11): red and white stripes twist up it like a spinning candy cane while it sways and sparkles. */
+:is(#streakFlame, .knox-flame).flame-candy { display: inline-flex; line-height: 1; }
+.candy-flame { width: 1.05em; height: 1.4em; overflow: visible; vertical-align: -.3em; filter: drop-shadow(0 0 .14em rgba(232,37,58,.45)); will-change: transform; }
+.candy-flame .candy-body { transform-box: fill-box; transform-origin: 50% 100%; animation: candySway 2.4s ease-in-out infinite; }
+.candy-flame .candy-stripes { animation: candyTwist 1.5s linear infinite; }
+.candy-flame .cs { transform-box: fill-box; transform-origin: center; animation: candySparkle 2.1s ease-in-out infinite; opacity: 0; }
+.candy-flame .c2 { animation-delay: .7s; } .candy-flame .c3 { animation-delay: 1.4s; }
+@keyframes candySway { 0%, 100% { transform: rotate(-2.5deg) scale(1, 1); } 50% { transform: rotate(2.5deg) scale(.98, 1.03); } }
+@keyframes candyTwist { to { transform: translateY(-6px); } }
+@keyframes candySparkle { 0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 25% { transform: scale(1.15) rotate(45deg); opacity: 1; } 50% { transform: scale(0) rotate(90deg); opacity: 0; } }
+.fp-layer .flame-candy > svg { animation: none; }
+.ff-style .candy-flame { filter: none; }
+/* Knox setting "Reduce motion" */ html.knox-reduce-motion .candy-flame * { animation: none !important; } html.knox-reduce-motion .candy-flame .cs { opacity: 0; }

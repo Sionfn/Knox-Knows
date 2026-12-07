@@ -10,8 +10,8 @@
 //
 // GET  → { event, plus, rewards, days, shielded, claimed, shields, flameStyle, flameStyles, plusUntil, giftCode }
 // POST { claim: 'w1' | 'w2' | 'w3' | 'w4' | 'month' } → same shape, reward applied
-// POST { style: 'classic' | 'purple' | 'blue' | 'gold' | 'slime' | 'diamond' | 'galaxy' } → pick an unlocked flame look
-//   (🟢 Slime Flame: anyone who links their Discord with /link in the Knox server)
+// POST { style: 'classic' | 'purple' | 'blue' | 'gold' | 'slime' | 'diamond' | 'galaxy' | 'candy' } → pick an unlocked flame look
+//   (🟢 Slime Flame: linked their Discord with /link through Dec 10; 🍬 Candy Cane: anyone linked from Dec 11, see api/_discord-flame.js)
 // POST { studied: 'flashcards', localDay }             → a Flashcards review lights today's flame
 //
 // Tester (the ADMIN_UID account only, opened with ?flamefest=test): try every
@@ -34,6 +34,7 @@ import { passesOf, freeBankNow } from "./_december.js";
 import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES } from "./_board.js";
 import { barTierFor, barGrantBoost, barGrantRush, barState, HOLD_MAX } from "./_bar.js";
 import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
+import { discordFlames } from "./_discord-flame.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -76,7 +77,7 @@ const REWARDS = [
     // Mega Knox members already have Mega: a week to gift a friend instead.
     mega: { gives: { gift: 7, style: "gold" }, label: "🎁 A Mega Knox week to gift a friend + 🟡 Golden Flame" }, },
 ];
-const STYLES = ["classic", "purple", "blue", "gold", "slime", "diamond", "galaxy", "frost", "ruby"]; // ❄️ Frost and ❤️ Ruby come from the Advent Calendar
+const STYLES = ["classic", "purple", "blue", "gold", "slime", "diamond", "galaxy", "frost", "ruby", "candy"]; // ❄️ Frost and ❤️ Ruby come from the Advent Calendar; 🍬 Candy Cane from Discord (Dec 11 on)
 // 🌌 Galaxy Flame: for students who subscribe on the website (Stripe). Theirs to keep
 // once a website payment went through (an active subscription or a renewal).
 const GALAXY_GIFTED = ["sion22comp@gmail.com"];
@@ -146,7 +147,7 @@ function status(data, tester = false) {
     claimed: fest.claimed && typeof fest.claimed === "object" ? fest.claimed : {},
     shields: Math.max(0, Math.floor(Number(data.flameShields) || 0)),
     flameStyle: STYLES.includes(data.flameStyle) ? data.flameStyle : "classic",
-    flameStyles: [...new Set(["classic", ...(Array.isArray(data.flameStyles) ? data.flameStyles.filter(s => STYLES.includes(s) && s !== "classic") : []), ...(typeof data.discordId === "string" && data.discordId ? ["slime"] : []), ...(webSupporter(data) ? ["galaxy"] : [])])],
+    flameStyles: [...new Set(["classic", ...(Array.isArray(data.flameStyles) ? data.flameStyles.filter(s => STYLES.includes(s) && s !== "classic") : []), ...discordFlames(data), ...(webSupporter(data) ? ["galaxy"] : [])])],
     plusUntil: Number(data.plusUntil) || 0,
     megaUntil: Number(data.megaUntil) || 0,
     giftCode: typeof fest.giftCode === "string" ? fest.giftCode : "",
@@ -518,6 +519,9 @@ export default async function handler(req, res) {
           // The Slime Flame without Discord (the preview's test accounts can't
           // /link): unlock it and turn it on, like linking does.
           update = { flameStyles: [...new Set([...(Array.isArray(data.flameStyles) ? data.flameStyles : []), "slime"])], flameStyle: "slime" };
+        } else if (body.test === "candy") {
+          // The Candy Cane Flame without Discord (preview test accounts can't /link).
+          update = { flameStyles: [...new Set([...(Array.isArray(data.flameStyles) ? data.flameStyles : []), "candy"])], flameStyle: "candy" };
         } else if (body.test === "reset") {
           update = { flameFest: {}, flameShields: 0, flameStyles: [], flameStyle: "classic", plusUntil: 0, megaUntil: 0 };
         } else return { error: "Unknown test." };

@@ -56,7 +56,7 @@ Knox facts:
 - Upgrade Plus → Mega: profile → Account & Plan → Upgrade to Mega Knox, or Plans on the site.
 - Plan not showing: sign in with the same email used to pay, then refresh; gift plans show after redeeming. If still missing, offer to send it to the team.
 - Gift codes: profile → Give a gift (1, 3 or 12 months, one-time) and profile → Redeem a code (or knoxknowsapp.com/redeem).
-- Discord: join from the Discord card in the sidebar, type /link to connect the account (Plus and Mega perks apply automatically, and it unlocks the Slime Flame streak look), /ask to ask Knox, /learn for a lesson, /unlink to disconnect (or Account & Plan → Connections).
+- Discord: join from the Discord card in the sidebar, type /link to connect the account (Plus and Mega perks apply automatically, and it unlocks a special streak flame: the Slime Flame for links through Dec 10, 2026, then the Candy Cane Flame from Dec 11 — everyone already linked keeps Slime and gets Candy Cane too), /ask to ask Knox, /learn for a lesson, /unlink to disconnect (or Account & Plan → Connections).
 - Chrome extension: "Knox Knows" on the Chrome Web Store; sign in with the same account.
 - Delete account: profile → Account & Plan → Delete my account.
 - Flame Fest (November): study each day to light flames; open it from the 🔥 streak.

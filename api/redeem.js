@@ -13,6 +13,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { normalizeCode } from "./_gifts.js";
 import { giftPlusLegacyUntil, MEGA_PLAN, plusCreditsOn } from "./_plans.js";
+import { hasSlime } from "./_discord-flame.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -87,7 +88,7 @@ export default async function handler(req, res) {
       // A flame code unlocks a flame look (any plan) and turns it on.
       if (g.flame === "slime" || g.flame === "galaxy") {
         const styles = Array.isArray(data.flameStyles) ? data.flameStyles : [];
-        const has = styles.includes(g.flame) || (g.flame === "slime" && typeof data.discordId === "string" && !!data.discordId) ||
+        const has = styles.includes(g.flame) || (g.flame === "slime" && hasSlime(data)) ||
           (g.flame === "galaxy" && data.galaxyFlame === true);
         if (has) return { error: `You already have the ${g.flame === "slime" ? "🟢 Slime" : "🌌 Galaxy"} Flame! Give this code to a friend.`, code: 409 };
         markUsed();

@@ -34,13 +34,18 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const ICONS = { w1: '✨', w2: '🛡️', w3: '💙', w4: '🪵', month: '🦅' };
-  const STYLE_NAMES = { classic: '🔥 Classic', purple: '💜 Purple Flame', blue: '💙 Blue Flame', gold: '🟡 Golden Flame', slime: '🟢 Slime Flame', diamond: '💎 Diamond Flame', galaxy: '🌌 Galaxy Flame', frost: '❄️ Frost Flame', ruby: '❤️ Ruby Flame' };
+  const STYLE_NAMES = { classic: '🔥 Classic', purple: '💜 Purple Flame', blue: '💙 Blue Flame', gold: '🟡 Golden Flame', slime: '🟢 Slime Flame', diamond: '💎 Diamond Flame', galaxy: '🌌 Galaxy Flame', frost: '❄️ Frost Flame', ruby: '❤️ Ruby Flame', candy: '🍬 Candy Cane Flame' };
   // In the flame picker each look shows its real flame instead of an emoji dot.
   // Rarity: how special a flame is, shown with its own color (not all orange).
-  const RARITY = { classic: 'common', purple: 'rare', blue: 'rare', gold: 'epic', diamond: 'epic', slime: 'legendary', galaxy: 'legendary', frost: 'epic', ruby: 'rare' }; // frost and ruby: the Advent Calendar // the animated ones are Legendary
+  const RARITY = { classic: 'common', purple: 'rare', blue: 'rare', gold: 'epic', diamond: 'epic', slime: 'legendary', galaxy: 'legendary', frost: 'epic', ruby: 'rare', candy: 'legendary' }; // frost and ruby: the Advent Calendar // the animated ones are Legendary
   const RARITY_NAMES = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
   const rarityOf = s => RARITY[s] || 'common';
-  const STYLE_LABELS = { classic: 'Classic', purple: 'Purple Flame', blue: 'Blue Flame', gold: 'Golden Flame', slime: 'Slime Flame', diamond: 'Diamond Flame', galaxy: 'Galaxy Flame', frost: 'Frost Flame', ruby: 'Ruby Flame' };
+  const STYLE_LABELS = { classic: 'Classic', purple: 'Purple Flame', blue: 'Blue Flame', gold: 'Golden Flame', slime: 'Slime Flame', diamond: 'Diamond Flame', galaxy: 'Galaxy Flame', frost: 'Frost Flame', ruby: 'Ruby Flame', candy: 'Candy Cane Flame' };
+  // The Discord flame (/link): 🟢 Slime through Thu Dec 10, then the 🍬 Candy Cane
+  // (api/_discord-flame.js; the preview and localhost show the Candy Cane now).
+  const CANDY_START = Date.parse('2026-12-11T08:00:00Z');
+  const discordFlame = () => (onPreview || Date.now() >= CANDY_START) ? 'candy' : 'slime';
+  window.knoxDiscordFlame = discordFlame;
   const flameOf = look => `<span class="knox-flame"${look ? ` data-look="${look}"` : ''} aria-hidden="true">🔥</span>`;
 
   // ── Data ────────────────────────────────────────────────────────────────
@@ -101,7 +106,7 @@
   }
   // A prize's flame shows as that flame (the same look the streak would wear),
   // not as an emoji: "💎 Diamond Flame" → the Diamond Flame itself.
-  const FLAME_EMOJI = { '💜': 'purple', '💙': 'blue', '🟡': 'gold', '💎': 'diamond', '🟢': 'slime', '🌌': 'galaxy', '❄️': 'frost', '❤️': 'ruby' };
+  const FLAME_EMOJI = { '💜': 'purple', '💙': 'blue', '🟡': 'gold', '💎': 'diamond', '🟢': 'slime', '🌌': 'galaxy', '❄️': 'frost', '❤️': 'ruby', '🍬': 'candy' };
   const giftHtml = label => esc(label).replace(/(💜|💙|🟡|💎|🟢)\s*((?:Purple|Blue|Golden|Diamond|Slime) Flame)/gu, (_, e, name) => flameOf(FLAME_EMOJI[e]) + ' ' + name);
   function rewardRow(r) {
     const claimed = !!state.claimed[r.id], ready = r.flames >= r.need;
@@ -173,7 +178,7 @@
   }
   // The flame you're using, big, so you can really see it (and pick another).
   function myFlame(picker, home) {
-    const tip = state.flameStyles.length > 1 ? '' : `<span class="ff-myflame-tip">${home ? 'Earn new flames in Knox events' : 'Earn new flames from the rewards below'} — or link your Discord with /link for the 🟢 Slime Flame.</span>`;
+    const tip = state.flameStyles.length > 1 ? '' : `<span class="ff-myflame-tip">${home ? 'Earn new flames in Knox events' : 'Earn new flames from the rewards below'} — or link your Discord with /link for the ${STYLE_NAMES[discordFlame()]}.</span>`;
     return `<div class="ff-myflame"><span class="knox-flame ff-myflame-icon" aria-hidden="true">🔥</span><div class="ff-myflame-copy"><span class="ff-myflame-label">Your flame</span><b>${STYLE_LABELS[state.flameStyle] || STYLE_LABELS.classic}</b>${tip}${picker}</div></div>`;
   }
   function testerPanel() {
@@ -182,6 +187,7 @@
         <button type="button" class="ff-claim" data-test="fill">🔥 Light every flame</button>
         <button type="button" class="ff-pop-later" data-test="miss"${state.shields ? '' : ' disabled title="Claim a reward with a Flame Shield first"'}>🛡️ Miss a day</button>
         <button type="button" class="ff-pop-later" data-test="slime"${(state.flameStyles || []).includes('slime') ? ' disabled title="You already have the Slime Flame"' : ''}>${flameOf('slime')} Slime Flame</button>
+        <button type="button" class="ff-pop-later" data-test="candy"${(state.flameStyles || []).includes('candy') ? ' disabled title="You already have the Candy Cane Flame"' : ''}>${flameOf('candy')} Candy Cane</button>
         <button type="button" class="ff-pop-later" data-test="reset">↺ Reset</button>
       </div>
       <span class="ff-tester-tip">Miss a day pretends you skipped yesterday — ask Knox anything and watch a shield save your streak.</span></div>`;
@@ -201,6 +207,7 @@
       toast(kind === 'fill' ? '🔥 Every flame is lit — claim your rewards!'
         : kind === 'miss' ? '🛡️ Yesterday is now “missed”. Ask Knox something to use a shield.'
         : kind === 'slime' ? 'Slime Flame unlocked and on — like linking Discord.'
+        : kind === 'candy' ? 'Candy Cane Flame unlocked and on — like linking Discord from Dec 11.'
         : '↺ Flame Fest reset.');
     } catch (e) { if (e.name === 'AbortError') return; btn.disabled = false; toast(e.message); }
   }
@@ -328,25 +335,29 @@
   const FROST = '<svg class="frost-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="frostFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#C9EBFF"/><stop offset="1" stop-color="#5DB8F0"/></linearGradient></defs><g class="frost-body"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="url(#frostFill)" stroke="#3A9AD9" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 13.4c1.4 1.5 3 2.8 3 5.1a3 3 0 0 1-6 0c0-1.6.9-2.8 1.9-3.5.1.7.5 1.2 1 1.4.1-1.1.1-2 .1-3z" fill="#fff" opacity=".92"/><path d="M8.2 12.2l1.5 1.1M16.1 10.6l-1.2 1.3M10.6 7.4l.9 1.4" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".85"/></g><g class="frost-snow"><g transform="translate(3.2 6)"><g class="fs f1"><path d="M0 -1.7V1.7M-1.47 -0.85L1.47 0.85M-1.47 0.85L1.47 -0.85" stroke="#6BBEF2" stroke-width=".6" stroke-linecap="round"/><circle r=".45" fill="#fff"/></g></g><g transform="translate(21 9)"><g class="fs f2"><path d="M0 -1.4449999999999998V1.4449999999999998M-1.2495 -0.7224999999999999L1.2495 0.7224999999999999M-1.2495 0.7224999999999999L1.2495 -0.7224999999999999" stroke="#6BBEF2" stroke-width=".6" stroke-linecap="round"/><circle r=".45" fill="#fff"/></g></g><g transform="translate(19.5 3)"><g class="fs f3"><path d="M0 -1.19V1.19M-1.029 -0.595L1.029 0.595M-1.029 0.595L1.029 -0.595" stroke="#6BBEF2" stroke-width=".6" stroke-linecap="round"/><circle r=".45" fill="#fff"/></g></g><g transform="translate(4.5 15)"><g class="fs f4"><path d="M0 -1.275V1.275M-1.1025 -0.6375L1.1025 0.6375M-1.1025 0.6375L1.1025 -0.6375" stroke="#6BBEF2" stroke-width=".6" stroke-linecap="round"/><circle r=".45" fill="#fff"/></g></g></g></svg>';
   // ❤️ Ruby Flame (Advent door 17): a cut-gem flame with facets, a shine and sparkle glints.
   const RUBY = '<svg class="ruby-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="rubyFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7385"/><stop offset=".5" stop-color="#E0182E"/><stop offset="1" stop-color="#8E0A1D"/></linearGradient></defs><g class="ruby-body"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="url(#rubyFill)" stroke="#6E0614" stroke-width="1.2" stroke-linejoin="round"/><path d="M12.2 6.8 8.6 15.2 12 23.2l3.6-8z" fill="#FF4D63" opacity=".5"/><path d="M8.6 15.2 12 23.2 5.4 18z" fill="#A50D25" opacity=".55"/><path d="M15.6 15.2 12 23.2l6.4-5.2z" fill="#FF97A4" opacity=".42"/><path d="M8.6 15.2h7" stroke="#FFB3BD" stroke-width=".5" opacity=".7"/><path class="ruby-shine" d="M9.4 12.4l1.5-3.4" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g><g class="ruby-glints"><path class="rg rg1" d="M4.60 6.60 L5.13 7.97 L6.50 8.50 L5.13 9.03 L4.60 10.40 L4.07 9.03 L2.70 8.50 L4.07 7.97Z" fill="#fff"/><path class="rg rg2" d="M19.80 10.50 L20.22 11.58 L21.30 12.00 L20.22 12.42 L19.80 13.50 L19.38 12.42 L18.30 12.00 L19.38 11.58Z" fill="#FFE2E6"/><path class="rg rg3" d="M16.80 3.40 L17.14 4.26 L18.00 4.60 L17.14 4.94 L16.80 5.80 L16.46 4.94 L15.60 4.60 L16.46 4.26Z" fill="#fff"/><path class="rg rg4" d="M5.60 20.10 L5.96 21.04 L6.90 21.40 L5.96 21.76 L5.60 22.70 L5.24 21.76 L4.30 21.40 L5.24 21.04Z" fill="#FFE2E6"/></g></svg>';
-  let currentStyle = 'classic', slimeCount = 0, galaxyCount = 0, frostCount = 0, rubyCount = 0;
+  // 🍬 Candy Cane Flame (Discord, from Dec 11): red and white stripes twist up it
+  // like a spinning candy cane while it sways and sparkles.
+  const CANDY = '<svg class="candy-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><clipPath id="candyClip"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z"/></clipPath><linearGradient id="candyShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A0A1C" stop-opacity="0"/><stop offset=".6" stop-color="#7A0A1C" stop-opacity="0"/><stop offset="1" stop-color="#7A0A1C" stop-opacity=".3"/></linearGradient></defs><g class="candy-body"><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="#FFF9F5"/><g clip-path="url(#candyClip)"><g transform="rotate(-32 12 14)"><g class="candy-stripes"><rect x="-22" y="-36" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-32.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="-30" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-26.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="-24" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-20.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="-18" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-14.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="-12" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-8.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="-6" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="-2.1" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="0" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="3.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="6" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="9.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="12" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="15.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="18" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="21.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="24" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="27.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="30" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="33.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="36" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="39.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="42" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="45.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="48" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="51.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="54" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="57.9" width="68" height=".8" fill="#E8253A" opacity=".85"/><rect x="-22" y="60" width="68" height="2.7" fill="#E8253A"/><rect x="-22" y="63.9" width="68" height=".8" fill="#E8253A" opacity=".85"/></g></g><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="url(#candyShade)"/></g><path d="M12.6 1C14 5.4 19.8 8.6 19.8 16.2c0 4.6-3.5 8-7.8 8s-7.8-3.4-7.8-8c0-4.3 2.2-6.9 3.6-9.8.3 2.8 1.3 4.4 2.6 5.1-.4-4 .3-7.4 2-10.5z" fill="none" stroke="#A30D24" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="8.9" cy="15.8" rx="1.35" ry="3" fill="#fff" opacity=".8"/><circle cx="15.2" cy="19.6" r=".85" fill="#fff" opacity=".6"/></g><path class="cs c1" d="M20.6 6.5L21.19 8.01L22.700000000000003 8.6L21.19 9.19L20.6 10.7L20.01 9.19L18.5 8.6L20.01 8.01z" fill="#fff" stroke="#FF8FA3" stroke-width=".5"/><path class="cs c2" d="M3.4 10.8L3.85 11.95L5.0 12.4L3.85 12.85L3.4 14.0L2.95 12.85L1.7999999999999998 12.4L2.95 11.95z" fill="#fff" stroke="#FF8FA3" stroke-width=".45"/><path class="cs c3" d="M20.2 20.099999999999998L20.56 21.04L21.5 21.4L20.56 21.76L20.2 22.7L19.84 21.76L18.9 21.4L19.84 21.04z" fill="#BFF2D4" stroke="#3FB87A" stroke-width=".4"/></svg>';
+  let currentStyle = 'classic', slimeCount = 0, galaxyCount = 0, frostCount = 0, rubyCount = 0, candyCount = 0;
   function applyFlameStyle(style) {
     if (style) currentStyle = style;
     document.querySelectorAll('#streakFlame, .knox-flame').forEach(el => {
       const look = el.dataset.look || currentStyle;
-      el.classList.remove('flame-purple', 'flame-blue', 'flame-gold', 'flame-slime', 'flame-diamond', 'flame-galaxy', 'flame-frost', 'flame-ruby');
-      if (['purple', 'blue', 'gold', 'slime', 'diamond', 'galaxy', 'frost', 'ruby'].includes(look)) el.classList.add('flame-' + look);
+      el.classList.remove('flame-purple', 'flame-blue', 'flame-gold', 'flame-slime', 'flame-diamond', 'flame-galaxy', 'flame-frost', 'flame-ruby', 'flame-candy');
+      if (['purple', 'blue', 'gold', 'slime', 'diamond', 'galaxy', 'frost', 'ruby', 'candy'].includes(look)) el.classList.add('flame-' + look);
       // Each copy gets its own gradient id: a shared id breaks when the first copy is hidden.
       if (look === 'slime') { if (!el.querySelector('.slime-flame')) el.innerHTML = SLIME.replace(/slimeFill/g, 'slimeFill' + (++slimeCount)); }
       else if (look === 'galaxy') { if (!el.querySelector('.galaxy-flame')) { const n = ++galaxyCount; el.innerHTML = GALAXY.replace(/galaxyFill/g, 'galaxyFill' + n).replace(/galaxyCore/g, 'galaxyCore' + n); } }
       else if (look === 'frost') { if (!el.querySelector('.frost-flame')) el.innerHTML = FROST.replace(/frostFill/g, 'frostFill' + (++frostCount)); }
       else if (look === 'ruby') { if (!el.querySelector('.ruby-flame')) el.innerHTML = RUBY.replace(/rubyFill/g, 'rubyFill' + (++rubyCount)); }
-      else if (el.querySelector('.slime-flame, .galaxy-flame, .frost-flame, .ruby-flame')) el.textContent = '🔥';
+      else if (look === 'candy') { if (!el.querySelector('.candy-flame')) { const n = ++candyCount; el.innerHTML = CANDY.replace(/candyClip/g, 'candyClip' + n).replace(/candyShade/g, 'candyShade' + n); } }
+      else if (el.querySelector('.slime-flame, .galaxy-flame, .frost-flame, .ruby-flame, .candy-flame')) el.textContent = '🔥';
     });
   }
   // ── Flame peek: press and hold a flame (mouse or finger) to see it big,
   // alive and turning in 3D; letting go hides it. Layers stacked in depth give
   // it thickness as it sways. A normal click/tap still does what it did.
-  const GLOW = { classic: '#FF6B00', purple: '#A35BFF', blue: '#2E9BFF', gold: '#F2B705', slime: '#6FD83C', diamond: '#8FE3FF', galaxy: '#B455FF', frost: '#BFE6FF', ruby: '#E5383B' };
+  const GLOW = { classic: '#FF6B00', purple: '#A35BFF', blue: '#2E9BFF', gold: '#F2B705', slime: '#6FD83C', diamond: '#8FE3FF', galaxy: '#B455FF', frost: '#BFE6FF', ruby: '#E5383B', candy: '#FF4D6A' };
   const PEEK_AT = '#streakPill, .ff-myflame-icon, .discord-slime-badge, .ff-style, .km-flame-pill, .km-streak-card';
   let peek = null, peekFor = null, peekTimer = 0;
   function peekLook(host) {
@@ -417,8 +428,9 @@
   // Clicking the Knox Discord card: say how to earn the Slime Flame (linking in
   // the server unlocks it; see api/_discord-link.js).
   function discordHint() {
-    if (window.knoxDiscordLinked) { note('✅ Your Discord is already linked — the 🟢 Slime Flame is yours.'); return; }
-    note('🟢 Join, then type /link in the Knox Discord to unlock the Slime Flame!');
+    const name = STYLE_NAMES[discordFlame()];
+    if (window.knoxDiscordLinked) { note(`✅ Your Discord is already linked — the ${name} is yours.`); return; }
+    note(`${name.split(' ')[0]} Join, then type /link in the Knox Discord to unlock the ${name.slice(name.indexOf(' ') + 1)}!`);
   }
 
   // ── Flashcards review → today's flame (and the streak) ──────────────────
@@ -501,6 +513,12 @@
   if (window.currentUser) introTimer = setTimeout(intro, 1500); // signed in before this script loaded
 
   window.knoxFlameFest = { open, active, applyFlameStyle, close, studied, discordHint, previewIntro: () => intro(true), styles: () => (state && state.flameStyles) || ['classic'] }; // styles: the flame looks you have (wallpaper stickers)
-  // Flames with a fixed look on the page (e.g. the Discord card's Slime Flame) draw right away.
+  // The Discord card offers this month's Discord flame (Slime → Candy Cane on Dec 11).
+  if (discordFlame() === 'candy') document.querySelectorAll('.discord-slime-badge').forEach(badge => {
+    const f = badge.querySelector('.knox-flame'); if (f) f.dataset.look = 'candy';
+    badge.classList.add('is-candy');
+    if (!window.knoxDiscordLinked) badge.lastChild.textContent = 'Free Candy Cane Flame';
+  });
+  // Flames with a fixed look on the page (e.g. the Discord card's flame) draw right away.
   applyFlameStyle();
 })();

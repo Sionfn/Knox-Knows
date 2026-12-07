@@ -6,7 +6,7 @@
 //   Student (signed in, from /app?discord=<code>):
 //     POST { code } with "Authorization: Bearer <Firebase ID token>"
 //     → links the Discord account in the code to this Knox account
-//     POST { action: 'unlink' } → disconnects this account's Discord (and its Slime Flame)
+//     POST { action: 'unlink' } → disconnects this account's Discord (and its Slime / Candy Cane Flame)
 //   Discord bot (X-Knox-Bot-Key, same key as /api/ask):
 //     POST { action: 'status', discordIds: [...] } → { results: { id: { linked, plus, tier } } }
 //     POST { action: 'unlink', discordId } → /unlink: disconnects that Discord account
@@ -20,6 +20,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import crypto from "crypto";
 import { tierOf } from "./_plans.js";
+import { linkUpdate, unlinkUpdate } from "./_discord-flame.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -92,7 +93,7 @@ export default async function handler(req, res) {
     catch { return res.status(401).json({ error: "Please sign in again." }); }
 
     // Disconnect (Account & Plan → Connections): removes the link both ways.
-    // The 🟢 Slime Flame comes from a linked Discord, so it goes back to classic.
+    // The Discord flames (🟢 Slime, 🍬 Candy Cane) come from a linked Discord, so they turn off.
     if (body.action === "unlink") {
       await unlink(uid);
       console.log(`✓ Discord unlinked: uid=${uid}`);
@@ -101,9 +102,9 @@ export default async function handler(req, res) {
 
     const discordId = readLinkCode(body.code);
     if (!discordId) return res.status(400).json({ error: "This link has expired or isn't valid. Run /link in Discord to get a new one." });
-    const { plus, slime } = await link(uid, discordId);
+    const { plus, slime, candy } = await link(uid, discordId);
     console.log(`✓ Discord linked: uid=${uid} plus=${plus}`);
-    return res.status(200).json({ ok: true, plus, slime });
+    return res.status(200).json({ ok: true, plus, slime, candy });
   } catch (err) {
     console.error("Discord link error:", err);
     return res.status(500).json({ error: "Something went wrong. Please try again." });
@@ -130,7 +131,7 @@ async function unlink(uid, onlyDiscordId = null) {
     const accountRef = db.collection("discordAccounts").doc(user.discordId);
     const account = await tx.get(accountRef);
     if (account.exists && account.data().uid === uid) tx.delete(accountRef);
-    tx.set(userRef, { discordId: FieldValue.delete(), ...(user.flameStyle === "slime" ? { flameStyle: "classic" } : {}) }, { merge: true });
+    tx.set(userRef, { discordId: FieldValue.delete(), ...unlinkUpdate(user) }, { merge: true });
   });
 }
 
@@ -147,11 +148,11 @@ async function link(uid, discordId) {
     }
     // This Knox account was linked to a different Discord: drop that link.
     if (user.discordId && user.discordId !== discordId) tx.delete(db.collection("discordAccounts").doc(user.discordId));
-    // A first link unlocks the 🟢 Slime Flame (a linked Discord counts as having
-    // it, see api/flame-fest.js) and puts it on their streak right away.
-    const slime = !user.discordId;
-    tx.set(userRef, { discordId, ...(slime ? { flameStyle: "slime" } : {}) }, { merge: true });
+    // A first link unlocks the Discord flame (🟢 Slime through Dec 10, then the
+    // 🍬 Candy Cane; see api/_discord-flame.js) and puts it on their streak.
+    const { update, slime, candy } = linkUpdate(user, discordId);
+    tx.set(userRef, update, { merge: true });
     tx.set(accountRef, { uid, linkedAt: new Date().toISOString() });
-    return { plus: planOf(user) !== "free", slime };
+    return { plus: planOf(user) !== "free", slime, candy };
   });
 }
