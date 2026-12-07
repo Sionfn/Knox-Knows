@@ -56,14 +56,14 @@ html.knox-reduce-motion .wn-flake { animation: none; top: var(--rest); }
 .wn-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; }
 .wn-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 124px; }
 .wn-pines { position: absolute; left: 1%; bottom: 40px; width: 210px; }
-.wn-sled { position: absolute; left: calc(1% + 220px); bottom: 26px; width: 120px; }
-.wn-snowman { position: absolute; right: calc(2% + 150px); bottom: 28px; width: 86px; }
+.wn-sled { position: absolute; left: calc(1% + 220px); bottom: 26px; width: 150px; }
+.wn-snowman { position: absolute; right: calc(2% + 84px); bottom: 24px; width: 86px; }
 .wn-pines-r { position: absolute; right: 2%; bottom: 36px; width: 140px; }
 @media (max-width: 1100px) { .wn-sled { display: none; } .wn-clouds, .wn-clouds-r { width: 210px; } }
 @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
   .wn-ground { height: 120px; } .wn-hills { height: 70px; }
   .wn-pines { width: 140px; bottom: 26px; } .wn-pines-r { width: 96px; bottom: 24px; }
-  .wn-snowman { width: 60px; right: calc(2% + 100px); } .wn-clouds-r { width: 170px; }
+  .wn-snowman { width: 60px; right: calc(2% + 56px); bottom: 18px; } .wn-clouds-r { width: 170px; }
 }
 @media (max-width: 600px) { .wn-snowman, .wn-clouds-r, .wn-pines-r, .wn-clouds { display: none; } }
 

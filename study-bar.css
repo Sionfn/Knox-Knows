@@ -171,7 +171,8 @@ html[data-theme="dark"] .bst-on.rh { --bt: #FFD45C; --bsub: var(--text-light); }
 /* ── The small (collapsed) sidebar (user, Jan 2027): the usage box stays the
    same size as before; above it sit two small rings, Boost (pink) and Rush
    Hour (gold). Empty rings when you have none, filled with the icon when one
-   is saved. The board game and Appearance buttons show here too. ── */
+   is saved. The board game button shows here too (Appearance is in the
+   profile menu, so it stays out of the small sidebar). ── */
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; width: 46px; }
 body.app-sidebar-collapsed #sidebarControlsSlot .bar-dots:not([hidden]) { display: flex !important; position: static; gap: 4px; justify-content: center; }
 /* Clean and easy to read: both circles always show their icon. Saved = the
@@ -191,15 +192,22 @@ html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush
 body.app-sidebar-collapsed #sidebarControlsSlot .account-status-row,
 body.app-sidebar-collapsed #sidebarControlsSlot .account-dock { gap: 8px !important; }
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { gap: 8px; margin: 0; }
-body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage, #brdPill, #darkModeToggle) {
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage, #brdPill) {
   width: 46px !important; height: 36px !important; min-height: 36px !important; flex: 0 0 auto !important; padding: 0 4px !important; margin: 0 !important;
   border-radius: 11px !important; justify-content: center; align-items: center; box-sizing: border-box;
 }
-body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage, #darkModeToggle) {
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage) {
   border: 1.5px solid var(--border) !important; background: var(--surface) !important; box-shadow: 0 2px 0 var(--border) !important;
 }
 body.app-sidebar-collapsed #sidebarControlsSlot #brdPill { border-width: 1.5px !important; }
-body.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle { display: flex !important; order: -1; }
 body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.danger { border-color: #FF4B4B !important; box-shadow: 0 2px 0 #D93A3A !important; }
 body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.ub-rush { border-color: #F2B705 !important; background: #FFF1B8 !important; box-shadow: 0 2px 0 #C99600 !important; }
 html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.ub-rush { background: rgba(242,183,5,.16) !important; }
+/* The flame box reads as big as the rest (user: "flames is smaller then the
+   rest"): a bigger flame and count, and the box itself never fades. On a day
+   you haven't studied yet only the flame and number fade, not the box. */
+body.app-sidebar-collapsed #sidebarControlsSlot #streakPill { gap: 3px !important; }
+body.app-sidebar-collapsed #sidebarControlsSlot #streakPill #streakFlame { font-size: 16px; }
+body.app-sidebar-collapsed #sidebarControlsSlot #streakPill #streakCount { font-size: 13px; }
+body.app-sidebar-collapsed #sidebarControlsSlot #streakPill.dim { opacity: 1; }
+body.app-sidebar-collapsed #sidebarControlsSlot #streakPill.dim > * { opacity: .6; }

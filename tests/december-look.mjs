@@ -239,14 +239,16 @@ test('January: Winter and Winter night looks (same scene; night = Winter made da
   assert.ok(!/0 0 26px color-mix\(in srgb, var\(--bdg\)/.test(app), 'Dark badges are flat');
 });
 
-test('January: small sidebar shows the study bar (rings above it for Boosts / Rush Hours), board game and Appearance; Winter keeps Ask Knox orange', () => {
+test('January: small sidebar shows the study bar (rings above it for Boosts / Rush Hours) and board game; Winter keeps Ask Knox orange', () => {
   const sb = src('study-bar.css'), w = src('winter.css'), theme = src('theme.js');
   // Small sidebar: the usage box keeps its size; two rings above it (filled when a Boost / Rush Hour is saved).
   assert.match(sb, /\.bd-dot \.kk-ic \{ width: 12px; height: 12px; filter: grayscale\(1\); opacity: \.45; \}/); // none saved = grey, icon still there
   assert.ok(!/W_ICICLES/.test(src('theme.js')), 'no icicles');
   assert.ok(!/#headerUsage \{ box-shadow: 0 0 0 2px/.test(sb), 'no ring around the box');
   assert.match(src('app.html'), /bd\.classList\.toggle\('on', boost\); rd\.classList\.toggle\('on', rush\);/);
-  assert.match(sb, /body\.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle \{ display: flex !important;/);
+  assert.ok(!/#darkModeToggle \{ display: flex !important/.test(sb), 'Appearance stays in the profile menu, not the small sidebar');
+  assert.match(sb, /#sidebarControlsSlot #streakPill #streakFlame \{ font-size: 16px; \}/, 'flame box reads as big as the rest');
+  assert.match(sb, /#sidebarControlsSlot #streakPill\.dim \{ opacity: 1; \}/, 'the flame box itself never fades');
   assert.ok(!/--orange:\s*#1CB0F6/.test(w), 'Ask Knox is not Calculator blue in Winter');
   assert.ok(!/mitten/i.test(theme + w), 'no mittens');
   assert.match(theme, /const W_CLOUDS = /);
