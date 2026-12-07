@@ -124,3 +124,28 @@ html[data-theme="dark"] .knox-theme-menu .ktm-lock { background:rgba(255,200,0,.
 .knox-theme-menu .ktm-all { display:block; width:calc(100% - 16px); margin:8px 8px 0; padding:8px 10px; border-radius:12px; border:2px solid var(--border); background:var(--surface); box-shadow:0 2px 0 var(--border); color:var(--text); font:inherit; font-size:12.5px; font-weight:900; text-align:center; cursor:pointer; }
 .knox-theme-menu .ktm-all:hover, .knox-theme-menu .ktm-all:focus-visible { border-color:var(--orange); color:var(--orange); background:var(--surface); }
 .knox-theme-menu .ktm-all:active { transform:translateY(2px); box-shadow:none; }
+
+/* ═══ Dark = Light's look, made dark (January 2027) ═══════════════════════
+   The user loves Light's flat circles; Dark's glowing rims felt like lights
+   in the background. Now Dark has the same flat, solid circles as Light, in
+   the same colors, just mixed into the dark background. No glow anywhere. */
+html[data-theme="dark"] body[data-mb] { --mb-glow:1px; }
+@media (max-width:768px) { html[data-theme="dark"] body[data-mb] { --mb-glow:1px; } }
+html[data-theme="dark"] [data-mb="classic"] { --mb-c1:color-mix(in srgb, #FF6B00 17%, #101013); --mb-c2:color-mix(in srgb, #1CB0F6 14%, #101013); }
+html[data-theme="dark"] [data-mb="orange"]  { --mb-c1:color-mix(in srgb, #FF6B00 20%, #17100A); --mb-c2:color-mix(in srgb, #FFC800 13%, #17100A); }
+html[data-theme="dark"] [data-mb="purple"]  { --mb-c1:color-mix(in srgb, #A560F2 22%, #120D1E); --mb-c2:color-mix(in srgb, #1CB0F6 14%, #120D1E); }
+html[data-theme="dark"] [data-mb="green"]   { --mb-c1:color-mix(in srgb, #58CC02 17%, #0C150D); --mb-c2:color-mix(in srgb, #FFC800 12%, #0C150D); }
+html[data-theme="dark"] [data-mb="blue"]    { --mb-c1:color-mix(in srgb, #1CB0F6 18%, #0A131C); --mb-c2:color-mix(in srgb, #58CC02 12%, #0A131C); }
+html[data-theme="dark"] [data-mb="yellow"]  { --mb-c1:color-mix(in srgb, #FFC800 15%, #16130A); --mb-c2:color-mix(in srgb, #FF6B00 12%, #16130A); }
+html[data-theme="dark"] [data-mb="red"]     { --mb-c1:color-mix(in srgb, #FF4B4B 18%, #180C0F); --mb-c2:color-mix(in srgb, #FF6B00 12%, #180C0F); }
+html[data-theme="dark"] [data-mb="custom"]  { --mb-c1:color-mix(in srgb, var(--mb-c1-x, var(--mb-hex)) 20%, var(--mb-bg)); --mb-c2:color-mix(in srgb, var(--mb-c2-x, var(--mb-hex)) 14%, var(--mb-bg)); }
+html[data-theme="dark"] [data-mb] { --mb-g1:var(--mb-c1) !important; --mb-g2:var(--mb-c2) !important; }
+html[data-theme="dark"] [data-mb="dark"] { --mb-g1:transparent !important; --mb-g2:transparent !important; }
+/* The little previews in the Appearance menu match (flat, like Light's). */
+html[data-theme="dark"] .ktm-sw-art {
+  background:
+    radial-gradient(circle at 88% 10%, var(--mb-c1) 0 15px, transparent 15.5px),
+    radial-gradient(circle at 8% 92%, var(--mb-c2) 0 12px, transparent 12.5px),
+    var(--mb-bg); }
+html[data-theme="dark"] .ktm-cprev::before { background:color-mix(in srgb, var(--pv-c1) 22%, #101013); box-shadow:none; }
+html[data-theme="dark"] .ktm-cprev::after { background:color-mix(in srgb, var(--pv-c2) 16%, #101013); box-shadow:none; }

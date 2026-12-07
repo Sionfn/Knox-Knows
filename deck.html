@@ -5,7 +5,7 @@
   <script>
     // Same look as the rest of Knox (light or dark, chosen in the app).
     (function(){try{if(localStorage.getItem('knoxReduceMotion')==='1')document.documentElement.classList.add('knox-reduce-motion')}catch(e){}})(); // Knox's own "Reduce motion" setting (Account & Plan)
-    (function () { try { if (localStorage.getItem('knoxTheme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} })();
+    (function () { try { if (['dark','winter-night','christmas-night'].includes(localStorage.getItem('knoxTheme'))) document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} })();
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

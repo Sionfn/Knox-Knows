@@ -195,3 +195,22 @@ html.knox-seasonal .fall-tip { display: none; }
 .theme-btn-icon .kk-ic { width: 18px; height: 18px; }
 /* The Appearance menu scrolls when it's taller than the window (Background + Custom). */
 .knox-theme-menu { max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+/* ═══ Dark = Light's look, made dark (January 2027) ═══════════════════════
+   Light is flat: solid circles, solid edges, no glow. Dark used to add soft
+   glows (behind the welcome screen and hero, around the badge, the headline's
+   colored word and the mascot), which read as lights in the background. Now
+   Dark is flat too: the same circles as Light in dark tints, no glows. */
+html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen { background-image: none; }
+html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::before { display: block; background: color-mix(in srgb, #FF6B00 17%, var(--cream)); opacity: 1; }
+html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::after { display: block; background: radial-gradient(circle 110px at 50px 110px, color-mix(in srgb, #1CB0F6 14%, var(--cream)) 99.5%, transparent 100%); opacity: 1; }
+html.knox-winter[data-theme="dark"] #welcomeScreen::before { background: color-mix(in srgb, #1CB0F6 16%, var(--cream)); }
+html.knox-winter[data-theme="dark"] #welcomeScreen::after { background: radial-gradient(circle 110px at 50px 110px, color-mix(in srgb, #A560F2 15%, var(--cream)) 99.5%, transparent 100%); }
+html[data-theme="dark"]:not(.knox-seasonal) .welcome-badge { box-shadow: 0 3px 0 var(--orange-dark); }
+html[data-theme="dark"]:not(.knox-seasonal) .welcome-accent,
+html[data-theme="dark"]:not(.knox-seasonal) .hero-accent { text-shadow: none; }
+html[data-theme="dark"]:not(.knox-seasonal) #inputOuter { box-shadow: none; }
+html[data-theme="dark"]:not(.knox-seasonal) .app-loading-content { box-shadow: 0 6px 0 var(--border); }
+html[data-theme="dark"]:not(.knox-seasonal) #home { background-image: none !important; }
+html[data-theme="dark"]:not(.knox-seasonal) .hero-badge { box-shadow: 0 3px 0 var(--orange-dark); }
+html[data-theme="dark"]:not(.knox-seasonal) .hero-mascot { filter: none !important; }

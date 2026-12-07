@@ -141,3 +141,9 @@ header .back-btn { background:#FF6B00 !important; color:#fff !important; border:
 header .back-btn:hover { transform:none !important; filter:brightness(1.05); }
 html[data-theme="dark"] header { background:var(--lg-card) !important; border-bottom-color:var(--lg-border) !important; box-shadow:0 2px 0 rgba(0,0,0,.35); }
 html[data-theme="dark"] header .logo-text { color:var(--lg-text) !important; }
+
+/* Dark = Light made dark (January 2027): no glows on the info pages either. */
+html[data-theme="dark"] .page-hero h1 { text-shadow:none; }
+html[data-theme="dark"] .page-hero .badge { box-shadow:none; }
+html[data-theme="dark"] .version-badge { box-shadow:0 2px 0 #A34700; }
+html[data-theme="dark"] :is(.summary-card, .guarantee-card) { filter:none; }

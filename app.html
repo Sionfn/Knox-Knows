@@ -22,6 +22,15 @@
         if (t === 'seasonal') document.documentElement.classList.add('knox-seasonal');
         // January update: the Christmas looks are over; a saved Christmas look opens in Light (Christmas night in Dark).
         if (t === 'christmas-night') document.documentElement.setAttribute('data-theme', 'dark');
+        // Winter (January–February; always on the preview): Light in icy blue, and
+        // Winter night = the same look made dark (winter.css). A saved Christmas
+        // look moves to the matching Winter look. After February: Light / Dark.
+        var winterOn = mo <= 1 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
+        if (winterOn && (t === 'christmas' || t === 'christmas-night')) t = t === 'christmas' ? 'winter' : 'winter-night';
+        if (t === 'winter' || t === 'winter-night') {
+          if (!winterOn) { if (t === 'winter-night') document.documentElement.setAttribute('data-theme', 'dark'); }
+          else { document.documentElement.classList.add('knox-winter'); if (t === 'winter-night') document.documentElement.setAttribute('data-theme', 'dark'); }
+        }
       } catch (e) { /* localStorage unavailable — default to light */ }
     })();
   </script>
@@ -1460,7 +1469,7 @@
     }
     html[data-theme="dark"]:not(.knox-seasonal) :is(.welcome-badge, .fc-badge, .kc-badge, .ff-badge) {
       background: color-mix(in srgb, var(--bdg) 14%, var(--surface)) !important; color: var(--bdg) !important;
-      box-shadow: 0 3px 0 color-mix(in srgb, var(--bdg) 55%, #000), 0 0 26px color-mix(in srgb, var(--bdg) 22%, transparent) !important;
+      box-shadow: 0 3px 0 color-mix(in srgb, var(--bdg) 55%, #000) !important; /* flat, like Light (Jan 2027: no glow in Dark) */
     }
     html.knox-seasonal :is(.welcome-badge, .fc-badge, .kc-badge, .ff-badge) { box-shadow: 0 3px 0 color-mix(in srgb, var(--bdg) 50%, var(--surface)) !important; }
     /* Fall: each section in an autumn tone of its color (rust, plum, olive, teal) */
@@ -1479,12 +1488,8 @@
     html.knox-seasonal #flashcardsPanel[data-way="import"] .fc-title .accent { color: #2E7088 !important; }
     html.knox-seasonal .kc-title .accent { color: #2E7088 !important; }
     html body.knox-learn-mode .welcome-accent { color: var(--purple) !important; }
-    /* Headline accents glow the same way in every section — in each one's own
-       color — in Dark; no glow in Light and Fall. */
+    /* Headline accents are flat in every look (Jan 2027: Dark = Light made dark, no glow). */
     html :is(.welcome-accent, .fc-title .accent, .kc-title .accent, .ff-head h2 span) { text-shadow: none !important; }
-    html[data-theme="dark"]:not(.knox-seasonal) :is(.welcome-accent, .fc-title .accent, .kc-title .accent, .ff-head h2 span) {
-      text-shadow: 0 0 28px color-mix(in srgb, currentColor 35%, transparent) !important;
-    }
     .welcome-sub {
       font-size: 16px; font-weight: 700;
       color: var(--text-light);
@@ -2810,8 +2815,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/study-bar.css">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
-<link rel="stylesheet" href="/seasonal.css">
-<link rel="stylesheet" href="/mode-bg.css">
+<link rel="stylesheet" href="/seasonal.css?v=flat-dark-1">
+<link rel="stylesheet" href="/winter.css">
+<link rel="stylesheet" href="/mode-bg.css?v=flat-dark-1">
 <link rel="stylesheet" href="/sidebar-tools.css">
 <script>
   // Flame Fest (Nov 1 – Dec 7, 2026, local time): used by the sidebar cards.
@@ -2824,7 +2830,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     return k >= 20261101 && k <= 20261130; // the event's sidebar card; leftover rewards are claimed in "Your flame" until Dec 7
   };
 </script>
-<script src="/theme.js" defer></script>
+<script src="/theme.js?v=winter-1" defer></script>
 <script src="/mode-bg.js" defer></script>
 <script src="/sidebar-tools.js" defer></script>
 <script src="/pumpkin-patch.js" defer></script>

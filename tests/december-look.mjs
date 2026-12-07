@@ -225,3 +225,16 @@ test('January: pricing, FAQ, Terms and Privacy describe the study bar, not credi
   assert.match(terms, /Last updated: January 2027/);
   assert.match(priv, /how much of your study bar you've used/);
 });
+
+test('January: Winter and Winter night looks (same scene; night = Winter made dark), Dark has no glows', () => {
+  const theme = src('theme.js'), w = src('winter.css'), app = src('app.html'), index = src('index.html'), mb = src('mode-bg.css'), sea = src('seasonal.css');
+  assert.match(theme, /\{ id: 'winter', ki: 'snowDay'/);
+  assert.match(theme, /\{ id: 'winter-night', ki: 'snowNight'/);
+  assert.match(theme, /const winterSeason = \(\) => new Date\(\)\.getMonth\(\) <= 1/);
+  for (const page of [app, index]) { assert.match(page, /href="\/winter\.css"/); assert.match(page, /classList\.add\('knox-winter'\)/); }
+  assert.ok(!/moon|star/i.test(w.slice(w.indexOf('Winter night ('))), 'Winter night adds no moon or stars');
+  assert.ok(!/0 0 \d+px/.test(w), 'nothing glows in the Winter looks');
+  assert.match(mb, /html\[data-theme="dark"\] body\[data-mb\] \{ --mb-glow:1px; \}/);
+  assert.match(sea, /\.welcome-accent,\nhtml\[data-theme="dark"\]:not\(\.knox-seasonal\) \.hero-accent \{ text-shadow: none; \}/);
+  assert.ok(!/0 0 26px color-mix\(in srgb, var\(--bdg\)/.test(app), 'Dark badges are flat');
+});

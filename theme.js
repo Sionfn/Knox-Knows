@@ -1,4 +1,4 @@
-// theme.js — Knox's three looks: Light, Dark and Fall (seasonal).
+// theme.js — Knox's looks: Light, Dark, Fall (seasonal) and Winter / Winter night.
 //
 // The look for each page load is set before first paint by the small inline
 // script in each page's <head> (localStorage 'knoxTheme': 'light' | 'dark' |
@@ -15,8 +15,10 @@
     { id: 'light',    ki: 'sun', icon: '☀️', name: 'Light', note: 'Knox’s classic look' },
     { id: 'dark',     ki: 'moon', icon: '🌙', name: 'Dark',  note: 'Easy on the eyes at night' },
     { id: 'seasonal', ki: 'leaf', icon: '🍁', name: 'Fall harvest', note: 'Warm colors, autumn leaves & Thanksgiving' },
+    { id: 'winter', ki: 'snowDay', icon: '❄️', name: 'Winter', note: 'Icy blue, falling snow and a snowman' },
+    { id: 'winter-night', ki: 'snowNight', icon: '🌙', name: 'Winter night', note: 'The same snowy look, made dark' },
   ];
-  const current = () => root.classList.contains('knox-christmas') ? (root.getAttribute('data-theme') === 'dark' ? 'christmas-night' : 'christmas') : root.classList.contains('knox-seasonal') ? 'seasonal' : root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const current = () => root.classList.contains('knox-winter') ? (root.getAttribute('data-theme') === 'dark' ? 'winter-night' : 'winter') : root.classList.contains('knox-christmas') ? (root.getAttribute('data-theme') === 'dark' ? 'christmas-night' : 'christmas') : root.classList.contains('knox-seasonal') ? 'seasonal' : root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   window.knoxTheme = current;
 
   // Fall mode is offered September through November. After that it rests
@@ -26,14 +28,21 @@
   if (!fallSeason()) MODES.splice(MODES.findIndex(m => m.id === 'seasonal'), 1);
   // January update: the Christmas looks are over (a saved one goes back to Light, or Dark for Christmas night).
   const christmasSeason = () => false;
+  // Winter (winter.css) is offered in January and February; the private
+  // preview and local copies always offer it, and ?winter=demo shows it any time.
+  const winterSeason = () => new Date().getMonth() <= 1 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
+  if (!winterSeason()) MODES.splice(MODES.findIndex(m => m.id === 'winter'), 2); // Winter and Winter night
   window.knoxSetTheme = function (mode) {
     if (!MODES.some(m => m.id === mode)) mode = 'light';
     // Pause color transitions while the look changes (see .knox-theme-switching)
     // so every element switches in the same frame.
     root.classList.add('knox-theme-switching');
     // Fall is built on Dark (seasonal.css).
-    if (mode === 'light') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
+    // Winter is built on Light, Winter night on Dark (the same look made dark).
+    if (mode === 'light' || mode === 'winter') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
     root.classList.toggle('knox-seasonal', mode === 'seasonal');
+    root.classList.toggle('knox-winter', mode === 'winter' || mode === 'winter-night');
+    if (mode === 'winter' || mode === 'winter-night') requestAnimationFrame(winterDecorate);
     try { localStorage.setItem('knoxTheme', mode); } catch (e) { /* best effort */ }
     syncIcons();
     syncMenu();
@@ -52,7 +61,7 @@
     const show = { darkModeIconSun: mode === 'light', darkModeIconMoon: mode === 'dark', darkModeIconLeaf: mode === 'seasonal', darkModeIconTree: mode === 'christmas' };
     // The button shows the same Knox icon as the Appearance menu (knox-icons.js):
     // the yellow sun, the purple moon, the Christmas gift, the fall leaf.
-    const ki = window.KI && window.KI({ light: 'sun', dark: 'moon', seasonal: 'leaf', christmas: 'snowDay', 'christmas-night': 'snowNight' }[mode]);
+    const ki = window.KI && window.KI({ light: 'sun', dark: 'moon', seasonal: 'leaf', christmas: 'snowDay', 'christmas-night': 'snowNight', winter: 'snowDay', 'winter-night': 'snowNight' }[mode]);
     let slot = document.getElementById('darkModeIconKnox');
     if (btn && ki) {
       if (!slot) { slot = document.createElement('span'); slot.id = 'darkModeIconKnox'; slot.className = 'theme-btn-icon'; slot.setAttribute('aria-hidden', 'true'); btn.prepend(slot); }
@@ -253,8 +262,80 @@
   // After December, anyone still on Christmas goes back to Light.
   function christmasResting() {
     let saved = null; try { saved = localStorage.getItem('knoxTheme'); } catch (e) {}
-    if ((saved === 'christmas' || saved === 'christmas-night') && !christmasSeason()) window.knoxSetTheme(saved === 'christmas-night' ? 'dark' : 'light');
+    if ((saved === 'christmas' || saved === 'christmas-night') && !christmasSeason()) window.knoxSetTheme(winterSeason() ? (saved === 'christmas-night' ? 'winter-night' : 'winter') : saved === 'christmas-night' ? 'dark' : 'light');
   }
-  function ready() { fallResting(); christmasResting(); syncIcons(); decorate(); arrangeHarvest(); if (fallSeason()) tip(); }
+  // After February, anyone still on Winter goes back to Light (Winter night to Dark).
+  function winterResting() {
+    let saved = null; try { saved = localStorage.getItem('knoxTheme'); } catch (e) {}
+    if ((saved === 'winter' || saved === 'winter-night') && !winterSeason()) window.knoxSetTheme(saved === 'winter-night' ? 'dark' : 'light');
+  }
+
+  // ── Winter decorations (winter.css shows them only in the Winter looks) ──
+  // Flat Knox shapes: icicles, hanging snowflakes, mittens, slow snow, and
+  // snowy hills with pines, a sled and a snowman. Winter night uses the very
+  // same scene (only the page around it is dark).
+  const W_FLAKE = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.2 3.8 12 6l2.8-2.2M9.2 20.2 12 18l2.8 2.2M3.6 10.4l3.4-.6-1.2-3.3M20.4 13.6l-3.4.6 1.2 3.3M3.6 13.6l3.4.6-1.2 3.3M20.4 10.4l-3.4-.6 1.2-3.3"/></g></svg>`;
+  function wSnow(n) {
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const flake = i % 3 !== 2, size = flake ? 12 + (i * 7) % 14 : 6 + (i * 5) % 7;
+      html += `<span class="wn-flake${flake ? ' is-flake' : ''}" style="--x:${(i * 41 + 7) % 99}%;--s:${size}px;--d:${12 + (i * 7) % 14}s;--delay:-${((i * 4.3) % 24).toFixed(1)}s;--drift:${(i % 2 ? 1 : -1) * (14 + (i * 3) % 26)}px;--rest:${(4 + (i * 17) % 88)}%">${flake ? W_FLAKE(i % 2 ? '#8FC1E3' : '#B7D8EE') : ''}</span>`;
+    }
+    return html;
+  }
+  // Icicles along the top edge: a flat icy strip with drips of different lengths.
+  const W_ICICLES = (() => { let d = 'M0 0H1200V8'; for (let x = 1200; x > 0; x -= 40) { const L = 10 + ((x * 7) % 23); d += `L${x - 8} 8L${x - 14} ${8 + L}L${x - 20} 8`; } d += 'L0 8Z'; return `<svg class="wn-icicles" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${d}" fill="#E4F3FC" stroke="#A9D6F0" stroke-width="2" stroke-linejoin="round"/></svg>`; })();
+  // Big flat snowflakes hanging on strings (top right).
+  const HANG = (x, len, r, c, d) => `<path class="wn-string" d="M${x} 0v${len}" stroke="#C9D6E2" stroke-width="2"/><g transform="translate(${x - r} ${len}) scale(${r / 12})"><circle cx="12" cy="12" r="11" fill="${c}" stroke="${d}" stroke-width="2"/><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M5 8l14 8M5 16 19 8"/></g></g>`;
+  const W_HANG = '<svg class="wn-hang" viewBox="0 0 180 130" aria-hidden="true" focusable="false">' + HANG(20, 34, 14, '#1CB0F6', '#0A85C2') + HANG(62, 62, 17, '#7FD0F7', '#1CB0F6') + HANG(104, 26, 12, '#A560F2', '#7C3AED') + HANG(146, 50, 15, '#1CB0F6', '#0A85C2') + '</svg>';
+  // A pair of mittens on a string (top left).
+  const MITT = (x, y, rot, c, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-14 -6c0-14 6-20 14-20s14 6 14 20v22h-28Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M-14 4c-8-2-12 2-10 8s8 6 10 4" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><rect x="-16" y="14" width="32" height="10" rx="3" fill="#FFFFFF" stroke="${d}" stroke-width="2.5"/></g>`;
+  const W_MITTENS = `<svg class="wn-mittens" viewBox="0 0 110 110" aria-hidden="true" focusable="false"><path class="wn-string" d="M0 4Q55 40 110 4" fill="none" stroke="#C9D6E2" stroke-width="2"/>${MITT(32, 46, -12, '#A560F2', '#7C3AED')}${MITT(80, 46, 12, '#1CB0F6', '#0A85C2')}</svg>`;
+  // Snowy hills (stretch to any width).
+  const W_HILLS = '<svg class="wn-hills" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="wh-back" d="M0 62C160 14 300 24 450 56S760 104 900 64 1120 24 1200 44V170H0Z" fill="#E4EFF7"/><path class="wh-mid" d="M0 92C200 52 360 62 520 88S820 122 980 90 1140 68 1200 76V170H0Z" fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3"/><path class="wh-front" d="M0 132C150 112 320 118 480 130S800 146 960 132 1130 118 1200 124V170H0Z" fill="#FFFFFF" stroke="#DCE9F3" stroke-width="2.5"/></svg>';
+  // Snowy pines.
+  const W_PINE = (x, s, c = '#1FA45A', d = '#157A41') => `<g transform="translate(${x} 0) scale(${s})"><rect x="-6" y="78" width="12" height="14" rx="3" fill="#A5673A"/><path d="M0 0 26 36H-26Z M0 22 32 62H-32Z M0 44 38 84H-38Z" fill="${c}" stroke="${d}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-12 18 0 12 12 18M-16 42 0 35 16 42M-20 66 0 58 20 66" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></g>`;
+  const W_PINES = `<svg class="wn-pines" viewBox="-40 -6 240 100" aria-hidden="true" focusable="false">${W_PINE(0, 1)}${W_PINE(80, .78, '#28B565', '#157A41')}${W_PINE(146, .6)}</svg>`;
+  const W_PINES_R = `<svg class="wn-pines-r" viewBox="-40 -6 160 100" aria-hidden="true" focusable="false">${W_PINE(0, .72, '#28B565', '#157A41')}${W_PINE(70, 1)}</svg>`;
+  // A wooden sled with a blue scarf on it.
+  const W_SLED = '<svg class="wn-sled" viewBox="0 0 120 56" aria-hidden="true" focusable="false"><path d="M6 44h96c8 0 12-6 12-12" fill="none" stroke="#0A85C2" stroke-width="5" stroke-linecap="round"/><path d="M24 44v-10M84 44v-10" stroke="#0A85C2" stroke-width="4" stroke-linecap="round"/><rect x="10" y="24" width="96" height="12" rx="4" fill="#E9A15B" stroke="#A5673A" stroke-width="3"/><path d="M34 24v12M58 24v12M82 24v12" stroke="#A5673A" stroke-width="2"/><path d="M40 24c4-10 22-12 30-4l-4 4" fill="#1CB0F6" stroke="#0A85C2" stroke-width="2.5" stroke-linejoin="round"/><path d="M66 22l8 12-5 2" fill="#1CB0F6" stroke="#0A85C2" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+  // A snowman in a blue hat and scarf (no Christmas things).
+  const W_SNOWMAN = '<svg class="wn-snowman" viewBox="0 -18 110 168" aria-hidden="true" focusable="false"><g fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3.5"><circle cx="55" cy="112" r="34"/><circle cx="55" cy="66" r="24"/><circle cx="55" cy="32" r="18"/></g><path d="M37 16c0-18 8-28 18-28s18 10 18 28Z" fill="#1CB0F6" stroke="#0A85C2" stroke-width="3" stroke-linejoin="round"/><rect x="34" y="10" width="42" height="9" rx="4" fill="#FFFFFF" stroke="#0A85C2" stroke-width="2.5"/><circle cx="55" cy="-13" r="6" fill="#FFFFFF" stroke="#0A85C2" stroke-width="2.5"/><circle cx="48" cy="29" r="2.6" fill="#3C3C3C"/><circle cx="62" cy="29" r="2.6" fill="#3C3C3C"/><path d="M55 34l16 4-16 3Z" fill="#FF8A3D" stroke="#CC5500" stroke-width="1.5" stroke-linejoin="round"/><path d="M33 48c14 7 30 7 44 0l3 8c-16 8-34 8-50 0Z" fill="#A560F2" stroke="#7C3AED" stroke-width="2.5" stroke-linejoin="round"/><path d="M66 52l6 20 8-3-5-17" fill="#A560F2" stroke="#7C3AED" stroke-width="2.5" stroke-linejoin="round"/><g fill="#3C3C3C"><circle cx="55" cy="60" r="2.6"/><circle cx="55" cy="72" r="2.6"/><circle cx="55" cy="104" r="2.6"/></g><path d="M31 66 8 52M79 66l22-12" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/></svg>';
+  const W_GROUND = `<div class="wn-ground">${W_HILLS}${W_PINES}${W_SLED}${W_SNOWMAN}${W_PINES_R}</div>`;
+  function sizeWinterSnow(layer) { const h = layer.clientHeight; if (!h) return; layer.style.setProperty('--fall', h + 'px'); layer.style.setProperty('--dm', Math.max(1, h / 800).toFixed(2)); }
+  const winterSnowRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => sizeWinterSnow(e.target))) : null;
+  const winterSnowIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('wn-run', e.isIntersecting))) : null;
+  function winterDecorate() {
+    if (!root.classList.contains('knox-winter')) return; // only built when a Winter look is on
+    const host = document.getElementById('welcomeScreen') || document.getElementById('home');
+    if (host && !host.querySelector(':scope > .wn-deco')) {
+      host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${host.id === 'welcomeScreen' ? W_ICICLES : ''}${W_MITTENS}${W_HANG}${W_GROUND}</div>`);
+    }
+    const fin = document.querySelector('.kl-final');
+    if (fin && !fin.querySelector(':scope > .wn-deco')) fin.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 24)}</div>${W_GROUND}</div>`);
+    // Landing sections: snow in nearly every one (not Pricing or the FAQ, so the small print stays easy to read), and a snowy top edge.
+    document.querySelectorAll('section.kl-section:not(#home):not(.kl-final):not(#pricing):not(#faq)').forEach(sec => {
+      if (sec.querySelector(':scope > .wn-snow-sec')) return;
+      sec.insertAdjacentHTML('afterbegin', `<div class="wn-snow-sec" aria-hidden="true">${wSnow(FEW_LEAVES ? 12 : 26)}</div>`);
+      const layer = sec.firstElementChild;
+      winterSnowRO?.observe(layer); winterSnowIO?.observe(layer); sizeWinterSnow(layer);
+    });
+    document.querySelectorAll('section.kl-section:not(#home)').forEach(sec => { if (!sec.querySelector(':scope > .wn-edge')) sec.insertAdjacentHTML('afterbegin', '<div class="wn-edge" aria-hidden="true"></div>'); });
+  }
+  // "Winter mode is here" tip (app welcome screen, January–February, dismissible).
+  function winterTip() {
+    const ws = document.getElementById('welcomeScreen'), badge = ws?.querySelector('.welcome-badge');
+    if (!badge || ws.querySelector('.fall-tip') || current().startsWith('winter')) return;
+    try { if (localStorage.getItem('knoxWinterTip') === 'hidden') return; } catch (e) {}
+    const el = document.createElement('div');
+    el.className = 'fall-tip';
+    el.setAttribute('role', 'note');
+    el.innerHTML = '<span aria-hidden="true">❄️</span><span class="ft-text">Winter mode is here! Icy blue and a little snow.</span><button type="button" class="ft-btn">Try it</button><button type="button" class="ft-x" aria-label="Hide this tip" title="Hide">×</button>';
+    const hide = () => { el.remove(); try { localStorage.setItem('knoxWinterTip', 'hidden'); } catch (e) {} };
+    el.querySelector('.ft-btn').addEventListener('click', () => { window.knoxSetTheme(current() === 'dark' ? 'winter-night' : 'winter'); hide(); });
+    el.querySelector('.ft-x').addEventListener('click', hide);
+    badge.before(el);
+  }
+  function ready() { fallResting(); christmasResting(); winterResting(); syncIcons(); decorate(); arrangeHarvest(); winterDecorate(); if (fallSeason()) tip(); else if (winterSeason()) winterTip(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
