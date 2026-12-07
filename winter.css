@@ -49,7 +49,7 @@ html.knox-winter #welcomeScreen > :not(.wn-deco), html.knox-winter #home > :not(
 html.knox-reduce-motion .wn-flake { animation: none; top: var(--rest); }
 
 /* Top: snow clouds (left), hanging snowflakes (right) */
-.wn-clouds { position: absolute; top: 30px; left: 3%; width: 270px; }
+.wn-clouds { position: absolute; top: 30px; left: 3%; width: 260px; }
 .wn-hang { position: absolute; top: 0; right: 5%; width: 180px; }
 
 /* Bottom: the snowy ground */
@@ -123,8 +123,8 @@ html.knox-winter[data-theme="dark"] .wn-flake { background: #EEF3F8; border-colo
 html.knox-winter[data-theme="dark"] .wn-flake.is-flake { background: none; border: 0; }
 html.knox-winter[data-theme="dark"] .wn-flake.is-flake svg g { stroke: #DCEBFA; }
 html.knox-winter[data-theme="dark"] .wn-hang .wn-string { stroke: #6F8296; }
-html.knox-winter[data-theme="dark"] .wn-cloud-body { fill: #E2EBF4; }
-html.knox-winter[data-theme="dark"] .wn-cloud-line { fill: #B9CBDD; }
+html.knox-winter[data-theme="dark"] .wn-cloud-body { fill: #E2EBF4; stroke: #B9CBDD; }
+html.knox-winter[data-theme="dark"] .wn-cloud-fold { stroke: #C9D7E5; }
 /* Snow caps on dark cards (a soft snow white, so they read as snow) */
 html.knox-winter[data-theme="dark"] :is(.suggestion-chip, .sl-pick, .fc-way, .fc-deck, .pt-card, .kl-mode-card, .kl-card, .kl-review, details.faq-item, .kl-platform, .sidebar-extension-card, .bs-tile, .fc-quiz-q) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H24V6Q18 13 12 7Q6 13 0 6Z' fill='%23E2EBF4'/%3E%3Cpath d='M0 6Q6 13 12 7Q18 13 24 6' fill='none' stroke='%23B9CBDD' stroke-width='1.5'/%3E%3C/svg%3E") !important;

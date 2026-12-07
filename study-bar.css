@@ -185,4 +185,21 @@ body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot.on .kk-ic { filter: none
 html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot { border-color: #4A4F58; }
 html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-boost.on { border-color: #E23D93; background: color-mix(in srgb, #EC4899 20%, var(--surface)); }
 html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush.on { border-color: #D99A00; background: color-mix(in srgb, #FFC800 18%, var(--surface)); }
-body.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle { display: flex !important; order: -1; margin-bottom: 6px; width: 46px; height: 30px; flex: 0 0 auto; padding: 0; align-items: center; justify-content: center; }
+/* One size and one look for everything here (user, Jan 2027: "everything is a
+   different size"): 46×36 boxes, the Knox border with its bottom edge, the same
+   corners, and the same 8px between every item. */
+body.app-sidebar-collapsed #sidebarControlsSlot .account-status-row,
+body.app-sidebar-collapsed #sidebarControlsSlot .account-dock { gap: 8px !important; }
+body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { gap: 8px; margin: 0; }
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage, #brdPill, #darkModeToggle) {
+  width: 46px !important; height: 36px !important; min-height: 36px !important; flex: 0 0 auto !important; padding: 0 4px !important; margin: 0 !important;
+  border-radius: 11px !important; justify-content: center; align-items: center; box-sizing: border-box;
+}
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#streakPill, #headerUsage, #darkModeToggle) {
+  border: 1.5px solid var(--border) !important; background: var(--surface) !important; box-shadow: 0 2px 0 var(--border) !important;
+}
+body.app-sidebar-collapsed #sidebarControlsSlot #brdPill { border-width: 1.5px !important; }
+body.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle { display: flex !important; order: -1; }
+body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.danger { border-color: #FF4B4B !important; box-shadow: 0 2px 0 #D93A3A !important; }
+body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.ub-rush { border-color: #F2B705 !important; background: #FFF1B8 !important; box-shadow: 0 2px 0 #C99600 !important; }
+html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot #headerUsage.ub-rush { background: rgba(242,183,5,.16) !important; }
