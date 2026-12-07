@@ -2280,8 +2280,26 @@
     #appImagePill.is-doc #appDocPillIcon { display: flex; }
     #appImagePill.is-doc #appImagePillThumb { display: none; }
     #appImagePill.is-reading { opacity: .75; }
+    /* Several photos or files: each one on its own, with its own × */
+    #appImagePill.is-multi { flex-wrap: wrap; row-gap: 6px; }
+    #appImagePill.is-multi #appImagePillThumb, #appImagePill.is-multi #appDocPillIcon { display: none; }
+    #appImagePill.is-multi .lesson-file-details { padding-left: 4px; }
+    .attach-list { order: 5; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 2px 2px; }
+    .attach-list[hidden] { display: none; }
+    .att { position: relative; display: inline-flex; align-items: center; gap: 5px; border-radius: 10px; background: var(--surface); border: 1.5px solid var(--orange-light); }
+    .att-photo { width: 46px; height: 46px; padding: 0; }
+    .att-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+    .att-doc { max-width: 190px; padding: 5px 24px 5px 8px; font-size: 12px; font-weight: 800; color: var(--text); }
+    .att-doc .att-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #appImagePill .att button { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1.5px solid var(--orange-light); background: var(--surface); color: var(--text-light); font-size: 12px; font-weight: 900; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+    #appImagePill .att-doc button { top: 50%; right: 4px; translate: 0 -50%; border: 0; background: transparent; }
+    #appImagePill .att button:hover { color: var(--red, #E5383B); border-color: currentColor; }
     .msg-user-doc { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.18); font-size: 13px; font-weight: 800; max-width: 100%; }
     .msg-user-doc span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .msg-user-docs { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .msg-user-docs .msg-user-doc { margin-top: 0; }
+    .msg-user-doc span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .msg-user-doc small { margin-left: auto; flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.22); font-size: 10.5px; font-weight: 900; letter-spacing: .02em; }
 
     /* DRAG-AND-DROP OVERLAY — shown over the whole page while a file is
        being dragged anywhere over the app. position:fixed so it covers
@@ -2842,8 +2860,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/knox-sound.js" defer></script>
 <script src="/flamefest.js" defer></script>
 <script src="/board.js" defer></script>
-<link rel="stylesheet" href="/tour.css">
-<script src="/tour.js" defer></script>
+<link rel="stylesheet" href="/tour.css?v=jan-guide-2">
+<script src="/tour.js?v=jan-guide-7" defer></script>
+<link rel="stylesheet" href="/january.css?v=3">
+<script src="/january.js?v=6" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
@@ -3190,7 +3210,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       Account &amp; Plan
     </button>
-    <button class="app-dropdown-item" onclick="closeUserDropdown(); window.knoxOpenLook?.()">
+    <button class="app-dropdown-item" id="ddAppearance" onclick="closeUserDropdown(); window.knoxOpenLook?.()">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       Appearance
     </button>
@@ -4364,6 +4384,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     usage.setAttribute('aria-label', usage.title);
     setUsageShort(rush ? '∞' : b.pct + '%');
     paintBarDots(b);
+    dispatchEvent(new CustomEvent('knox-bar', { detail: b })); // january.js: notifications and the photo cost hint
     // Repaint each minute; when it refills or a Rush Hour ends, read the new bar.
     clearInterval(barClock);
     if (rush || b.resetsAt) barClock = setInterval(() => {
@@ -4395,16 +4416,22 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="bst-top"><span class="bst-title">${kic('alarm')}Rush Hour</span><span class="bst-count">${b.rush} saved · up to ${b.rushMax}</span></div>
         <div class="bst-slots">${slots(b.rush, b.rushMax, kic('alarm'))}</div>
         <button type="button" class="bst-use ub-btn-rush" onclick="knoxBarAction('rush')">${rush ? `Rush Hour on · ${barLeft(b.rushUntil)} left` : 'Start Rush Hour · 1 hour free'}</button>
-        <p class="bst-sub">For one hour nothing uses your bar · earn one with every 7 days of streak</p>
+        <p class="bst-sub">For one hour nothing uses your bar · earn one with every 7 days of streak or a friend you invite</p>
       </div>
+      ${window.knoxInvite ? `<div class="bst-box inv">
+        <div class="bst-top"><span class="bst-title">${kic('gift')}Invite friends</span><span class="bst-count" id="ubInviteCount">up to 5 a month</span></div>
+        <p class="bst-inv">Send your link. When a friend joins Knox and asks their first question, <b>you get a Rush Hour</b> and <b>they get a Boost</b>.</p>
+        <button type="button" class="bst-use ub-btn-invite" onclick="knoxInvite.share(this)">Copy my invite link</button>
+      </div>` : ''}
       ${/preview|localhost|127\.0\.0\.1/.test(location.hostname) ? `<div class="ub-test"><span>Preview only</span><button type="button" onclick="knoxBarAction('testRush')">+ Rush Hour</button><button type="button" onclick="knoxBarAction('testBoost')">+ Boost</button></div>` : ''}
+      <button type="button" class="ub-guide" onclick="window.knoxTour?.barGuide()">${kic('learn')} How it works <span>a quick guide</span></button>
       <p class="ui-how">What uses the bar</p>
       <ul class="ui-list">
         <li><strong>Free:</strong> small talk, the Calculator and graphing, playing sims, studying flashcards, Community, and replies inside a Learn lesson.</li>
-        ${plus ? `<li><strong>Your bar is 5 times the Free bar.</strong> A typed question uses under 2%, <strong>a photo</strong> about 2%, a <strong>whole worksheet</strong> 2–4%, a <strong>file</strong> 2–3%.</li>
-        <li><strong>A flashcard deck</strong> about 2–3%, <strong>Quiz me</strong> under 1%, <strong>Knox builds a sim</strong> about 2%.</li>`
-        : `<li><strong>A typed question</strong> uses 1–8% (quick ones barely move it). <strong>A photo</strong> 8–12%, a <strong>whole worksheet</strong> 12–20%, a <strong>file</strong> 8–15%.</li>
-        <li><strong>A flashcard deck</strong> 12% (15% from photos or notes), <strong>Quiz me</strong> 3% once, <strong>Knox builds a sim</strong> 8%. A web search adds 2%.</li>`}
+        ${plus ? `<li><strong>Your bar is 5 times the Free bar.</strong> A typed question uses under 2%, <strong>a photo</strong> 1–2%, a <strong>whole worksheet</strong> 2–3%, a <strong>file</strong> 2–3%.</li>
+        <li><strong>A flashcard deck</strong> about 2%, <strong>Quiz me</strong> under 1%, <strong>Knox builds a sim</strong> about 1%.</li>`
+        : `<li><strong>A typed question</strong> uses 1–8% (quick ones barely move it). <strong>A photo</strong> 6–9%, a <strong>whole worksheet</strong> 10–15%, a <strong>file</strong> 6–12%.</li>
+        <li><strong>A flashcard deck</strong> 10% (12% from photos or notes), <strong>Quiz me</strong> 3% once, <strong>Knox builds a sim</strong> 6%. A web search adds 2%.</li>`}
         <li><strong>If any bar is left, your question always goes through</strong>, however big it is.</li>
       </ul>
       ${window.knoxNativeApp ? '' : `<button class="usage-info-upgrade ui-btn-mega" onclick="closeUsageInfo(); goToPricing();">${kic('gem')} ${megaBarPitch(plus)}</button>`}`;
@@ -4423,6 +4450,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       ${html}
     </div>`;
     modal.classList.add('open');
+    window.knoxInvite?.paint?.(); // this month's count in the Invite friends box
     if (_usageCountdownInterval) clearInterval(_usageCountdownInterval);
     const target = b.rushUntil > Date.now() ? b.rushUntil : b.resetsAt;
     if (target) _usageCountdownInterval = setInterval(() => {
@@ -5255,6 +5283,19 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     } catch {}
     return null;
   };
+  // One chip per file sent (PDF, Word, PowerPoint, text): its name and kind.
+  window.knoxAppendSentFiles = (bubble, names) => {
+    const kind = n => /\.pdf$/i.test(n) ? 'PDF' : /\.docx?$/i.test(n) ? 'Word' : /\.pptx?$/i.test(n) ? 'PowerPoint' : /\.(txt|md)$/i.test(n) ? 'Text' : 'File';
+    const wrap = document.createElement('div'); wrap.className = 'msg-user-docs';
+    names.filter(Boolean).forEach(n => {
+      const chip = document.createElement('div'); chip.className = 'msg-user-doc';
+      const icon = document.createElement('span'); icon.textContent = '📄';
+      const label = document.createElement('span'); label.textContent = n; // textContent → no XSS
+      const tag = document.createElement('small'); tag.textContent = kind(n);
+      chip.append(icon, label, tag); wrap.appendChild(chip);
+    });
+    if (wrap.childNodes.length) bubble.appendChild(wrap);
+  };
   window.knoxAppendSentPhotos = (bubble, urls) => {
     if (!urls.length) return;
     const grid = urls.length > 1 ? document.createElement('div') : null;
@@ -5470,7 +5511,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           else if ((d.question || '').startsWith('📷 ')) span.textContent = d.question.slice(2).trim();
           window.knoxAppendSentPhotos(userInner, photoUrls);
         }
-        userBubbles.push({ q: d.question || '', inner: userInner, span, hasPhoto: photoUrls.length > 0 });
+        // Files sent: saved as "📄 name · name — question"; show them as file chips again.
+        const sentDocs = /^📄 (.+?)(?: — ([\s\S]*))?$/.exec(d.question || '');
+        if (sentDocs && !photoUrls.length) {
+          if (sentDocs[2]) span.textContent = sentDocs[2]; else span.remove();
+          window.knoxAppendSentFiles(userInner, sentDocs[1].split(' · '));
+        }
+        userBubbles.push({ q: d.question || '', inner: userInner, span, hasPhoto: photoUrls.length > 0, hasDoc: !!sentDocs && !photoUrls.length });
         const userBubble = document.createElement('div');
         userBubble.className = 'msg-user';
         userBubble.appendChild(userInner);
@@ -5505,6 +5552,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         const marked = userBubbles.filter(b => isDoc ? b.q.startsWith('📄') : /^(?:📷|\[image\])/.test(b.q));
         const target = marked[marked.length - 1] || userBubbles[0];
         if (!isDoc && target.hasPhoto) { /* already shown from its own saved copy */ }
+        else if (isDoc && target.hasDoc) { /* already shown from its saved name */ }
         else if (isDoc) {
           const m = /^📄 .*? — ([\s\S]*)$/.exec(target.q);
           if (m) target.span.textContent = m[1]; else if (target.q.startsWith('📄')) target.span.remove();
@@ -6730,6 +6778,44 @@ function photoLimitNote() {
 function updatePhotoPill() {
   const n = photoCount(), name = $('appImagePillName');
   if (name && n > 1) name.textContent = n + ' photos';
+  paintAttachList();
+}
+// Several photos or files: each one shows on its own (a thumbnail or a file
+// chip) with its own × — not bundled into one.
+function paintAttachList() {
+  const pill = $('appImagePill'); if (!pill) return;
+  let list = $('appAttachList');
+  if (!list) {
+    list = document.createElement('div'); list.id = 'appAttachList'; list.className = 'attach-list';
+    list.addEventListener('click', e => { const b = e.target.closest('[data-remove]'); if (b) { e.stopPropagation(); removeAttachment(+b.dataset.remove); } });
+    pill.querySelector(':scope > button')?.before(list);
+  }
+  const photos = window._appImage ? [window._appImage, ...(window._appPages || [])] : [];
+  const files = window._appDoc ? (window._appDoc.files || [window._appDoc]) : [];
+  const items = photos.length > 1 ? photos.map((p, k) => `<span class="att att-photo"><img src="${p.dataUrl}" alt="Photo ${k + 1}"><button type="button" data-remove="${k}" aria-label="Remove photo ${k + 1}">×</button></span>`)
+    : files.length > 1 ? files.map((d, k) => `<span class="att att-doc" title="${escText(d.name)}"><span aria-hidden="true">📄</span><span class="att-name">${escText(d.name)}</span><button type="button" data-remove="${k}" aria-label="Remove ${escText(d.name)}">×</button></span>`) : [];
+  list.innerHTML = items.join('');
+  list.hidden = !items.length;
+  pill.classList.toggle('is-multi', items.length > 1);
+}
+function removeAttachment(k) {
+  if (window._appImage) {
+    const photos = [window._appImage, ...(window._appPages || [])];
+    photos.splice(k, 1);
+    if (!photos.length) return window.appClearImage();
+    window._appImage = { ...photos[0], name: photos[0].name || 'Photo' };
+    window._appPages = photos.slice(1);
+    $('appImagePillThumb').src = window._appImage.dataUrl;
+    $('appImagePillName').textContent = photos.length > 1 ? photos.length + ' photos' : (window._appImage.name || 'Image attached');
+    return updatePhotoPill();
+  }
+  if (window._appDoc) {
+    const files = [...(window._appDoc.files || [window._appDoc])];
+    files.splice(k, 1);
+    if (!files.length) return window.appClearImage();
+    window._appDoc = combineDocs(files);
+    paintDocPill();
+  }
 }
 async function addMorePhoto(file) {
   if (photoCount() >= window.knoxPhotoLimit()) { photoLimitNote(); return; }
@@ -6791,6 +6877,7 @@ async function handleImageFile(file, displayName, keepVersion) {
     if (thumb) thumb.src = dataUrl;
     if (name)  name.textContent  = displayName || uploadFile.name;
     if (pill)  pill.style.display = 'inline-flex';
+    paintAttachList();
   }
 }
 window.handleImageFile = handleImageFile;
@@ -6822,26 +6909,85 @@ async function handleDocFile(file) {
     if (pill) pill.classList.remove('is-doc', 'is-reading');
     return handleImageFile(doc.file, doc.name + ' · page 1 (scanned)', selectionVersion);
   }
-  window._appDoc = { name: doc.name, text: doc.text, truncated: doc.truncated };
+  window._appDoc = combineDocs([{ name: doc.name, text: doc.text, truncated: doc.truncated }]);
   if (pill) pill.classList.remove('is-reading');
-  if (name) name.textContent = doc.name + (doc.truncated ? ' · first part' : '');
+  paintDocPill();
 }
 window.handleDocFile = handleDocFile;
 
-// Photo button, drag-and-drop and paste all come through here.
-function handleAttachment(file) {
+// Photo button, drag-and-drop and paste all come through here. Several at
+// once all attach: photos stack up to the plan's limit (one message, several
+// pages), and PDFs / Word / PowerPoint files join into one attachment (up to
+// 5, sharing the plan's text limit). Knox reads photos or files in a message,
+// not both, so a mix keeps the first kind and says so.
+const MAX_DOCS_PER_MESSAGE = 5;
+const escText = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function handleAttachment(file) {
   if (!file) return;
-  if (window.knoxIsDocument?.(file)) return handleDocFile(file);
+  const isDoc = window.knoxIsDocument?.(file);
+  if (isDoc && window._appImage && !window._appDoc) { showPhotoNote(`Photos and files go in separate messages. Send your photo${photoCount() > 1 ? 's' : ''} first, then add <b>${escText(file.name)}</b>.`); return; }
+  if (!isDoc && (window._appDoc || $('appImagePill')?.classList.contains('is-doc'))) { showPhotoNote(`Photos and files go in separate messages. Send your file first, then add <b>${escText(file.name)}</b>.`); return; }
+  if (isDoc) return window._appDoc ? addMoreDoc(file) : handleDocFile(file);
   return handleImageFile(file);
 }
 window.handleAttachment = handleAttachment;
+async function handleAttachments(list) {
+  for (const file of [...(list || [])]) await handleAttachment(file); // in order: the first, then more
+}
+window.handleAttachments = handleAttachments;
+
+// Files joined into one attachment: each starts with its name, and the plan's
+// text limit is shared fairly (short files keep all of theirs).
+function combineDocs(files) {
+  if (files.length === 1) return { name: files[0].name, text: files[0].text, truncated: !!files[0].truncated, files };
+  const limit = window.KNOX_DOC_TEXT_LIMIT || 30000;
+  const head = f => `===== File: ${f.name} =====\n`;
+  let room = Math.max(1000, limit - files.reduce((n, f) => n + head(f).length + 2, 0));
+  const share = new Map();
+  [...files].sort((a, b) => a.text.length - b.text.length).forEach((f, k, all) => {
+    const give = Math.min(f.text.length, Math.floor(room / (all.length - k)));
+    share.set(f, give); room -= give;
+  });
+  const text = files.map(f => head(f) + f.text.slice(0, share.get(f))).join('\n\n').slice(0, limit);
+  return { name: files.map(f => f.name).join(' · ').slice(0, 200), text, truncated: files.some(f => f.truncated || share.get(f) < f.text.length), files };
+}
+function paintDocPill() {
+  const d = window._appDoc, pill = $('appImagePill'), name = $('appImagePillName');
+  if (!d || !pill || !name) return;
+  const files = d.files || [d];
+  name.textContent = files.length > 1 ? `${files.length} files` + (d.truncated ? ' · first part of each' : '') : d.name + (d.truncated ? ' · first part' : '');
+  pill.title = files.map(f => f.name).join('\n');
+  paintAttachList();
+}
+async function addMoreDoc(file) {
+  const cur = window._appDoc, files = cur.files || [{ name: cur.name, text: cur.text, truncated: cur.truncated }];
+  if (files.length >= MAX_DOCS_PER_MESSAGE) { showPhotoNote(`One message can take ${MAX_DOCS_PER_MESSAGE} files. Send these first, then add <b>${escText(file.name)}</b>.`); return; }
+  const version = imageSelectionVersion, pill = $('appImagePill'), name = $('appImagePillName');
+  pill?.classList.add('is-reading');
+  if (name) name.textContent = 'Reading ' + file.name + '…';
+  let doc;
+  try {
+    if (!window.knoxReadDocument) throw new Error("Knox's file reader is still loading. Try again in a moment.");
+    doc = await window.knoxReadDocument(file);
+  } catch (error) {
+    if (version !== imageSelectionVersion || window._appDoc !== cur) return;
+    pill?.classList.remove('is-reading'); paintDocPill();
+    showPhotoNote(escText(error.message || "Knox couldn't read that file."));
+    return;
+  }
+  if (version !== imageSelectionVersion || window._appDoc !== cur) return;
+  pill?.classList.remove('is-reading');
+  if (doc.kind === 'image') { paintDocPill(); showPhotoNote(`<b>${escText(file.name)}</b> is scanned pages, so Knox reads it as a photo. Send it in its own message.`); return; }
+  window._appDoc = combineDocs([...files, { name: doc.name, text: doc.text, truncated: doc.truncated }]);
+  paintDocPill();
+}
 
 const _fi = $('appFileInput');
 if (_fi) {
   _fi.addEventListener('change', async (e) => {
     const files = [...e.target.files];
     e.target.value = '';
-    for (const file of files) await handleAttachment(file); // several photos: the first, then more pages
+    await handleAttachments(files); // several photos or files: all of them, in order
   });
 }
 
@@ -6894,10 +7040,10 @@ if (_fi) {
     e.preventDefault();
     depth = 0;
     overlay.classList.remove('active');
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    const files = [...(e.dataTransfer.files || [])];
     // Flashcards open: dropped files go to the deck (Make with Knox or Import).
-    if (file && window.flashcardsTakeDrop?.(e.dataTransfer.files)) return;
-    handleAttachment(file);
+    if (files.length && window.flashcardsTakeDrop?.(e.dataTransfer.files)) return;
+    handleAttachments(files); // all of them (dropping 5 photos on Mega attached only 1)
   });
 
   // Belt-and-suspenders: dropZone is document.body, so this mostly can't
@@ -6920,7 +7066,9 @@ window.appClearImage = function() {
   window._appDoc = null;
   const note = $('appPhotoNote'); if (note) note.hidden = true;
   const pill = $('appImagePill');
-  if (pill) { pill.style.display = 'none'; pill.classList.remove('is-doc', 'is-reading'); }
+  if (pill) { pill.style.display = 'none'; pill.classList.remove('is-doc', 'is-reading'); pill.title = ''; }
+  const attachList = $('appAttachList'); if (attachList) { attachList.innerHTML = ''; attachList.hidden = true; }
+  pill?.classList.remove('is-multi');
 };
 
 // ── Textarea auto-grow + enter to send ───────────────────────
@@ -7440,14 +7588,7 @@ window.appHandleAsk = async function() {
   if (window._appImage?.dataUrl) {
     window.knoxAppendSentPhotos(userInner, [window._appImage, ...window._appPages].map(photo => photo.dataUrl));
   }
-  if (window._appDoc) {
-    const chip = document.createElement('div');
-    chip.className = 'msg-user-doc';
-    const icon = document.createElement('span'); icon.textContent = '📄';
-    const label = document.createElement('span'); label.textContent = window._appDoc.name; // textContent → no XSS
-    chip.append(icon, label);
-    userInner.appendChild(chip);
-  }
+  if (window._appDoc) window.knoxAppendSentFiles(userInner, (window._appDoc.files || [window._appDoc]).map(f => f.name));
   userBubble.appendChild(userInner);
   userRow.appendChild(userBubble);
   $('chatThread').appendChild(userRow);
@@ -7499,7 +7640,7 @@ window.appHandleAsk = async function() {
     if (doc && !window._appDoc && !window._appImage && imageSelectionVersion === clearedImageVersion) {
       window._appDoc = doc;
       $('appImagePill').classList.add('is-doc');
-      $('appImagePillName').textContent = doc.name + (doc.truncated ? ' · first part' : '');
+      paintDocPill();
       $('appImagePill').style.display = 'flex';
     }
     if (image && !window._appImage && imageSelectionVersion === clearedImageVersion) {
@@ -7508,6 +7649,7 @@ window.appHandleAsk = async function() {
       $('appImagePillThumb').src = image.dataUrl;
       $('appImagePillName').textContent = pages.length ? (pages.length + 1) + ' photos' : (image.name || 'Image attached');
       $('appImagePill').style.display = 'flex';
+      updatePhotoPill();
     }
   }
 
@@ -7573,7 +7715,7 @@ window.appHandleAsk = async function() {
       // Rich rate-limit handling — show upgrade card on quota errors
       if (data.limitReached) {
         if (!window.currentUser) window.markGuestBlocked?.(); // keep the pill honest
-        if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); }
+        if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); } if (data.inviteBonus && window.currentUser?.uid === requestUid) window.knoxInvite?.welcomeBonus?.();
         replaceThinking(thinkId, renderLimitCard(data, window.currentUser));
       } else if (data.learnSessionExpired) {
         // Keep going in this chat for 1 credit (the lesson stays), or start fresh.
@@ -7662,7 +7804,7 @@ window.appHandleAsk = async function() {
       });
     }
     // The study bar moved: show it right away (the indicator then re-reads it).
-    if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); }
+    if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); } if (data.inviteBonus && window.currentUser?.uid === requestUid) window.knoxInvite?.welcomeBonus?.();
     if (data.boardRoll && requestUid && window.currentUser?.uid === requestUid) window.knoxBoard?.earned?.(); // Knox's Board Game (January)
     if (window.updateUsageIndicator) window.updateUsageIndicator();
 
@@ -7740,10 +7882,13 @@ function renderLimitCard(data, isSignedIn) {
     const ic = (n, e) => window.KI ? window.KI(n) : e;
     const btns = (b.canBoost ? '<button class="limit-card-btn ub-limit-boost" onclick="knoxBarAction(\'boost\')">' + ic('boost', '🚀') + ' Use a Boost · refill now</button>' : '')
       + (b.rush ? '<button class="limit-card-btn ub-limit-rush" onclick="knoxBarAction(\'rush\')">' + ic('alarm', '⏰') + ' Start Rush Hour</button>' : '')
+      + (window.knoxInvite ? '<button class="limit-card-btn ub-limit-invite" onclick="knoxInvite.share(this)">' + ic('gift', '🎁') + ' Invite a friend · free Rush Hour</button>' : '')
       + (!window.knoxNativeApp ? '<button class="limit-card-btn mega" onclick="goToPricing()">' + ic('gem', '💎') + ' ' + escHtml(window.knoxMegaBarPitch?.(b.tier === 'plus') || 'Mega Knox has no bar — see Mega') + '</button>' : '');
     return '<div class="limit-card ub-limit">' +
       '<h3>' + ic('fox', '🦊') + ' Your study bar is empty</h3>' +
-      '<p>' + escHtml(at ? 'It fills back up completely at ' + at + '.' : 'It fills back up soon.') + (b.canBoost || b.rush ? ' Or keep going right now:' : '') + '</p>' +
+      '<p>' + escHtml(at ? 'It fills back up completely at ' + at + '.' : 'It fills back up soon.') + ' ' + (b.boosts > 0 || b.rush > 0
+        ? 'You have ' + [b.boosts > 0 && '<b>' + b.boosts + ' Boost' + (b.boosts === 1 ? '' : 's') + '</b>', b.rush > 0 && '<b>' + b.rush + ' Rush Hour' + (b.rush === 1 ? '' : 's') + '</b>'].filter(Boolean).join(' and ') + ' saved. Use one to keep going right now:'
+        : 'You don’t have a Boost or Rush Hour saved right now. New Boosts come every Monday, and you earn a Rush Hour for each friend you invite who joins Knox.') + '</p>' +
       '<div class="ub-limit-btns">' + btns + '</div>' +
       '</div>';
   }

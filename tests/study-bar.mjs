@@ -58,15 +58,15 @@ test('costs stay inside each range; quick questions barely move the bar; search 
   assert.equal(unitsFor('typed', { outputTokens: 40 }), 1);
   assert.ok(unitsFor('typed', { outputTokens: 450 }) >= 4 && unitsFor('typed', { outputTokens: 450 }) <= 6);
   assert.equal(unitsFor('typed', { outputTokens: 50000 }), 8);
-  assert.equal(unitsFor('photo', { outputTokens: 0 }), 8);
-  assert.equal(unitsFor('photo', { outputTokens: 99999 }), 12);
-  assert.equal(unitsFor('worksheet', { outputTokens: 0, images: 2 }), 13);
-  assert.equal(unitsFor('worksheet', { outputTokens: 99999, images: 5 }), 20);
-  assert.equal(unitsFor('file', { docChars: 1e7, outputTokens: 1e6 }), 15);
-  assert.equal(unitsFor('deck'), 12);
-  assert.equal(unitsFor('deckNotes'), 15);
+  assert.equal(unitsFor('photo', { outputTokens: 0 }), 6);
+  assert.equal(unitsFor('photo', { outputTokens: 99999 }), 9);
+  assert.equal(unitsFor('worksheet', { outputTokens: 0, images: 2 }), 10);
+  assert.equal(unitsFor('worksheet', { outputTokens: 99999, images: 5 }), 15);
+  assert.equal(unitsFor('file', { docChars: 1e7, outputTokens: 1e6 }), 12);
+  assert.equal(unitsFor('deck'), 10);
+  assert.equal(unitsFor('deckNotes'), 12);
   assert.equal(unitsFor('quiz'), 3);
-  assert.equal(unitsFor('sim'), 8);
+  assert.equal(unitsFor('sim'), 6);
   assert.equal(unitsFor('typed', { outputTokens: 40, searched: true }), 3);
   // old chat history counts only lightly
   assert.ok(unitsFor('typed', { outputTokens: 100, historyChars: 20000 }) <= 3);
@@ -92,7 +92,7 @@ test('a new bar is full with 2 Boosts; a finished window refills; a new week add
 test('the report: percent, refill time, a Boost any time the bar is not full', () => {
   const r = barReport({ used: 40, windowStart: T0, boosts: 2, rush: 1, rushUntil: 0 }, 'free', T0);
   assert.equal(r.pct, 60); assert.equal(r.left, 60);
-  assert.deepEqual(r.estimate, { questions: 12, photos: 6 });
+  assert.deepEqual(r.estimate, { questions: 12, photos: 8 });
   assert.equal(r.resetsAt, T0 + WINDOW_MS);
   assert.equal(r.canBoost, true);
   assert.equal(barReport({ used: 0, windowStart: 0, boosts: 2 }, 'free', T0).canBoost, false); // full: nothing to refill
@@ -119,7 +119,7 @@ test('any bar left = the question goes through, then the bar is empty (finishing
   assert.equal(bar.used, 100); assert.equal(bar.pct, 0);
   const no = await barReserve(db, 'u1', 'free', 'typed', T0 + 3);
   assert.equal(no.allowed, false);
-  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /refills completely in 5h\. Mega Knox/); // never "4h 60m"; no Boosts left, so no "or use a Boost"
+  assert.match(emptyMessage(no.bar, 'free', T0 + 3), /refills completely in 5h\. Invite a friend[^]*Mega Knox/); // never "4h 60m"; no Boosts left, so no "or use a Boost"
   assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 90 * 60000), /in 1h 30m\./);
   assert.match(emptyMessage(no.bar, 'free', T0 + WINDOW_MS - 20 * 1000), /in 1m\./);
   assert.match(emptyMessage(no.bar, 'free', T0 + 3), /Mega Knox has no bar at all/); // Free points to Mega (3-day free trial)

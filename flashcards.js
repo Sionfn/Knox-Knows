@@ -145,9 +145,9 @@ const EVERYONE=true; // launched Nov 1: everyone can use Flashcards
 // accounts spend DECK_COST credits per deck, up to FREE_MAX cards (the server
 // in api/generate-flashcards.js enforces both).
 const DECK_COST=2, FREE_MAX=10;
-// January: with the study bar a deck uses 12% of the Free bar (15% from photos
-// or notes) — about 2–3% of Knox Plus's bar, which is 5 times bigger.
-const onBar=()=>!!window._knoxBar, barCost=()=>window._knoxBar?.tier==='plus'?'about 3% of your bar':'12% of your bar';
+// January: with the study bar a deck uses 10% of the Free bar (12% from photos
+// or notes) — about 2% of Knox Plus's bar, which is 5 times bigger.
+const onBar=()=>!!window._knoxBar, barCost=()=>window._knoxBar?.tier==='plus'?'about 2% of your bar':'10% of your bar';
 // Plan limits for decks Knox makes (match api/_plans.js): free 10 cards,
 // Knox Plus 15, Mega Knox 40 plus difficulty and two more card styles.
 const tierNow=()=>window.userTier||(isPlus()?'plus':'free');
@@ -179,7 +179,7 @@ function makeView(){
       <label class="fc-switch"><input type="checkbox" id="fcAutoPics"${autoPictures()?' checked':''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>Add pictures automatically</b><small>Knox adds a free picture to cards where one helps (a body part, a place, an artwork). You can always add or change pictures yourself.</small></span></label>
       ${makeOpts.upgrade?`<div class="fc-upsell">${mega?'⚡':'💎'} <span>${tier==='plus'?'<b>Mega Knox</b> makes decks up to 40 cards, with difficulty, more card styles and up to 10 photos.':'Make more and bigger decks with <b>Knox Plus</b> (40 a day, up to 15 cards each) or <b>Mega Knox</b> (100 a day, up to 40 cards, fully customizable).'}</span>${btn('See the plans','upgrade',{cls:'small'})}</div>`:''}
       <div class="fc-toolbar" style="margin-top:20px">${btn(onBar()&&!mega?`✨ Make my deck · ${barCost()}`:plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
-      <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':onBar()?(plus?'⚡ Knox Plus — up to 15 cards each. A deck uses about 2% of your study bar (3% from photos or notes).':`Uses 12% of your study bar (15% from photos or notes) · up to ${FREE_MAX} cards · <b>Mega Knox</b> has no bar — try it free for 3 days.`):plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
+      <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':onBar()?(plus?'⚡ Knox Plus — up to 15 cards each. A deck uses about 2% of your study bar.':`Uses 10% of your study bar (12% from photos or notes) · up to ${FREE_MAX} cards · <b>Mega Knox</b> has no bar — try it free for 3 days.`):plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
       <p class="fc-note" style="margin-top:14px">Knox can make mistakes — read the cards over before you study them.</p>
     </div>`,true);
   panel.querySelector('#fcMakeReq')?.focus();

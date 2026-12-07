@@ -8,13 +8,17 @@
 //   free (no AI or not real work): small talk, calculator, graphing, playing
 //     sims, studying flashcards, Community, replies inside a Learn lesson
 //   typed question          1–8   (quick 1–3, with steps 4–6, long up to 8)
-//   one photo / snip        8–12
-//   worksheet / several     12–20
-//   PDF / Word / PowerPoint 8–15
+//   one photo / snip        6–9
+//   worksheet / several     10–15
+//   PDF / Word / PowerPoint 6–12
 //   web search              +2
-//   flashcard deck          12 (15 from photos or notes)
+//   flashcard deck          10 (12 from photos or notes)
 //   Quiz me choices         3 (once per deck)
-//   Knox builds a sim       8
+//   Knox builds a sim       6
+//
+// Final numbers (Dec 6, 2026): a photo is a typed question plus a little for
+// reading the picture, so one Free bar covers a whole homework session of
+// photos (about 11–16), and a Boost covers a second one.
 //
 // The bar refills completely 5 hours after the first use of a session (nothing
 // counts down while it's full). If any bar is left, a question always goes
@@ -39,13 +43,13 @@ export const RUSH_MS = 60 * 60 * 1000, RUSH_MAX = 3, RUSH_SAFETY = 120; // uses 
 export const HOLD_MAX = 10;
 export const KINDS = {
   typed:     { min: 1,  max: 8,  reserve: 5 },
-  photo:     { min: 8,  max: 12, reserve: 10 },
-  worksheet: { min: 12, max: 20, reserve: 16 },
-  file:      { min: 8,  max: 15, reserve: 12 },
-  deck:      { min: 12, max: 12, reserve: 12 },
-  deckNotes: { min: 15, max: 15, reserve: 15 },
+  photo:     { min: 6,  max: 9,  reserve: 7 },
+  worksheet: { min: 10, max: 15, reserve: 12 },
+  file:      { min: 6,  max: 12, reserve: 9 },
+  deck:      { min: 10, max: 10, reserve: 10 },
+  deckNotes: { min: 12, max: 12, reserve: 12 },
   quiz:      { min: 3,  max: 3,  reserve: 3 },
-  sim:       { min: 8,  max: 8,  reserve: 8 },
+  sim:       { min: 6,  max: 6,  reserve: 6 },
 };
 export const SEARCH_EXTRA = 2;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -72,9 +76,9 @@ export function unitsFor(kind, { outputTokens = 0, questionChars = 0, historyCha
   const said = (Number(questionChars) || 0) / 4 * 0.2 + (Number(historyChars) || 0) / 4 * 0.03;
   let u;
   if (kind === "typed") u = (out + said) / 85;                                  // ~100 tokens → 1, ~450 → 5, ~700+ → 8
-  else if (kind === "photo") u = 8 + (out + said) / 250;                        // ~500 → 10, ~1000 → 12
-  else if (kind === "worksheet") u = 9 + 2 * Math.max(2, images) + (out + said) / 350;
-  else if (kind === "file") u = 8 + (Number(docChars) || 0) / 5000 + (out + said) / 400;
+  else if (kind === "photo") u = 6 + (out + said) / 300;                        // ~300 → 7, ~600 → 8, ~900+ → 9
+  else if (kind === "worksheet") u = 7 + 1.5 * Math.max(2, images) + (out + said) / 400;
+  else if (kind === "file") u = 6 + (Number(docChars) || 0) / 6000 + (out + said) / 400;
   else u = k.reserve;
   return clamp(Math.round(u), k.min, k.max) + (searched ? SEARCH_EXTRA : 0);
 }
@@ -115,7 +119,7 @@ export function barReport(s, tier, now = Date.now()) {
   return {
     on: true, tier, cap, used: Math.min(cap, s.used), left, pct: Math.round(100 * left / cap),
     resetsAt: s.used > 0 && s.windowStart ? s.windowStart + WINDOW_MS : 0,
-    estimate: { questions: Math.floor(left / 5), photos: Math.floor(left / 10) },
+    estimate: { questions: Math.floor(left / 5), photos: Math.floor(left / 7.5) },
     boosts: s.boosts, boostsMax: BOOSTS_MAX, canBoost: s.boosts > 0 && s.used > 0,
     rush: s.rush, rushMax: RUSH_MAX, rushUntil: rushOn(s, now) ? s.rushUntil : 0,
   };
@@ -218,5 +222,6 @@ export function emptyMessage(bar, tier, now = Date.now()) {
   const mins = Math.max(1, Math.ceil(((bar?.resetsAt || 0) - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
   const when = bar?.resetsAt ? `in ${h ? `${h}h` : ""}${h && m ? " " : ""}${m || !h ? `${m}m` : ""}` : "soon";
   const extra = [bar?.canBoost ? "use a Boost to refill it now" : "", bar?.rush ? "start a Rush Hour" : ""].filter(Boolean).join(", or ");
-  return `Your study bar is empty. It refills completely ${when}${extra ? ` — or ${extra}` : ""}.` + " Mega Knox has no bar at all.";
+  return `Your study bar is empty. It refills completely ${when}${extra ? ` — or ${extra}` : ""}.` +
+    (extra ? "" : " Invite a friend: when they join Knox, you get a free Rush Hour.") + " Mega Knox has no bar at all.";
 }

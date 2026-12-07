@@ -869,10 +869,10 @@
   function costLine() {
     const t = tier();
     return t === 'mega' ? '💎 Mega Knox — up to 100 Knox builds a day, every simulation and setting, unlimited saves and Compare runs.'
-      : t === 'plus' && window._knoxBar ? '⚡ Knox Plus — each Knox build uses about 2% of your study bar, every simulation and setting, 25 saves. 💎 Mega Knox has no bar and adds Compare runs.'
+      : t === 'plus' && window._knoxBar ? '⚡ Knox Plus — each Knox build uses about 1% of your study bar, every simulation and setting, 25 saves. 💎 Mega Knox has no bar and adds Compare runs.'
       : t === 'plus' ? '⚡ Knox Plus — up to 20 Knox builds a day, every simulation and setting, 25 saves. 💎 Mega Knox adds 100 builds a day and Compare runs.'
-      : window._knoxBar ? 'Free — each Knox build uses 8% of your study bar; the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting.'
-      : 'Free — each Knox build uses 8% of your study bar and the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting and 20 builds a day.';
+      : window._knoxBar ? 'Free — each Knox build uses 6% of your study bar; the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting.'
+      : 'Free — each Knox build uses 6% of your study bar and the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting and 20 builds a day.';
   }
   // ── Pieces shared with Flashcards (flashcards.css): the header, way cards,
   // deck cards, boxes, chips and buttons — so the Lab looks like the rest of Knox.
@@ -937,7 +937,7 @@
             ? `<label class="fc-switch"><input type="checkbox" data-bswitch="${k}"${buildOpts[k] ? ' checked' : ''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>${t}</b><small>${sub}</small></span></label>`
             : `<button type="button" class="fc-switch sl-switch-locked" data-upgrade><span class="fc-switch-track" aria-hidden="true"></span><span><b>${t} ${planTag('mega')}</b><small>${sub}</small></span></button>`).join('')}
           ${buildMsg ? `<p class="sl-msg" role="status">${buildMsg}</p>` : ''}
-          <div class="fc-toolbar" style="margin-top:20px">${B(`${ki('spark', false)} Build it${tier() === 'free' ? (window._knoxBar ? ' · 8% of your bar' : ' · 2 credits') : ''}`, 'data-build', 'primary')}</div>
+          <div class="fc-toolbar" style="margin-top:20px">${B(`${ki('spark', false)} Build it${tier() === 'free' ? (window._knoxBar ? ' · 6% of your bar' : ' · 2 credits') : ''}`, 'data-build', 'primary')}</div>
           <p class="fc-note" style="margin-top:14px">Knox can make mistakes — check the numbers before you use them for homework.</p>
         </div>
         <p class="fc-note">${costLine()}</p></div>`;

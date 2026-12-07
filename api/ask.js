@@ -13,6 +13,7 @@ import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
+import { rewardInvite } from "./_invite.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -1676,6 +1677,12 @@ export default async function handler(req, res) {
       try { boardRoll = await countQuestionForBoard(db, uid, localDay); }
       catch (err) { console.error('Board game count failed:', err?.message); }
     }
+    // A friend's invite: their first real answer gives the inviter a Rush Hour
+    // and them a Boost (once; api/_invite.js). Before the settle so the bar shows it.
+    let inviteBonus = false;
+    if (uid && !casual && userData?.invitedBy && userData.inviteRewarded === false) {
+      try { inviteBonus = !!(await rewardInvite(db, uid)); } catch (err) { console.error('Invite reward failed:', err?.message); }
+    }
     // The study bar: swap the usual bite for what this answer really used.
     if (chargedUsage?.kind === 'bar') {
       try {
@@ -1687,7 +1694,7 @@ export default async function handler(req, res) {
       } catch (err) { console.error('Study bar settle failed:', err?.message); }
     }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
-      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true } : {}) });
+      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 
   } catch (err) {
     console.error("Ask error:", err.message);

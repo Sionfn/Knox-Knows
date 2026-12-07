@@ -402,7 +402,7 @@ export default async function handler(req, res) {
   const bankRef = userRef.collection("usage").doc("bank");
   let charge;
   try {
-    // January: a deck takes 12% of the study bar (15% from photos or notes); any bar left and it goes through.
+    // January: a deck takes 10% of the study bar (12% from photos or notes); any bar left and it goes through.
     if (barTier) {
       const r = await barReserve(db, uid, barTier, photos.length || doc ? "deckNotes" : "deck");
       charge = r.allowed ? { status: 200, kind: "bar", barCharge: r.charge, bar: r.bar, barTier } : { status: 402, bar: r.bar, barTier };

@@ -17,6 +17,7 @@ import transcribe from "./_transcribe.js";
 import notes from "./_notes.js";
 import shareDeck from "./_share-deck.js";
 import family from "./_family.js";
+import invite from "./_invite.js";
 import simBuild from "./_sim-build.js";
 import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
@@ -107,6 +108,8 @@ export default async function handler(req, res) {
   if (req.query?.route === "notes") return notes(req, res);
   // The Family plan: invite, join, remove, leave (see api/_family.js).
   if (req.query?.route === "family") return family(req, res, { db, auth: adminAuth });
+  // Invite friends: your link, and a new account claiming one (see api/_invite.js).
+  if (req.query?.route === "invite") return invite(req, res, { db, auth: adminAuth });
   // Simulation Lab: "Knox builds it" (simlab.js; api/_sim-build.js).
   if (req.query?.route === "sim-build") return simBuild(req, res, { db, auth: adminAuth });
   if (req.query?.route === "sim-community") return simCommunity(req, res, { db, auth: adminAuth });

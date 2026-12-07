@@ -149,6 +149,8 @@
   window.knoxPlaceThemeMenu = () => place(true); // mode-bg.js redrew the menu: keep it where it is
   // "Appearance" in the profile menu (phones keep the top bar clear): opens the
   // look picker under the look button on desktop, or under the profile button on a phone.
+  window.knoxCloseLook = () => closeMenu(false); // the January guide closes it after its step
+  window.knoxWinterSeason = () => winterSeason();
   window.knoxOpenLook = function () {
     const desk = window.knoxDeskLayout ? window.knoxDeskLayout() : innerWidth > 900;
     const btn = desk ? document.getElementById('darkModeToggle') : (document.getElementById('appAccountBtn') || document.getElementById('darkModeToggle'));

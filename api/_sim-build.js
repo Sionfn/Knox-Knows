@@ -75,7 +75,7 @@ export default async function simBuild(req, res, { db, auth }) {
   const bankRef = userRef.collection("usage").doc("bank"), capRef = userRef.collection("usage").doc("simBuild");
   let charge;
   try {
-    // January: Knox building a sim takes 8% of the study bar; any bar left and it goes through.
+    // January: Knox building a sim takes 6% of the study bar; any bar left and it goes through.
     if (barTier) {
       const r = await barReserve(db, uid, barTier, "sim");
       charge = r.allowed ? { status: 200, kind: "bar", barCharge: r.charge, bar: r.bar } : { status: 402, bar: r.bar };

@@ -23,12 +23,24 @@
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import desk from "./_support-desk.js";
+import { barOn } from "./_bar.js";
 import { SUPPORT_EMAIL, MAX_MESSAGES, esc, fmtDate, clip, accountFacts, forStudent, summary, transcriptOf, sendEmail, flushEmails, updateChat, isWithTeam } from "./_support-shared.js";
 
 const MODEL = "gpt-6-luna";                 // same model as Ask Knox
 const CHAT_LIMIT = 40;                      // Knox Support replies per student per day
 const SEND_LIMIT = 15;                      // messages to the Knox team per student per day
 
+// From January 2027 (and on the private preview) the study bar replaces question
+// credits; these facts win over the older credit lines in RULES.
+const BAR_FACTS = `January 2027 update (these facts replace any older ones about question credits):
+- The study bar: on Free and Knox Plus, anything that uses Knox's AI takes part of the study bar, sized by how much work the answer took. A typed question uses about 1–8% (quick ones 1–3%), one photo 6–9%, several photos 10–15%, a PDF/Word/PowerPoint file 6–12%, a web search adds 2%, a flashcard deck 10% (12% from photos or notes), Quiz me 3% once, Knox building a simulation 6%.
+- Free: small talk, the Calculator and graphing, playing simulations, studying flashcards, Community and replies inside a Learn lesson.
+- The bar refills completely 5 hours after the first question of a session. If any bar is left, a question always goes through.
+- Knox Plus has 5 times the Free bar. Mega Knox has no bar (a hidden fair-use safety limit only stops bots and abuse).
+- Boosts: everyone gets 2 every Monday, saves up to 4; a Boost refills the whole bar right away. Tap the study bar in the sidebar to use one.
+- Rush Hours: earned (every 7 days of streak, events like Knox's Board Game, invites); save up to 3; for 60 minutes nothing uses the bar.
+- Knox's Board Game (January 1 – February 7): race Rook the raccoon to space 50; studying earns rolls; open it from the dice button in the sidebar.
+- New looks: Winter and Winter night, in profile menu → Appearance.`;
 const RULES = `You are Knox Support, the friendly help chat inside Knox Knows (an AI homework helper at knoxknowsapp.com, made by a small team led by its founder, Sion). You help with accounts, plans, billing, refunds, gift codes, the Knox Discord and the Chrome extension — not homework (for homework, point them to Ask Knox or Learn in the app).
 
 Style: warm, clear and short (1–4 sentences), like a helpful person texting, not a policy page. Most students are teens; parents write too. Use the account facts below and never guess billing details you don't have. Plain text only: no markdown headings or tables.
@@ -111,7 +123,7 @@ async function knoxReply(c) {
     headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      messages: [{ role: "system", content: RULES + `\n\nToday: ${fmtDate(Date.now())}.\nThis student's account:\n${c.facts}` }, ...messages],
+      messages: [{ role: "system", content: RULES + (barOn() ? "\n\n" + BAR_FACTS : "") + `\n\nToday: ${fmtDate(Date.now())}.\nThis student's account:\n${c.facts}` }, ...messages],
       max_completion_tokens: 1500,
     }),
     signal: AbortSignal.timeout(45000),
