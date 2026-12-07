@@ -54,9 +54,15 @@
     const r = b.getBoundingClientRect(), lim = box && box !== document.body ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     const below = lim.bottom - r.bottom, above = r.top - lim.top, h = Math.min(menu.scrollHeight, 300);
     if (below < h + 12 && above > below) menu.classList.add('up');
+    // Line up with the button's right edge when the menu would run past the
+    // right side (e.g. "Knox answers in" sits at the right of Account & Plan,
+    // and a menu sticking out made the whole panel slide sideways).
+    const right = Math.min(box && box !== document.body ? box.getBoundingClientRect().right : innerWidth, innerWidth);
+    if (menu.getBoundingClientRect().right > right - 8) menu.classList.add('right');
     open = { sel, menu }; b.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open');
     (menu.querySelector('.kx-opt.on') || menu.querySelector('.kx-opt'))?.focus({ preventScroll: true });
-    menu.querySelector('.kx-opt.on')?.scrollIntoView({ block: 'nearest' });
+    // Scroll only the menu to the chosen option (scrollIntoView could also slide the panel).
+    const on = menu.querySelector('.kx-opt.on'); if (on && on.offsetTop + on.offsetHeight > menu.clientHeight) menu.scrollTop = on.offsetTop - 6;
     menu.addEventListener('click', e => {
       e.stopPropagation();
       const o = e.target.closest('.kx-opt'); if (!o || o.disabled) return;
