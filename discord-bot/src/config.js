@@ -22,7 +22,10 @@ export function loadConfig() {
     megaRoleId:     (process.env.KNOX_MEGA_ROLE_ID || '').trim() || null,
     knoxApiUrl:     required('KNOX_API_URL'),
     knoxBotKey:     required('KNOX_BOT_KEY'),
-    perUserLimit:   number('DAILY_QUESTIONS_PER_USER', 5),
+    // Free questions a day for members who haven't linked a Knox account, like
+    // a signed-out visitor on the website. Linked members use their Knox credits.
+    // (A new name on purpose: the old DAILY_QUESTIONS_PER_USER=5 no longer applies.)
+    perUserLimit:   number('DAILY_FREE_QUESTIONS', 1),
     globalCap:      number('DAILY_GLOBAL_CAP', 200),
     dataFile:       process.env.DATA_FILE || './data/usage.json',
   };

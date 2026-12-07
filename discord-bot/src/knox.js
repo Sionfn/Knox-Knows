@@ -6,13 +6,17 @@ const TIMEOUT_MS = 60_000;
 
 export class KnoxError extends Error {}
 
-export async function askKnox({ apiUrl, botKey, question, history = [], image, imageType, discordUserId, learnMode = true }) {
+// Returns { text, info }: info is what the website says about this member's
+// question ({ linked, tier, creditsLeft? }). A linked member's question uses
+// their Knox credits; running out throws a KnoxError with limit: true.
+export async function askKnox({ apiUrl, botKey, question, history = [], image, imageType, discordUserId, learnMode = true, alreadyPaid = false }) {
   let res;
   try {
     res = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Knox-Bot-Key': botKey },
-      body: JSON.stringify({ question, learnMode, history, ...(image ? { image, imageType } : {}), discordUserId }),
+      // webSearch: Knox checks facts on the web when it needs to, like on the website.
+      body: JSON.stringify({ question, learnMode, history, ...(image ? { image, imageType } : {}), discordUserId, webSearch: true, ...(alreadyPaid ? { alreadyPaid } : {}) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
@@ -22,13 +26,17 @@ export async function askKnox({ apiUrl, botKey, question, history = [], image, i
   }
 
   const data = await res.json().catch(() => ({}));
+  // Out of Knox credits: the website's own message ("You're out of free credits for now…").
+  if (res.status === 429 && data.limitReached && typeof data.message === 'string' && data.message) {
+    throw Object.assign(new KnoxError(data.message), { limit: true });
+  }
   if (!res.ok || typeof data.answer !== 'string' || !data.answer.trim()) {
     console.error(`Knox API error ${res.status}:`, data.error || '(no message)');
     throw new KnoxError(res.status === 429
       ? 'Knox is very busy right now. Please try again in a few minutes.'
       : 'Knox had trouble answering that one. Please try again.');
   }
-  return data.answer.trim();
+  return { text: data.answer.trim(), info: data.discord && typeof data.discord === 'object' ? data.discord : undefined };
 }
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];

@@ -1080,6 +1080,24 @@ export default async function handler(req, res) {
       return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });
     }
   }
+  // Discord bot: a member who linked their Knox account (/link) asks as that
+  // account — the same credits, plan and streak as on the website. Members
+  // who haven't linked get the bot's own free question instead (no account).
+  const botMember = isBot && typeof req.body?.discordUserId === 'string' && /^\d{5,25}$/.test(req.body.discordUserId) ? req.body.discordUserId : '';
+  if (botMember) {
+    try {
+      const account = await db.collection("discordAccounts").doc(botMember).get();
+      const linkedUid = account.exists ? account.data().uid : '';
+      const user = typeof linkedUid === 'string' && linkedUid ? await db.collection("users").doc(linkedUid).get() : null;
+      if (user?.exists && user.data().discordId === botMember) {
+        uid = linkedUid; userRef = user.ref; userData = user.data();
+        tier = tierOf(userData);
+        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
+      }
+    } catch {
+      return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });
+    }
+  }
   const isGuest = !uid && !isBot;
   const ipHash  = hashIp(ip);
 
@@ -1110,7 +1128,12 @@ export default async function handler(req, res) {
   if (isBot) {
     if (learnSessionId != null) return res.status(400).json({ error: 'Invalid request.' });
     learnMode = learnMode !== false;
+    if (req.body.alreadyPaid != null && typeof req.body.alreadyPaid !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   }
+  // The bot keeps its own lessons: a reply inside one is free (like the
+  // website's Learn follow-ups), and so is "Teach me this" on an answer the
+  // member already spent a credit on (alreadyPaid).
+  const botFree = isBot && (req.body.alreadyPaid === true || (learnMode && Array.isArray(history) && history.length > 0));
   if (typeof question !== 'string' || (image != null && typeof image !== 'string') ||
       !Array.isArray(history) || history.length > 40 ||
       history.some(msg => !msg || !['user', 'assistant'].includes(msg.role) || typeof msg.content !== 'string' || msg.content.length > 24000) ||
@@ -1293,8 +1316,9 @@ export default async function handler(req, res) {
     renewLearnSession = true;
     isLearnFollowUp = false;
   }
+  let creditsLeft; // Discord shows a linked member how many credits they have left
   if (uid && !casual) {
-    if (!isLearnFollowUp) {
+    if (!isLearnFollowUp && !botFree) {
       // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
       const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
       // Knox Plus: typed questions are unlimited; only photos and files use its
@@ -1329,6 +1353,8 @@ export default async function handler(req, res) {
         });
       }
       chargedUsage = usage.charge;
+      // Free credits only; Knox Plus/Mega typed questions are unlimited.
+      if (isBot) creditsLeft = usage.charge?.kind === 'free' ? usage.remaining : null;
     }
     // Count only after a usable answer exists; failed provider calls are refunded.
   }
@@ -1473,9 +1499,9 @@ export default async function handler(req, res) {
 
     // Smart search (the website, every plan; Ask Knox and — Dec 1 — Learn; not
     // small talk). Knox searches only when the answer needs facts checked. The
-    // website opts in with webSearch, so the extension and bot keep their plain
-    // answers. If search is unavailable, answer normally instead.
-    const useWebSearch = webSearch === true && !casual && !isBot;
+    // website and the Discord bot opt in with webSearch, so the extension keeps
+    // its plain answers. If search is unavailable, answer normally instead.
+    const useWebSearch = webSearch === true && !casual;
     let searched = null;
     if (useWebSearch) {
       try {
@@ -1632,7 +1658,7 @@ export default async function handler(req, res) {
     // Learn's sources go on last, after the lesson checks and review (they read the lesson text).
     if (sourcesList && learnMode && !casual) answer = answer.trim() + sourcesList;
     if (uid && !casual) await recordDailyUsage(uid);
-    if (isBot && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals
+    if (isBot && !uid && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals (a linked member was counted just above)
     if (uid && !casual) {
       try { await advanceStudyStreak(db, uid, localDay); }
       catch (err) { console.error('Streak update failed:', err); }
@@ -1641,6 +1667,7 @@ export default async function handler(req, res) {
       catch (err) { console.error('Blind bag count failed:', err?.message); }
     }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
+      ...(isBot ? { discord: { linked: !!uid, tier, ...(creditsLeft !== undefined ? { creditsLeft } : {}) } } : {}),
       webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined });
 
   } catch (err) {

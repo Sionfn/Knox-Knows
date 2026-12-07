@@ -36,6 +36,12 @@ const choiceButtons = (lessonId, choices) => new ActionRowBuilder().addComponent
 // Without a website connection (e.g. in tests), Plus comes from the role alone.
 const roleOnly = { isPlus: async () => null, tier: async () => null, syncRole: async () => 'kept', granted: new Set() };
 const PLAN_NAME = { plus: 'Knox Plus', mega: 'Mega Knox' };
+// Knox credits, like the website: a linked member's /ask spends their own
+// credits (the website charges them). Members who haven't linked get the
+// bot's free question(s) a day, like a signed-out visitor on the website.
+const LINK_PITCH = '`/link` a free Knox Knows account for 50 credits + 20 a day';
+const GLOBAL_FULL = 'Knox has answered all the questions it can for today. Try again tomorrow, or use https://knoxknowsapp.com.';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function createHandlers({ config, limits, lessons, askKnox, plus = roleOnly, downloadPhoto = defaultDownloadPhoto }) {
   // Plus = a linked Knox Plus subscription, or the Knox Plus role (unless the
@@ -43,18 +49,46 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
   // role in step with the subscription.
   // The member's plan: 'free' | 'plus' | 'mega' — from their linked Knox
   // account (same rules as the website), or their Discord role. Mega members
-  // get both the Knox Plus and Mega Knox roles.
-  async function memberTier(interaction) {
+  // get both the Knox Plus and Mega Knox roles. linked: they ran /link, so
+  // their questions use their Knox credits.
+  async function memberStatus(interaction) {
     const userId = interaction.user.id;
-    const websiteTier = plus.tier ? await plus.tier(userId)
-      : await plus.isPlus(userId).then(p => p === null ? null : p ? 'plus' : 'free');
+    const site = plus.status ? await plus.status(userId)
+      : await (plus.tier ? plus.tier(userId) : plus.isPlus(userId).then(p => p === null ? null : p ? 'plus' : 'free'))
+        .then(tier => tier === null ? null : { tier, linked: false });
+    const websiteTier = site ? site.tier : null, linked = !!site?.linked;
     plus.syncRole(interaction.member, websiteTier === null ? null : websiteTier !== 'free').catch(() => {});
     plus.syncMegaRole?.(interaction.member, websiteTier === null ? null : websiteTier === 'mega').catch(() => {});
-    if (websiteTier === 'mega' || websiteTier === 'plus') return websiteTier;
+    if (websiteTier === 'mega' || websiteTier === 'plus') return { tier: websiteTier, linked };
     const megaRole = hasPlusRole(interaction.member, config.megaRoleId) && !(websiteTier === 'free' && plus.grantedMega?.has(userId));
-    if (megaRole) return 'mega';
+    if (megaRole) return { tier: 'mega', linked };
     const plusRole = hasPlusRole(interaction.member, config.plusRoleId) && !(websiteTier === 'free' && plus.granted.has(userId));
-    return plusRole ? 'plus' : 'free';
+    return { tier: plusRole ? 'plus' : 'free', linked };
+  }
+
+  // Hold a question. Linked: the website checks and spends their credits, so
+  // only the server-wide cost cap applies here. Not linked: the free question(s).
+  function reserve(userId, { tier, linked }) {
+    if (linked) return limits.reserveGlobal() ? { ok: true, remaining: null } : { ok: false, reason: 'global' };
+    return limits.reserve(userId, tier !== 'free');
+  }
+  const giveBack = (userId, { linked }) => linked ? limits.refundGlobal() : limits.refund(userId);
+  const outOfQuestions = slot => slot.reason === 'global' ? GLOBAL_FULL
+    : `You've used your ${config.perUserLimit === 1 ? 'free question' : plural(config.perUserLimit, 'free question')} for today. ` +
+      `Run \`/link\` to connect a free Knox Knows account and keep going with Knox credits, the same ones you use on the website: 50 to start and 20 more every day. Knox Plus gets unlimited questions.`;
+
+  // The small line under an answer: what's left, in the website's terms.
+  // info is what the website said about this question (plan, credits left).
+  function usageLine({ tier, linked }, slot, info, mode) {
+    const plan = info?.linked ? info.tier : tier;
+    const after = mode === 'learn' ? 'Replies to this lesson are free' : 'Follow-ups use a credit';
+    if (plan === 'plus' || plan === 'mega') return `${PLAN_NAME[plan]} · unlimited questions`;
+    if (info ? info.linked : linked) {
+      return typeof info?.creditsLeft === 'number' ? `${plural(info.creditsLeft, 'Knox credit')} left · ${after}` : `Knox credits · ${after}`;
+    }
+    const left = slot.remaining ?? 0;
+    return [left ? `${plural(left, 'free question')} left today` : 'That was your free question today',
+      ...(mode === 'learn' ? [after] : []), LINK_PITCH].join(' · ');
   }
 
   const privately = (interaction, text) =>
@@ -74,32 +108,41 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
   // Returns the answer, or null after telling the student what went wrong.
   // photo: the student's photo to send to Knox. showPhoto posts it with the
   // answer (on the first answer, not on every reply).
-  async function answer(interaction, { question, history, photo, showPhoto = true, header, footer, lessonIdFor, onFail, mode = 'learn' }) {
-    let text, photoBytes;
+  async function answer(interaction, { question, history, photo, showPhoto = true, header, footer, lessonIdFor, onFail, mode = 'learn', alreadyPaid = false }) {
+    let text, info, photoBytes;
     try {
       if (photo) {
         // On a reply, carry on without the photo if its link has expired.
         photoBytes = showPhoto ? await downloadPhoto(photo.url) : await downloadPhoto(photo.url).catch(() => undefined);
       }
-      text = await askKnox({ apiUrl: config.knoxApiUrl, botKey: config.knoxBotKey, question, history, image: photoBytes?.toString('base64'), imageType: photo?.contentType, discordUserId: interaction.user.id, learnMode: mode === 'learn' });
+      const reply = await askKnox({ apiUrl: config.knoxApiUrl, botKey: config.knoxBotKey, question, history, image: photoBytes?.toString('base64'), imageType: photo?.contentType, discordUserId: interaction.user.id, learnMode: mode === 'learn', alreadyPaid });
+      ({ text, info } = typeof reply === 'string' ? { text: reply } : reply);
     } catch (err) {
       onFail();
+      if (err?.limit) {
+        // Out of Knox credits: only they need to see that (nothing was used).
+        await interaction.deleteReply().catch(() => {});
+        await interaction.followUp({ content: err.message, flags: MessageFlags.Ephemeral, allowedMentions: noPings });
+        return null;
+      }
       if (!(err instanceof KnoxError)) console.error('Knox request failed:', err);
       const reason = err instanceof KnoxError ? err.message : 'Something went wrong on my end. Please try again.';
-      await interaction.editReply({ content: `${reason} (This didn't count toward your daily questions.)`, allowedMentions: noPings });
+      await interaction.editReply({ content: `${reason} (This didn't use any of your questions or credits.)`, allowedMentions: noPings });
       return null;
     }
     const lessonId = lessonIdFor(text);
     // Learn marker lines become Discord formatting; choices become buttons.
     const shown = mode === 'learn' ? formatLearn(text) : { text: formatAnswer(text), choices: [] };
     const options = shown.choices.length && !lessonId ? `\n\n**Options:** ${shown.choices.join(' · ')}` : '';
-    const parts = splitMessage(`${header}\n\n${shown.text}${options}\n\n${footer(lessonId)}`);
+    const parts = splitMessage(`${header}\n\n${shown.text}${options}\n\n${footer(lessonId, info)}`);
     const button = lessonId ? { components: [...(shown.choices.length ? [choiceButtons(lessonId, shown.choices)] : []), replyButton(lessonId, mode)] } : {};
     // Show the student's photo with the answer (Discord's own link to it expires).
     const files = photoBytes && showPhoto ? { files: [{ attachment: photoBytes, name: photo.name || 'homework.png' }] } : {};
-    await interaction.editReply({ content: parts[0], allowedMentions: noPings, ...files, ...(parts.length === 1 ? button : {}) });
+    // Web sources are links: no big link previews under the answer.
+    const quiet = { flags: MessageFlags.SuppressEmbeds };
+    await interaction.editReply({ content: parts[0], allowedMentions: noPings, ...quiet, ...files, ...(parts.length === 1 ? button : {}) });
     for (let i = 1; i < parts.length; i++) {
-      await interaction.followUp({ content: parts[i], allowedMentions: noPings, ...(i === parts.length - 1 ? button : {}) });
+      await interaction.followUp({ content: parts[i], allowedMentions: noPings, ...quiet, ...(i === parts.length - 1 ? button : {}) });
     }
     return text;
   }
@@ -122,29 +165,21 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     if (photo && photo.size > MAX_PHOTO_BYTES) return privately(interaction, 'That photo is too big. Please use one under 3 MB.');
 
     const userId = interaction.user.id;
-    const tier = await memberTier(interaction);
-    const slot = limits.reserve(userId, tier !== 'free');
-    if (!slot.ok) {
-      return privately(interaction, slot.reason === 'global'
-        ? 'Knox has answered all the questions it can for today. Try again tomorrow, or use https://knoxknowsapp.com.'
-        : `You've used your ${config.perUserLimit} questions for today. They reset at midnight UTC. Knox Plus members get unlimited questions.`);
-    }
+    const status = await memberStatus(interaction), { tier } = status;
+    const slot = reserve(userId, status);
+    if (!slot.ok) return privately(interaction, outOfQuestions(slot));
 
     // Knox can take a while; deferring gives us up to 15 minutes to answer.
     await interaction.deferReply();
-    // Plus members are unlimited anyway, so only free members hear that replies are free.
-    const left = slot.remaining === null
-      ? `${PLAN_NAME[tier] || 'Knox Plus'} · unlimited questions`
-      : `${slot.remaining} of ${config.perUserLimit} questions left today · ${mode === 'learn' ? 'Replies to this lesson are free' : 'Follow-ups use a question'}`;
     await answer(interaction, {
       question, history: [], photo: photo && { url: photo.url, name: photo.name, contentType: photoType },
       header: question ? quote(question) : '> 📷 Photo question',
-      footer: () => `-# ${left}`,
+      footer: (_, info) => `-# ${usageLine(status, slot, info, mode)}`,
       // The lesson keeps the photo's link so every reply can show it to Knox again
       // (a worksheet has many problems; Knox needs to keep reading it).
       lessonIdFor: text => lessons.start(userId, photo ? [question, '📷 Photo'].filter(Boolean).join('\n') : question, text,
         photo && { url: photo.url, contentType: photoType }, REPLIES_BY_TIER[tier] || MAX_REPLIES, mode),
-      onFail: () => limits.refund(userId), mode,
+      onFail: () => giveBack(userId, status), mode,
     });
   }
 
@@ -175,13 +210,13 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     const lesson = lessons.get(lessonId);
     if (!lesson) return privately(interaction, 'This answer has expired (they last 2 hours). Use /learn to start a lesson.');
     if (lesson.ownerId !== interaction.user.id) return privately(interaction, 'Only the student who asked can start this lesson. Use /learn to start your own!');
-    if (!limits.reserveGlobal()) return privately(interaction, 'Knox has answered all the questions it can for today. Try again tomorrow, or use https://knoxknowsapp.com.');
-    const tier = await memberTier(interaction);
+    if (!limits.reserveGlobal()) return privately(interaction, GLOBAL_FULL);
+    const { tier } = await memberStatus(interaction);
     const question = lesson.history[0].content;
     await interaction.deferReply();
     // Already paid for with the /ask question, so the lesson itself is free.
     await answer(interaction, {
-      question, history: [], photo: lesson.photo, showPhoto: false,
+      question, history: [], photo: lesson.photo, showPhoto: false, alreadyPaid: true,
       header: `<@${interaction.user.id}> 🎓 **Teach me this**\n${quote(question)}`,
       footer: () => `-# ${PLAN_NAME[tier] || 'Learn lesson'} · Replies to this lesson are free`,
       lessonIdFor: text => lessons.start(interaction.user.id, question, text, lesson.photo, REPLIES_BY_TIER[tier] || MAX_REPLIES, 'learn'),
@@ -208,31 +243,26 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     const refused = kept(interaction, reply);
     if (refused) return refused;
     const mode = lesson.mode || 'learn', userId = interaction.user.id;
-    const tier = await memberTier(interaction);
-    // An Ask Knox follow-up is a new question (like on the website); Learn replies are free.
-    const slot = mode === 'answer' ? limits.reserve(userId, tier !== 'free') : { ok: limits.reserveGlobal(), reason: 'global' };
-    if (!slot.ok) {
-      return privately(interaction, slot.reason === 'global'
-        ? 'Knox has answered all the questions it can for today. Try again tomorrow, or use https://knoxknowsapp.com.'
-        : `You've used your ${config.perUserLimit} questions for today. They reset at midnight UTC. Knox Plus members get unlimited questions.`);
-    }
+    const status = await memberStatus(interaction), { tier } = status;
+    // An Ask Knox follow-up is a new question (a credit, like on the website); Learn replies are free.
+    const slot = mode === 'answer' ? reserve(userId, status) : { ok: limits.reserveGlobal(), reason: 'global' };
+    if (!slot.ok) return privately(interaction, outOfQuestions(slot));
 
     lessons.busy.add(lessonId);
     try {
       await interaction.deferReply();
       const repliesLeft = (lesson.maxReplies || MAX_REPLIES) - lesson.replies - 1;
-      // Learn replies never use a daily question; Plus and Mega members just see their plan.
-      const label = mode === 'answer'
-        ? (slot.remaining == null ? `${PLAN_NAME[tier] || 'Knox Plus'} · unlimited questions` : `${slot.remaining} of ${config.perUserLimit} questions left today`)
-        : PLAN_NAME[tier] || "Lesson reply · doesn't use a question";
+      // Learn replies never use a question or credit; Plus and Mega members just see their plan.
+      const label = info => mode === 'answer' ? usageLine(status, slot, info, mode).split(' · ')[0]
+        : PLAN_NAME[tier] || 'Lesson reply · free';
       await answer(interaction, {
         question: reply, history: historyForKnox(lesson.history), photo: lesson.photo, showPhoto: false,
         header: `<@${interaction.user.id}>\n${quote(reply)}`,
-        footer: () => repliesLeft > 0
-          ? (mode === 'answer' ? `-# ${label}` : `-# ${label} · ${repliesLeft} ${repliesLeft === 1 ? 'reply' : 'replies'} left in this lesson`)
+        footer: (_, info) => repliesLeft > 0
+          ? (mode === 'answer' ? `-# ${label(info)}` : `-# ${label(info)} · ${repliesLeft} ${repliesLeft === 1 ? 'reply' : 'replies'} left in this lesson`)
           : '-# That was the last reply here. Use /ask or /learn to start a new one.',
         lessonIdFor: text => { lessons.addReply(lessonId, reply, text); return repliesLeft > 0 ? lessonId : null; },
-        onFail: () => mode === 'answer' ? limits.refund(userId) : limits.refundGlobal(), mode,
+        onFail: () => mode === 'answer' ? giveBack(userId, status) : limits.refundGlobal(), mode,
       });
     } finally {
       lessons.busy.delete(lessonId);
@@ -253,7 +283,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
         '1. Click **Connect Knox Knows** and sign in (the link works for 15 minutes and only for you).',
         '2. Come back here and click **Check my plan**.',
         '',
-        'Knox Plus and Mega Knox members get their plan here automatically: unlimited questions, longer lessons, and their role.',
+        'Once you\'re connected, Knox here uses your Knox credits, the same ones as on the website (a free account gets 50 to start and 20 more every day). Knox Plus and Mega Knox members get unlimited questions, longer lessons, and their role.',
         `Everyone who connects also unlocks the ${discordFlame()} for their streak on Knox Knows.`,
       ].join('\n'),
       components: [buttons], flags: MessageFlags.Ephemeral, allowedMentions: noPings,
@@ -292,7 +322,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     }
     const linked = (await plus.statuses([interaction.user.id]).catch(() => ({})))[interaction.user.id]?.linked;
     return interaction.editReply(linked
-      ? 'Your Knox account is connected and on the Free plan. Get Knox Plus or Mega Knox at https://knoxknowsapp.com, then tap **Check my plan** again.'
+      ? 'Your Knox account is connected and on the Free plan, so Knox here uses your Knox credits, just like the website. For unlimited questions, get Knox Plus or Mega Knox at https://knoxknowsapp.com, then tap **Check my plan** again.'
       : "Your Knox account isn't connected yet. Use the **Connect Knox Knows** button from /link, sign in, then check again.");
   }
 
@@ -304,8 +334,9 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
         `• \`/ask\` in <#${config.studyChannelId}>: **Ask Knox**. A full step-by-step answer, with the answer at the end. **💬 Ask a follow-up** if something's unclear, or **🎓 Teach me this** to learn it as a lesson.`,
         `• \`/learn\` in <#${config.studyChannelId}>: **Learn mode**. Knox teaches you step by step with hints and questions, so you can do it yourself. **💬 Reply to Knox** (or tap an answer button) to keep going; replies are free. **🏁 End lesson** when you're done.`,
         '• 📷 Stuck on a worksheet? Add a **photo** to `/ask` or `/learn` (with or without a question).',
-        `• Everyone gets **${config.perUserLimit} questions a day** (resets at midnight UTC; an Ask Knox follow-up is a question) and ${MAX_REPLIES} replies per Learn lesson. Knox Plus: unlimited questions, ${REPLIES_BY_TIER.plus} replies per lesson. Mega Knox: unlimited questions, ${REPLIES_BY_TIER.mega} replies per lesson.`,
-        `• \`/link\`: connect your Knox Knows account to get your Knox Plus or Mega Knox perks here (and the ${discordFlame().replace(/\*\*/g, '')}). \`/unlink\` disconnects it.`,
+        `• **Credits, like the website:** once you \`/link\` your Knox Knows account, Knox here uses your Knox credits: 1 per question (2 for a photo with \`/ask\`), 1 to start a lesson, and lesson replies are free. A free account gets 50 credits to start and 20 more every day. Not connected yet? You get ${config.perUserLimit === 1 ? 'one free question' : `${config.perUserLimit} free questions`} a day.`,
+        `• Lessons: ${MAX_REPLIES} replies on the Free plan. Knox Plus: unlimited questions and ${REPLIES_BY_TIER.plus} replies per lesson. Mega Knox: unlimited questions and ${REPLIES_BY_TIER.mega} replies per lesson.`,
+        `• \`/link\`: connect your Knox Knows account to use your credits and your Knox Plus or Mega Knox perks here (and the ${discordFlame().replace(/\*\*/g, '')}). \`/unlink\` disconnects it.`,
         '',
         'Knox won\'t help during a test or exam, but it\'ll gladly help you study for the next one. More at https://knoxknowsapp.com',
       ].join('\n'),

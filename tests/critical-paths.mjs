@@ -2517,3 +2517,62 @@ test('Community decks earn the fact-check badge only when the entire deck was in
     assert.equal(res.body.checked, count === 3);
   }
 });
+
+// ── Discord bot: a linked member uses the same Knox credits as the website ──
+const BOT_KEY = 'k'.repeat(40), DISCORD_ID = '123456789012345678';
+const botRequest = body => ({ method: 'POST', headers: { 'x-knox-bot-key': BOT_KEY, 'x-forwarded-for': '192.0.2.9' }, body: { discordUserId: DISCORD_ID, ...body } });
+const linkDiscord = (store, extra = {}) => { store.set('users/u1', { discordId: DISCORD_ID, ...extra }); store.set(`discordAccounts/${DISCORD_ID}`, { uid: 'u1' }); };
+const lessonJson = { body: 'Equal pieces make a fair comparison.', question: 'Which is larger?', choices: [], goals: ['Compare fractions'], part: 1, practiceIndex: 0, assessment: 'new', reviewFocus: '', keyIdea: '', graph: '', visual: '', video: '', recap: '', watchOut: '', topic: '' };
+const lessonFetch = async (_, options) => { const body = JSON.parse(options.body); return { ok: true, json: async () => ({ choices: [{ message: { content: /Classify the LATEST/.test(body.messages[0].content) ? 'SUBSTANTIVE' : JSON.stringify(lessonJson) }, finish_reason: 'stop' }] }) }; };
+
+test('Discord: a linked member\'s questions use their own Knox credits and tell the bot what is left', async () => {
+  const { db, store } = memoryDb(); linkDiscord(store);
+  const handler = await load('api/ask.js', { db, fetch: askFetch(), env: { KNOX_BOT_KEY: BOT_KEY } });
+  let r = response(); await handler(botRequest({ question: 'What is 6 times 7?', learnMode: false }), r);
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body.discord), { linked: true, tier: 'free', creditsLeft: 49 });
+  assert.equal(store.get('users/u1/usage/bank').balance, 49, 'a new free account starts at 50, like the website');
+  // An Ask Knox follow-up is a new question: another credit.
+  r = response(); await handler(botRequest({ question: 'Why 42?', learnMode: false, history: [{ role: 'user', content: 'What is 6 times 7?' }, { role: 'assistant', content: 'The answer is 42.' }] }), r);
+  assert.equal(r.body.discord.creditsLeft, 48);
+  assert.equal(store.get('users/u1').streakLastDay !== undefined, true, 'Discord questions keep the study streak, like the website');
+});
+
+test('Discord: lesson replies and Teach me this are free; starting a lesson costs 1 credit', async () => {
+  const { db, store } = memoryDb(); linkDiscord(store); store.set('users/u1/usage/bank', { balance: 10, lastRegenAt: Date.now() });
+  const handler = await load('api/ask.js', { db, fetch: lessonFetch, env: { KNOX_BOT_KEY: BOT_KEY } });
+  let r = response(); await handler(botRequest({ question: 'Teach me how to compare fractions.', learnMode: true }), r);
+  assert.equal(r.code, 200); assert.equal(store.get('users/u1/usage/bank').balance, 9);
+  const firstStep = r.body.answer;
+  r = response(); await handler(botRequest({ question: '2/3', learnMode: true, history: [{ role: 'user', content: 'Teach me how to compare fractions.' }, { role: 'assistant', content: firstStep }] }), r);
+  assert.equal(r.code, 200); assert.equal(store.get('users/u1/usage/bank').balance, 9, 'lesson reply is free');
+  r = response(); await handler(botRequest({ question: 'Solve 3x + 5 = 20', learnMode: true, alreadyPaid: true }), r);
+  assert.equal(r.code, 200); assert.equal(store.get('users/u1/usage/bank').balance, 9, 'Teach me this was paid for by the /ask');
+  r = response(); await handler(botRequest({ question: 'x', alreadyPaid: 'yes' }), r);
+  assert.equal(r.code, 400);
+});
+
+test('Discord: out of credits gets the website\'s message; Plus is unlimited; unlinked members are never charged', async () => {
+  const { db, store } = memoryDb(); linkDiscord(store); store.set('users/u1/usage/bank', { balance: 0, lastRegenAt: Date.now() });
+  const handler = await load('api/ask.js', { db, fetch: askFetch(), env: { KNOX_BOT_KEY: BOT_KEY } });
+  let r = response(); await handler(botRequest({ question: 'What is 6 times 7?', learnMode: false }), r);
+  assert.equal(r.code, 429); assert.equal(r.body.limitReached, true); assert.match(r.body.message, /out of free credits/);
+
+  store.set('users/u1', { discordId: DISCORD_ID, plan: 'super' });
+  r = response(); await handler(botRequest({ question: 'What is 6 times 7?', learnMode: false }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.discord.tier, 'plus'); assert.equal(r.body.discord.creditsLeft, null);
+
+  // Someone else's Discord, or a link that no longer matches: not this account.
+  store.set('users/u1', { discordId: 'someone-else' });
+  r = response(); await handler(botRequest({ question: 'What is 6 times 7?', learnMode: false }), r);
+  assert.equal(r.code, 200); assert.deepEqual(plain(r.body.discord), { linked: false, tier: 'free' });
+  assert.equal(store.get('users/u1/usage/bank').balance, 0, 'not charged');
+});
+
+test('Website sign-ins are unchanged by the Discord lookup', async () => {
+  const { db, store } = memoryDb(); linkDiscord(store); store.set('users/u1/usage/bank', { balance: 5, lastRegenAt: Date.now() });
+  const handler = await load('api/ask.js', { db, fetch: askFetch(), env: { KNOX_BOT_KEY: BOT_KEY } });
+  const r = response(); await handler(askRequest({ question: 'What is 6 times 7?', learnMode: false, discordUserId: DISCORD_ID }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.discord, undefined);
+  assert.equal(store.get('users/u1/usage/bank').balance, 4);
+});

@@ -73,7 +73,7 @@ export function checkQuestion(text) {
 export const NOT_SCHOOLWORK = [
   "📚 Knox only helps with schoolwork here, so I can't answer that one. Try a study question!",
   "If it really is for school, try asking it a different way.",
-  "-# This didn't use one of your questions.",
+  "-# This didn't use any of your questions or credits.",
 ].join('\n');
 
 export const SUPPORT = [
@@ -82,7 +82,7 @@ export const SUPPORT = [
   "If you're in danger right now, call your local emergency number. Talking to a parent, a school counselor or another adult you trust can help too.",
   '',
   "If you just need help with schoolwork, ask me again and I've got you. 📚",
-  "-# Only you can see this, and it didn't use one of your questions.",
+  "-# Only you can see this, and it didn't use any of your questions or credits.",
 ].join('\n');
 
 export const refusalFor = kind => kind === 'self-harm' ? SUPPORT : NOT_SCHOOLWORK;
