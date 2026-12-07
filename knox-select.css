@@ -21,6 +21,7 @@ html[data-theme="dark"] .kx-wrap { --kx-ink: var(--kx-acc); }
   display: flex; flex-direction: column; gap: 2px; padding: 6px; box-sizing: border-box; border-radius: 16px; border: 2px solid var(--border); background: var(--surface);
   box-shadow: 0 4px 0 var(--border), 0 16px 34px rgba(0, 0, 0, .16); animation: kxPop .14s cubic-bezier(.2, .9, .3, 1.2); }
 .kx-menu.up { top: auto; bottom: calc(100% + 6px); }
+.kx-menu.right { left: auto; right: 0; }
 .kx-wrap.pill .kx-menu { min-width: 200px; }
 @keyframes kxPop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 .kx-menu.up { animation-name: kxPopUp; }
