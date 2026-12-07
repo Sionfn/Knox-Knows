@@ -32,7 +32,7 @@
   const newsSeen = () => { try { return localStorage.getItem(newsKey()) === '1'; } catch (e) { return false; } };
   const janKey = () => 'knoxWhatsNewJan2027.' + (window.currentUser?.uid || 'guest');
   const janSeen = () => { try { return localStorage.getItem(janKey()) === '1'; } catch (e) { return false; } };
-  const onPreview = /preview|localhost|127\.0\.0\.1/.test(location.hostname);
+  const onPreview = /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pad2 = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };

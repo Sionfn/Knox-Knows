@@ -30,7 +30,7 @@
   const christmasSeason = () => false;
   // Winter (winter.css) is offered in January and February; the private
   // preview and local copies always offer it, and ?winter=demo shows it any time.
-  const winterSeason = () => new Date().getMonth() <= 1 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
+  const winterSeason = () => new Date().getMonth() <= 1 || /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
   if (!winterSeason()) MODES.splice(MODES.findIndex(m => m.id === 'winter'), 2); // Winter and Winter night
   window.knoxSetTheme = function (mode) {
     if (!MODES.some(m => m.id === mode)) mode = 'light';

@@ -24,7 +24,7 @@
   if (window.knoxJanuary) return;
   const pad = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const onPreview = /preview|localhost|127\.0\.0\.1/.test(location.hostname);
+  const onPreview = /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname);
   const live = () => onPreview || (today() >= '2027-01-01');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ki = n => window.KI ? window.KI(n, { tint: false }) : '';

@@ -2811,6 +2811,21 @@ test('Private version: on the real site the lock does nothing; on the private ve
   assert.equal(res.body.owner, true);
 });
 
+test('Private version: it runs the next update early, so January\'s study bar is already on there', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'free' });
+  store.set('config/privateVersion', { members: { u1: { email: 'u1@x.com', addedAt: '2026-12-07T00:00:00Z' } } });
+  const live = await load('api/ask.js', { db, fetch: askFetch(), adminUid: OWNER, date: class extends Date { constructor(...a) { super(...(a.length ? a : ['2026-12-08T18:00:00Z'])); } static now() { return Date.parse('2026-12-08T18:00:00Z'); } } });
+  let r = response(); await live(askRequest({ question: 'Solve 2x = 8' }), r);
+  assert.equal(r.code, 200);
+  assert.equal(r.body.bar, undefined, 'the real site: credits until Jan 1');
+  const next = await load('api/ask.js', { db, fetch: askFetch(), adminUid: OWNER, env: { KNOX_PRIVATE_VERSION: '1' } });
+  r = response(); await next(askRequest({ question: 'Solve 3x = 9' }), r);
+  assert.equal(r.code, 200);
+  assert.equal(typeof r.body.bar?.pct, 'number', 'the private version: the study bar');
+  assert.ok(store.has('users/u1/usage/bar'));
+});
+
 test('Private version: the owner adds and removes people from the admin panel', async () => {
   const { db, store } = memoryDb();
   const auth = { getUserByEmail: async email => { if (email === 'nobody@x.com') throw Object.assign(new Error('x'), { code: 'auth/user-not-found' }); return { uid: email.split('@')[0], email, displayName: 'Ava' }; } };

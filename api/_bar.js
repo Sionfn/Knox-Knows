@@ -29,11 +29,13 @@
 // Stored in users/{uid}/usage/bar (server only; the browser never writes it).
 
 import { tierOf, plusUsesCredits } from "./_plans.js";
+import { isPrivateBuild } from "./_private-flag.js";
 
 export const BAR_START = Date.parse("2027-01-01T08:00:00Z"); // midnight Pacific, Jan 1
-// On in the private preview (Vercel preview deploys) and from Jan 1 on the live site.
+// On in the private preview (Vercel preview deploys), on the private version
+// (next.knoxknowsapp.com, api/_private.js) and from Jan 1 on the live site.
 export const barOn = (now = Date.now()) =>
-  process.env.VERCEL_ENV === "preview" || process.env.KNOX_BAR === "1" || now >= BAR_START;
+  process.env.VERCEL_ENV === "preview" || process.env.KNOX_BAR === "1" || isPrivateBuild() || now >= BAR_START;
 
 export const WINDOW_MS = 5 * 60 * 60 * 1000;
 export const CAPACITY = { free: 100, plus: 500 };

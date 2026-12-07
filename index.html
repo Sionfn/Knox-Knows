@@ -37,7 +37,7 @@
         // Winter (January–February; always on the preview): Light in icy blue, and
         // Winter night = the same look made dark (winter.css). A saved Christmas
         // look moves to the matching Winter look. After February: Light / Dark.
-        var winterOn = mo <= 1 || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
+        var winterOn = mo <= 1 || /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
         if (winterOn && (t === 'christmas' || t === 'christmas-night')) t = t === 'christmas' ? 'winter' : 'winter-night';
         if (t === 'winter' || t === 'winter-night') {
           if (!winterOn) { if (t === 'winter-night') document.documentElement.setAttribute('data-theme', 'dark'); }
