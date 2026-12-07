@@ -173,14 +173,16 @@ html[data-theme="dark"] .bst-on.rh { --bt: #FFD45C; --bsub: var(--text-light); }
    Hour (gold). Empty rings when you have none, filled with the icon when one
    is saved. The board game and Appearance buttons show here too. ── */
 body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; width: 46px; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bar-dots:not([hidden]) { display: flex !important; position: static; gap: 5px; }
-/* Easy to see in every look: a full-color ring when empty (a darker gold, so it
-   shows on light and frosty backgrounds), a filled ring with the icon when saved. */
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot { display: grid; width: 19px; height: 19px; margin: 0; border-width: 2.5px; box-shadow: none; background: var(--surface); }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-boost { border-color: #E23D93; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush { border-color: #D99A00; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot .kk-ic { display: none; width: 11px; height: 11px; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-boost.on { background: #FFE0F0; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush.on { background: #FFF1B8; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot.on .kk-ic { display: block; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bar-dots:not([hidden]) { display: flex !important; position: static; gap: 4px; justify-content: center; }
+/* Clean and easy to read: both circles always show their icon. Saved = the
+   icon in color on a soft tint with a colored ring; none saved = all grey
+   (grey ring, grey icon), so it's plain you don't have one. */
+body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot { display: grid; width: 21px; height: 21px; margin: 0; border: 2px solid #D5D9DE; box-shadow: none; background: var(--surface); }
+body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot .kk-ic { width: 12px; height: 12px; filter: grayscale(1); opacity: .45; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bd-boost.on { border-color: #E23D93; background: #FFE6F2; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush.on { border-color: #D99A00; background: #FFF4CC; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot.on .kk-ic { filter: none; opacity: 1; }
+html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-dot { border-color: #4A4F58; }
+html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-boost.on { border-color: #E23D93; background: color-mix(in srgb, #EC4899 20%, var(--surface)); }
+html[data-theme="dark"] body.app-sidebar-collapsed #sidebarControlsSlot .bd-rush.on { border-color: #D99A00; background: color-mix(in srgb, #FFC800 18%, var(--surface)); }
 body.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle { display: flex !important; order: -1; margin-bottom: 6px; width: 46px; height: 30px; flex: 0 0 auto; padding: 0; align-items: center; justify-content: center; }

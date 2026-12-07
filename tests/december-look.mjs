@@ -242,7 +242,8 @@ test('January: Winter and Winter night looks (same scene; night = Winter made da
 test('January: small sidebar shows the study bar (rings above it for Boosts / Rush Hours), board game and Appearance; Winter keeps Ask Knox orange', () => {
   const sb = src('study-bar.css'), w = src('winter.css'), theme = src('theme.js');
   // Small sidebar: the usage box keeps its size; two rings above it (filled when a Boost / Rush Hour is saved).
-  assert.match(sb, /body\.app-sidebar-collapsed #sidebarControlsSlot \.bd-boost\.on \{ background: #FFE0F0; \}/);
+  assert.match(sb, /\.bd-dot \.kk-ic \{ width: 12px; height: 12px; filter: grayscale\(1\); opacity: \.45; \}/); // none saved = grey, icon still there
+  assert.ok(!/W_ICICLES/.test(src('theme.js')), 'no icicles');
   assert.ok(!/#headerUsage \{ box-shadow: 0 0 0 2px/.test(sb), 'no ring around the box');
   assert.match(src('app.html'), /bd\.classList\.toggle\('on', boost\); rd\.classList\.toggle\('on', rush\);/);
   assert.match(sb, /body\.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle \{ display: flex !important;/);
