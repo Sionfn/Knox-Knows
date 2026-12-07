@@ -24,6 +24,7 @@ import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
 import { bankMax, refill } from "./_december.js";
 import { barOn, barRead, barAction, barGrantRush, barGrantBoost } from "./_bar.js";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -95,6 +96,7 @@ function daysBetween(aKey, bKey) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   if (req.query?.route === 'learn-review') return learnReviewRoute(req, res, { db, auth: adminAuth });
   // /api/discord-link is rewritten here (see api/_discord-link.js).
   if (req.query?.route === "discord-link") return discordLink(req, res);

@@ -14,6 +14,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { normalizeCode } from "./_gifts.js";
 import { giftPlusLegacyUntil, MEGA_PLAN, plusCreditsOn } from "./_plans.js";
 import { hasSlime } from "./_discord-flame.js";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -34,6 +35,7 @@ const TRIES_PER_HOUR = 10; // stops anyone guessing codes
 const ownTier = d => d?.plan === MEGA_PLAN || (d?.comped === true && d?.compedTier === "mega") ? "mega" : (["super", "plus"].includes(d?.plan) || d?.comped === true) ? "plus" : "free";
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 

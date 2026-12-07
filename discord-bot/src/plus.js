@@ -75,9 +75,15 @@ export class Plus {
   // The website plan for one person: 'free' | 'plus' | 'mega', or null if the
   // website couldn't be reached. (An older website without "tier" reports plus only.)
   async tier(discordId, options) {
+    return (await this.status(discordId, options))?.tier ?? null;
+  }
+
+  // { tier, linked } for one person (linked: their questions use their study
+  // bar), or null if the website couldn't be reached.
+  async status(discordId, options) {
     try {
       const status = (await this.statuses([discordId], options))[discordId];
-      return status?.tier || (status?.plus ? 'plus' : 'free');
+      return { tier: status?.tier || (status?.plus ? 'plus' : 'free'), linked: status?.linked === true };
     } catch (err) { console.error(err.message); return null; }
   }
 

@@ -7,9 +7,11 @@ One slash command, `/ask`, for the Knox Knows Discord server.
 - **Reply button:** every answer has a 💬 Reply to Knox button. The student types their answer in a pop-up and Knox continues the same lesson, remembering what it asked. Replies are free (they don't use a daily question). In a photo lesson, each reply shows Knox the photo again, so it can keep working through a whole worksheet. Only the student who asked can reply, and a lesson allows 10 replies within 2 hours. **🏁 End lesson** closes it early and removes the buttons.
 - **`/link`:** connects a student's Discord to their Knox Knows account (they sign in on the website through a one-time link). Knox Plus subscribers then get unlimited questions here and the **Knox Plus** role automatically; when their subscription ends, the bot takes the role back. It only removes roles it gave, so roles given by hand stay.
 - **`/help`:** explains how to use Knox in the server.
-- **5 questions per person per day** (resets at midnight UTC). Every answer shows how many are left. Members with the **Knox Plus** role have no limit.
+- **The study bar, like the website (January 2027; credits before):** a member who ran `/link` uses their own study bar (the website charges it, sized like on the website; a photo a bit more); lesson replies and **🎓 Teach me this** are free. The bar refills completely 5 hours after they start. Knox Plus has 5 times the bar, Mega Knox has no bar. Every answer shows how much of the bar is left. Members who haven't linked get **1 free question a day** (like a signed-out visitor on the website), then the bot points them to `/link`.
+- **Same Knox as the website:** Ask Knox and Learn come from the website's own API, including web search for facts that need checking (sources show as links).
+- **Keeps #study-help for schoolwork:** sexual, hateful and harassing questions get a private reply instead of a public answer, and someone saying they want to hurt themselves gets a kind private reply with 988 (`src/safety.js`).
 - **Cost guard:** `DAILY_GLOBAL_CAP` limits how many questions the whole server can ask per day, Plus members and lesson replies included. Once it's reached, `/ask` politely says to try again tomorrow.
-- If Knox fails or times out, the student gets a polite message and the question doesn't count.
+- If Knox fails or times out, the student gets a polite message and nothing is used. An empty study bar is told only to that member.
 - Slash commands only. The bot doesn't read normal messages, so it doesn't need the Message Content intent.
 
 ## Files
@@ -50,7 +52,7 @@ You should see `Knox bot online as …` and `/ask registered …`. The bot regis
 | `KNOX_PLUS_ROLE_ID` | Server Settings → Roles → right-click Knox Plus → Copy Role ID |
 | `KNOX_MEGA_ROLE_ID` | Server Settings → Roles → right-click Mega Knox → Copy Role ID (optional; Mega members get both roles — keep Mega above Plus so their name shows gold) |
 | `KNOX_API_URL`, `KNOX_BOT_KEY` | See "Connecting to Knox" below |
-| `DAILY_QUESTIONS_PER_USER` | Default 5 |
+| `DAILY_FREE_QUESTIONS` | Free questions a day for members who haven't linked. Default 1 (the old `DAILY_QUESTIONS_PER_USER` is no longer used) |
 | `DAILY_GLOBAL_CAP` | Default 200. Your worst-case daily AI bill is this × your cost per question |
 | `DATA_FILE` | Where daily counts are saved. On Railway, point it at the volume (below) |
 
@@ -75,7 +77,7 @@ X-Knox-Bot-Key: <KNOX_BOT_KEY>
 
 The website accepts this once `KNOX_BOT_KEY` is set in Vercel (Settings → Environment Variables, then redeploy). Use the **same** value in Vercel and wherever the bot runs. It must be at least 32 characters; anything shorter, or no key at all, keeps bot access switched off.
 
-Bot questions always use Learn mode, don't touch anyone's Knox credits, and show up in the admin panel's question totals. As a backstop if the key ever leaks, the website allows at most 100 bot questions an hour (change with `KNOX_BOT_HOURLY_LIMIT` in Vercel).
+A linked member's bot questions use their own study bar, plan and study streak, exactly like the website; other members' questions don't touch any account. All of them show up in the admin panel's question totals. As a backstop if the key ever leaks, the website allows at most 100 bot questions an hour (change with `KNOX_BOT_HOURLY_LIMIT` in Vercel).
 
 To make a good key, run this and copy the output:
 

@@ -14,6 +14,7 @@ import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
 import { rewardInvite } from "./_invite.js";
+import { privateGate } from './_private.js';
 
 if (!getApps().length) {
   initializeApp({
@@ -859,6 +860,13 @@ function cleanLatexAnswer(text) {
 const WEB_SEARCH_INSTRUCTION = 'You can search the web, but only search when the answer really needs checking: anything that changes or is recent (news, sports results, prices, who holds a job or title now, the latest numbers or statistics), exact dates, exact quotes and who said, wrote or invented something, lesser-known people, places or details, and sources or citations (essays and research). For those, search even if you think you know, and answer from the pages you find. Do not search for well-known facts every textbook agrees on (a country\'s capital, what a famous person is known for, a basic definition or science fact), math, problems you can work out, writing help, or explaining standard school concepts; just answer those right away. When the student needs to credit or cite something, find the real source and give its details (author, title, publisher or site, date, link) plus a ready-to-use citation in the style they ask for (MLA if they do not say). Cite each page right after the fact it supports, as a Markdown link (the app shows these as small chips), and do NOT add a separate Sources list or line at the end: the app lists every page you used in a sources card. When the student asks for a citation, put each ready-to-use citation on its own line starting with "Citation (MLA): " (or APA, Chicago… — the style you used), written as plain text exactly as it belongs in a Works Cited list: the URL as plain text, *italics* for titles that need them, and no Markdown link or source chip on that line (the app shows it in a box with a Copy button). Never tell them to go to a library or search it themselves instead of searching; if you truly cannot find something, say what you searched and what you found. Never invent a source, author or link. Make sure every citation\'s publisher or organization matches the page you link. For essays and research, add a short plain-language sentence on why or how (the cause or context behind a fact) so the student can explain it, not just quote it. Give measurements in the units the student uses first (U.S. customary like inches and miles, unless they use metric), with the other unit in parentheses. Use a different source for each fact when you can. Keep Knox\'s normal answer style.';
 // Learn (Dec 1): the same smart search, inside a lesson. Facts only — never to
 // solve the student's problem for them — and the reply stays lesson JSON.
+// The AI doesn't know today's date on its own: without it, "latest" or "most
+// recent" means whatever was newest when it was trained (in December 2026 it
+// gave the 2025 World Series). Every search hears today's date first.
+function searchDate(now = new Date()) {
+  const today = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' });
+  return `Today is ${today}. Words like latest, most recent, current, now, this year and last year mean as of today, not as of your training: search for the newest information and check the dates on the pages you find, so you never give an older event, winner or number when a newer one exists.`;
+}
 const LEARN_WEB_SEARCH_INSTRUCTION = 'You can search the web. In this lesson, search only when the step depends on facts you should check: dates, quotes, statistics, real people, events, places, works, or a science fact you are not sure of. Never search for math or to work out the student\'s problem, and never hand over an answer they have not reached yet. Keep replying in the knox_learn_reply JSON. Do not paste links into body; the app lists the pages you used as sources.';
 const LEARN_SEARCH_FORMAT = { type: 'json_schema', name: LEARN_RESPONSE_FORMAT.json_schema.name, schema: LEARN_RESPONSE_FORMAT.json_schema.schema, strict: true };
 // Answer languages students can choose in the app (codes the client sends).
@@ -1035,6 +1043,7 @@ async function reserveRequestBudget(key, limit) {
 }
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   const startedAt = Date.now(); // the function has 60s in all (vercel.json)
   // Handle CORS preflight
   // localhost is only allowed in non-production environments
@@ -1092,6 +1101,24 @@ export default async function handler(req, res) {
       return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });
     }
   }
+  // Discord bot: a member who linked their Knox account (/link) asks as that
+  // account — the same credits, plan and streak as on the website. Members
+  // who haven't linked get the bot's own free question instead (no account).
+  const botMember = isBot && typeof req.body?.discordUserId === 'string' && /^\d{5,25}$/.test(req.body.discordUserId) ? req.body.discordUserId : '';
+  if (botMember) {
+    try {
+      const account = await db.collection("discordAccounts").doc(botMember).get();
+      const linkedUid = account.exists ? account.data().uid : '';
+      const user = typeof linkedUid === 'string' && linkedUid ? await db.collection("users").doc(linkedUid).get() : null;
+      if (user?.exists && user.data().discordId === botMember) {
+        uid = linkedUid; userRef = user.ref; userData = user.data();
+        tier = tierOf(userData);
+        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
+      }
+    } catch {
+      return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });
+    }
+  }
   const isGuest = !uid && !isBot;
   const ipHash  = hashIp(ip);
 
@@ -1122,7 +1149,12 @@ export default async function handler(req, res) {
   if (isBot) {
     if (learnSessionId != null) return res.status(400).json({ error: 'Invalid request.' });
     learnMode = learnMode !== false;
+    if (req.body.alreadyPaid != null && typeof req.body.alreadyPaid !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   }
+  // The bot keeps its own lessons: a reply inside one is free (like the
+  // website's Learn follow-ups), and so is "Teach me this" on an answer the
+  // member already spent a credit on (alreadyPaid).
+  const botFree = isBot && (req.body.alreadyPaid === true || (learnMode && Array.isArray(history) && history.length > 0));
   if (typeof question !== 'string' || (image != null && typeof image !== 'string') ||
       !Array.isArray(history) || history.length > 40 ||
       history.some(msg => !msg || !['user', 'assistant'].includes(msg.role) || typeof msg.content !== 'string' || msg.content.length > 24000) ||
@@ -1307,7 +1339,8 @@ export default async function handler(req, res) {
     isLearnFollowUp = false;
   }
   let barKind = null, barReport = null, barApplies = false;
-  if (uid && !casual && !isLearnFollowUp && barOn()) {
+  let creditsLeft; // Discord shows a linked member how many credits they have left (before the study bar)
+  if (uid && !casual && !isLearnFollowUp && !botFree && barOn()) {
     // January: the study bar. Free has one bar, Knox Plus 5 bars' worth; Mega Knox
     // and Plus from before Dec 1 (until it renews) stay unlimited, on the fair-use path below.
     const now = Date.now();
@@ -1335,7 +1368,7 @@ export default async function handler(req, res) {
   }
   // Credits (until the study bar is on), and the fair-use limit for Mega Knox and earlier Plus.
   if (uid && !casual && !barApplies) {
-    if (!isLearnFollowUp) {
+    if (!isLearnFollowUp && !botFree) {
       // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
       const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
       // Knox Plus: typed questions are unlimited; only photos and files use its
@@ -1370,6 +1403,8 @@ export default async function handler(req, res) {
         });
       }
       chargedUsage = usage.charge;
+      // Free credits only; Knox Plus/Mega typed questions are unlimited.
+      if (isBot) creditsLeft = usage.charge?.kind === 'free' ? usage.remaining : null;
     }
     // Count only after a usable answer exists; failed provider calls are refunded.
   }
@@ -1514,19 +1549,19 @@ export default async function handler(req, res) {
 
     // Smart search (the website, every plan; Ask Knox and — Dec 1 — Learn; not
     // small talk). Knox searches only when the answer needs facts checked. The
-    // website opts in with webSearch, so the extension and bot keep their plain
-    // answers. If search is unavailable, answer normally instead.
-    const useWebSearch = webSearch === true && !casual && !isBot;
+    // website and the Discord bot opt in with webSearch, so the extension keeps
+    // its plain answers. If search is unavailable, answer normally instead.
+    const useWebSearch = webSearch === true && !casual;
     let searched = null;
     if (useWebSearch) {
       try {
         if (learnMode) {
-          searched = await webSearchAnswer([...messages, { role: 'system', content: LEARN_WEB_SEARCH_INSTRUCTION }], modelToUse, tokenLimit + 4000,
+          searched = await webSearchAnswer([...messages, { role: 'system', content: LEARN_WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
             Math.max(5000, Math.min(25000, 40000 - (Date.now() - startedAt))), { format: LEARN_SEARCH_FORMAT, effort: requestBody.reasoning_effort, question: trimmedQuestion });
           // A lesson reply must be valid lesson JSON; otherwise answer the normal way.
           if (searched) { try { if (!searched.text.trim().startsWith('{')) throw new Error('not JSON'); decodeLearnOutput(searched.text, lessonState); } catch { console.error('Learn search reply was not a lesson; answering normally.'); searched = null; } }
         } else {
-          searched = await webSearchAnswer([...messages, { role: 'system', content: WEB_SEARCH_INSTRUCTION }], modelToUse, tokenLimit + 4000,
+          searched = await webSearchAnswer([...messages, { role: 'system', content: WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
             Math.max(5000, Math.min(40000, 45000 - (Date.now() - startedAt))), { required: MUST_CHECK.test(trimmedQuestion) && !looksLikeMath(trimmedQuestion), question: trimmedQuestion });
         }
       } catch (err) { console.error('Web search skipped:', err?.message); searched = null; }
@@ -1673,7 +1708,7 @@ export default async function handler(req, res) {
     // Learn's sources go on last, after the lesson checks and review (they read the lesson text).
     if (sourcesList && learnMode && !casual) answer = answer.trim() + sourcesList;
     if (uid && !casual) await recordDailyUsage(uid);
-    if (isBot && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals
+    if (isBot && !uid && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals (a linked member was counted just above)
     let boardRoll = false;
     if (uid && !casual) {
       try { await advanceStudyStreak(db, uid, localDay); }
@@ -1702,6 +1737,7 @@ export default async function handler(req, res) {
       } catch (err) { console.error('Study bar settle failed:', err?.message); }
     }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
+      ...(isBot ? { discord: { linked: !!uid, tier, ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
       webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 
   } catch (err) {

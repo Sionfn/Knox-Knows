@@ -20,10 +20,14 @@
     { "source": "/robots.txt",   "destination": "/robots.txt"   },
     { "source": "/api/discord-link", "destination": "/api/me?route=discord-link" }
   ],
+  "crons": [
+    { "path": "/api/admin-comp", "schedule": "0 16 * * *" }
+  ],
   "functions": {
     "api/me.js": { "maxDuration": 60, "includeFiles": "api/certs/AppleRootCA-G3.cer" },
     "api/ask.js":                     { "maxDuration": 60 },
     "api/generate-flashcards.js":     { "maxDuration": 60 },
+    "api/admin-comp.js":              { "maxDuration": 60 },
     "api/create-checkout-session.js": { "maxDuration": 30 },
     "api/customer-portal.js":         { "maxDuration": 15 },
     "api/webhook.js":                 { "maxDuration": 15 },
@@ -31,6 +35,11 @@
     "api/admin-stats.js":             { "maxDuration": 30 }
   },
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "next.knoxknowsapp.com" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
     {
       "source": "/(.*)",
       "headers": [

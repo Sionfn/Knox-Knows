@@ -57,7 +57,9 @@ test('answers and Learn know every Simulation Lab sim (all 23)', async () => {
 });
 
 test('Ask Knox and Learn both search the web only when needed, and Learn falls back to a normal reply', () => {
-  assert.match(ask, /const useWebSearch = webSearch === true && !casual && !isBot;/);
+  // The website and the Discord bot opt in with webSearch (the bot answers like the website).
+  assert.match(ask, /const useWebSearch = webSearch === true && !casual;/);
+  assert.match(readFileSync(new URL('../discord-bot/src/knox.js', import.meta.url), 'utf8'), /webSearch: true/);
   assert.match(ask, /LEARN_WEB_SEARCH_INSTRUCTION/);
   assert.match(ask, /Learn search reply was not a lesson; answering normally\./);
   const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');

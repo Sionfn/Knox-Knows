@@ -22,6 +22,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { GIFTS } from "./_gifts.js";
 import { megaPrices } from "./_plans.js";
+import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -52,6 +53,7 @@ const startOfDay = (offset = 0) => {
 };
 
 export default async function handler(req, res) {
+  if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   // ── CORS (admin page is on same origin, but be explicit) ────
   res.setHeader("Cache-Control", "no-store");
 

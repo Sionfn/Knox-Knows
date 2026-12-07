@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>/* The private version only (private-gate.js); nothing loads on the real site. */ if (location.hostname === 'next.knoxknowsapp.com') document.write('<script src="/private-gate.js?v=1"><\/script>');</script>
   <script>/* Invite links (knoxknowsapp.com/?invite=CODE): keep the code until the new account signs in (january.js claims it). */try{var kInv=new URLSearchParams(location.search).get('invite');if(/^[A-Za-z0-9]{8}$/.test(kInv||''))localStorage.setItem('knoxInvite',kInv)}catch(e){}</script>
   <script id="knox-entry-route">
     // Choose the destination before the landing page paints or auth loads.
@@ -3604,6 +3605,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     }
     try {
     window.currentUser = user || null;
+    window.dispatchEvent(new Event('knox-landing-auth')); // only private-gate.js (the private version) listens
     if (user) {
       await fetchAndSetPlan(user.uid);
       if (loadVersion !== landingAuthVersion || window.currentUser?.uid !== user.uid) return;

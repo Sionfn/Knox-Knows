@@ -3,10 +3,12 @@
 //   GET  → list every user currently given free Knox Plus
 //   POST { action: 'grant',  email, note? } → give free Knox Plus
 //   POST { action: 'revoke', uid }          → take it back
-//   POST { action: 'gift-codes', gift: '1m'|'3m'|'12m', count, uses?, note? }  (uses = people per code)
+//   POST { action: 'gift-codes', gift: '3d'|'7d'|'1m'|'3m'|'12m' (mega-… for Mega Knox), count, uses?, note? }  (uses = people per code)
 //        → make Knox Plus gift codes (giveaways; see api/_gifts.js)
 //   POST { action: 'flame-codes', flame: 'slime'|'galaxy', count, uses?, note? }  (uses = people per code)
 //        → make codes that unlock a flame look (giveaways)
+//   ?route=private   → the private version: access list, Publish, publish history (api/_private.js)
+//   GET from the daily Vercel cron (vercel.json) → catch up the publish history (api/_private.js)
 //
 // A comped user is stored as plan 'super' (what the rest of the app treats
 // as Knox Plus) plus comped: true. The webhook keeps Knox Plus for comped users
@@ -18,8 +20,9 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { GIFTS, FLAME_GIFTS, createGiftCodes, formatCode } from "./_gifts.js";
+import { ADMIN_GIFTS, FLAME_GIFTS, createGiftCodes, formatCode } from "./_gifts.js";
 import { MEGA_PLAN, PLUS_PLAN } from "./_plans.js";
+import { privateGate, privateAdmin, isCronCall, checkLive } from "./_private.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -40,8 +43,14 @@ const hasLiveSubscription = d => !!d.stripeSubscription && LIVE_SUBSCRIPTION.inc
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (await privateGate(req, res)) return;
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+  // The daily check for anything that went live without the Publish button (api/_private.js).
+  if (isCronCall(req)) {
+    try { return await checkLive(req, res, { db }); }
+    catch (err) { console.error("Publish history check:", err?.status, err?.message); return res.status(500).json({ error: "Could not check what went live." }); }
   }
 
   const authHeader = req.headers.authorization || "";
@@ -56,6 +65,12 @@ export default async function handler(req, res) {
     return res.status(403).json({ error: "Forbidden" });
   }
 
+  // Private version: who can see it, what's waiting, Publish, publish history.
+  if (req.query?.route === "private") {
+    try { return await privateAdmin(req, res, { db, auth: adminAuth, adminUid: decoded.uid }); }
+    catch (err) { console.error("Private version admin error:", err); return res.status(500).json({ error: "Something went wrong. Please try again." }); }
+  }
+
   try {
     if (req.method === "GET") return res.status(200).json({ comped: await listComped() });
 
@@ -63,9 +78,9 @@ export default async function handler(req, res) {
     if (body.action === "grant") return await grant(res, body, decoded.uid);
     if (body.action === "revoke") return await revoke(res, body);
     if (body.action === "gift-codes") {
-      const g = Object.hasOwn(GIFTS, body.gift) ? GIFTS[body.gift] : null;
+      const g = Object.hasOwn(ADMIN_GIFTS, body.gift) ? ADMIN_GIFTS[body.gift] : null;
       const count = Math.floor(Number(body.count) || 1);
-      if (!g || count < 1 || count > 50) return res.status(400).json({ error: "Choose 1, 3 or 12 months and 1–50 codes." });
+      if (!g || count < 1 || count > 50) return res.status(400).json({ error: "Choose 3 days, 7 days, 1, 3 or 12 months and 1–50 codes." });
       const note = typeof body.note === "string" ? body.note.trim().slice(0, 200) : "";
       const maxUses = Math.floor(Number(body.uses) || 1);
       if (maxUses < 1 || maxUses > 100000) return res.status(400).json({ error: "Each code can be used by 1 to 100,000 people." });

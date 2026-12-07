@@ -91,7 +91,7 @@ test('/ask answers publicly, shows questions left, never pings, and offers a Rep
   assert.equal(sentTo.question, '@everyone factor x^2+5x+6');
   assert.deepEqual(i.sent.map(m => m.type), ['defer', 'edit']);
   assert.match(i.sent[1].content, /multiply to 6/);
-  assert.match(i.sent[1].content, /1 of 2 questions left today · Replies to this lesson are free/);
+  assert.match(i.sent[1].content, /-# 1 free question left today · Replies to this lesson are free · `\/link` a free Knox Knows account for a study bar that refills every 5 hours$/);
   assert.equal(JSON.stringify(i.sent[1].allowedMentions), '{"parse":[]}');
   assert.match(buttonId(i.sent[1]), /^reply:/);
 });
@@ -102,7 +102,7 @@ test('/ask stops at the daily limit, but Plus members keep going', async () => {
   const blocked = fake();
   await bot.learn(blocked);
   assert.equal(blocked.sent[0].type, 'reply');
-  assert.match(blocked.sent[0].content, /used your 2 questions/);
+  assert.match(blocked.sent[0].content, /used your 2 free questions for today\. Run `\/link`.*your study bar.*refills completely 5 hours/);
   const plus = fake({ roles: ['plus'] });
   await bot.learn(plus);
   assert.match(plus.sent.at(-1).content, /-# Knox Plus · unlimited questions$/);
@@ -112,7 +112,7 @@ test('/ask explains errors politely and refunds the question', async () => {
   const bot = setup(async () => { throw new KnoxError('Knox took too long to answer. Please try again in a minute.'); });
   const i = fake();
   await bot.learn(i);
-  assert.match(i.sent.at(-1).content, /took too long.*didn't count/);
+  assert.match(i.sent.at(-1).content, /took too long.*didn't use any of your questions or your study bar/);
   assert.equal(bot.limits.reserve('amy', false).remaining, 1);
 });
 
@@ -134,7 +134,7 @@ test('Reply continues the lesson with its history and does not use a question', 
   assert.deepEqual(calls[1].history.map(m => m.content), ['How do I find slope?', 'What could you compare?']);
   const posted = submit.sent.at(-1);
   assert.match(posted.content, /<@amy>[\s\S]*rise over run\?[\s\S]*Rise over run/);
-  assert.match(posted.content, new RegExp(`Lesson reply · doesn't use a question · ${MAX_REPLIES - 1} replies left`));
+  assert.match(posted.content, new RegExp(`Lesson reply · free · ${MAX_REPLIES - 1} replies left`));
   assert.equal(buttonId(posted), id);
   // amy's 1 daily question went to /ask; the reply didn't need another.
   assert.equal(bot.limits.reserve('amy', false).ok, false);
@@ -196,9 +196,11 @@ test('askKnox sends a Learn-mode request with the bot key and maps errors', asyn
   await new Promise(r => server.listen(0, r));
   const apiUrl = `http://127.0.0.1:${server.address().port}/api/ask`;
   try {
-    assert.equal(await askKnox({ apiUrl, botKey: 'secret', question: 'q', discordUserId: 'amy' }), 'Try listing factors of 6.');
+    assert.deepEqual(await askKnox({ apiUrl, botKey: 'secret', question: 'q', discordUserId: 'amy' }), { text: 'Try listing factors of 6.', info: undefined });
     assert.equal(seen.key, 'secret');
     assert.equal(seen.body.learnMode, true);
+    assert.equal(seen.body.webSearch, true, 'checks facts on the web like the website');
+    assert.equal(seen.body.alreadyPaid, undefined);
     status = 429;
     await assert.rejects(askKnox({ apiUrl, botKey: 'secret', question: 'q', discordUserId: 'amy' }), /very busy/);
   } finally {
@@ -297,8 +299,8 @@ test('/ask: a linked subscriber is unlimited and gets the role; an ended bot-giv
   plus.cache.clear();
   const second = { ...fake(), member };
   await handlers.learn(second);
-  // Back to the free limit (today's question already used) and the role is gone.
-  assert.match(second.sent.at(-1).content, /used your 1 questions/);
+  // Still linked, now on Free: Knox credits (the website charges them) and the role is gone.
+  assert.match(second.sent.at(-1).content, /-# Knox credits · Replies to this lesson are free$/);
   await new Promise(r => setImmediate(r));
   assert.ok(!member.roleSet.has('plus'));
 });
@@ -364,7 +366,7 @@ test('/ask with a photo sends it to Knox, shows it with the answer, and costs on
   const posted = i.sent.at(-1);
   assert.match(posted.content, /📷 Photo question[\s\S]*first problem/);
   assert.equal(posted.files[0].name, 'hw.png');
-  assert.match(posted.content, /1 of 2 questions left/);
+  assert.match(posted.content, /1 free question left today/);
   // Replies continue from the text of the lesson, like on the website.
   const lessonId = buttonId(posted).slice('reply:'.length);
   assert.equal(lessons.get(lessonId).history[0].content, '📷 Photo');
@@ -393,7 +395,7 @@ test('A photo that cannot be downloaded is refunded', async () => {
   });
   const i = fake({ photo: { url: 'x', contentType: 'image/jpeg', size: 10 } });
   await handlers.learn(i);
-  assert.match(i.sent.at(-1).content, /couldn't open your photo.*didn't count/);
+  assert.match(i.sent.at(-1).content, /couldn't open your photo.*didn't use any of your questions or your study bar/);
   assert.equal(limits.reserve('amy', false).remaining, 1);
 });
 
@@ -542,7 +544,7 @@ test('/ask is Ask Knox: a full answer with the Answer line, follow-ups use a que
   assert.equal(calls[0].learnMode, false, 'Ask Knox, not Learn');
   const posted = asked.sent.at(-1);
   assert.match(posted.content, /> ✅ \*\*Answer:\*\* x = 5/);
-  assert.match(posted.content, /1 of 2 questions left today · Follow-ups use a question/);
+  assert.match(posted.content, /-# 1 free question left today · `\/link` a free Knox Knows account/);
   const ids = posted.components[0].toJSON().components.map(c => c.custom_id);
   assert.match(ids[0], /^reply:/); assert.match(ids[1], /^teach:/); assert.match(ids[2], /^end:/);
 
@@ -554,7 +556,7 @@ test('/ask is Ask Knox: a full answer with the Answer line, follow-ups use a que
   await bot.replySubmitted(followUp);
   assert.equal(calls[1].learnMode, false);
   assert.deepEqual(calls[1].history.map(m => m.role), ['user', 'assistant']);
-  assert.match(followUp.sent.at(-1).content, /0 of 2 questions left today/);
+  assert.match(followUp.sent.at(-1).content, /-# That was your free question today$/);
   assert.equal(bot.limits.reserve('amy', false).ok, false, 'both daily questions used');
 
   // Teach me this: the same question as a Learn lesson, free (it was already paid for).
@@ -562,6 +564,7 @@ test('/ask is Ask Knox: a full answer with the Answer line, follow-ups use a que
   await bot.teachClicked(teach);
   assert.equal(calls[2].learnMode, true);
   assert.equal(calls[2].question, 'Solve 3x + 5 = 20');
+  assert.equal(calls[2].alreadyPaid, true, 'the website does not charge for it again');
   assert.match(teach.sent.at(-1).content, /Teach me this[\s\S]*Replies to this lesson are free/);
   assert.match(teach.sent.at(-1).components[0].toJSON().components[0].custom_id, /^choice:/);
   const stranger = fake({ customId: ids[1], userId: 'bob' });
@@ -638,6 +641,7 @@ test('Learn titles and visuals match the website (as Discord text)', async () =>
 
 // ── Keeping #study-help for schoolwork ──
 import { checkQuestion, normalize } from '../src/safety.js';
+import { MessageFlags } from 'discord.js';
 
 test('sexual, hateful and harassing questions are caught, tricks included', () => {
   for (const q of ['how do i suck dick', 'how do i suck d1ck', 'what is a d i c k', 'DIIICK', 'send nudes', 'how to give a blow job',
@@ -692,4 +696,75 @@ test('a caught follow-up is answered privately and does not use a question', asy
   assert.deepEqual(submit.sent.map(m => m.type), ['reply']);
   assert.ok(submit.sent[0].flags);
   assert.equal(bot.limits.reserve('amy', false).remaining, 0); // only the first /ask used one
+});
+
+// ── Knox credits, like the website ──
+function linkedBot(statuses, askKnox) {
+  const cfg = { ...plusConfig(), perUserLimit: 1 };
+  const plus = new Plus({ config: cfg, fetch: fakeSite(statuses).fetch });
+  const dataFile = tempFile();
+  const limits = new Limits({ perUserLimit: 1, globalCap: 50, dataFile });
+  return { limits, ...createHandlers({ config: cfg, limits, lessons: new Lessons({ dataFile }), askKnox, plus }) };
+}
+
+test('a linked member spends Knox credits (the website charges them) and sees how many are left', async () => {
+  const calls = [];
+  const left = [37, 36];
+  const bot = linkedBot({ amy: { linked: true, plus: false, tier: 'free' } },
+    async args => { calls.push(args); return { text: 'Answer: 5', info: { linked: true, tier: 'free', creditsLeft: left[calls.length - 1] } }; });
+  for (const n of [0, 1]) {
+    const i = { ...fake({ question: `What is 2+${3 + n}?` }), member: fakeMember('amy') };
+    await bot.ask(i);
+    assert.match(i.sent.at(-1).content, new RegExp(`-# ${left[n]} Knox credits left · Follow-ups use a credit$`));
+    assert.equal(i.sent.at(-1).flags, MessageFlags.SuppressEmbeds, 'web sources stay links, not big previews');
+  }
+  // The bot's own free question (1 a day) never applied: credits did.
+  assert.equal(bot.limits.reserve('amy', false).ok, true);
+  assert.equal(calls[0].discordUserId, 'amy');
+});
+
+test('January: a linked member\'s answers show their study bar, like the website', async () => {
+  const bot = linkedBot({ amy: { linked: true, plus: false, tier: 'free' } },
+    async () => ({ text: 'Answer: 5', info: { linked: true, tier: 'free', barPct: 72 } }));
+  const i = { ...fake(), member: fakeMember('amy') };
+  await bot.ask(i);
+  assert.match(i.sent.at(-1).content, /-# Study bar 72% left · Follow-ups use a little$/);
+  const learn = { ...fake(), member: fakeMember('amy') };
+  await bot.learn(learn);
+  assert.match(learn.sent.at(-1).content, /-# Study bar 72% left · Replies to this lesson are free/);
+});
+
+test('out of Knox credits: only that member sees the website\'s message, and nothing is used', async () => {
+  const msg = "You're out of free credits for now — you'll get 20 more in about 5 hours. Knox Plus gets unlimited typed questions.";
+  const bot = linkedBot({ amy: { linked: true, plus: false, tier: 'free' } },
+    async () => { throw Object.assign(new KnoxError(msg), { limit: true }); });
+  const i = { ...fake(), member: fakeMember('amy') };
+  i.deleteReply = async () => i.sent.push({ type: 'delete' });
+  await bot.ask(i);
+  assert.deepEqual(i.sent.map(m => m.type), ['defer', 'delete', 'followUp']);
+  assert.equal(i.sent[2].content, msg);
+  assert.ok(i.sent[2].flags & MessageFlags.Ephemeral);
+});
+
+test('a member who has not linked gets 1 free question a day, then /link', async () => {
+  const bot = linkedBot({}, async () => ({ text: 'Answer: 5', info: { linked: false, tier: 'free' } }));
+  const first = { ...fake(), member: fakeMember('amy') };
+  await bot.ask(first);
+  assert.match(first.sent.at(-1).content, /-# That was your free question today · `\/link` a free Knox Knows account for a study bar that refills every 5 hours$/);
+  const second = { ...fake(), member: fakeMember('amy') };
+  await bot.ask(second);
+  assert.deepEqual(second.sent.map(m => m.type), ['reply']);
+  assert.match(second.sent[0].content, /used your free question for today\. Run `\/link`/);
+});
+
+test('askKnox passes on the website\'s credits info and its out-of-credits message', async () => {
+  let reply = { status: 200, body: { answer: 'Hi', discord: { linked: true, tier: 'free', creditsLeft: 12 } } };
+  const server = createServer((req, res) => { req.resume(); req.on('end', () => { res.writeHead(reply.status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(reply.body)); }); });
+  await new Promise(r => server.listen(0, r));
+  const apiUrl = `http://127.0.0.1:${server.address().port}/api/ask`;
+  try {
+    assert.deepEqual(await askKnox({ apiUrl, botKey: 'k', question: 'q', discordUserId: 'amy' }), { text: 'Hi', info: { linked: true, tier: 'free', creditsLeft: 12 } });
+    reply = { status: 429, body: { error: 'Usage limit reached', message: "You're out of free credits for now.", limitReached: true } };
+    await assert.rejects(askKnox({ apiUrl, botKey: 'k', question: 'q', discordUserId: 'amy' }), e => e.limit === true && /out of free credits/.test(e.message));
+  } finally { server.close(); }
 });
