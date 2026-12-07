@@ -1,0 +1,85 @@
+/* knox-make.css — Mega Knox makes pictures and worksheets (knox-make.js).
+   The windows are Flashcards' Knox dialog (.fc-modal, flashcards.css) in Mega
+   purple; the worksheet is a white sheet of paper in light and dark mode. */
+
+.km-modal { --fc-acc:var(--purple-dark); --fc-acc-dark:#5B21B6; --fc-acc-light:var(--purple-light); }
+.km-card { position:relative; max-width:520px; max-height:calc(100dvh - 40px); overflow-y:auto; }
+.km-card a.fc-btn { text-decoration:none; }
+.km-x { position:absolute; top:12px; right:12px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:transparent; color:var(--text-light); font:inherit; font-size:15px; font-weight:900; cursor:pointer; }
+.km-x:hover { background:var(--gray); color:var(--text); }
+.km-badge { margin:2px 0 10px; }
+.km-badge span { display:inline-block; padding:4px 12px; border-radius:999px; border:2px solid var(--purple); background:var(--purple-light); color:var(--purple-on-tint, #5B21B6); font-size:12px; font-weight:900; letter-spacing:.02em; }
+.fc-modal-card .km-sub { margin:0 0 16px; }
+.km-input { display:block; width:100%; box-sizing:border-box; min-height:84px; resize:vertical; padding:12px 14px; border:2px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; font-size:15px; font-weight:600; line-height:1.5; text-align:left; box-shadow:0 2px 0 var(--border); outline:none; transition:border-color .15s; }
+.km-input:focus { border-color:var(--purple); }
+.km-field { margin:14px 0 2px; text-align:left; }
+.km-label { display:block; font-size:13px; font-weight:900; color:var(--text-light); margin-bottom:8px; }
+.km-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.km-chip { border:2px solid var(--border); background:var(--surface); color:var(--text); border-radius:999px; padding:7px 16px; font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; box-shadow:0 2px 0 var(--border); transition:transform .12s; }
+.km-chip:hover { transform:translateY(-1px); }
+.km-chip.on { border-color:var(--purple-dark); background:var(--purple-light); color:var(--purple-on-tint, #5B21B6); box-shadow:0 2px 0 var(--purple-dark); }
+.km-stage { margin:16px 0 0; }
+.km-loading { display:flex; flex-direction:column; align-items:center; gap:6px; padding:26px 14px; border:2px dashed var(--border); border-radius:16px; }
+.km-loading b { font-size:15px; font-weight:900; }
+.km-loading span { font-size:13px; font-weight:700; color:var(--text-light); }
+.km-spin { width:30px; height:30px; margin-bottom:6px; border-radius:50%; border:4px solid var(--purple-light); border-top-color:var(--purple-dark); animation:kmSpin .8s linear infinite; }
+@keyframes kmSpin { to { transform:rotate(360deg); } }
+html.knox-reduce-motion .km-spin { animation-duration:2.4s; }
+/* (.fc-modal-card img is the round Knox logo, so this needs the same weight) */
+.fc-modal-card .km-pic { display:block; width:100%; height:auto; margin:0; object-fit:contain; border-radius:16px; border:2px solid var(--border); box-shadow:0 4px 0 var(--border); background:#fff; }
+.fc-modal-card .km-error { margin:12px 0 0; padding:10px 12px; border-radius:12px; background:color-mix(in srgb, var(--red) 12%, transparent); color:var(--text); font-size:13.5px; font-weight:800; }
+.km-card .fc-modal-actions { margin-top:18px; flex-wrap:wrap; }
+.km-busy [data-km="make"], .km-busy .km-chip { opacity:.45; pointer-events:none; }
+
+/* ── The worksheet ── */
+.km-sheet-wrap { position:fixed; inset:0; z-index:9000; display:flex; flex-direction:column; background:rgba(16,12,20,.6); animation:fcFade .15s ease-out; }
+.km-sheet-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; background:var(--surface); color:var(--text); border-bottom:2px solid var(--border); --fc-acc:var(--purple-dark); --fc-acc-dark:#5B21B6; --fc-acc-light:var(--purple-light); }
+.km-sheet-bar .fc-btn { font-family:inherit; cursor:pointer; }
+.km-sheet-gap { flex:1; }
+.km-key-toggle { display:inline-flex; align-items:center; gap:7px; padding:0 6px; font-size:13.5px; font-weight:800; cursor:pointer; }
+.km-key-toggle input { width:17px; height:17px; accent-color:var(--purple-dark); }
+.km-sheet-scroll { flex:1; overflow:auto; padding:24px 14px 40px; }
+.km-sheet { box-sizing:border-box; width:100%; max-width:816px; margin:0 auto; padding:48px 56px; border-radius:6px; background:#fff; color:#1d1a22; box-shadow:0 10px 40px rgba(0,0,0,.35); font-family:inherit; line-height:1.5; }
+.km-sheet-who { display:flex; gap:28px; font-size:14px; font-weight:800; color:#4b4552; }
+.km-sheet-who span { display:flex; flex:1; align-items:flex-end; gap:8px; }
+.km-sheet-who span:last-child { flex:.5; }
+.km-sheet-who i { flex:1; border-bottom:1.5px solid #4b4552; height:1.1em; }
+.km-sheet h1 { margin:28px 0 2px; font-size:26px; font-weight:900; line-height:1.2; color:#1d1a22; }
+.km-sheet-subject { margin:0; font-size:13px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; color:#7C3AED; }
+.km-sheet-inst { margin:10px 0 0; font-size:15px; font-weight:600; color:#4b4552; }
+.km-problems { margin:24px 0 0; padding-left:28px; }
+.km-problems > li { margin:0 0 26px; padding-left:4px; font-size:15.5px; font-weight:700; }
+.km-problems > li::marker { font-weight:900; }
+.km-q { white-space:pre-wrap; }
+.km-choices { margin:8px 0 0; padding-left:26px; font-weight:600; }
+.km-choices li { margin:3px 0; }
+.km-write.line { display:flex; align-items:flex-end; gap:8px; max-width:340px; margin-top:12px; font-size:13px; font-weight:700; color:#6b6472; }
+.km-write.line i { flex:1; border-bottom:1.5px solid #9a93a1; height:1.2em; }
+.km-write.lines { margin-top:6px; }
+.km-write.lines i { display:block; height:30px; border-bottom:1.5px solid #c9c3cf; }
+.km-write.box { height:150px; margin-top:10px; border:1.5px solid #c9c3cf; border-radius:10px; }
+.km-key { margin-top:34px; padding-top:20px; border-top:2px dashed #c9c3cf; }
+.km-key h2 { margin:0 0 10px; font-size:18px; font-weight:900; color:#1d1a22; }
+.km-key ol { margin:0; padding-left:28px; font-size:14.5px; font-weight:600; }
+.km-key li { margin:4px 0; }
+.km-no-key .km-key { display:none; }
+.km-sheet-foot { margin:34px 0 0; text-align:center; font-size:12px; font-weight:800; color:#9a93a1; }
+@media (max-width:640px) {
+  .km-sheet { padding:28px 20px; }
+  .km-sheet-bar { padding:8px 10px; }
+  .km-sheet-gap { display:none; }
+}
+
+/* Print only the sheet, at full size (desktop-fit.js zooms short screens). */
+@media print {
+  html.km-printing, html.km-printing body { zoom:1 !important; height:auto !important; min-height:0 !important; overflow:visible !important; background:#fff !important; }
+  html.km-printing::before, html.km-printing::after, html.km-printing body::before, html.km-printing body::after { display:none !important; }
+  html.km-printing body > *:not(.km-sheet-wrap) { display:none !important; }
+  html.km-printing .km-sheet-wrap { position:static; display:block; background:none; animation:none; }
+  html.km-printing .km-sheet-bar { display:none !important; }
+  html.km-printing .km-sheet-scroll { overflow:visible; padding:0; }
+  html.km-printing .km-sheet { max-width:none; padding:0; border-radius:0; box-shadow:none; }
+  html.km-printing .km-problems > li { break-inside:avoid; page-break-inside:avoid; }
+  html.km-printing .km-key { break-before:page; page-break-before:always; margin-top:0; padding-top:0; border-top:none; }
+  html.km-printing .km-sheet * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}

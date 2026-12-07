@@ -23,6 +23,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { tierOf, LIMITS, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
 import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
+import { make } from "./_make.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -363,6 +364,8 @@ export default async function handler(req, res) {
 
   const body    = req.body && typeof req.body === "object" ? req.body : {};
   if (body.quiz != null) return quizChoices(res, uid, body.quiz);
+  // Mega Knox: Knox makes a study picture or a printable worksheet (api/_make.js).
+  if (body.make != null) return make(res, { db, uid, body, startedAt });
   const doc     = body.document;
   // A PDF/Word file read in the browser (doc-extract.js): its text, capped
   // at the same 30,000 characters as Ask Knox.

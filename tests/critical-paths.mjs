@@ -2499,3 +2499,170 @@ test('Community decks earn the fact-check badge only when the entire deck was in
     assert.equal(res.body.checked, count === 3);
   }
 });
+
+// ── Mega Knox makes pictures and worksheets (api/_make.js, January 2027) ──
+function makeFetch({ flagged = false, image = {}, worksheet = null, missingModels = [] } = {}) {
+  const calls = [];
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    url = String(url);
+    calls.push({ url, body });
+    if (url.endsWith('/moderations')) return { ok: true, json: async () => ({ results: body.input.map(() => ({ flagged })) }) };
+    if (url.endsWith('/images/generations')) {
+      if (missingModels.includes(body.model)) return { ok: false, status: 404, text: async () => `The model '${body.model}' does not exist or you do not have access to it.` };
+      if (image.status) return { ok: false, status: image.status, text: async () => image.text || 'Internal server error' };
+      return { ok: true, json: async () => ({ data: [{ b64_json: 'QUJDRA==' }] }) };
+    }
+    if (url.endsWith('/chat/completions')) return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(worksheet) } }] }) };
+    throw new Error('Unexpected request ' + url);
+  };
+  const of = part => calls.filter(c => c.url.endsWith(part));
+  return { fetch, calls, of };
+}
+const makeDay = () => new Date().toISOString().slice(0, 10);
+
+test('Knox makes: pictures and worksheets are Mega Knox only', async () => {
+  for (const user of [{ plan: 'free' }, { plan: 'super' }, { plan: 'free', plusUntil: Date.now() + 86400000 }]) {
+    const { db, store } = memoryDb();
+    store.set('users/u1', user);
+    const ai = makeFetch();
+    const handler = await load('api/generate-flashcards.js', { db, fetch: ai.fetch });
+    for (const body of [{ make: 'image', prompt: 'a plant cell', use: 'card' }, { make: 'worksheet', topic: 'two-step equations' }]) {
+      const res = response();
+      await handler(deckReq(body), res);
+      assert.equal(res.code, 403);
+      assert.equal(res.body.mega, true);
+    }
+    assert.equal(ai.calls.length, 0, 'nothing is sent to OpenAI');
+    assert.equal(store.has('users/u1/usage/make'), false);
+  }
+  const { db } = memoryDb();
+  const res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: makeFetch().fetch }))(deckReq({ make: 'video', prompt: 'x' }), res);
+  assert.equal(res.code, 400);
+});
+
+test('Knox makes: a Mega Knox picture is checked, drawn as a study picture and counted', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max' });
+  const ai = makeFetch();
+  const handler = await load('api/generate-flashcards.js', { db, fetch: ai.fetch });
+  let res = response();
+  await handler(deckReq({ make: 'image', prompt: 'the parts of a plant cell', use: 'card', context: 'Card front: What makes plant cells different?' }), res);
+  assert.equal(res.code, 200);
+  assert.equal(res.body.image, 'data:image/jpeg;base64,QUJDRA==');
+  assert.equal(JSON.stringify(ai.of('/moderations')[0].body.input), JSON.stringify(['the parts of a plant cell', 'Card front: What makes plant cells different?']));
+  const draw = ai.of('/images/generations')[0].body;
+  assert.equal(draw.model, 'gpt-image-2.6-flare');
+  assert.equal(draw.size, '1024x1024', 'flashcard pictures are square');
+  assert.equal(draw.output_format, 'jpeg');
+  assert.match(draw.prompt, /flashcard/);
+  assert.match(draw.prompt, /the parts of a plant cell/);
+  assert.match(draw.prompt, /textbook/);
+  assert.equal(draw.safety_identifier.length, 32);
+  assert.doesNotMatch(draw.safety_identifier, /u1/, 'the account id is hashed');
+  assert.equal(store.get('users/u1/usage/make').image, 1);
+
+  res = response();
+  await handler(deckReq({ make: 'image', prompt: 'the water cycle' }), res);
+  assert.equal(res.code, 200);
+  assert.equal(ai.of('/images/generations')[1].body.size, '1536x1024', 'pictures for notes are wide');
+  assert.match(ai.of('/images/generations')[1].body.prompt, /labels/);
+  assert.equal(store.get('users/u1/usage/make').image, 2);
+
+  res = response();
+  await handler(deckReq({ make: 'image', prompt: 'hi' }), res);
+  assert.equal(res.code, 400, 'too short to draw');
+});
+
+test('Knox makes: a renamed picture model falls back to the next one', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max' });
+  const ai = makeFetch({ missingModels: ['gpt-image-2.6-flare'] });
+  const res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'image', prompt: 'a volcano cross-section' }), res);
+  assert.equal(res.code, 200);
+  assert.equal(JSON.stringify(ai.of('/images/generations').map(c => c.body.model)), JSON.stringify(['gpt-image-2.6-flare', 'gpt-image-2.5-flare']));
+
+  const chosen = makeFetch();
+  await (await load('api/generate-flashcards.js', { db, fetch: chosen.fetch, env: { KNOX_IMAGE_MODEL: 'gpt-image-9' } }))(deckReq({ make: 'image', prompt: 'a volcano cross-section' }), response());
+  assert.equal(chosen.of('/images/generations')[0].body.model, 'gpt-image-9', 'KNOX_IMAGE_MODEL is tried first');
+});
+
+test('Knox makes: flagged requests, the daily limit and failures cost nothing', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max' });
+  let ai = makeFetch({ flagged: true });
+  let res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'image', prompt: 'something not for school' }), res);
+  assert.equal(res.code, 422);
+  assert.match(res.body.error, /study pictures/);
+  assert.equal(ai.of('/images/generations').length, 0);
+  assert.equal(store.has('users/u1/usage/make'), false);
+
+  store.set('users/u1/usage/make', { day: makeDay(), image: 30, worksheet: 0 });
+  ai = makeFetch();
+  res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'image', prompt: 'a plant cell' }), res);
+  assert.equal(res.code, 429);
+  assert.equal(ai.of('/images/generations').length, 0);
+
+  store.set('users/u1/usage/make', { day: '2026-01-01', image: 30, worksheet: 20 });
+  res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'image', prompt: 'a plant cell' }), res);
+  assert.equal(res.code, 200, 'a new day starts over');
+  assert.equal(plain(store.get('users/u1/usage/make')).image, 1);
+
+  for (const [image, code] of [[{ status: 500 }, 502], [{ status: 400, text: 'Your request was rejected by the safety system.' }, 422], [{ status: 429 }, 429]]) {
+    res = response();
+    await (await load('api/generate-flashcards.js', { db, fetch: makeFetch({ image }).fetch }))(deckReq({ make: 'image', prompt: 'a plant cell' }), res);
+    assert.equal(res.code, code);
+    assert.equal(store.get('users/u1/usage/make').image, 1, 'a failed picture gives the day’s use back');
+  }
+});
+
+test('Knox makes: a Mega Knox worksheet is written and cleaned up for printing', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max' });
+  const ai = makeFetch({ worksheet: {
+    error: '', title: 'Two-Step Equations', subject: 'Algebra', instructions: 'Solve each equation.',
+    problems: [
+      { question: 'Solve 2x + 3 = 13', choices: [], answer: 'x = 5 (subtract 3, then divide by 2)', space: 'box' },
+      { question: 'Which is the solution of 3x - 1 = 8?', choices: ['x = 1', 'x = 2', 'x = 3', 'x = 4'], answer: 'x = 3', space: 'line' },
+      { question: 'Fill in: to undo + 4, you ____ 4.', choices: ['subtract'], answer: 'subtract', space: 'scribble' },
+      { question: 'No answer here', choices: [], answer: '', space: 'line' },
+      { question: 'Solve x/2 - 1 = 4', choices: [], answer: 'x = 10', space: 'line' },
+    ],
+  } });
+  const res = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'worksheet', topic: 'two-step equations', count: 5, context: 'Knox explained 2x + 3 = 11.' }), res);
+  assert.equal(res.code, 200);
+  const ws = plain(res.body.worksheet);
+  assert.equal(ws.title, 'Two-Step Equations');
+  assert.equal(ws.subject, 'Algebra');
+  assert.equal(ws.problems.length, 4, 'a problem without an answer is dropped');
+  assert.deepEqual(ws.problems[1].choices, ['x = 1', 'x = 2', 'x = 3', 'x = 4']);
+  assert.deepEqual(ws.problems[2].choices, [], 'one choice is not multiple choice');
+  assert.equal(ws.problems[2].space, 'lines');
+  const call = ai.of('/chat/completions')[0].body;
+  assert.equal(call.response_format.type, 'json_schema');
+  assert.match(call.messages[0].content, /Write exactly 5 problems/);
+  assert.match(call.messages[1].content, /<topic>\ntwo-step equations\n<\/topic>/);
+  assert.match(call.messages[1].content, /Knox explained 2x \+ 3 = 11/);
+  assert.equal(store.get('users/u1/usage/make').worksheet, 1);
+
+  const odd = makeFetch({ worksheet: { error: '', title: 't', subject: '', instructions: '', problems: [{ question: 'q', choices: [], answer: 'a', space: 'line' }, { question: 'q2', choices: [], answer: 'a2', space: 'line' }, { question: 'q3', choices: [], answer: 'a3', space: 'line' }] } });
+  await (await load('api/generate-flashcards.js', { db, fetch: odd.fetch }))(deckReq({ make: 'worksheet', topic: 'fractions', count: 7 }), response());
+  assert.match(odd.of('/chat/completions')[0].body.messages[0].content, /Write exactly 10 problems/, 'only 5, 10, 15 or 20 problems');
+});
+
+test('Knox makes: a worksheet Knox won’t write gives the day’s use back', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max' });
+  const res = response();
+  const ai = makeFetch({ worksheet: { error: 'Knox makes worksheets for schoolwork. Try a school topic!', title: '', subject: '', instructions: '', problems: [] } });
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch }))(deckReq({ make: 'worksheet', topic: 'my crush' }), res);
+  assert.equal(res.code, 422);
+  assert.equal(res.body.error, 'Knox makes worksheets for schoolwork. Try a school topic!');
+  assert.equal(store.get('users/u1/usage/make').worksheet, 0);
+});
