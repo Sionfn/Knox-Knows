@@ -33,7 +33,10 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = 'kx-sel';
       b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
       b.innerHTML = `<span class="kx-text"></span>${CHEV}`;
-      sel.before(wrap); wrap.append(sel, b);
+      // Knox's button goes first: a <label> clicks the first control inside it,
+      // so with the hidden <select> first, tapping the row (not the button)
+      // opened Apple's own menu instead of Knox's.
+      sel.before(wrap); wrap.append(b, sel);
       sel.classList.add('kx-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
       sel._kx = b; sync(sel);
       sel.addEventListener('change', () => sync(sel));
