@@ -1823,6 +1823,22 @@ test('Two plans: admins can comp Plus, Mega or a Knox Ambassador (Mega); a Mega 
   assert.equal(store.get(code).tier, 'mega');
 });
 
+test('Gift codes: admins can make 3-day and 7-day Plus and Mega codes, which are never sold', async () => {
+  const { db, store } = memoryDb();
+  const admin = await load('api/admin-comp.js', { db, adminUid: 'u1' });
+  for (const [gift, tier, days, label] of [['3d', 'plus', 3, /Knox Plus · 3 days/], ['7d', 'plus', 7, /Knox Plus · 7 days/], ['mega-3d', 'mega', 3, /Mega Knox · 3 days/], ['mega-7d', 'mega', 7, /Mega Knox · 7 days/]]) {
+    const before = new Set(store.keys());
+    const r = response();
+    await admin({ method: 'POST', headers: { authorization: 'Bearer test' }, body: { action: 'gift-codes', gift, count: 1 } }, r);
+    assert.equal(r.code, 200, gift);
+    assert.match(r.body.label, label);
+    const made = [...store.keys()].find(k => k.startsWith('giftCodes/') && !before.has(k));
+    assert.deepEqual([store.get(made).tier, store.get(made).days], [tier, days]);
+  }
+  const gifts = await import('../api/_gifts.js');
+  for (const short of ['3d', '7d', 'mega-3d', 'mega-7d']) assert.equal(Object.hasOwn(gifts.GIFTS, short), false, `${short} can't be bought`);
+});
+
 test('Two plans: switching to a Mega Knox price makes the account Mega; a comped Mega member keeps Mega when their subscription ends', async () => {
   const { db, store } = memoryDb();
   store.set('users/u1', { plan: 'super', planStatus: 'active', stripeCustomerId: 'cus_1', stripeSubscription: 'sub_1' });

@@ -22,6 +22,15 @@ export const GIFTS = {
   "mega-12m": { tier: "mega", name: "Mega Knox", label: "12 months", days: 365, cents: 9999 },
 };
 
+// Short ones for admin giveaways only (never sold: checkout and the webhook use GIFTS).
+export const ADMIN_GIFTS = {
+  ...GIFTS,
+  "3d":      { tier: "plus", name: "Knox Plus", label: "3 days", days: 3, cents: 0 },
+  "7d":      { tier: "plus", name: "Knox Plus", label: "7 days", days: 7, cents: 0 },
+  "mega-3d": { tier: "mega", name: "Mega Knox", label: "3 days", days: 3, cents: 0 },
+  "mega-7d": { tier: "mega", name: "Mega Knox", label: "7 days", days: 7, cents: 0 },
+};
+
 // Flame codes (admin giveaways): unlock a flame look instead of plan time.
 export const FLAME_GIFTS = {
   slime:  { name: "🟢 Slime Flame" },

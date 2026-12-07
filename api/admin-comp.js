@@ -3,7 +3,7 @@
 //   GET  → list every user currently given free Knox Plus
 //   POST { action: 'grant',  email, note? } → give free Knox Plus
 //   POST { action: 'revoke', uid }          → take it back
-//   POST { action: 'gift-codes', gift: '1m'|'3m'|'12m', count, uses?, note? }  (uses = people per code)
+//   POST { action: 'gift-codes', gift: '3d'|'7d'|'1m'|'3m'|'12m' (mega-… for Mega Knox), count, uses?, note? }  (uses = people per code)
 //        → make Knox Plus gift codes (giveaways; see api/_gifts.js)
 //   POST { action: 'flame-codes', flame: 'slime'|'galaxy', count, uses?, note? }  (uses = people per code)
 //        → make codes that unlock a flame look (giveaways)
@@ -18,7 +18,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { GIFTS, FLAME_GIFTS, createGiftCodes, formatCode } from "./_gifts.js";
+import { ADMIN_GIFTS, FLAME_GIFTS, createGiftCodes, formatCode } from "./_gifts.js";
 import { MEGA_PLAN, PLUS_PLAN } from "./_plans.js";
 
 if (!getApps().length) {
@@ -63,9 +63,9 @@ export default async function handler(req, res) {
     if (body.action === "grant") return await grant(res, body, decoded.uid);
     if (body.action === "revoke") return await revoke(res, body);
     if (body.action === "gift-codes") {
-      const g = Object.hasOwn(GIFTS, body.gift) ? GIFTS[body.gift] : null;
+      const g = Object.hasOwn(ADMIN_GIFTS, body.gift) ? ADMIN_GIFTS[body.gift] : null;
       const count = Math.floor(Number(body.count) || 1);
-      if (!g || count < 1 || count > 50) return res.status(400).json({ error: "Choose 1, 3 or 12 months and 1–50 codes." });
+      if (!g || count < 1 || count > 50) return res.status(400).json({ error: "Choose 3 days, 7 days, 1, 3 or 12 months and 1–50 codes." });
       const note = typeof body.note === "string" ? body.note.trim().slice(0, 200) : "";
       const maxUses = Math.floor(Number(body.uses) || 1);
       if (maxUses < 1 || maxUses > 100000) return res.status(400).json({ error: "Each code can be used by 1 to 100,000 people." });

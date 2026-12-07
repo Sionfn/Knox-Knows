@@ -829,18 +829,18 @@
   }
 
   // Picker helpers (gift codes and comped plans).
-  const GIFT_PRICES = { '1m': [9.99, 12.99], '3m': [29.99, 36.99], '12m': [79.99, 99.99] };
+  const GIFT_PRICES = { '1m': [9.99, 12.99], '3m': [29.99, 36.99], '12m': [79.99, 99.99] }; // 3 and 7 days: admin only, not sold
   function picked(name) { return document.querySelector(`[data-pick="${name}"] .choice[aria-pressed="true"]`)?.dataset.value || ''; }
   function giftCountValue() { const n = Math.round(Number(document.getElementById('giftCount')?.value)); return Number.isFinite(n) ? Math.min(50, Math.max(1, n)) : 1; }
   function giftUsesValue() { const n = Math.round(Number(document.getElementById('giftUses')?.value)); return Number.isFinite(n) ? Math.min(100000, Math.max(1, n)) : 1; }
   function giftKey() { return (picked('giftPlan') === 'mega' ? 'mega-' : '') + (picked('giftLen') || '1m'); }
   function syncPickers() {
     const mega = picked('giftPlan') === 'mega', len = picked('giftLen') || '1m', n = giftCountValue();
-    const lenText = { '1m': '1 month', '3m': '3 months', '12m': '12 months' }[len];
-    const each = GIFT_PRICES[len][mega ? 1 : 0];
+    const lenText = { '3d': '3 days', '7d': '7 days', '1m': '1 month', '3m': '3 months', '12m': '12 months' }[len];
+    const each = GIFT_PRICES[len]?.[mega ? 1 : 0];
     const summary = document.getElementById('giftSummary');
     const u = giftUsesValue();
-    if (summary) summary.innerHTML = `${n} code${n === 1 ? '' : 's'} for <b>${lenText} of ${mega ? '💎 Mega Knox' : '⚡ Knox Plus'}</b>` + (u > 1 ? ` · <b>${u.toLocaleString()} people</b> can use each` : '') + ` · worth $${each.toFixed(2)} per person`;
+    if (summary) summary.innerHTML = `${n} code${n === 1 ? '' : 's'} for <b>${lenText} of ${mega ? '💎 Mega Knox' : '⚡ Knox Plus'}</b>` + (u > 1 ? ` · <b>${u.toLocaleString()} people</b> can use each` : '') + (each ? ` · worth $${each.toFixed(2)} per person` : '');
     const go = document.getElementById('giftSubmit');
     if (go) { go.textContent = `Make ${n} code${n === 1 ? '' : 's'}`; go.classList.toggle('mega', mega); }
     const tier = picked('compTier'), give = document.getElementById('compSubmit');
@@ -909,6 +909,8 @@
           <div class="pick-row">
             <span class="pick-label" id="giftLenLabel">How long</span>
             <div class="choices" role="group" aria-labelledby="giftLenLabel" data-pick="giftLen">
+              <button type="button" class="choice" data-value="3d" aria-pressed="false">3 days</button>
+              <button type="button" class="choice" data-value="7d" aria-pressed="false">7 days</button>
               <button type="button" class="choice" data-value="1m" aria-pressed="true">1 month</button>
               <button type="button" class="choice" data-value="3m" aria-pressed="false">3 months</button>
               <button type="button" class="choice" data-value="12m" aria-pressed="false">12 months</button>
