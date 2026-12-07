@@ -11,7 +11,7 @@
 #learnReviewPanel .lr-loading summary::after { display: none; }
 #learnReviewPanel .lr-loading summary > span:last-child { animation: lrPulse 1.2s ease-in-out infinite; }
 @keyframes lrPulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { #learnReviewPanel .lr-loading summary > span:last-child { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #learnReviewPanel .lr-loading summary > span:last-child { animation: none; }
 #learnReviewPanel summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
 #learnReviewPanel details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
 /* The panel after ×: one small pill, centered where the card was. */

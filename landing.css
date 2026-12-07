@@ -541,18 +541,7 @@ html[data-theme="dark"] .kl-msg.good { color:var(--green); } html[data-theme="da
 .kl-caption { display:none; }
 
 /* Reduce Motion: everything shows its finished state, nothing moves on its own. */
-@media (prefers-reduced-motion: reduce) {
-  .kl-scene.play *, .kl-camstage.play *, .kl-flamecard svg, .kl-dots i, .kl-scanline, .kl-caret { animation:none !important; }
-  .kl-s-snap .kl-crop { top:164px; left:24px; width:208px; height:48px; }
-  .kl-s-ask .kl-me, .kl-s-ask .kl-knox, .kl-s-learn .kl-knox, .kl-s-learn .kl-feedback { opacity:1; }
-  .kl-s-ask .kl-answer { clip-path:none; } .kl-s-ask .kl-dots { opacity:0; }
-  .kl-s-learn .kl-choice.ok { background:var(--green-light); border-color:var(--green); }
-  .kl-s-cards .kl-flip-in { transform:rotateY(180deg); } .kl-s-cards .kl-grades { opacity:1; }
-  .kl-s-home .kl-flame { filter:none; opacity:1; } .kl-s-home .kl-tile em, .kl-s-home .kl-goaltext { opacity:1; } .kl-s-home .kl-goal .fg { stroke-dashoffset:0; }
-  .kl-writing { clip-path:none !important; } .kl-follow { opacity:1 !important; }
-  .kl-curve .kl-curves { clip-path:none !important; }
-  .kl-camstage .kl-crop { top:142px; left:13%; width:74%; height:50px; }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kl-scene.play *, html.knox-reduce-motion .kl-camstage.play *, html.knox-reduce-motion .kl-flamecard svg, html.knox-reduce-motion .kl-dots i, html.knox-reduce-motion .kl-scanline, html.knox-reduce-motion .kl-caret { animation:none !important; } html.knox-reduce-motion .kl-s-snap .kl-crop { top:164px; left:24px; width:208px; height:48px; } html.knox-reduce-motion .kl-s-ask .kl-me, html.knox-reduce-motion .kl-s-ask .kl-knox, html.knox-reduce-motion .kl-s-learn .kl-knox, html.knox-reduce-motion .kl-s-learn .kl-feedback { opacity:1; } html.knox-reduce-motion .kl-s-ask .kl-answer { clip-path:none; } html.knox-reduce-motion .kl-s-ask .kl-dots { opacity:0; } html.knox-reduce-motion .kl-s-learn .kl-choice.ok { background:var(--green-light); border-color:var(--green); } html.knox-reduce-motion .kl-s-cards .kl-flip-in { transform:rotateY(180deg); } html.knox-reduce-motion .kl-s-cards .kl-grades { opacity:1; } html.knox-reduce-motion .kl-s-home .kl-flame { filter:none; opacity:1; } html.knox-reduce-motion .kl-s-home .kl-tile em, html.knox-reduce-motion .kl-s-home .kl-goaltext { opacity:1; } html.knox-reduce-motion .kl-s-home .kl-goal .fg { stroke-dashoffset:0; } html.knox-reduce-motion .kl-writing { clip-path:none !important; } html.knox-reduce-motion .kl-follow { opacity:1 !important; } html.knox-reduce-motion .kl-curve .kl-curves { clip-path:none !important; } html.knox-reduce-motion .kl-camstage .kl-crop { top:142px; left:13%; width:74%; height:50px; }
 
 /* The iPhone section's phones show finished screens (no animation). */
 .kl-still .kl-me, .kl-still .kl-knox { opacity:1; }
@@ -594,8 +583,12 @@ nav.kl-modes { overflow:visible; padding-bottom:6px; }
    status bar, Dynamic Island and tab bar). */
 .kl-rec-phone::after { display:none; }
 .kl-rec-phone .kl-scene { padding:0; }
-.kl-rec { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#FFF8EC center / cover no-repeat; pointer-events:none; }
-.kl-rec-preview { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+/* Each recording is 2px bigger than its screen on every side, and the screen
+   trims it: Chrome on Windows can draw a 1px dark edge on a video inside a
+   rounded, scaled frame (the "black line on the left"). */
+.kl-rec { position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); object-fit:cover; display:block; background:#FFF8EC center / cover no-repeat; pointer-events:none; }
+.kl-rec-preview { position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); object-fit:cover; pointer-events:none; }
+.kl-browser-screen { overflow:hidden; }
 .kl-rec-stage { display:flex; justify-content:center; }
 .kl-widget .kl-emoji-flame { font-size:36px; }
 
@@ -677,7 +670,7 @@ html[data-theme="dark"] .kl-store { --edge:var(--border); border-color:var(--bor
 .kl-btn:active, .kl-store:active, #pricing.kl-pricing .pt-btn:active:not(:disabled) { transform:translateY(4px); box-shadow:0 1px 0 var(--edge); filter:none; transition-duration:.06s; }
 .kl-next:active { transform:translateY(3px); box-shadow:0 1px 0 var(--edge); filter:none; transition-duration:.06s; }
 .header-login:active, #accountBtn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--edge); transition-duration:.06s; }
-@media (prefers-reduced-motion:reduce) { .kl-btn, .kl-store, .kl-next, #pricing.kl-pricing .pt-btn { transition:none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kl-btn, html.knox-reduce-motion .kl-store, html.knox-reduce-motion .kl-next, html.knox-reduce-motion #pricing.kl-pricing .pt-btn { transition:none; }
 
 /* Binder is brown, like a real binder. */
 .m-brown { --m:#A0662E; --md:#76461A; --ml:#F6EAD9; }
@@ -730,7 +723,7 @@ html[data-theme="dark"] #pricing .kp-divider .kp-compare-title { border-color:va
 .kp-down { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--orange); color:#fff; border:2px solid var(--orange-dark); box-shadow:0 3px 0 var(--orange-dark); animation:kpBob 1.6s ease-in-out infinite; }
 .kp-down svg { width:20px; height:20px; }
 @keyframes kpBob { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(6px); } }
-@media (prefers-reduced-motion:reduce) { .kp-down { animation:none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kp-down { animation:none; }
 
 /* The table: a white card with each plan's color on its header and the Mega
    column lit up. */
@@ -1057,7 +1050,7 @@ html[data-theme="dark"] #pricing .kpf-tag { color:#FF9A4D; }
 .kgx-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .kgx-redeem { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 900; color: var(--orange); text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px) { .kgx-card { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .kgx-box { width: 160px; margin: 0 auto; } .kgx-points, .kgx-cta { justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { .kgx-box { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kgx-box { animation: none; }
 
 /* ── Dark mode keeps the colors (Dec 2026): each section wears a dark version of
    its Light color, and its circles glow softly in it — like the app's Dark,

@@ -24,7 +24,7 @@
   const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const RARITY_COLOR = { common: '#1CB0F6', rare: '#CE82FF', epic: '#FF4F57', secret: '#FFC800' };
   const RARITY_NAME = { common: 'Common', rare: 'Rare', epic: 'Epic', secret: 'Secret' };
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = () => document.documentElement.classList.contains('knox-reduce-motion');
   let threeReady = null;
   const loadThree = () => threeReady || (threeReady = window.THREE ? Promise.resolve(window.THREE) : new Promise((ok, bad) => {
     const s = document.createElement('script'); s.src = THREE_URL; s.async = true;

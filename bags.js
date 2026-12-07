@@ -19,7 +19,7 @@
   let demo = forcedDemo || (preview && new Date() < new Date('2026-12-01T00:00:00'));
   // The preview's practice bags end at midnight on Dec 1, even in a tab opened before then.
   const endPractice = () => { if (demo && !forcedDemo && new Date() >= new Date('2026-12-01T00:00:00')) { demo = false; state = null; } };
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = () => document.documentElement.classList.contains('knox-reduce-motion');
 
   const SERIES = [
     ['elf', 'Elf Knox', 'common'], ['snowman', 'Snowman Knox', 'common'], ['reindeer', 'Reindeer Knox', 'common'],

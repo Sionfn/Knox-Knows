@@ -40,7 +40,7 @@
     @keyframes extensionLoadingSpin { to { transform:rotate(360deg); } }
     #extensionLoadingRetry { display:none; padding:8px 16px; border:2px solid #FF6B00; border-radius:10px; background:white; color:#3C3C3C; font-weight:800; }
     body.extension-loading-slow #extensionLoadingRetry { display:block; }
-    @media (prefers-reduced-motion: reduce) { .extension-loading-spinner { animation:none; border-color:#FF6B00; } }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .extension-loading-spinner { animation:none; border-color:#FF6B00; }
   </style>
 <link rel="stylesheet" href="/logo-theme.css">
 <script src="/logo-theme.js" defer data-use-saved-theme></script>

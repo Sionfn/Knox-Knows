@@ -107,10 +107,7 @@ html.knox-seasonal .fall-harvest.right { right: 16px; transform: scaleX(-1); }
   html.knox-seasonal .fall-harvest { display: none; }
   html.knox-seasonal .fall-sky .fall-leaf:nth-child(n+7) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fall-leaf, .fall-leaf svg { animation: none !important; }
-  .fall-leaf { top: var(--rest, 20%); }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .fall-leaf, html.knox-reduce-motion .fall-leaf svg { animation: none !important; } html.knox-reduce-motion .fall-leaf { top: var(--rest, 20%); }
 
 /* ── App touches ─────────────────────────────────────────────────────── */
 html.knox-seasonal #welcomeScreen {

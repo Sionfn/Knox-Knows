@@ -12,7 +12,7 @@
 .ff-loading-logo { width: 76px; height: 76px; border: 4px solid var(--orange); border-radius: 22px; box-shadow: 0 5px 0 var(--orange-dark); object-fit: cover; }
 .ff-loading-spinner { width: 26px; height: 26px; border: 3px solid var(--border); border-top-color: var(--orange); border-radius: 50%; animation: ffSpin .8s linear infinite; }
 @keyframes ffSpin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ff-loading-spinner { animation: none; border-color: var(--orange); } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .ff-loading-spinner { animation: none; border-color: var(--orange); }
 
 .ff-head { text-align: center; padding: 4px 26px 0; }
 .ff-badge { display: inline-block; padding: 5px 13px; border-radius: 999px; background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); font-size: 12.5px; font-weight: 900; }
@@ -108,7 +108,7 @@
   .ff-mark { font-size: 17px; margin-top: 9px; }
   .ff-stats span { font-size: 10.5px; }
 }
-@media (prefers-reduced-motion: reduce) { .ff-day.lit .ff-mark, .ff-claim, .ff-burst span { animation: none !important; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .ff-day.lit .ff-mark, html.knox-reduce-motion .ff-claim, html.knox-reduce-motion .ff-burst span { animation: none !important; }
 
 /* Blue / Golden flame on the 🔥 streak pill (Flame Fest rewards) */
 :is(#streakFlame, .knox-flame).flame-blue { filter: hue-rotate(190deg) saturate(1.5) brightness(1.1); }
@@ -119,7 +119,7 @@
   0%, 100% { filter: sepia(1) saturate(3.5) hue-rotate(5deg) brightness(1.1) drop-shadow(0 0 3px rgba(242,183,5,.7)); }
   50% { filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.35) drop-shadow(0 0 8px rgba(255,214,90,1)); }
 }
-@media (prefers-reduced-motion: reduce) { :is(#streakFlame, .knox-flame).flame-gold { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion :is(#streakFlame, .knox-flame).flame-gold { animation: none; }
 
 /* Sidebar Flame Fest card: warm orange, not the blue of the other cards. */
 html .sidebar-extension-card.sidebar-flame-card { border-color: var(--orange) !important; background: color-mix(in srgb, var(--orange) 10%, var(--surface)) !important; color: var(--text) !important; }
@@ -151,7 +151,7 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
   80% { transform: translateY(5px) scale(.85, 1.25); opacity: 1; }
   100% { transform: translateY(8px) scale(.5); opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .slime-flame .slime-body, .slime-flame .slime-drip { animation: none; } .slime-flame .slime-drip { opacity: 0; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .slime-flame .slime-body, html.knox-reduce-motion .slime-flame .slime-drip { animation: none; } html.knox-reduce-motion .slime-flame .slime-drip { opacity: 0; }
 
 /* 💎 Diamond Flame (Mega Knox, Flame Fest week 2): icy, bright and glowing */
 :is(#streakFlame, .knox-flame).flame-diamond { filter: hue-rotate(165deg) saturate(.75) brightness(1.45) contrast(1.05) drop-shadow(0 0 3px rgba(170, 235, 255, .95)) drop-shadow(0 0 1px #fff); }
@@ -264,17 +264,12 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
 @keyframes fpHalo { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.14); opacity: 1; } }
 @keyframes fpFloor { 0%, 100% { transform: scaleX(.85); } 50% { transform: scaleX(1.1); } }
 @keyframes fpEmber { 0% { transform: translateY(0) scale(1); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-96px) scale(.3); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .fp-rotor { animation: none; transform: rotateY(-20deg) rotateX(6deg); }
-  .fp-halo, .fp-floor, .fp-layer .knox-flame > svg, .fp-layer .slime-flame * { animation: none !important; }
-  .fp-embers { display: none; }
-  .flame-peek { transition: opacity .16s ease; transform: none; }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .fp-rotor { animation: none; transform: rotateY(-20deg) rotateX(6deg); } html.knox-reduce-motion .fp-halo, html.knox-reduce-motion .fp-floor, html.knox-reduce-motion .fp-layer .knox-flame > svg, html.knox-reduce-motion .fp-layer .slime-flame * { animation: none !important; } html.knox-reduce-motion .fp-embers { display: none; } html.knox-reduce-motion .flame-peek { transition: opacity .16s ease; transform: none; }
 /* Holding a flame: it swells until the peek opens (scale, so the looks' own filters keep running). */
 :is(#streakPill, .ff-myflame-icon, .discord-slime-badge, .ff-style) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 :is(#streakPill, .discord-slime-badge, .ff-style) .knox-flame, #streakFlame, .ff-myflame-icon { display: inline-block; transition: scale .2s ease-out; }
 .fp-charging :is(#streakFlame, .knox-flame), .fp-charging:is(.knox-flame) { scale: 1.45; transition: scale 1.5s ease-in; }
-@media (prefers-reduced-motion: reduce) { .fp-charging :is(#streakFlame, .knox-flame), .fp-charging:is(.knox-flame) { scale: 1; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .fp-charging :is(#streakFlame, .knox-flame), html.knox-reduce-motion .fp-charging:is(.knox-flame) { scale: 1; }
 
 /* Slime in the 3D peek: iPhone doesn't redraw animations inside the darkened
    back layers, so only the front wobbled. Wobble every layer as one instead
@@ -290,7 +285,7 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
   60% { scale: 1.05 .96; }
   80% { scale: .98 1.02; }
 }
-@media (prefers-reduced-motion: reduce) { .fp-layer:has(.flame-slime) { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .fp-layer:has(.flame-slime) { animation: none; }
 
 /* 🌌 Galaxy Flame (website subscribers): flickers, its nebula colors drift,
    stars twinkle inside and two sparks orbit it. */
@@ -310,7 +305,7 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
 @keyframes galaxyCore { 0%,100% { opacity:.75; transform:scale(.92); } 50% { opacity:1; transform:scale(1.06); } }
 @keyframes galaxyTwinkle { 0%,100% { opacity:.25; transform:scale(.6); } 50% { opacity:1; transform:scale(1.25); } }
 @keyframes galaxyOrbit { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion:reduce) { .galaxy-flame *, .galaxy-flame { animation:none!important; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .galaxy-flame *, html.knox-reduce-motion .galaxy-flame { animation:none!important; }
 @keyframes galaxyHue { 0%,100% { filter:hue-rotate(0deg) saturate(1.15); } 33% { filter:hue-rotate(28deg) saturate(1.35); } 66% { filter:hue-rotate(-22deg) saturate(1.25); } }
 .galaxy-flame .galaxy-swirl { transform-box:fill-box; transform-origin:center; animation:galaxySwirl 3.2s ease-in-out infinite; }
 .galaxy-flame .galaxy-swirl.g2 { animation-duration:2.6s; animation-direction:reverse; }
@@ -394,4 +389,4 @@ html[data-theme="dark"]:not(.knox-seasonal) .ff-rarity { color:var(--r); }
 /* In the 3D peek they keep their own animations (no fire flicker on top), and the flame-look picker stays still. */
 .fp-layer :is(.flame-frost, .flame-ruby) > svg { animation: none; }
 .ff-style :is(.frost-flame, .ruby-flame) { filter: none; }
-@media (prefers-reduced-motion: reduce) { .frost-flame *, .ruby-flame * { animation: none !important; } .frost-flame .fs { opacity: .9; } .ruby-flame .rg { opacity: 0; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .frost-flame *, html.knox-reduce-motion .ruby-flame * { animation: none !important; } html.knox-reduce-motion .frost-flame .fs { opacity: .9; } html.knox-reduce-motion .ruby-flame .rg { opacity: 0; }

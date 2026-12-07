@@ -80,7 +80,7 @@
 .kb3-confetti i { position: absolute; left: 50%; top: 40%; width: 10px; height: 15px; border-radius: 3px; background: var(--c); animation: kb3Confetti var(--d) var(--delay) cubic-bezier(.2, .75, .4, 1) both; }
 .kb3-confetti i:nth-child(3n) { border-radius: 50%; width: 10px; height: 10px; }
 @keyframes kb3Confetti { 0% { transform: translate(-50%, -50%) rotate(0) scale(.4); opacity: 1; } 28% { transform: translate(calc(var(--x) * .75), var(--y)) rotate(calc(var(--r) * .35)) scale(1); opacity: 1; } 100% { transform: translate(var(--x), 70vh) rotate(var(--r)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .kb3-stage *, .kb3-stage { animation: none !important; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kb3-stage *, html.knox-reduce-motion .kb3-stage { animation: none !important; }
 
 @keyframes kb3Thud { 30% { transform: translate(-3px, 2px); } 60% { transform: translate(3px, -2px); } }
 

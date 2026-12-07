@@ -48,7 +48,7 @@ html.knox-seasonal .subject-showcase-card.test-prep { --subject-tint:#F3DDD5; --
  html.knox-seasonal .fall-leaf { opacity:.25; }
  html.knox-seasonal #home .hero-badge::after { content:none; }
 }
-@media(prefers-reduced-motion:reduce) { html.knox-seasonal .fall-leaf { animation:none!important; top:var(--rest); } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion.knox-seasonal .fall-leaf { animation:none!important; top:var(--rest); }
 
 /* A quiet seasonal visitor shared by Ask Knox and Learn. */
 html.knox-seasonal { --danger-bg:#F7E3DA; --danger-border:#DDAA98; }
@@ -65,10 +65,7 @@ html.knox-seasonal :is(#welcomeScreen,#chatThread,#learnModeBar) { position:rela
 @keyframes turkey-run { 0% { left:-100px; } 60%, 100% { left:calc(100% + 10px); } }
 @keyframes turkey-bob { to { transform:translateY(-3px) rotate(2deg); } }
 @keyframes turkey-stride { from { transform:rotate(-24deg); } to { transform:rotate(24deg); } }
-@media(prefers-reduced-motion:reduce) {
- html.knox-seasonal .harvest-turkey { animation:none; left:auto; right:16px; }
- .turkey-body,.turkey-leg { animation:none; }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion.knox-seasonal .harvest-turkey { animation:none; left:auto; right:16px; } html.knox-reduce-motion .turkey-body, html.knox-reduce-motion .turkey-leg { animation:none; }
 
 /* Shared autumn framing for the app and landing hero. No ground strip. */
 .harvest-trunk,.harvest-corn { display:none; }
@@ -187,7 +184,4 @@ html.knox-seasonal .fall-leaf {
 }
 html.knox-seasonal .fall-leaf svg { animation:fallSway var(--sway,4s) ease-in-out infinite alternate; }
 @media(max-width:768px) { html.knox-seasonal .fall-leaf { opacity:.25; } }
-@media(prefers-reduced-motion:reduce) {
- html.knox-seasonal .fall-leaf { animation:none!important; top:var(--rest); opacity:.55; }
- html.knox-seasonal .fall-leaf svg { animation:none!important; transform:rotate(14deg); }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion.knox-seasonal .fall-leaf { animation:none!important; top:var(--rest); opacity:.55; } html.knox-reduce-motion.knox-seasonal .fall-leaf svg { animation:none!important; transform:rotate(14deg); }

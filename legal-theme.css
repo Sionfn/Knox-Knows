@@ -120,7 +120,7 @@ body.page-loading #pageLoading { display:flex; }
 .page-loading-status { margin:0; font-size:14px; font-weight:700; color:var(--lg-muted); }
 .page-loading-spinner { width:26px; height:26px; border:3px solid var(--lg-border); border-top-color:#FF6B00; border-radius:50%; animation:pageLoadingSpin .8s linear infinite; }
 @keyframes pageLoadingSpin { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .page-loading-spinner { animation:none; border-color:#FF6B00; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .page-loading-spinner { animation:none; border-color:#FF6B00; }
 
 /* Match the LANDING loader exactly, not the legal article's darker palette.
    Explicit site theme only: a dark OS must never recolor a light/fall return. */
@@ -130,7 +130,7 @@ html.knox-seasonal[data-theme="dark"] #pageLoading { --loader-page:#FBF3E5; --lo
 #pageLoading .page-loading-content { background:var(--loader-card); border-color:var(--loader-border); box-shadow:0 6px 0 var(--loader-border),0 0 40px rgba(255,107,0,.08); }
 #pageLoading .page-loading-status { color:var(--loader-muted); }
 #pageLoading .page-loading-spinner { border-color:var(--loader-border); border-top-color:#FF6B00; }
-@media (prefers-reduced-motion: reduce) { #pageLoading .page-loading-spinner { border-color:#FF6B00; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #pageLoading .page-loading-spinner { border-color:#FF6B00; }
 
 /* ── Top bar (Dec 2026): the light Knox bar, like the website and the app
    (not the old solid orange). Dark looks use the page's dark card color. ── */

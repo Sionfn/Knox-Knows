@@ -207,4 +207,4 @@ html[data-theme="dark"] .ks-tag.wait { color: #FFB074; }
   #ksPanel .ks-head { padding-top: max(14px, env(safe-area-inset-top)); }
   html.ks-open, html.ks-open body { overflow: hidden; }
 }
-@media (prefers-reduced-motion: reduce) { #ksPanel, .ks-l-icon { transition: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #ksPanel, html.knox-reduce-motion .ks-l-icon { transition: none; }

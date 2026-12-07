@@ -280,3 +280,17 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   }
   assert.equal((index.match(/<span data-free-cap>100<\/span>/g) || []).length, 4);
 });
+
+test('Dec 6: Knox has its own Reduce motion switch (gaming tweaks / Low Power Mode no longer freeze animations); recordings are trimmed 2px (Windows black line)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const files = readdirSync(new URL('../', import.meta.url)).filter(f => /\.(css|js|html)$/.test(f));
+  for (const f of files) assert.doesNotMatch(src(f), /prefers-reduced-motion/, f + ' follows the computer motion setting');
+  const app = src('app.html');
+  assert.match(app, /<b>Reduce motion<\/b>/);
+  assert.match(app, /localStorage\.setItem\('knoxReduceMotion', v \? '1' : '0'\)/);
+  for (const f of ['app.html', 'index.html', 'terms.html', 'privacy.html', 'refund.html', 'updates.html', 'reviews.html', 'deck.html'])
+    assert.match(src(f), /localStorage\.getItem\('knoxReduceMotion'\)\s*===\s*'1'\)\s*document\.documentElement\.classList\.add\('knox-reduce-motion'\)/, f);
+  assert.match(app, /html\.knox-reduce-motion \*, html\.knox-reduce-motion \*::before, html\.knox-reduce-motion \*::after \{ animation-duration: 0\.01ms !important;/);
+  assert.match(src('bags3d.js'), /classList\.contains\('knox-reduce-motion'\)/);
+  assert.match(src('landing.css'), /\.kl-rec \{ position:absolute; inset:-2px; width:calc\(100% \+ 4px\); height:calc\(100% \+ 4px\);/);
+});

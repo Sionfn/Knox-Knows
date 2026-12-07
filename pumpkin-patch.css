@@ -50,7 +50,7 @@ html.knox-seasonal .harvest-sun{width:220px;height:220px;background:#F4D28C55;bo
  html.knox-seasonal .harvest-sun{width:160px;height:160px;top:-65px;right:-65px}
 }
 @media(max-width:400px){html.knox-seasonal .patch-left,html.knox-seasonal .patch-right{--cluster-width:220px}html.knox-seasonal .patch-left{left:-43px}html.knox-seasonal .patch-right{right:-52px}html.knox-seasonal :is(#welcomeScreen,#home)>.pumpkin-patch{height:150px;min-height:150px;flex-basis:150px}}
-@media(prefers-reduced-motion:reduce){html.knox-seasonal .pumpkin-patch .harvest-turkey{left:48%;animation:none!important}html.knox-seasonal .pumpkin-patch :is(.turkey-body,.turkey-leg){animation:none!important}}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion.knox-seasonal .pumpkin-patch .harvest-turkey {left:48%;animation:none!important} html.knox-reduce-motion.knox-seasonal .pumpkin-patch :is(.turkey-body,.turkey-leg) {animation:none!important}
 /* Big screens: a taller patch so the scene isn't tiny under all that space. */
 @media(min-width:1400px) and (min-height:880px){
  html.knox-seasonal :is(#welcomeScreen,#home)>.pumpkin-patch{height:232px;min-height:232px;flex-basis:232px}

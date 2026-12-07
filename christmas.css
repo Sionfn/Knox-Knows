@@ -59,7 +59,7 @@ html.knox-christmas #home.kl-hero { background: #F3F8FC; }
 .xmas-flake.is-flake { background: none; border: 0; border-radius: 0; }
 .xmas-flake svg { display: block; width: 100%; height: 100%; }
 @keyframes xmasFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--drift), 52vh) rotate(160deg); } to { transform: translate(calc(var(--drift) * -.4), 106vh) rotate(320deg); } }
-@media (prefers-reduced-motion: reduce) { .xmas-flake { animation: none; top: var(--rest); } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .xmas-flake { animation: none; top: var(--rest); }
 
 /* String lights (drawn to the real width by theme.js) */
 .xmas-lights-host { display: none; }
@@ -146,7 +146,7 @@ html.knox-christmas .kl-final > :not(.xmas-deco):not(.xmas-edge) { position: rel
 .xmas-lights .xb1 { animation-delay: -1.2s; }
 .xmas-lights .xb2 { animation-delay: -2.4s; }
 @keyframes xmasBlink { 0%, 55%, 100% { opacity: 1; } 70%, 85% { opacity: .38; } }
-@media (prefers-reduced-motion: reduce) { .xmas-lights .xb { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .xmas-lights .xb { animation: none; }
 
 /* Snow in every landing section: falls the section's full height (--fall,
    set by theme.js) and only moves while the section is on screen. */
@@ -156,7 +156,7 @@ html.knox-christmas section.kl-section > .kl-wrap { position: relative; z-index:
 .xmas-snow-sec .xmas-flake { animation-name: xmasFallSec; animation-duration: calc(var(--d) * var(--dm, 1)); animation-play-state: paused; }
 .xmas-snow-sec.xmas-run .xmas-flake { animation-play-state: running; }
 @keyframes xmasFallSec { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--drift), calc(var(--fall, 800px) * .5)) rotate(160deg); } to { transform: translate(calc(var(--drift) * -.4), calc(var(--fall, 800px) + 40px)) rotate(320deg); } }
-@media (prefers-reduced-motion: reduce) { .xmas-snow-sec .xmas-flake { animation: none; top: var(--rest); } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .xmas-snow-sec .xmas-flake { animation: none; top: var(--rest); }
 
 /* ── Christmas night (html.knox-christmas.knox-xmas-night, built on Dark) ──
    A night-blue sky, moonlit snow, softly glowing lights, a moon and stars.

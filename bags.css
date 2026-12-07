@@ -103,9 +103,7 @@ html[data-theme="dark"] .kb-slot.is-missing .kb-fig { filter: brightness(0) inve
   .kb-stage-copy { align-items: center; }
   .kb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .kb-bag, .kb-bag.is-shaking, .kb-bag.is-torn .kb-bag-top, .kb-bag.is-torn .kb-bag-body, .kb-reveal-card, .kb-burst, .kb-tag.new, .kb-reveal-art { animation: none !important; }
-}
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kb-bag, html.knox-reduce-motion .kb-bag.is-shaking, html.knox-reduce-motion .kb-bag.is-torn .kb-bag-top, html.knox-reduce-motion .kb-bag.is-torn .kb-bag-body, html.knox-reduce-motion .kb-reveal-card, html.knox-reduce-motion .kb-burst, html.knox-reduce-motion .kb-tag.new, html.knox-reduce-motion .kb-reveal-art { animation: none !important; }
 
 .kb-bag-img { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .18)); }
 /* Collection rewards: one simple row of milestones out of 12 */

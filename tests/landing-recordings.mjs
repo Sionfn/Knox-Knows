@@ -32,6 +32,8 @@ function setup({ reduced = false, block = false } = {}) {
   });
   video.parentElement = frame;
   const document = Object.assign(new EventTarget(), {
+    // Knox's own Reduce motion setting is a class on <html> (not the system setting).
+    documentElement: { classList: { contains: name => reduced && name === 'knox-reduce-motion' } },
     hidden: false,
     querySelectorAll(selector) { return selector.includes('video') ? [video] : []; },
     getElementById() { return null; },
