@@ -172,8 +172,9 @@ test('Knox Plus credits ship Dec 1: 50 a day, save up to 200, typed questions un
   assert.match(ask, /const usePlusBank = tier === "plus" && !!\(image \|\| doc\)/);
   assert.match(ask, /PHOTO_CREDIT_COST \* \(1 \+ \(Array\.isArray\(pages\) \? pages\.length : 0\)\)/);
   assert.match(src('api/redeem.js'), /field === 'plusUntil' && plusCreditsOn\(\) \? \{ plusGiftLegacyUntil: giftPlusLegacyUntil\(data\) \}/);
-  assert.match(index, /<span id="kpPlusPhotos">50 credits a day for photos and files \(save up to 200\), 2 photos per message<\/span>/);
-  assert.match(index, /<span class="pt-text plus">50 credits a day\*<\/span>/);
+  // January: the pricing talks about the study bar (Plus = 5× the Free bar), not credits.
+  assert.match(index, /<span id="kpPlusQuestions">5× the Free study bar\*<\/span>/);
+  assert.match(index, /<span class="pt-text plus">5× the bar\*<\/span>/);
   assert.match(app, /<span class="ui-tag">Unlimited typed questions<\/span><\/div><\/div>\n        \$\{passBanner\('plus'\)\}\n        <div class="ui-big"><b>\$\{st\.left\}<\/b>/);
   assert.match(src('sidebar-tools.css'), /#mobileHistoryDrawer \.sq-edit \{ display:none; \}/);
 });
@@ -212,6 +213,15 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   assert.match(index, /\(display-mode: browser\) \{\n      html, body \{ background: var\(--surface\) !important; \}/);
   // Free saves 30 in December on the landing page too (same dates as the app and api/_december.js).
   assert.match(index, /window\.knoxFreeCap = function \(\) \{ var t = Date\.now\(\); return t >= Date\.parse\('2026-12-01T08:00:00Z'\) && t < Date\.parse\('2027-01-01T08:00:00Z'\) \? 30 : 20; \};/);
-  assert.equal((index.match(/<span data-free-cap>20<\/span>/g) || []).length, 4);
-  assert.match(index, /up to ' \+ window\.knoxFreeCap\(\) \+ ' saved'/);
+  assert.equal((index.match(/<span data-free-cap>/g) || []).length, 0); // January: no more credit caps on the landing
+  assert.match(index, /tag: 'Study bar, refills every 5 hours' }/); // January: the plan card shows the study bar
+});
+
+test('January: pricing, FAQ, Terms and Privacy describe the study bar, not credits', () => {
+  const index = src('index.html'), terms = src('terms.html'), priv = src('privacy.html');
+  for (const old of ['10 credits to start', '50 credits a day', '5 more every day', '5 free/day']) assert.ok(!index.includes(old), old);
+  assert.match(index, /A study bar that refills every 5 hours\*/);
+  assert.match(terms, /<strong>The study bar\.<\/strong>/);
+  assert.match(terms, /Last updated: January 2027/);
+  assert.match(priv, /how much of your study bar you've used/);
 });

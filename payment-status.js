@@ -25,7 +25,7 @@ html[data-theme="dark"] .kb-perks { background: color-mix(in srgb, var(--kb) 16%
 /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kb-card, html.knox-reduce-motion .kb-spin { animation: none; }
 `;
 const KNOX_PERKS = {
-  plus: ['⚡ Unlimited typed questions', '📷 50 photo credits a day (2 photos per message)', '📇 Bigger flashcard decks'],
+  plus: ['⚡ 5× the study bar', '📷 2 photos per message', '📇 Bigger flashcard decks'],
   mega: ['💎 The highest limits on everything', '📇 40-card decks you can customize', '🚀 Early access + the Mega Discord lounge'],
 };
 window.showKnoxBillingStatus = function () {

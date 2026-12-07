@@ -56,7 +56,7 @@
       { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'Simulations',
         text: 'Move sliders and watch math and science happen. Play ones Knox made, or have Knox build one from your words. ' + (phone() ? 'Find it in the menu, under More.' : 'Find it under More in the sidebar.') },
       { color: 'orange', target: '#sidebarControlsSlot .account-status-row, #headerUsage', icon: kIcon('flame'), title: paid ? 'Your plan and streak' : 'Your questions and streak',
-        text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'The coin shows how many questions you have. You start with 10, and get 5 more every day (you can save up to 20).') + ' Study every day to grow your streak.' + fest },
+        text: (paid ? `You’re on ${plan}, so ask as much as you like.` : 'Your study bar shows how much you have left. It refills every 5 hours, and a Boost refills it any time.') + ' Study every day to grow your streak.' + fest },
       { color: 'orange', icon: kIcon('party'), title: 'You’re all set!',
         text: 'Need help later? Open your profile menu and choose Help & support, or Show me around to see this again.',
         next: 'Ask my first question', done: true },

@@ -872,7 +872,7 @@
       : t === 'plus' && window._knoxBar ? '⚡ Knox Plus — each Knox build uses about 2% of your study bar, every simulation and setting, 25 saves. 💎 Mega Knox has no bar and adds Compare runs.'
       : t === 'plus' ? '⚡ Knox Plus — up to 20 Knox builds a day, every simulation and setting, 25 saves. 💎 Mega Knox adds 100 builds a day and Compare runs.'
       : window._knoxBar ? 'Free — each Knox build uses 8% of your study bar; the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting.'
-      : 'Free — each Knox build costs 2 credits and uses the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting and 20 builds a day.';
+      : 'Free — each Knox build uses 8% of your study bar and the 6 starter simulations; 3 saves. ⚡ Knox Plus unlocks every simulation and setting and 20 builds a day.';
   }
   // ── Pieces shared with Flashcards (flashcards.css): the header, way cards,
   // deck cards, boxes, chips and buttons — so the Lab looks like the rest of Knox.

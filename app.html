@@ -3316,7 +3316,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
           <!-- GUEST CTA -->
           <div id="guestCta">
-            <p>You've used your free question! <strong>Sign up free</strong> for 10 questions to start, then 5 more every day — no credit card.</p>
+            <p>You've used your free question! <strong>Sign up free</strong> for your own study bar, which refills every 5 hours — no credit card.</p>
             <button onclick="openAuthModal('signup')">Sign up free</button>
           </div>
 
@@ -3833,8 +3833,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         const cfg = window.userTier === 'mega'
           ? { cls: 'mega',  icon: '💎', name: 'Mega Knox', tag: window.userAmbassador ? 'Knox Ambassador · everything Knox has' : 'Everything Knox has' }
           : planTier(plan) === 'paid'
-          ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: 'Unlimited typed questions' }
-          : { cls: 'free',  icon: '🪙', name: 'Free',      tag: `5 free/day, up to ${(window.knoxFreeCap?.() || 20)} saved` };
+          ? { cls: 'super', icon: '⚡', name: 'Knox Plus', tag: '5× the study bar' }
+          : { cls: 'free',  icon: '🪙', name: 'Free',      tag: 'Study bar, refills every 5 hours' };
         ddPlan.innerHTML = '';
         const card = document.createElement('div');
         card.className = 'dd-plan-card dd-plan-' + cfg.cls;
@@ -5946,7 +5946,7 @@ window.appCopyAnswer = function(fbId, btn) {
         '</div>' +
         '<div class="auth-body">' +
           '<div style="background:var(--cream-warm);border:2px solid var(--orange-light);border-radius:16px;padding:16px 18px;margin-bottom:20px;box-shadow:0 3px 0 var(--orange-light);">' +
-            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">10 free questions to start</strong>, plus 5 more every day (up to ' + (window.knoxFreeCap?.() || 20) + ' saved) across every subject. Type a question or snap a photo of your homework.</p>' +
+            '<p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;">You\u2019ve got <strong style="color:var(--orange);">your own study bar</strong>, which refills every 5 hours, plus 2 Boosts a week to refill it any time, across every subject. Type a question or snap a photo of your homework.</p>' +
           '</div>' +
           '<button id="welcomeStartBtn" class="auth-submit">Ask Knox your first question</button>' +
           '<button id="welcomeCloseBtn" style="width:100%;padding:11px;border-radius:12px;border:none;background:transparent;color:var(--text-light);font-size:13px;font-weight:800;font-family:inherit;">Maybe later</button>' +
