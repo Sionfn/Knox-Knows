@@ -22,7 +22,7 @@ html[data-theme="dark"] .kb-perks { background: color-mix(in srgb, var(--kb) 16%
 .kb-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--kb-dark); }
 .kb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--kb-dark); }
 .kb-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--kb) 60%, transparent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .kb-card, .kb-spin { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kb-card, html.knox-reduce-motion .kb-spin { animation: none; }
 `;
 const KNOX_PERKS = {
   plus: ['⚡ Unlimited typed questions', '📷 50 photo credits a day (2 photos per message)', '📇 Bigger flashcard decks'],

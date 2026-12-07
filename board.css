@@ -92,7 +92,7 @@ html[data-theme="dark"] .brd-tile.sled { background: color-mix(in srgb, #5CC8FA 
 .brd-token.rook .kk-ic { width: 92%; height: 92%; }
 .brd-token.hop { transition: left .19s ease-out, top .19s ease-out; animation: brdHop .21s ease-out; }
 @keyframes brdHop { 50% { transform: translate(-50%, -88%); } }
-@media (prefers-reduced-motion: reduce) { .brd-token.hop { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .brd-token.hop { animation: none; }
 
 /* Rolling */
 .brd-roll { display: flex; align-items: center; gap: 16px; margin: 16px 0 6px; padding: 12px 14px; border-radius: 18px; background: var(--cream-warm, #FFF7EE); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
@@ -104,7 +104,7 @@ html[data-theme="dark"] .brd-tile.sled { background: color-mix(in srgb, #5CC8FA 
 .brd-die:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--brd-d); }
 .brd-die.spin { animation: brdSpin .25s linear infinite; }
 @keyframes brdSpin { 25% { transform: rotate(-12deg) translateY(-4px); } 75% { transform: rotate(12deg) translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .brd-die.spin { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .brd-die.spin { animation: none; }
 .brd-pips { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; }
 .brd-pips i { display: block; width: 11px; height: 11px; margin: auto; border-radius: 50%; }
 .brd-pips i.on { background: var(--brd); }

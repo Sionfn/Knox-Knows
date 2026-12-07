@@ -595,7 +595,7 @@ function quizPick(k){
   const why=c&&!ok&&shortAnswer(c)!==String(c.back).trim()?`<p class="fc-fill-why">${esc(c.back)}</p>`:'';
   panel.querySelector('#fcQuizAfter').innerHTML=`<div class="fc-quiz-feedback ${ok?'ok':'no'}"><b>${ok?pick(['✓ Nice!','✓ You got it!','✓ Correct!']):'✗ Not quite'}</b>${ok?'':`<span>The answer is <b>${esc(it.right)}</b>.</span>`}${why}${pic}</div>${btn(last?'See my score':'Next question','quiz-next',{cls:'primary fc-reveal'})}`;
   panel.querySelector('[data-action="quiz-next"]')?.focus({preventScroll:true});
-  panel.querySelector('#fcQuizAfter').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  panel.querySelector('#fcQuizAfter').scrollIntoView({block:'nearest',behavior:document.documentElement.classList.contains('knox-reduce-motion')?'auto':'smooth'});
 }
 function quizNext(){
   if(quiz.items[quiz.at].picked===null)return;
@@ -1095,7 +1095,7 @@ panel.addEventListener('click',async e=>{
  if(action==='upgrade')window.goToPricing?.();
  if(action==='back'){if(!dirty||await knoxConfirm({title:'Discard your changes?',body:'You have edits that aren’t saved yet. If you go back now, they’ll be lost.',ok:'Discard',cancel:'Keep editing',danger:true}))home();}
  if(action==='edit')editor(decks.find(d=>d.id===id));
- if(action==='add'){if(editing.cards.length>=300)throw Error('Maximum 300 cards per deck.');editing.cards.push({front:'',back:''});dirty=true;const i=editing.cards.length-1;renderRows();const row=panel.querySelector('#fcRows').lastElementChild;row.classList.add('fc-row-new');row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});panel.querySelector(`#fcFront${i}`)?.focus({preventScroll:true});}
+ if(action==='add'){if(editing.cards.length>=300)throw Error('Maximum 300 cards per deck.');editing.cards.push({front:'',back:''});dirty=true;const i=editing.cards.length-1;renderRows();const row=panel.querySelector('#fcRows').lastElementChild;row.classList.add('fc-row-new');row.scrollIntoView({behavior:document.documentElement.classList.contains('knox-reduce-motion')?'auto':'smooth',block:'center'});panel.querySelector(`#fcFront${i}`)?.focus({preventScroll:true});}
  if(action==='pic-add'){const input=panel.querySelector('#fcPicInput');input.dataset.index=b.dataset.index;input.click();}
  if(action==='pic-remove'){const c=editing.cards[+b.dataset.index];delete c.image;delete c.imageCredit;dirty=true;if(picker?.index===+b.dataset.index)picker=null;renderRows();}
  if(action==='pic-open'){const i=+b.dataset.index,c=editing.cards[i];picker={index:i,query:'',results:[]};renderRows();panel.querySelector('#fcPicSearch')?.focus();if((c.front||c.back||'').trim())searchPictures(null);}

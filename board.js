@@ -22,7 +22,7 @@
   const active = () => demo || onPreview || (localDay() >= START && localDay() <= PLAY_UNTIL);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => window.KI ? window.KI(n) : '';
-  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = () => document.documentElement.classList.contains('knox-reduce-motion');
   const wait = ms => new Promise(r => setTimeout(r, reduced() ? Math.min(ms, 60) : ms));
 
   // ── Data ─────────────────────────────────────────────────────────────

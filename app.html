@@ -11,6 +11,8 @@
       try {
         // Three looks: light (default), dark, and seasonal (fall) — seasonal
         // is built on dark, plus the .knox-seasonal class (see seasonal.css).
+        // Knox's own "Reduce motion" setting (Account & Plan), not the computer's: gaming tweaks and Low Power Mode turn that one on.
+        if (localStorage.getItem('knoxReduceMotion') === '1') document.documentElement.classList.add('knox-reduce-motion');
         var t = localStorage.getItem('knoxTheme');
         var mo = new Date().getMonth();
         if (t === 'seasonal') t = 'light'; // December update: Fall is over
@@ -369,9 +371,7 @@
       40%  { transform: scale(1.3); background: rgba(255,217,0,0.4); }
       100% { transform: scale(1); }
     }
-    @media (prefers-reduced-motion: reduce) {
-      #streakPill.active #streakFlame, #streakPill.celebrate { animation: none; }
-    }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #streakPill.active #streakFlame, html.knox-reduce-motion #streakPill.celebrate { animation: none; }
 
     #appUpgradeBtn {
       background: var(--yellow);
@@ -930,7 +930,7 @@
     .shi-pending-dot { margin-left: auto; width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--orange); animation: shiPulse 1s ease-in-out infinite; }
     .shi-pending-dot.learn { background: var(--purple); }
     @keyframes shiPulse { 50% { opacity: .3; transform: scale(.7); } }
-    @media (prefers-reduced-motion: reduce) { .sidebar-history-item.shi-new, .shi-pending-dot { animation: none; } }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .sidebar-history-item.shi-new, html.knox-reduce-motion .shi-pending-dot { animation: none; }
     /* Smooth removal — the row fades, slides left, and collapses its height
        before it's removed from the DOM, so deleting a chat glides instead of
        snapping. */
@@ -1063,7 +1063,7 @@
       .promo-dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: width .3s, background .3s; }
       .promo-dots button.is-active { width: 18px; background: var(--text-light); }
       body.app-sidebar-collapsed .sidebar-promo-rotator { display: none; }
-      @media (prefers-reduced-motion: reduce) { .sidebar-promo-rotator > .sidebar-extension-card { transition: none; } }
+      /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .sidebar-promo-rotator > .sidebar-extension-card { transition: none; }
       #sidebarUpgradeCard[style*="display: block"] { display: flex !important; }
       /* Knox Plus card: the same card as Discord and Chrome, in Knox orange. */
       #sidebarUpgradeCard { width: calc(100% - 20px); font: inherit; text-align: left; cursor: pointer; color: var(--text); border-color: var(--orange); background: color-mix(in srgb, var(--orange) 12%, var(--surface)); box-shadow: 0 3px 0 color-mix(in srgb, var(--orange) 55%, transparent); }
@@ -1208,9 +1208,7 @@
       body.app-sidebar-collapsed .sidebar-quicknav-link { padding-left: 0; padding-right: 0; }
       .sidebar-quicknav-link, .sidebar-section-header { white-space: nowrap; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      #rightSidebar { transition: none; }
-    }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #rightSidebar { transition: none; }
     .sidebar-home-link {
       display: flex; align-items: center; gap: 8px;
       padding: 9px 10px;
@@ -1961,10 +1959,7 @@
     .thinking-dot:nth-child(3) { background: var(--green); animation-delay: 0.4s; }
     /* Animations turned off on the device (Windows "Animation effects", macOS
        "Reduce motion"): the dots fade in and out instead of bouncing. */
-    @media (prefers-reduced-motion: reduce) {
-      .thinking-dot { animation-name: thinkingFade; animation-duration: 1.6s !important; animation-iteration-count: infinite !important; animation-timing-function: ease-in-out; }
-      @keyframes thinkingFade { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-    }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .thinking-dot { animation-name: thinkingFade; animation-duration: 1.6s !important; animation-iteration-count: infinite !important; animation-timing-function: ease-in-out; } @keyframes thinkingFade { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
     @keyframes bounce {
       0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
       30% { transform: translateY(calc(-8px * var(--kz, 1))); opacity: 1; }
@@ -2774,9 +2769,7 @@
     /* Reduce motion if requested. Play each animation once: without the
        iteration count, a looping animation (the thinking dots) shrunk to 0.01ms
        flickered as fast as the screen redraws on PCs with animations turned off. */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-    }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion *, html.knox-reduce-motion *::before, html.knox-reduce-motion *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     /* First paint and account transitions stay covered until auth and the
        account-dependent UI have settled. Never show the guest app briefly. */
     .app-auth-pending #appShell { visibility: hidden; }
@@ -2796,7 +2789,7 @@
     @keyframes app-loading-spin { to { transform: rotate(360deg); } }
     #appLoadingRetry { display: none; border: 2px solid var(--orange); border-radius: 10px; background: var(--surface); color: var(--text); padding: 8px 16px; font-weight: 800; }
     .app-loading-slow #appLoadingRetry { display: inline-block; }
-    @media (prefers-reduced-motion: reduce) { .app-loading-spinner { animation: none; border-color: var(--orange); } }
+    /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .app-loading-spinner { animation: none; border-color: var(--orange); }
 
 .knox-response-body { overflow-wrap: anywhere; }
 .knox-response-body p { margin: 8px 0 14px; line-height: 1.65; }
@@ -3046,7 +3039,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           function dwell() { var c = cards[i]; return !c ? 6000 : c.classList.contains('sidebar-mega-card') ? 14000 : c.classList.contains('sidebar-board-card') ? 10000 : 6000; }
           function start() {
             stop();
-            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (document.documentElement.classList.contains('knox-reduce-motion')) return;
             (function next() { timer = setTimeout(function() { if (!document.hidden && cards.length > 1) show((i + 1) % cards.length); next(); }, dwell()); })();
           }
           rot.querySelector('.promo-dots').addEventListener('click', function(e) { var k = dots.indexOf(e.target.closest('button')); if (k >= 0) { show(k); start(); } });
@@ -5012,7 +5005,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // Same icons as the Ask Knox / Learn tabs, so each chat shows where it's from.
   const HISTORY_CHAT_ICON  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg>';
   const HISTORY_LEARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg>';
-  const historyMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const historyMotion = () => !document.documentElement.classList.contains('knox-reduce-motion');
   // FLIP: rows that change place glide to their new spot instead of jumping.
   function glideHistoryRows(list, tops) {
     if (!historyMotion()) return;
@@ -6134,6 +6127,17 @@ window.appCopyAnswer = function(fbId, btn) {
     const sndSw = snd.querySelector('.sa-switch');
     sndSw.setAttribute('aria-checked', String(!!window.knoxSound?.on()));
     sndSw.onclick = () => { const v = sndSw.getAttribute('aria-checked') !== 'true'; window.knoxSound?.set(v); sndSw.setAttribute('aria-checked', String(v)); };
+    // Reduce motion: Knox's own switch (off by default), saved on this device.
+    // Knox no longer follows the computer's setting, because gaming "tweaks"
+    // and Low Power Mode turn that on and made loading dots, flames and the
+    // landing videos stop moving for people who never asked for it.
+    snd.querySelector('.settings-label').textContent = 'Sound & motion';
+    const mot = document.createElement('div'); mot.className = 'sa-row sa-motion';
+    mot.innerHTML = '<span class="sa-copy"><b>Reduce motion</b><small>Turns off Knox’s animations: bouncing dots, flames, the board game and page effects.</small></span><button type="button" class="sa-switch" role="switch" aria-label="Reduce motion"><span></span></button>';
+    const motSw = mot.querySelector('.sa-switch'), motRoot = document.documentElement;
+    motSw.setAttribute('aria-checked', String(motRoot.classList.contains('knox-reduce-motion')));
+    motSw.onclick = () => { const v = !motRoot.classList.contains('knox-reduce-motion'); motRoot.classList.toggle('knox-reduce-motion', v); try { localStorage.setItem('knoxReduceMotion', v ? '1' : '0'); } catch (_) {} motSw.setAttribute('aria-checked', String(v)); };
+    snd.appendChild(mot);
     el.appendChild(snd);
 
     // Connections: Discord (linked with /link in the Knox server). Shows whether

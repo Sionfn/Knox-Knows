@@ -137,7 +137,7 @@ html[data-theme="dark"] .kc-const { color: var(--green); }
   .kc-sci .kc-key { font-size: 13.5px; }
   .kc-pads { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .kc-caret, .kc-pop { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kc-caret, html.knox-reduce-motion .kc-pop { animation: none; }
 
 /* Shared Flashcards card language: blue calculator, light-blue history,
    comfortable keys, and layout based on available panel width. */

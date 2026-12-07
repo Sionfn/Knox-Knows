@@ -4,6 +4,7 @@
 <script src="/no-webapp.js"></script>
   <script>
     // Same look as the rest of Knox (light or dark, chosen in the app).
+    (function(){try{if(localStorage.getItem('knoxReduceMotion')==='1')document.documentElement.classList.add('knox-reduce-motion')}catch(e){}})(); // Knox's own "Reduce motion" setting (Account & Plan)
     (function () { try { if (localStorage.getItem('knoxTheme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} })();
   </script>
   <meta charset="UTF-8">

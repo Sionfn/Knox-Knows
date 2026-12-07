@@ -4,6 +4,7 @@
   <script>
     // Same theme as the landing page and app (localStorage 'knoxTheme'), set
     // before first paint so dark-mode users don't get a white flash.
+    (function(){try{if(localStorage.getItem('knoxReduceMotion')==='1')document.documentElement.classList.add('knox-reduce-motion')}catch(e){}})(); // Knox's own "Reduce motion" setting (Account & Plan)
     (function(){try{var t=localStorage.getItem('knoxTheme'),mo=new Date().getMonth();if(t==='seasonal')t='light';if(t==='dark'||t==='seasonal')document.documentElement.setAttribute('data-theme','dark');if(t==='seasonal')document.documentElement.classList.add('knox-seasonal');if(t==='christmas-night'){t='dark';document.documentElement.setAttribute('data-theme','dark');}document.documentElement.style.backgroundColor=t==='dark'?'#120E17':'#FFF9F1';}catch(e){}})();
   </script>
   <meta charset="UTF-8">

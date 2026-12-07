@@ -48,6 +48,6 @@
 .kt-foot.kt-wide .kt-btns { width: 100%; margin-left: 0; }
 .kt-foot.kt-wide .kt-btn { flex: 1; }
 @media (max-width: 420px) { .kt-foot { flex-wrap: wrap; } .kt-btns { width: 100%; } .kt-btns .kt-btn { flex: 1; } }
-@media (prefers-reduced-motion: reduce) { .kt-spot, .kt-card { animation: none; transition: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kt-spot, html.knox-reduce-motion .kt-card { animation: none; transition: none; }
 
 .kt-ghost:hover { border-color: var(--kt); }

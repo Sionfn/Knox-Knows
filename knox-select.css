@@ -32,4 +32,4 @@ html[data-theme="dark"] .kx-opt:hover, html[data-theme="dark"] .kx-opt:focus-vis
 .kx-opt[disabled] { opacity: .45; cursor: not-allowed; }
 .kx-check { width: 16px; height: 16px; flex-shrink: 0; opacity: 0; }
 .kx-opt.on .kx-check { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .kx-menu { animation: none; } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kx-menu { animation: none; }
