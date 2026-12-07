@@ -2158,6 +2158,9 @@ test('Smart search: every plan can search with sources (Ask Knox and Learn); the
   const search = calls.find(call => call.url.endsWith('/responses'));
   assert.deepEqual(search.body.tools, [{ type: 'web_search' }]);
   assert.match(JSON.stringify(search.body.input), /Never tell them to go to a library/);
+  // The search knows today's date, so "the most recent World Series" means this year's.
+  const year = new Date().toLocaleDateString('en-US', { year: 'numeric', timeZone: 'America/Los_Angeles' });
+  assert.match(JSON.stringify(search.body.input), new RegExp(`Today is [A-Z][a-z]+day, [A-Z][a-z]+ \\d{1,2}, ${year}\\. Words like latest, most recent`));
   assert.match(res.body.answer, /🌐 Searched the web\n- \[Real Book page\]\(https:\/\/example\.org\/real_book\?a=1&b=2\)$/);
   assert.doesNotMatch(res.body.answer, /javascript:|dup/);
 
@@ -2181,6 +2184,7 @@ test('Smart search: every plan can search with sources (Ask Knox and Learn); the
   assert.ok(learnSearch, 'Learn may search');
   assert.equal(learnSearch.body.text?.format?.type, 'json_schema');
   assert.match(JSON.stringify(learnSearch.body.input), /Never search for math or to work out the student/);
+  assert.match(JSON.stringify(learnSearch.body.input), /Today is [A-Z][a-z]+day, /, 'Learn searches know the date too');
   assert.equal(res.body?.webSearch, undefined, 'a non-lesson search reply is not used');
 
   for (const [user, body] of [[{ plan: 'max' }, { question: 'Find a source for this essay quote' }]]) {
