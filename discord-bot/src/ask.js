@@ -9,6 +9,10 @@ import { formatLearn, parseLearn } from './learn-format.js';
 
 // Never ping anyone from text a student typed (e.g. "@everyone").
 export const noPings = { parse: [] };
+// The flame /link unlocks on Knox Knows: 🟢 Slime through Thu Dec 10, then the
+// 🍬 Candy Cane (api/_discord-flame.js; everyone already linked gets it too).
+export const CANDY_START = Date.parse('2026-12-11T08:00:00Z');
+export const discordFlame = (now = Date.now()) => now >= CANDY_START ? '🍬 **Candy Cane Flame**' : '🟢 **Slime Flame**';
 
 const quote = text => '> ' + text.slice(0, 300).replace(/\n/g, '\n> ') + (text.length > 300 ? '…' : '');
 
@@ -223,7 +227,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
   // ── /link: connect a Knox account ──
   async function link(interaction) {
     // Only inside the Knox Knows server: linking here is what unlocks the
-    // 🟢 Slime Flame on the website, so it has to mean they joined.
+    // Discord flame on the website (Slime, then Candy Cane), so it has to mean they joined.
     if (config.guildId && interaction.guildId !== config.guildId) return privately(interaction, "Run `/link` inside the Knox Knows server to connect your account.");
     const buttons = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setLabel('Connect Knox Knows').setStyle(ButtonStyle.Link).setURL(plus.linkUrl(interaction.user.id)),
@@ -235,7 +239,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
         '2. Come back here and click **Check my plan**.',
         '',
         'Knox Plus and Mega Knox members get their plan here automatically: unlimited questions, longer lessons, and their role.',
-        'Everyone who connects also unlocks the 🟢 **Slime Flame** for their streak on Knox Knows.',
+        `Everyone who connects also unlocks the ${discordFlame()} for their streak on Knox Knows.`,
       ].join('\n'),
       components: [buttons], flags: MessageFlags.Ephemeral, allowedMentions: noPings,
     });
@@ -250,7 +254,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
     if (!wasLinked) return interaction.editReply("Your Discord isn't connected to a Knox Knows account. Use `/link` to connect one.");
     // Their plan no longer counts here: take back the roles the bot gave.
     if (interaction.member) { await plus.syncRole?.(interaction.member, false); await plus.syncMegaRole?.(interaction.member, false); }
-    return interaction.editReply('Disconnected. Your Knox Knows account is no longer linked to this Discord, so your plan perks here and the 🟢 Slime Flame are off. Use `/link` any time to connect again.');
+    return interaction.editReply(`Disconnected. Your Knox Knows account is no longer linked to this Discord, so your plan perks here and the ${discordFlame().replace(/\*\*/g, '')} are off. Use \`/link\` any time to connect again.`);
   }
 
   // ── Check my plan button (customId stays 'checkplus' so older messages' buttons still work) ──
@@ -286,7 +290,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
         `• \`/learn\` in <#${config.studyChannelId}>: **Learn mode**. Knox teaches you step by step with hints and questions, so you can do it yourself. **💬 Reply to Knox** (or tap an answer button) to keep going; replies are free. **🏁 End lesson** when you're done.`,
         '• 📷 Stuck on a worksheet? Add a **photo** to `/ask` or `/learn` (with or without a question).',
         `• Everyone gets **${config.perUserLimit} questions a day** (resets at midnight UTC; an Ask Knox follow-up is a question) and ${MAX_REPLIES} replies per Learn lesson. Knox Plus: unlimited questions, ${REPLIES_BY_TIER.plus} replies per lesson. Mega Knox: unlimited questions, ${REPLIES_BY_TIER.mega} replies per lesson.`,
-        '• `/link`: connect your Knox Knows account to get your Knox Plus or Mega Knox perks here (and the 🟢 Slime Flame). `/unlink` disconnects it.',
+        `• \`/link\`: connect your Knox Knows account to get your Knox Plus or Mega Knox perks here (and the ${discordFlame().replace(/\*\*/g, '')}). \`/unlink\` disconnects it.`,
         '',
         'Knox won\'t help during a test or exam, but it\'ll gladly help you study for the next one. More at https://knoxknowsapp.com',
       ].join('\n'),
