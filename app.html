@@ -2812,11 +2812,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
 </style>
 <link rel="stylesheet" href="/logo-theme.css">
-<link rel="stylesheet" href="/study-bar.css">
+<link rel="stylesheet" href="/study-bar.css?v=small-sidebar-5">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css?v=flat-dark-1">
-<link rel="stylesheet" href="/winter.css">
+<link rel="stylesheet" href="/winter.css?v=5">
 <link rel="stylesheet" href="/mode-bg.css?v=flat-dark-1">
 <link rel="stylesheet" href="/sidebar-tools.css">
 <script>
@@ -2830,7 +2830,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     return k >= 20261101 && k <= 20261130; // the event's sidebar card; leftover rewards are claimed in "Your flame" until Dec 7
   };
 </script>
-<script src="/theme.js?v=winter-1" defer></script>
+<script src="/theme.js?v=winter-5" defer></script>
 <script src="/mode-bg.js" defer></script>
 <script src="/sidebar-tools.js" defer></script>
 <script src="/pumpkin-patch.js" defer></script>
@@ -3150,7 +3150,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <!-- Saved Boosts / Rush Hours: small dots on the usage pill's top-left corner (pink
            rocket, gold clock; both = stacked). Just a hint; tapping the pill opens
            the panel with the counts and the Use buttons. Sidebar only. -->
-      <span id="barDots" class="bar-dots" aria-hidden="true" hidden><span class="bd-dot bd-boost"></span><span class="bd-dot bd-rush"></span></span>
+      <span id="barDots" class="bar-dots" aria-hidden="true" hidden><span class="bd-dot bd-boost" title="Boost"></span><span class="bd-dot bd-rush" title="Rush Hour"></span></span>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
         <span id="headerUsageText">10 questions left</span>
@@ -4331,11 +4331,15 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   function paintBarDots(b) {
     const dots = document.getElementById('barDots'); if (!dots) return;
     const boost = !!b?.boosts, rush = !!b?.rush && !(b.rushUntil > Date.now());
-    dots.hidden = !boost && !rush;
+    // Shown whenever there's a bar: each circle is "on" (filled, with its icon)
+    // when one is saved. The full sidebar only shows the ones you have (corner
+    // dots); the small sidebar shows both as rings above the bar (study-bar.css).
+    dots.hidden = !b;
+    dots.classList.toggle('has-any', boost || rush);
     const bd = dots.querySelector('.bd-boost'), rd = dots.querySelector('.bd-rush');
-    bd.hidden = !boost; rd.hidden = !rush;
-    if (boost && !bd.firstChild) bd.innerHTML = kic('boost');
-    if (rush && !rd.firstChild) rd.innerHTML = kic('alarm');
+    bd.classList.toggle('on', boost); rd.classList.toggle('on', rush);
+    if (!bd.firstChild) bd.innerHTML = kic('boost');
+    if (!rd.firstChild) rd.innerHTML = kic('alarm');
     const usage = document.getElementById('headerUsage');
     if (usage && (boost || rush)) {
       const saved = [boost && `${b.boosts} Boost${b.boosts === 1 ? '' : 's'}`, rush && `${b.rush} Rush Hour${b.rush === 1 ? '' : 's'}`].filter(Boolean).join(' and ');

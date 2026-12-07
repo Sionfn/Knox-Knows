@@ -271,7 +271,7 @@
   }
 
   // ── Winter decorations (winter.css shows them only in the Winter looks) ──
-  // Flat Knox shapes: icicles, hanging snowflakes, mittens, slow snow, and
+  // Flat Knox shapes: icicles, snow clouds, hanging snowflakes, slow snow, and
   // snowy hills with pines, a sled and a snowman. Winter night uses the very
   // same scene (only the page around it is dark).
   const W_FLAKE = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.2 3.8 12 6l2.8-2.2M9.2 20.2 12 18l2.8 2.2M3.6 10.4l3.4-.6-1.2-3.3M20.4 13.6l-3.4.6 1.2 3.3M3.6 13.6l3.4.6-1.2 3.3M20.4 10.4l-3.4-.6 1.2-3.3"/></g></svg>`;
@@ -288,9 +288,9 @@
   // Big flat snowflakes hanging on strings (top right).
   const HANG = (x, len, r, c, d) => `<path class="wn-string" d="M${x} 0v${len}" stroke="#C9D6E2" stroke-width="2"/><g transform="translate(${x - r} ${len}) scale(${r / 12})"><circle cx="12" cy="12" r="11" fill="${c}" stroke="${d}" stroke-width="2"/><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M5 8l14 8M5 16 19 8"/></g></g>`;
   const W_HANG = '<svg class="wn-hang" viewBox="0 0 180 130" aria-hidden="true" focusable="false">' + HANG(20, 34, 14, '#1CB0F6', '#0A85C2') + HANG(62, 62, 17, '#7FD0F7', '#1CB0F6') + HANG(104, 26, 12, '#A560F2', '#7C3AED') + HANG(146, 50, 15, '#1CB0F6', '#0A85C2') + '</svg>';
-  // A pair of mittens on a string (top left).
-  const MITT = (x, y, rot, c, d) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-14 -6c0-14 6-20 14-20s14 6 14 20v22h-28Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M-14 4c-8-2-12 2-10 8s8 6 10 4" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><rect x="-16" y="14" width="32" height="10" rx="3" fill="#FFFFFF" stroke="${d}" stroke-width="2.5"/></g>`;
-  const W_MITTENS = `<svg class="wn-mittens" viewBox="0 0 110 110" aria-hidden="true" focusable="false"><path class="wn-string" d="M0 4Q55 40 110 4" fill="none" stroke="#C9D6E2" stroke-width="2"/>${MITT(32, 46, -12, '#A560F2', '#7C3AED')}${MITT(80, 46, 12, '#1CB0F6', '#0A85C2')}</svg>`;
+  // Two flat snow clouds (top left), in the sky where the snow comes from.
+  const CLOUD = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="wn-cloud-body" d="M18 58c-10 0-16-7-16-15 0-9 7-15 16-15 2-12 12-20 24-20 10 0 18 5 22 13 3-2 7-3 11-3 11 0 19 8 19 18 0 1 0 2 0 3 8 1 14 7 14 14 0 8-7 15-16 15Z" fill="#FFFFFF" stroke="#C9DDEC" stroke-width="3" stroke-linejoin="round"/><path d="M30 42c6-4 14-4 20 0M64 36c5-3 11-3 16 1" fill="none" stroke="#DCE9F3" stroke-width="3" stroke-linecap="round"/></g>`;
+  const W_CLOUDS = `<svg class="wn-clouds" viewBox="0 0 240 96" aria-hidden="true" focusable="false">${CLOUD(0, 2, 1)}${CLOUD(134, 30, .76)}</svg>`;
   // Snowy hills (stretch to any width).
   const W_HILLS = '<svg class="wn-hills" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="wh-back" d="M0 62C160 14 300 24 450 56S760 104 900 64 1120 24 1200 44V170H0Z" fill="#E4EFF7"/><path class="wh-mid" d="M0 92C200 52 360 62 520 88S820 122 980 90 1140 68 1200 76V170H0Z" fill="#FFFFFF" stroke="#D3E4F0" stroke-width="3"/><path class="wh-front" d="M0 132C150 112 320 118 480 130S800 146 960 132 1130 118 1200 124V170H0Z" fill="#FFFFFF" stroke="#DCE9F3" stroke-width="2.5"/></svg>';
   // Snowy pines.
@@ -309,7 +309,7 @@
     if (!root.classList.contains('knox-winter')) return; // only built when a Winter look is on
     const host = document.getElementById('welcomeScreen') || document.getElementById('home');
     if (host && !host.querySelector(':scope > .wn-deco')) {
-      host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${host.id === 'welcomeScreen' ? W_ICICLES : ''}${W_MITTENS}${W_HANG}${W_GROUND}</div>`);
+      host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${host.id === 'welcomeScreen' ? W_ICICLES : ''}${W_CLOUDS}${W_HANG}${W_GROUND}</div>`);
     }
     const fin = document.querySelector('.kl-final');
     if (fin && !fin.querySelector(':scope > .wn-deco')) fin.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 24)}</div>${W_GROUND}</div>`);

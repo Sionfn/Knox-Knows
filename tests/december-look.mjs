@@ -231,10 +231,22 @@ test('January: Winter and Winter night looks (same scene; night = Winter made da
   assert.match(theme, /\{ id: 'winter', ki: 'snowDay'/);
   assert.match(theme, /\{ id: 'winter-night', ki: 'snowNight'/);
   assert.match(theme, /const winterSeason = \(\) => new Date\(\)\.getMonth\(\) <= 1/);
-  for (const page of [app, index]) { assert.match(page, /href="\/winter\.css"/); assert.match(page, /classList\.add\('knox-winter'\)/); }
+  for (const page of [app, index]) { assert.match(page, /href="\/winter\.css(\?v=[^"]*)?"/); assert.match(page, /classList\.add\('knox-winter'\)/); }
   assert.ok(!/moon|star/i.test(w.slice(w.indexOf('Winter night ('))), 'Winter night adds no moon or stars');
   assert.ok(!/0 0 \d+px/.test(w), 'nothing glows in the Winter looks');
   assert.match(mb, /html\[data-theme="dark"\] body\[data-mb\] \{ --mb-glow:1px; \}/);
   assert.match(sea, /\.welcome-accent,\nhtml\[data-theme="dark"\]:not\(\.knox-seasonal\) \.hero-accent \{ text-shadow: none; \}/);
   assert.ok(!/0 0 26px color-mix\(in srgb, var\(--bdg\)/.test(app), 'Dark badges are flat');
+});
+
+test('January: small sidebar shows the study bar (rings above it for Boosts / Rush Hours), board game and Appearance; Winter keeps Ask Knox orange', () => {
+  const sb = src('study-bar.css'), w = src('winter.css'), theme = src('theme.js');
+  // Small sidebar: the usage box keeps its size; two rings above it (filled when a Boost / Rush Hour is saved).
+  assert.match(sb, /body\.app-sidebar-collapsed #sidebarControlsSlot \.bd-boost\.on \{ background: #FFE0F0; \}/);
+  assert.ok(!/#headerUsage \{ box-shadow: 0 0 0 2px/.test(sb), 'no ring around the box');
+  assert.match(src('app.html'), /bd\.classList\.toggle\('on', boost\); rd\.classList\.toggle\('on', rush\);/);
+  assert.match(sb, /body\.app-sidebar-collapsed #sidebarControlsSlot #darkModeToggle \{ display: flex !important;/);
+  assert.ok(!/--orange:\s*#1CB0F6/.test(w), 'Ask Knox is not Calculator blue in Winter');
+  assert.ok(!/mitten/i.test(theme + w), 'no mittens');
+  assert.match(theme, /const W_CLOUDS = /);
 });

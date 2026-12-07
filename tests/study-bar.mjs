@@ -182,7 +182,7 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(fc, /barReserve\(db, uid, barTier, "quiz"\)/);
   assert.match(sim, /barReserve\(db, uid, barTier, "sim"\)/);
   assert.match(streak, /barGrantRush\(/);
-  assert.match(app, /href="\/study-bar\.css"/);
+  assert.match(app, /href="\/study-bar\.css(\?v=[^"]*)?"/);
   assert.match(app, /window\.knoxBarAction = async function/);
   assert.match(app, /fetch\('\/api\/me\?route=bar'/);
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
