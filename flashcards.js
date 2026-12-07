@@ -308,7 +308,7 @@ const pickerCache=new Map();
 function pickerHtml(){
   const p=picker, res=p.results||[];
   return `<div class="fc-picker" role="region" aria-label="Choose a picture">
-    <div class="fc-picker-bar"><input class="fc-input" id="fcPicSearch" type="search" placeholder="Search pictures…" value="${esc(p.query)}" aria-label="Search pictures">${btn('Search','pic-search',{cls:'small'})}${btn('Upload your own','pic-add',{cls:'small',attrs:`data-index="${p.index}"`})}${btn(`✨ Make with Knox${tierNow()==='mega'?'':' '+tierTag('mega')}`,'pic-make',{cls:'small',attrs:`data-index="${p.index}" title="Mega Knox draws a study picture for this card"`})}${btn('Close','pic-close',{cls:'ghost small'})}</div>
+    <div class="fc-picker-bar"><input class="fc-input" id="fcPicSearch" type="search" placeholder="Search pictures…" value="${esc(p.query)}" aria-label="Search pictures">${btn('Search','pic-search',{cls:'small'})}${btn('Upload your own','pic-add',{cls:'small',attrs:`data-index="${p.index}"`})}${btn('Close','pic-close',{cls:'ghost small'})}</div>
     ${p.loading?'<p class="fc-picker-note">Finding pictures…</p>'
       :p.error?`<p class="fc-picker-note">${esc(p.error)}</p>`
       :res.length?`<div class="fc-picker-grid">${res.map((r,k)=>`<button type="button" class="fc-picker-item" data-action="pic-pick" data-k="${k}" title="${esc(r.credit)}"><img src="${esc(r.thumb)}" alt="${esc(r.title)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div><p class="fc-picker-note">Free pictures from Wikimedia Commons — the creator is credited on your card.</p>`
@@ -932,21 +932,6 @@ function useOwnPicture(f,i){
   const deck=editing;if(!f||!deck?.cards[i])return;
   shrinkPicture(f).then(data=>{if(editing!==deck||!deck.cards[i])return;deck.cards[i].image=data;delete deck.cards[i].imageCredit;dirty=true;picker=null;renderRows();}).catch(err=>message(err.message||'Knox couldn’t use that picture.'));
 }
-// Mega Knox draws a picture for card i (knox-make.js); it's shrunk and kept
-// like an uploaded picture, credited "Made by Knox".
-function makePicture(i){
-  const deck=editing,c=deck?.cards[i];if(!c)return;
-  if(!window.knoxMake){message('Knox is still loading. Try again in a moment.');return;}
-  const front=(c.front||'').trim(),back=(c.back||'').trim();
-  window.knoxMake.picture({use:'card',prompt:back&&back.length<=140?back:front||back,
-    context:[deck.title&&`Deck: ${deck.title}`,front&&`Card front: ${front}`,back&&`Card back: ${back}`].filter(Boolean).join('\n'),
-    onUse:async url=>{
-      if(editing!==deck||!deck.cards.includes(c))throw Error('That card isn’t open anymore.');
-      const bytes=Uint8Array.from(atob(url.slice(url.indexOf(',')+1)),ch=>ch.charCodeAt(0));
-      c.image=await shrinkPicture(new File([bytes],'knox-picture.jpg',{type:'image/jpeg'}));c.imageCredit='Made by Knox';
-      dirty=true;picker=null;renderRows();
-    }});
-}
 panel.addEventListener('change',e=>{if(e.target.id==='fcPicInput'){const f=e.target.files[0],i=+e.target.dataset.index;e.target.value='';useOwnPicture(f,i);return;}
   if(e.target.id==='fcAutoPics'){setAutoPictures(e.target.checked);return;}
   if(e.target.id==='fcDocInput'){const fs=[...e.target.files];e.target.value='';takeFiles(fs);}
@@ -1116,7 +1101,6 @@ panel.addEventListener('click',async e=>{
  if(action==='pic-open'){const i=+b.dataset.index,c=editing.cards[i];picker={index:i,query:'',results:[]};renderRows();panel.querySelector('#fcPicSearch')?.focus();if((c.front||c.back||'').trim())searchPictures(null);}
  if(action==='pic-search')searchPictures(panel.querySelector('#fcPicSearch')?.value||'');
  if(action==='pic-close'){picker=null;renderRows();}
- if(action==='pic-make')makePicture(+b.dataset.index);
  if(action==='pic-pick'&&picker){const r=picker.results[+b.dataset.k],c=editing.cards[picker.index];if(r&&c){c.image=r.thumb;c.imageCredit=r.credit.slice(0,200);dirty=true;}picker=null;renderRows();}
  if(action==='remove'){picker=null;editing.cards.splice(+b.dataset.index,1);if(!editing.cards.length)editing.cards.push({front:'',back:''});dirty=true;renderRows();}
  if(action==='bulk'){const cards=parsePasted(panel.querySelector('#fcBulk').value);const existing=editing.cards.filter(c=>c.front.trim()||c.back.trim());validateDeck({title:editing.title||'Draft',cards:[...existing,...cards]});editing.cards=[...existing,...cards];dirty=true;renderEditor();message(`Added ${cards.length} card${cards.length===1?'':'s'}.`,'ok');}

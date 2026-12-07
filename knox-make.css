@@ -1,10 +1,9 @@
-/* knox-make.css — Mega Knox makes pictures and worksheets (knox-make.js).
+/* knox-make.css — Mega Knox makes worksheets (knox-make.js).
    The windows are Flashcards' Knox dialog (.fc-modal, flashcards.css) in Mega
    purple; the worksheet is a white sheet of paper in light and dark mode. */
 
 .km-modal { --fc-acc:var(--purple-dark); --fc-acc-dark:#5B21B6; --fc-acc-light:var(--purple-light); }
 .km-card { position:relative; max-width:520px; max-height:calc(100dvh - 40px); overflow-y:auto; }
-.km-card a.fc-btn { text-decoration:none; }
 .km-x { position:absolute; top:12px; right:12px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:none; border-radius:10px; background:transparent; color:var(--text-light); font:inherit; font-size:15px; font-weight:900; cursor:pointer; }
 .km-x:hover { background:var(--gray); color:var(--text); }
 .km-badge { margin:2px 0 10px; }
@@ -25,8 +24,6 @@
 .km-spin { width:30px; height:30px; margin-bottom:6px; border-radius:50%; border:4px solid var(--purple-light); border-top-color:var(--purple-dark); animation:kmSpin .8s linear infinite; }
 @keyframes kmSpin { to { transform:rotate(360deg); } }
 html.knox-reduce-motion .km-spin { animation-duration:2.4s; }
-/* (.fc-modal-card img is the round Knox logo, so this needs the same weight) */
-.fc-modal-card .km-pic { display:block; width:100%; height:auto; margin:0; object-fit:contain; border-radius:16px; border:2px solid var(--border); box-shadow:0 4px 0 var(--border); background:#fff; }
 .fc-modal-card .km-error { margin:12px 0 0; padding:10px 12px; border-radius:12px; background:color-mix(in srgb, var(--red) 12%, transparent); color:var(--text); font-size:13.5px; font-weight:800; }
 .km-card .fc-modal-actions { margin-top:18px; flex-wrap:wrap; }
 .km-busy [data-km="make"], .km-busy .km-chip { opacity:.45; pointer-events:none; }

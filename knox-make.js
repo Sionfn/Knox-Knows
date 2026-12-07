@@ -1,15 +1,13 @@
-// knox-make.js — Mega Knox: Knox makes study pictures and printable worksheets
-// (January 2027). The server side is api/_make.js, reached through
-// /api/generate-flashcards with { make: 'image' | 'worksheet', … }.
+// knox-make.js — Mega Knox: Knox makes a printable worksheet (January 2027).
+// The server side is api/_make.js, reached through /api/generate-flashcards
+// with { make: 'worksheet', … }.
 //
-//   knoxMake.picture({ prompt, use: 'card' | 'answer', context, onUse })
-//     A window to make a study picture: Download it, or (Flashcards) put it on a card.
 //   knoxMake.worksheet({ topic, context })
 //     A window to make a worksheet, then the printable sheet with an answer key.
 //
-// Under each Ask Knox answer, the 🎨 and 📝 buttons call appMakePicture /
-// appMakeWorksheet with that answer. Free and Plus members see what Mega
-// Knox can do instead (no See the plans button in the iPhone app).
+// Under each Ask Knox answer, the worksheet button calls appMakeWorksheet with
+// that answer. Free and Plus members see what Mega Knox can do instead (no
+// See the plans button in the iPhone app).
 (() => {
   const API = '/api/generate-flashcards';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,9 +40,9 @@
     return { wrap, close, $: s => wrap.querySelector(s) };
   }
 
-  function upsell(kind) {
-    const m = modal(`${BADGE}<h2 id="kmTitle">${kind === 'image' ? 'Knox can draw it for you' : 'Knox can make you a worksheet'}</h2>
-      <p class="km-sub">With <b>Mega Knox</b>, Knox draws study pictures for your notes and flashcards, and makes printable practice worksheets on exactly what you’re working on, with an answer key.</p>
+  function upsell() {
+    const m = modal(`${BADGE}<h2 id="kmTitle">Knox can make you a worksheet</h2>
+      <p class="km-sub">With <b>Mega Knox</b>, Knox makes printable practice worksheets on exactly what you’re working on, with an answer key.</p>
       <div class="fc-modal-actions">${inApp() ? '<button type="button" class="fc-btn primary" data-km="close">OK</button>'
         : '<button type="button" class="fc-btn" data-km="close">Not now</button><button type="button" class="fc-btn primary" data-km="plans">See the plans</button>'}</div>`);
     m.wrap.addEventListener('click', e => { if (e.target.closest('[data-km="plans"]')) { m.close(); window.goToPricing?.(); } });
@@ -52,9 +50,9 @@
   }
 
   // Signed in and Mega Knox? Otherwise sign up, or see what Mega Knox does.
-  function ready(kind) {
+  function ready() {
     if (!window.currentUser?.getIdToken) { window.openAuthModal?.('signup'); return false; }
-    if (window.userTier !== 'mega') { upsell(kind); return false; }
+    if (window.userTier !== 'mega') { upsell(); return false; }
     return true;
   }
 
@@ -66,9 +64,9 @@
     return data;
   }
 
-  // Shared by both windows: the loading box, the error line and a request
-  // that can be cancelled (closing the window cancels it).
-  function runner(m, kind, onDone) {
+  // The loading box, the error line and a request that can be cancelled
+  // (closing the window cancels it).
+  function runner(m, onDone) {
     let busy = null;
     const error = text => { const e = m.$('#kmError'); e.textContent = text || ''; e.hidden = !text; };
     async function run(body, loading) {
@@ -79,7 +77,7 @@
       try { const data = await request(body, ctrl.signal); if (busy === ctrl) onDone(data); }
       catch (err) {
         if (busy !== ctrl || !m.wrap.isConnected) return;
-        if (err.mega) { m.close(); upsell(kind); return; }
+        if (err.mega) { m.close(); upsell(); return; }
         m.$('#kmStage').hidden = true;
         error(err.name === 'AbortError' ? 'Knox took too long on that one. Please try again.' : err.message);
       } finally {
@@ -90,53 +88,10 @@
     return { run, error, cancel: () => busy?.abort() };
   }
   const loadingHtml = (title, note) => `<div class="km-loading"><span class="km-spin" aria-hidden="true"></span><b>${title}</b><span>${note}</span></div>`;
-  const fileName = s => 'knox-' + (oneLine(s, 60).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'picture');
-
-  // ── Pictures ──────────────────────────────────────────────────────────
-  function picture({ prompt = '', use = 'answer', context = '', onUse = null, useLabel = 'Use on this card' } = {}) {
-    if (!ready('image')) return;
-    let image = '', job;
-    const m = modal(`${BADGE}<h2 id="kmTitle">Make a picture</h2>
-      <p class="km-sub">Tell Knox what to show. It draws a clear, textbook-style study picture${use === 'card' ? ' for this card' : ''}.</p>
-      <textarea class="km-input" id="kmPrompt" rows="3" maxlength="600" aria-label="What the picture should show" placeholder="e.g. the parts of a plant cell, labeled">${esc(oneLine(prompt, 600))}</textarea>
-      <div class="km-stage" id="kmStage" aria-live="polite" hidden></div>
-      <p class="km-error" id="kmError" role="alert" hidden></p>
-      <div class="fc-modal-actions" id="kmActions"></div>`, { onClose: () => job?.cancel() });
-    const actions = () => {
-      m.$('#kmActions').innerHTML = !image
-        ? '<button type="button" class="fc-btn primary" data-km="make">🎨 Make it</button>'
-        : `<button type="button" class="fc-btn" data-km="make">Try again</button><a class="fc-btn${onUse ? '' : ' primary'}" data-km="download" download="${fileName(m.$('#kmPrompt').value)}.jpg">Download</a>${onUse ? `<button type="button" class="fc-btn primary" data-km="use">${esc(useLabel)}</button>` : ''}`;
-      const a = m.$('[data-km="download"]'); if (a) a.href = image;
-    };
-    job = runner(m, 'image', data => {
-      image = data.image;
-      m.$('#kmStage').innerHTML = '<img class="km-pic" alt="">';
-      const img = m.$('.km-pic'); img.src = image; img.alt = 'Knox’s picture of ' + oneLine(m.$('#kmPrompt').value, 120);
-      actions();
-    });
-    m.wrap.addEventListener('click', async e => {
-      const b = e.target.closest('[data-km]'); if (!b) return;
-      if (b.dataset.km === 'make') {
-        const text = m.$('#kmPrompt').value.trim();
-        if (text.length < 3) { job.error('Tell Knox what the picture should show.'); m.$('#kmPrompt').focus(); return; }
-        image = ''; actions();
-        job.run({ make: 'image', prompt: text, use, ...(context ? { context: String(context).slice(0, 3000) } : {}) },
-          loadingHtml('Knox is drawing your picture…', 'This takes about 20 seconds.'));
-      }
-      if (b.dataset.km === 'use' && onUse) {
-        b.disabled = true;
-        try { await onUse(image); m.close(); }
-        catch (err) { job.error(err.message || 'Knox couldn’t use that picture.'); b.disabled = false; }
-      }
-    });
-    m.$('#kmPrompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); m.$('[data-km="make"]')?.click(); } });
-    actions();
-    const box = m.$('#kmPrompt'); box.focus(); box.setSelectionRange(box.value.length, box.value.length);
-  }
 
   // ── Worksheets ────────────────────────────────────────────────────────
   function worksheet({ topic = '', context = '', count = 10 } = {}) {
-    if (!ready('worksheet')) return;
+    if (!ready()) return;
     let job;
     const m = modal(`${BADGE}<h2 id="kmTitle">Make a worksheet</h2>
       <p class="km-sub">Knox writes practice problems on what you’re working on, with an answer key. Print it or save it as a PDF.</p>
@@ -145,7 +100,7 @@
       <div class="km-stage" id="kmStage" aria-live="polite" hidden></div>
       <p class="km-error" id="kmError" role="alert" hidden></p>
       <div class="fc-modal-actions"><button type="button" class="fc-btn primary" data-km="make">📝 Make it</button></div>`, { onClose: () => job?.cancel() });
-    job = runner(m, 'worksheet', data => {
+    job = runner(m, data => {
       const text = m.$('#kmTopic').value.trim();
       m.close();
       showSheet(data.worksheet, { topic: text, context, count });
@@ -224,13 +179,12 @@
     wrap.querySelector('[data-km="print"]').focus();
   }
 
-  // Under an Ask Knox answer: make a picture or a worksheet from that answer.
+  // Under an Ask Knox answer: make a worksheet on that answer.
   const fromAnswer = fbId => {
     const p = window._fbPayloads?.[fbId] || {};
     return { what: oneLine(p.question, 300), context: String(p.answer || '').slice(0, 3000) };
   };
-  window.appMakePicture = fbId => { const a = fromAnswer(fbId); picture({ prompt: a.what, use: 'answer', context: a.context }); };
   window.appMakeWorksheet = fbId => { const a = fromAnswer(fbId); worksheet({ topic: a.what, context: a.context }); };
 
-  window.knoxMake = { picture, worksheet, showSheet };
+  window.knoxMake = { worksheet, showSheet };
 })();

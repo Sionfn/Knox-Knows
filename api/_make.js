@@ -1,26 +1,19 @@
-// api/_make.js — Knox makes study things (Mega Knox, January 2027).
+// api/_make.js — Knox makes a printable worksheet (Mega Knox, January 2027).
 //
 // Reached through /api/generate-flashcards (Vercel allows 12 functions):
-//   POST { make: 'image', prompt, use: 'card' | 'answer', context? }
-//     → { image: 'data:image/jpeg;base64,…' }  a study picture: for a flashcard,
-//       or for an Ask Knox answer (download it, add it to notes)
 //   POST { make: 'worksheet', topic, context?, count? }
 //     → { worksheet: { title, subject, instructions, problems: [{ question, choices, answer, space }] } }
-//       a printable practice worksheet on what the student is working on
+//       a practice worksheet on what the student is working on, with an answer key
 //
-// Mega Knox only. Pictures cost real money, so each account has a daily safety
-// limit (MAKE_LIMITS). Every request is checked by OpenAI's moderation model
-// first, pictures are always asked for as textbook-style study illustrations,
-// and anything that fails gives the day's use back.
-import crypto from "crypto";
+// Mega Knox only, with a daily safety limit (MAKE_LIMITS). Every request is
+// checked by OpenAI's moderation model first, and anything that fails gives
+// the day's use back. (Knox-drawn pictures were tried on the preview and
+// dropped, Dec 7 2026: about 4–7¢ each, too expensive.)
 import { tierOf } from "./_plans.js";
 
-// The newest fast picture model first; if OpenAI renames or retires one, the
-// next is tried (KNOX_IMAGE_MODEL in Vercel can choose another without a deploy).
-export const IMAGE_MODELS = [...new Set([process.env.KNOX_IMAGE_MODEL, "gpt-image-2.6-flare", "gpt-image-2.5-flare", "gpt-image-2"].filter(Boolean))];
 const TEXT_MODEL = "gpt-6-luna"; // same model as Ask Knox
-export const MAKE_LIMITS = { image: 30, worksheet: 20 }; // per Mega Knox account per day
-const MAX_PROMPT = 600, MAX_CONTEXT = 3000, PROBLEMS = [5, 10, 15, 20];
+export const MAKE_LIMITS = { worksheet: 20 }; // per Mega Knox account per day
+const MAX_TOPIC = 600, MAX_CONTEXT = 3000, PROBLEMS = [5, 10, 15, 20];
 
 const clean = (s, max) => String(s ?? "").replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const cleanBlock = (s, max) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max);
@@ -41,76 +34,24 @@ async function flagged(texts) {
 
 // The daily safety limit: one transaction, so parallel requests can't go over.
 const usageRef = (db, uid) => db.collection("users").doc(uid).collection("usage").doc("make");
-async function reserve(db, uid, kind) {
+async function reserve(db, uid) {
   const ref = usageRef(db, uid);
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
-    const day = snap.exists && snap.data().day === today() ? snap.data() : {};
-    const used = Number(day[kind]) || 0;
-    if (used >= MAKE_LIMITS[kind]) return false;
-    tx.set(ref, { image: Number(day.image) || 0, worksheet: Number(day.worksheet) || 0, [kind]: used + 1, day: today(), updatedAt: new Date().toISOString() });
+    const used = snap.exists && snap.data().day === today() ? Number(snap.data().worksheet) || 0 : 0;
+    if (used >= MAKE_LIMITS.worksheet) return false;
+    tx.set(ref, { worksheet: used + 1, day: today(), updatedAt: new Date().toISOString() });
     return true;
   });
 }
-async function giveBack(db, uid, kind) {
+async function giveBack(db, uid) {
   const ref = usageRef(db, uid);
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
-    if (snap.exists && snap.data().day === today() && snap.data()[kind] > 0) tx.set(ref, { ...snap.data(), [kind]: snap.data()[kind] - 1 });
+    if (snap.exists && snap.data().day === today() && snap.data().worksheet > 0) tx.set(ref, { ...snap.data(), worksheet: snap.data().worksheet - 1 });
   }).catch(() => {});
 }
 
-// ── Pictures ──────────────────────────────────────────────────────────────
-export function picturePrompt(prompt, use, context) {
-  return [
-    `Make one clear, accurate picture that helps a student study. It's for ${use === "card" ? "a flashcard" : "their notes"}.`,
-    `What to show: ${prompt}`,
-    context ? `What the student is studying (use it only to get the details right): ${context}` : "",
-    "Style: a clean, friendly educational illustration on a plain white or very light background, like a figure in a good textbook. Bright flat colors, simple shapes, the main thing large and centered, nothing cluttered.",
-    use === "card"
-      ? "Use as few words as possible: the flashcard already has the text."
-      : "Add short labels only where they help, spelled correctly, large and easy to read.",
-    "Be scientifically and historically accurate. No watermarks, logos or signatures. Nothing violent, gory, sexual or frightening.",
-  ].filter(Boolean).join("\n");
-}
-
-async function drawPicture({ prompt, use, context, uid, ends }) {
-  const body = {
-    prompt: picturePrompt(prompt, use, context),
-    size: use === "card" ? "1024x1024" : "1536x1024",
-    quality: "medium", output_format: "jpeg", output_compression: 85, n: 1,
-    safety_identifier: crypto.createHash("sha256").update("knox:" + uid).digest("hex").slice(0, 32),
-  };
-  let skipped = "";
-  for (const model of IMAGE_MODELS) {
-    const left = ends - Date.now();
-    if (left < 8000) break;
-    let r;
-    try {
-      r = await fetch("https://api.openai.com/v1/images/generations", {
-        method: "POST", headers: openai(), body: JSON.stringify({ model, ...body }), signal: AbortSignal.timeout(left),
-      });
-    } catch (err) {
-      console.error("Picture request failed:", err?.message);
-      return { status: err?.name === "TimeoutError" ? 504 : 502 };
-    }
-    if (r.ok) {
-      const data = await r.json().catch(() => ({}));
-      const b64 = data?.data?.[0]?.b64_json;
-      return typeof b64 === "string" && /^[A-Za-z0-9+/]+={0,2}$/.test(b64) ? { image: `data:image/jpeg;base64,${b64}` } : { status: 502 };
-    }
-    const text = await r.text().catch(() => "");
-    if (/moderation|safety|content[_ ]policy/i.test(text)) return { status: 422 };
-    // A model this account can't use (renamed or retired): try the next one.
-    if ([400, 403, 404].includes(r.status) && /model/i.test(text)) { skipped = text; continue; }
-    console.error(`Picture error ${r.status} [${model}]:`, text.slice(0, 300));
-    return { status: r.status === 429 ? 429 : 502 };
-  }
-  if (skipped) console.error("No picture model worked:", skipped.slice(0, 300));
-  return { status: 502 };
-}
-
-// ── Worksheets ────────────────────────────────────────────────────────────
 const WORKSHEET_FORMAT = {
   type: "json_schema",
   json_schema: {
@@ -183,41 +124,34 @@ async function writeWorksheet({ topic, context, count, ends }) {
 
 // ── The route ─────────────────────────────────────────────────────────────
 export async function make(res, { db, uid, body, startedAt = Date.now() }) {
-  const kind = body.make;
-  if (kind !== "image" && kind !== "worksheet") return res.status(400).json({ error: "Invalid request." });
-  const what = kind === "image" ? "pictures" : "worksheets";
+  if (body.make !== "worksheet") return res.status(400).json({ error: "Invalid request." });
   let user;
   try { const snap = await db.collection("users").doc(uid).get(); user = snap.exists ? snap.data() : {}; }
   catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
-  if (tierOf(user) !== "mega") return res.status(403).json({ error: `Making ${what} with Knox is a Mega Knox feature.`, mega: true });
+  if (tierOf(user) !== "mega") return res.status(403).json({ error: "Making worksheets with Knox is a Mega Knox feature.", mega: true });
 
-  const prompt = clean(kind === "image" ? body.prompt : body.topic, MAX_PROMPT);
+  const topic = clean(body.topic, MAX_TOPIC);
   const context = cleanBlock(body.context, MAX_CONTEXT);
-  if (prompt.length < 3) return res.status(400).json({ error: kind === "image" ? "Tell Knox what the picture should show." : "Tell Knox what the worksheet is on." });
-  const use = body.use === "card" ? "card" : "answer";
+  if (topic.length < 3) return res.status(400).json({ error: "Tell Knox what the worksheet is on." });
   const count = PROBLEMS.includes(Number(body.count)) ? Number(body.count) : 10;
 
   try {
-    if (await flagged([prompt, ...(context ? [context] : [])])) {
-      return res.status(422).json({ error: `Knox only makes study ${what}. Try a school topic!` });
-    }
+    if (await flagged([topic, ...(context ? [context] : [])])) return res.status(422).json({ error: "Knox only makes study worksheets. Try a school topic!" });
   } catch (err) {
-    console.error("Make moderation:", err.message);
+    console.error("Worksheet moderation:", err.message);
     return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." });
   }
   let ok;
-  try { ok = await reserve(db, uid, kind); }
+  try { ok = await reserve(db, uid); }
   catch { return res.status(503).json({ error: "Knox is busy right now. Please try again in a moment." }); }
-  if (!ok) return res.status(429).json({ error: `You've made ${MAKE_LIMITS[kind]} ${what} with Knox today. That's the daily limit, so try again tomorrow!` });
+  if (!ok) return res.status(429).json({ error: `You've made ${MAKE_LIMITS.worksheet} worksheets with Knox today. That's the daily limit, so try again tomorrow!` });
 
-  const ends = startedAt + 55000; // inside the 60-second function limit
-  const made = kind === "image" ? await drawPicture({ prompt, use, context, uid, ends }) : await writeWorksheet({ topic: prompt, context, count, ends });
+  const made = await writeWorksheet({ topic, context, count, ends: startedAt + 55000 }); // inside the 60-second limit
   if (made.status) {
-    await giveBack(db, uid, kind);
-    const error = made.error || (made.status === 422 ? `Knox can't make that one. Try describing a study ${kind === "image" ? "picture" : "topic"}!`
+    await giveBack(db, uid);
+    const error = made.error || (made.status === 422 ? "Knox can't make that one. Try a study topic!"
       : made.status === 504 ? "Knox took too long on that one. Please try again."
-      : made.status === 429 ? "Knox is very busy right now. Please try again in a minute."
-      : `Knox couldn't make that ${kind === "image" ? "picture" : "worksheet"} right now. Please try again.`);
+      : "Knox couldn't make that worksheet right now. Please try again.");
     return res.status(made.status).json({ error });
   }
   return res.status(200).json(made);
