@@ -5,6 +5,15 @@
 // just explains it. People who are let in see a small "Private version" tag.
 (() => {
   if (location.hostname !== 'next.knoxknowsapp.com') return;
+  // An invite link (admin panel) carries Vercel's bypass secret; once Vercel has
+  // set its cookie, take it out of the address bar so it isn't copied on.
+  try {
+    const u = new URL(location.href), q = u.searchParams;
+    if (q.has('x-vercel-protection-bypass') || q.has('x-vercel-set-bypass-cookie')) {
+      q.delete('x-vercel-protection-bypass'); q.delete('x-vercel-set-bypass-cookie');
+      history.replaceState(history.state, '', u.pathname + (q.toString() ? '?' + q : '') + u.hash);
+    }
+  } catch {}
   const root = document.documentElement;
   const LIVE = 'https://www.knoxknowsapp.com';
   let okUid = null;
