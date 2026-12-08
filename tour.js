@@ -364,7 +364,8 @@
     const isNew = forced || (made && Date.now() - made < 3 * DAY && !seen());
     // Older accounts: once, during November, the "What's new" walkthrough instead.
     const older = !forced && !(made && Date.now() - made < 3 * DAY);
-    const news = older && today() >= '2026-12-01' && today() <= '2026-12-31' && !newsSeen();
+    // (Not on the preview / private version: they're the January site, so December's guide is over there.)
+    const news = older && !onPreview && today() >= '2026-12-01' && today() <= '2026-12-31' && !newsSeen();
     // January: the January guide, once (on the private preview any time, to try it).
     const jan = older && ((today() >= '2027-01-01' && today() <= '2027-01-31') || onPreview) && !janSeen();
     if (!isNew && !news && !jan) return;

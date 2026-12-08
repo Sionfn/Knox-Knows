@@ -154,3 +154,9 @@ test('guide and notification buttons stay inside their cards', () => {
   assert.match(css, /\.kn-btns > \.kn-btn:nth-child\(3\) \{ flex-basis: 100%; \}/);
   assert.match(css, /\.kn-btn \{ flex: 1 1 0; min-width: 0;/);
 });
+
+test('preview and private version show the January guide, never December\'s', () => {
+  const tour = src('tour.js');
+  assert.match(tour, /const news = older && !onPreview && today\(\) >= '2026-12-01'/);
+  assert.match(tour, /const jan = older && \(\(today\(\) >= '2027-01-01' && today\(\) <= '2027-01-31'\) \|\| onPreview\)/);
+});
