@@ -108,6 +108,13 @@ test('one shared word is not a match unless it is the whole name',async()=>{
  const h2=harness({},{commons:{veto:[['File:Vimpelin Veto 1960.jpg','https://upload.wikimedia.org/team.jpg'],['File:Veto.png','https://upload.wikimedia.org/veto.png'],['File:Congress veto override vote.png','https://upload.wikimedia.org/override.png']]}});
  await h2.ctx.addPictures([ok]);assert.equal(ok.image,'https://upload.wikimedia.org/override.png');
 });
+test('two shared words are not a match when most of the name is about something else',async()=>{
+ const chief={front:'What is the president’s role as commander in chief?',back:'The president leads the armed forces.',imageTitle:'Commander-in-chief'};
+ const senate={front:'How does the Senate check the president’s power to appoint officials?',back:'The Senate must confirm appointed judges and officials.',imageTitle:'Advice and consent'};
+ const h=harness({},{commons:{'commander chief':[['File:Commander Matthias assumes role of Commanding Officer (4977315).jpg','https://upload.wikimedia.org/navy.jpg']],'advice consent':[['File:Ceremonial Etiquette for the Newly Appointed Officials WDL4706.jpg','https://upload.wikimedia.org/etiquette.jpg'],['File:Senate confirms appointed officials.png','https://upload.wikimedia.org/confirm.png']]}});
+ await h.ctx.addPictures([chief,senate]);
+ assert.equal(chief.image,undefined);assert.equal(senate.image,'https://upload.wikimedia.org/confirm.png');
+});
 test('no moderation answer means no searched picture, and Openverse searches are capped per deck',async()=>{
  const card={front:'What is a thylakoid?',back:'A membrane sac inside a chloroplast.',imageTitle:'Thylakoid'};
  const h=harness({},{commons:{thylakoid:[['File:Thylakoid membrane.svg','https://upload.wikimedia.org/thylakoid.png']]},moderation:'down'});

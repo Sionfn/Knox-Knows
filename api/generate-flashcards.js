@@ -246,7 +246,10 @@ function searchScore(card, name, rank, common) {
   if (n.length > 6) hits /= 2; // a long caption-like name is mostly about something else
   // One shared word isn't enough unless it's the whole name: "Vimpelin Veto 1960"
   // is a Finnish sports team, not a presidential veto; "Friction.png" is friction.
-  return hits >= 2 || (hits >= 1 && n.every(fit)) ? hits + Math.max(0, 12 - rank) / 48 : 0;
+  // Two aren't either when most of the name is about something else: "Commander
+  // Matthias assumes role of Commanding Officer" isn't the commander in chief.
+  const matched = n.filter(fit).length;
+  return (hits >= 2 && matched * 5 >= n.length * 2) || (hits >= 1 && matched === n.length) ? hits + Math.max(0, 12 - rank) / 48 : 0;
 }
 async function commonsSearch(query, deadline) {
   const found = await wiki(`${COMMONS_API}&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${encodeURIComponent(query + " filetype:bitmap|drawing")}&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize&iiurlwidth=640`, deadline);
