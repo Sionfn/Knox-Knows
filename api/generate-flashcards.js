@@ -230,9 +230,13 @@ function pictureSearches(card, common) {
   const key = strong(words([card.front, card.back].join(" "))).filter(w => !common.has(w) && !common.has(stem(w)));
   return [...new Set([topic, key.slice(0, 3).join(" "), key.slice(0, 2).join(" ")].filter(Boolean))];
 }
+// "Checks and Balances (8396464).jpg" is an Air Force photo of budget analysts:
+// files copied from photo streams (Flickr, the military, NASA) are named with
+// the photographer's caption, so their description must be about the card too.
+const PHOTO_STREAM = /\(\d{5,}\)\s*$/;
 // How well a found file fits the card (0 = not at all). Words from the card
 // count 1, words only in Knox's article name ½; search order breaks ties.
-function searchScore(card, name, rank, common) {
+function searchScore(card, name, rank, common, about = "") {
   const text = [card.front, card.back].join(" ").toLowerCase();
   const all = words(name), n = strong(all);
   if (!n.length || UNSAFE_NAME.test(name) || OTHER_LANGUAGE.test(fileBase(name))) return 0;
@@ -240,6 +244,10 @@ function searchScore(card, name, rank, common) {
   if (animal && !text.includes(animal[1].replace(/s$/, ""))) return 0;
   if (DEEP_SPACE.test(all.join(" ")) && !DEEP_SPACE.test(text)) return 0;
   const own = new Set(strong(words(text)).flatMap(w => [w, stem(w)]).filter(w => !common.has(w) && !WEAK.has(w)));
+  if (PHOTO_STREAM.test(fileBase(name))) {
+    const said = new Set(strong(words(text)).flatMap(w => [w, stem(w)]));
+    if (!strong(words(about)).some(w => said.has(w) || said.has(stem(w)))) return 0;
+  }
   const topic = new Set(words(card.imageTitle).flatMap(w => [w, stem(w)]));
   const fit = w => own.has(w) || own.has(stem(w)) ? 1 : topic.has(w) || topic.has(stem(w)) ? 0.5 : 0;
   let hits = n.reduce((h, w) => h + fit(w), 0);
@@ -255,7 +263,7 @@ async function commonsSearch(query, deadline) {
   const found = await wiki(`${COMMONS_API}&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${encodeURIComponent(query + " filetype:bitmap|drawing")}&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize&iiurlwidth=640`, deadline);
   return Object.values(found.query?.pages || {})
     .filter(p => !NOT_A_PICTURE.test(p.title) && !/\.(stl|webm|ogv|mid)$/i.test(p.title) && (p.imageinfo?.[0]?.width || 0) >= 150 && isWikimediaImage(p.imageinfo?.[0]?.thumburl))
-    .map(p => ({ ...commonsPicture(p), rank: p.index || 99 }));
+    .map(p => ({ ...commonsPicture(p), rank: p.index || 99, about: stripTags(p.imageinfo[0].extmetadata?.ImageDescription?.value).slice(0, 800) }));
 }
 const licenseName = x => {
   const l = String(x.license || "").toLowerCase();
@@ -306,7 +314,7 @@ async function morePictures(cards, used, common, deadline) {
   let openverseLeft = MAX_OPENVERSE;
   const options = await pictureMap(missing, async card => {
     const searches = pictureSearches(card, common);
-    const fits = list => list.map(p => ({ ...p, score: searchScore(card, p.name, p.rank, common) })).filter(p => p.score > 0 && !used.has(p.src));
+    const fits = list => list.map(p => ({ ...p, score: searchScore(card, p.name, p.rank, common, p.about) })).filter(p => p.score > 0 && !used.has(p.src));
     let found = fits((await Promise.all(searches.map(q => commonsSearch(q, deadline)))).flat());
     if (!found.length && searches.length && openverseLeft > 0 && Date.now() < deadline) {
       openverseLeft--;

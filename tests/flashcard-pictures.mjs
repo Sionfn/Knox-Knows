@@ -19,7 +19,7 @@ function harness(articles={},{commons={},openverse={},unsafe=[],moderation='up'}
   if(u.hostname==='api.openverse.org')return {ok:true,json:async()=>({results:openverse[u.searchParams.get('q')]||[]})};
   if(u.hostname==='commons.wikimedia.org'){
    const q=u.searchParams.get('gsrsearch').replace(/ filetype:.*$/,'');
-   const pages=Object.fromEntries((commons[q]||[]).map(([title,src,width=600],i)=>[i,{title,index:i+1,imagerepository:'local',imageinfo:[{width,thumburl:src,extmetadata:{Artist:{value:'Searcher'},LicenseShortName:{value:'CC BY-SA 4.0'}}}]}]));
+   const pages=Object.fromEntries((commons[q]||[]).map(([title,src,width=600,desc=''],i)=>[i,{title,index:i+1,imagerepository:'local',imageinfo:[{width,thumburl:src,extmetadata:{Artist:{value:'Searcher'},LicenseShortName:{value:'CC BY-SA 4.0'},ImageDescription:{value:desc}}}]}]));
    return {ok:true,json:async()=>({query:{pages}})};
   }
   const title=u.searchParams.get('titles');const a=articles[title]||{pictures:[]};
@@ -114,6 +114,15 @@ test('two shared words are not a match when most of the name is about something 
  const h=harness({},{commons:{'commander chief':[['File:Commander Matthias assumes role of Commanding Officer (4977315).jpg','https://upload.wikimedia.org/navy.jpg']],'advice consent':[['File:Ceremonial Etiquette for the Newly Appointed Officials WDL4706.jpg','https://upload.wikimedia.org/etiquette.jpg'],['File:Senate confirms appointed officials.png','https://upload.wikimedia.org/confirm.png']]}});
  await h.ctx.addPictures([chief,senate]);
  assert.equal(chief.image,undefined);assert.equal(senate.image,'https://upload.wikimedia.org/confirm.png');
+});
+test('photo-stream copies named with a caption must be described as the card’s topic',async()=>{
+ const civics={front:'What are checks and balances?',back:'Each branch of government can limit the others.',imageTitle:'Checks and balances'};
+ const volcano={front:'What comes out of a volcano when it erupts?',back:'Lava, ash and volcanic gases.'};
+ const h=harness({},{commons:{'checks balances':[['File:Checks and Balances (8396464).jpg','https://upload.wikimedia.org/airforce.jpg',600,'<p>Budget analysts conduct a financial analysis at RAF Lakenheath.</p>']],
+  'volcano erupts lava':[['File:Raikoke Volcano Erupts (48132762546).jpg','https://upload.wikimedia.org/raikoke.jpg',600,'Raikoke Volcano on the Kuril Islands rarely erupts.']]}});
+ await h.ctx.addPictures([civics,volcano]);
+ assert.equal(civics.image,undefined,'a budget office photo called Checks and Balances');
+ assert.equal(volcano.image,'https://upload.wikimedia.org/raikoke.jpg');
 });
 test('no moderation answer means no searched picture, and Openverse searches are capped per deck',async()=>{
  const card={front:'What is a thylakoid?',back:'A membrane sac inside a chloroplast.',imageTitle:'Thylakoid'};
