@@ -473,10 +473,12 @@
     }
     @media (max-width: 480px) {
       /* The status pill and both buttons don't fit beside the title; give them their own row. */
-      header { flex-wrap: wrap; gap: 10px; }
-      .h-right { width: 100%; gap: 6px; }
-      .h-status { margin-right: auto; padding: 6px 10px; font-size: 10px; }
-      .h-btn { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+      /* The status on its own line, the three buttons sharing the next (they ran off the edge on phones).
+         Not pinned on phones: the two-row header took too much of the screen. */
+      header { flex-wrap: wrap; gap: 10px; position: static; }
+      .h-right { width: 100%; gap: 6px; flex-wrap: wrap; }
+      .h-status { flex: 1 0 100%; margin-right: 0; text-align: center; padding: 6px 10px; font-size: 10px; }
+      .h-btn { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
     }
     /* ─── COMPED PLUS ───────────────────────────────────── */
     /* Its heading is the panel's first child, which .section-title:first-child zeroes. */
