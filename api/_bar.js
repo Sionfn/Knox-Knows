@@ -43,6 +43,9 @@ export const BOOSTS_PER_WEEK = 2, BOOSTS_MAX = 4;
 export const RUSH_MS = 60 * 60 * 1000, RUSH_MAX = 3, RUSH_SAFETY = 120; // uses per Rush Hour
 // Prizes (Knox's Board Game) can go past the usual caps, up to this many saved.
 export const HOLD_MAX = 10;
+// The Ambassador Update Center only: its Private only settings add as many as you like (for trying them).
+export const TEST_HOLD_MAX = 999;
+const holdMax = () => isPrivateBuild() ? TEST_HOLD_MAX : HOLD_MAX;
 export const KINDS = {
   typed:     { min: 1,  max: 8,  reserve: 5 },
   photo:     { min: 6,  max: 9,  reserve: 7 },
@@ -100,7 +103,7 @@ export function barState(saved, now = Date.now()) {
     used: Math.max(0, n(saved?.used)), windowStart: n(saved?.windowStart),
     boosts: saved && Number.isFinite(Number(saved.boosts)) ? n(saved.boosts) : BOOSTS_PER_WEEK,
     boostWeek: typeof saved?.boostWeek === "string" ? saved.boostWeek : "",
-    rush: clamp(n(saved?.rush), 0, HOLD_MAX), rushUntil: n(saved?.rushUntil), rushCount: n(saved?.rushCount),
+    rush: clamp(n(saved?.rush), 0, holdMax()), rushUntil: n(saved?.rushUntil), rushCount: n(saved?.rushCount),
   };
   if (s.windowStart && now - s.windowStart >= WINDOW_MS) { s.used = 0; s.windowStart = 0; }
   if (!s.used) s.windowStart = 0;
@@ -109,7 +112,7 @@ export function barState(saved, now = Date.now()) {
     if (s.boostWeek) s.boosts = Math.max(s.boosts, Math.min(BOOSTS_MAX, s.boosts + BOOSTS_PER_WEEK)); // a brand-new bar starts with 2; prizes above 4 are kept
     s.boostWeek = wk;
   }
-  s.boosts = clamp(s.boosts, 0, HOLD_MAX);
+  s.boosts = clamp(s.boosts, 0, holdMax());
   if (s.rushUntil && s.rushUntil <= now) { s.rushUntil = 0; s.rushCount = 0; }
   return s;
 }

@@ -2855,15 +2855,43 @@ test('Ambassador Update Center: try Free, Plus or Mega there; the real plan neve
   assert.equal(r.body.private, true);
 });
 
-test('Ambassador Update Center: the tag sits in the sidebar (not over the account), with a Try a plan picker', () => {
+test('Ambassador Update Center: 1:1 with the update (no tag); Try a plan and Boosts are in Settings under Private only settings', () => {
   const gate = readFileSync('private-gate.js', 'utf8'), app = readFileSync('app.html', 'utf8');
   assert.match(gate, /const NAME = 'Ambassador Update Center'/);
-  assert.match(gate, /if \(side\) \{ if \(tag\.parentElement !== slot \|\| slot\.firstElementChild !== tag\) slot\.prepend\(tag\); \}/);
-  assert.match(gate, /await window\.knoxSwitchTestPlan\(tier\)/);
+  assert.doesNotMatch(gate, /kpvTag|kpvPlans|knoxSwitchTestPlan/, 'once you are in, the gate draws nothing on the page');
   assert.match(app, /window\.knoxSwitchTestPlan = async tier =>/);
   assert.match(app, /const testTier = KNOX_PRIVATE_SITE && \['free', 'plus', 'mega'\]\.includes\(d\.privateTestPlan\)/);
-  assert.match(app, /private-gate\.js\?v=5/);
+  assert.match(app, /<span class="settings-label">🔒 Private only settings<\/span>/);
+  assert.match(app, /data-uc-plan="/);
+  assert.match(app, /data-uc-add="testBoost"/);
+  assert.match(app, /data-uc-add="testRush"/);
+  assert.match(app, /box\.hidden = !window\.currentUser \|\| window\.knoxPrivatePlans\(\) \|\| !\(window\._testerPlans \|\| window\.knoxOwnerTools\(\)\)/, 'no plan box in the profile menu there');
+  assert.match(app, /private-gate\.js\?v=6/);
   assert.doesNotMatch(gate, /linear-gradient|rgba\(0, ?0, ?0/, 'the Knox look: flat colors, no soft shadows');
+});
+
+test('Ambassador Update Center: Private only settings add as many Boosts and Rush Hours as you like (any plan); the live site cannot', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'max', comped: true, compedTier: 'mega', ambassador: true });
+  store.set('config/privateVersion', { members: { u1: { email: 'u1@x.com', addedAt: '2026-12-07T00:00:00Z' } } });
+  const me = await load('api/me.js', { db, adminUid: OWNER, env: { KNOX_PRIVATE_VERSION: '1' } });
+  const add = async (handler, action) => { const r = response(); await handler({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'bar' }, body: { action } }, r); return r; };
+  let r;
+  for (let i = 0; i < 15; i++) r = await add(me, 'testBoost');
+  assert.equal(r.code, 200);
+  assert.equal(r.body.boosts, 17, 'past the usual 4 (and the board game\'s 10): 2 to start + 15');
+  assert.equal(r.body.bar, null, 'Mega has no bar, but they are saved for Free and Plus');
+  for (let i = 0; i < 12; i++) r = await add(me, 'testRush');
+  assert.equal(r.body.rush, 12);
+  // Trying Free: they show on the bar.
+  store.set('users/u1', { ...store.get('users/u1'), privateTestPlan: 'free' });
+  r = await add(me, 'testRush');
+  assert.equal(r.body.bar.rush, 13); assert.equal(r.body.bar.boosts, 17);
+  // The live site: no adding.
+  const live = await load('api/me.js', { db, adminUid: OWNER, env: { KNOX_BAR: '1' } });
+  r = await add(live, 'testBoost');
+  assert.notEqual(r.code, 200);
+  assert.equal(store.get('users/u1/usage/bar').boosts, 17);
 });
 
 test('Private version: it runs the next update early, so January\'s study bar is already on there', async () => {

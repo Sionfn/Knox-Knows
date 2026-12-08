@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>/* The private version only (private-gate.js); nothing loads on the real site. */ if (location.hostname === 'next.knoxknowsapp.com') document.write('<script src="/private-gate.js?v=5"><\/script>');</script>
+  <script>/* The private version only (private-gate.js); nothing loads on the real site. */ if (location.hostname === 'next.knoxknowsapp.com') document.write('<script src="/private-gate.js?v=6"><\/script>');</script>
   <script>
     // Applied as early as possible — before any CSS has a chance to paint —
     // so a returning dark-mode user never sees a flash of the light theme
@@ -558,6 +558,18 @@
     .sa-size button[aria-pressed="true"] { border-color: var(--orange); background: var(--orange-light); color: var(--orange-dark); box-shadow: 0 2px 0 var(--orange-dark); }
     html[data-theme="dark"] .sa-size button[aria-pressed="true"] { color: var(--orange); }
     @media (max-width: 420px) { .sa-row { flex-wrap: wrap; } .sa-lang { max-width: none; width: 100%; } }
+    /* The Ambassador Update Center's "Try a plan" (Settings, next.knoxknowsapp.com only). */
+    .uc-row { flex-wrap: wrap; }
+    .uc-row .sa-copy { flex-basis: 100%; }
+    .uc-row .uc-plans { width: 100%; }
+    .uc-row .uc-plans button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; font-size: 13px; }
+    .uc-row .uc-plans button:disabled { opacity: .6; cursor: default; }
+    .uc-you { font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: var(--green-light); color: var(--green-dark); }
+    .uc-msg { flex-basis: 100%; margin: 0; min-height: 0; font-size: 12px; font-weight: 800; color: var(--text-light); }
+    .uc-msg:empty { display: none; }
+    .uc-live { align-self: flex-start; font-size: 12.5px; font-weight: 900; color: var(--purple-dark); text-decoration: none; }
+    .uc-live:hover { text-decoration: underline; }
+    html[data-theme="dark"] .uc-live { color: var(--purple); }
     /* Phones: the text size buttons go under their label (the label used to be
        squeezed to a word or two per line), and no label gets that thin. */
     @media (max-width: 420px) {
@@ -3687,11 +3699,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   function syncViewAs() {
     const box = document.getElementById('ddViewAs');
     if (!box) return;
-    const priv = window.knoxPrivatePlans();
-    box.hidden = !window.currentUser || !(priv || window._testerPlans || window.knoxOwnerTools());
+    // The Ambassador Update Center keeps this menu exactly like the update's (its plan switch is in Settings).
+    box.hidden = !window.currentUser || window.knoxPrivatePlans() || !(window._testerPlans || window.knoxOwnerTools());
     if (box.hidden) return;
-    document.getElementById('ddViewAsTitle').innerHTML = priv ? '🧪 Try a plan <span>Update Center only</span>'
-      : window._testerPlans ? '🧪 Pick your plan <span>preview only</span>' : '👀 View as <span>only you see this</span>';
+    document.getElementById('ddViewAsTitle').innerHTML = window._testerPlans
+      ? '🧪 Pick your plan <span>preview only</span>' : '👀 View as <span>only you see this</span>';
     const real = window.userTierReal || 'free', shown = window.userTier || real;
     box.querySelectorAll('[data-view-as]').forEach(b => {
       b.classList.toggle('on', b.dataset.viewAs === shown);
@@ -3699,10 +3711,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       b.classList.toggle('real', b.dataset.viewAs === real);
     });
     const name = planName;
-    document.getElementById('ddViewAsNote').textContent = priv
-      ? (shown === real ? 'You’re on your real plan (' + name[real] + '). Try another one here — nothing is charged, and the real site doesn’t change.'
-        : 'Trying ' + name[shown] + ' here. Your real plan (' + name[real] + ', green dot) stays the same on the real site; tap it to go back.')
-      : window._testerPlans
+    document.getElementById('ddViewAsNote').textContent = window._testerPlans
       ? 'Your test account is on ' + name[real] + '. Switch anytime to try each plan — nothing is charged.'
       : shown === real
       ? 'Showing your real plan (' + name[real] + ').'
@@ -3710,10 +3719,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('#ddViewAs [data-view-as]');
-    if (!b || !window.currentUser || !(window.knoxPrivatePlans() || window._testerPlans || window.knoxOwnerTools())) return;
+    if (!b || !window.currentUser || window.knoxPrivatePlans() || !(window._testerPlans || window.knoxOwnerTools())) return;
     e.stopPropagation(); // keep the menu open to see the change
-    if (window.knoxPrivatePlans() || window._testerPlans) {
-      // Preview: really switch this test account's plan. Private version: try it there. Then reload it.
+    if (window._testerPlans) {
+      // Preview: really switch this test account's plan, then reload it.
       const note = document.getElementById('ddViewAsNote');
       note.textContent = 'Switching…';
       try { await window.knoxSwitchTestPlan(b.dataset.viewAs); }
@@ -4423,7 +4432,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   window.knoxMegaBarPitch = megaBarPitch;
   function barPanelHtml(b, note) {
     const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
-    const slots = (have, max, icon) => Array.from({ length: Math.max(max, have) }, (_, i) => i < have ? `<span class="bst-slot full">${icon}</span>` : '<span class="bst-slot empty"></span>').join('');
+    const slots = (have, max, icon) => Array.from({ length: Math.min(10, Math.max(max, have)) }, (_, i) => i < have ? `<span class="bst-slot full">${icon}</span>` : '<span class="bst-slot empty"></span>').join('');
     return `
       <div class="ui-head"><span class="ui-ic" aria-hidden="true">${kic(plus ? 'bolt' : 'coin')}</span><div><span class="ui-name">${plus ? 'Knox Plus' : 'Free plan'}</span><span class="ui-tag">${plus ? '5 times the Free study bar' : 'Your study bar refills every 5 hours'}</span></div></div>
       ${rush ? `<div class="bst-on rh"><div class="bst-ring" id="usageCountdownClock">${barLeft(b.rushUntil)}</div><b>Rush Hour is on!</b><span>Nothing uses your bar until ${barTime(b.rushUntil)}</span></div>` : ''}
@@ -6193,6 +6202,51 @@ window.appCopyAnswer = function(fbId, btn) {
     planBadge.className   = 'plan-badge badge-' + badgeClass;
     planBadge.textContent = planLabel;
     el.appendChild(row('Plan', planBadge));
+    // The Ambassador Update Center (next.knoxknowsapp.com) only: "Private only settings" — see the
+    // update as each plan and add Boosts / Rush Hours. They live here so the rest of the app
+    // looks exactly like the update will (1:1).
+    if (window.knoxPrivatePlans?.()) {
+      const real = window.userTierReal || 'free', shown = window.userTier || real;
+      const label = { free: '🪙 Free', plus: '⚡ Plus', mega: '💎 Mega' };
+      const uc = document.createElement('div'); uc.className = 'settings-answers settings-uc';
+      const bar = window._knoxBar?.uid === window.currentUser.uid ? window._knoxBar : window._ucBar;
+      const saved = bar ? bar.boosts + ' Boost' + (bar.boosts === 1 ? '' : 's') + ' · ' + bar.rush + ' Rush Hour' + (bar.rush === 1 ? '' : 's') + ' saved' : '';
+      uc.innerHTML = '<span class="settings-label">🔒 Private only settings</span>' +
+        '<div class="sa-row uc-row"><span class="sa-copy"><b>Try a plan</b><small>See the update as a Free, Knox Plus or Mega Knox student. Only here: your real plan stays ' + window.knoxPlanName(real) + ' on the real site, and nothing is charged.</small></span>' +
+        '<div class="sa-size uc-plans" role="group" aria-label="Try a plan">' + ['free', 'plus', 'mega'].map(t =>
+          '<button type="button" data-uc-plan="' + t + '" aria-pressed="' + (t === shown) + '">' + label[t] + (t === real ? '<span class="uc-you">Yours</span>' : '') + '</button>').join('') + '</div>' +
+        '<p class="uc-msg" aria-live="polite"></p></div>' +
+        '<div class="sa-row uc-row"><span class="sa-copy"><b>Boosts &amp; Rush Hours</b><small>Add as many as you want to try them. ' + (shown === 'mega' ? 'Mega Knox has no study bar, so try Free or Plus to use them.' : 'Use them from your study bar.') + '</small></span>' +
+        '<div class="sa-size uc-plans uc-add" role="group" aria-label="Add Boosts and Rush Hours"><button type="button" data-uc-add="testBoost">🚀 + Boost</button><button type="button" data-uc-add="testRush">⏰ + Rush Hour</button></div>' +
+        '<p class="uc-msg uc-saved" aria-live="polite">' + saved + '</p></div>' +
+        '<a class="uc-live" href="https://www.knoxknowsapp.com/app">Go to the real site ↗</a>';
+      const msg = uc.querySelector('.uc-msg'), btns = [...uc.querySelectorAll('[data-uc-plan]')];
+      msg.textContent = window._ucMsg || ''; window._ucMsg = '';
+      const savedMsg = uc.querySelector('.uc-saved');
+      uc.querySelectorAll('[data-uc-add]').forEach(b => b.onclick = async () => {
+        const user = window.currentUser; if (!user) return;
+        b.disabled = true;
+        try {
+          const r = await fetch('/api/me?route=bar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ action: b.dataset.ucAdd }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || 'Couldn’t add that. Try again.');
+          window._ucBar = { boosts: d.boosts, rush: d.rush };
+          if (d.bar) { window._knoxBar = { ...d.bar, uid: user.uid }; window.updateUsageIndicator?.(); }
+          savedMsg.textContent = (b.dataset.ucAdd === 'testBoost' ? 'Boost added! ' : 'Rush Hour added! ') + d.boosts + ' Boost' + (d.boosts === 1 ? '' : 's') + ' · ' + d.rush + ' Rush Hour' + (d.rush === 1 ? '' : 's') + ' saved';
+        } catch (err) { savedMsg.textContent = err.message || 'Couldn’t add that. Try again.'; }
+        b.disabled = false;
+      });
+      btns.forEach(b => b.onclick = async () => {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        msg.textContent = 'Switching…'; btns.forEach(x => x.disabled = true);
+        try {
+          await window.knoxSwitchTestPlan(b.dataset.ucPlan);
+          window._ucMsg = b.dataset.ucPlan === real ? 'Back on your real plan.' : 'Now trying ' + window.knoxPlanName(b.dataset.ucPlan) + '. Look around: everything shows it.';
+          window.openAppSettings();
+        } catch (err) { msg.textContent = err.message || 'Couldn’t switch plans. Try again.'; btns.forEach(x => x.disabled = false); }
+      });
+      el.appendChild(uc);
+    }
     if (window.userFamily) el.appendChild(window.knoxFamilySection(u));
     if (window.knoxBadgesSection) el.appendChild(window.knoxBadgesSection());
     if (focus === 'badges') setTimeout(() => document.getElementById('settingsBadges')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
