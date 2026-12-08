@@ -45,10 +45,11 @@
     button { font-family: inherit; cursor: pointer; }
 
     /* ─── HEADER ─────────────────────────────────────────── */
+    /* The Knox look, like the app: a white bar with a border, buttons with a bottom edge, flat colors. */
     header {
-      background: var(--orange);
-      border-bottom: 4px solid var(--orange-dark);
-      padding: 16px 24px;
+      background: white;
+      border-bottom: 2px solid var(--border);
+      padding: 12px 24px;
       display: flex; align-items: center; justify-content: space-between;
       gap: 16px;
       position: sticky; top: 0; z-index: 50;
@@ -57,7 +58,8 @@
     .h-logo {
       width: 42px; height: 42px;
       border-radius: 50%;
-      border: 3px solid white;
+      border: 3px solid var(--orange);
+      box-shadow: 0 3px 0 var(--orange-dark);
       object-fit: cover;
       background: var(--orange-light);
     }
@@ -66,64 +68,65 @@
       line-height: 1.1;
     }
     .h-title-main {
-      font-size: 17px; font-weight: 900;
-      color: white;
+      font-size: 18px; font-weight: 900;
+      color: var(--text);
       letter-spacing: -0.01em;
     }
     .h-title-sub {
-      font-size: 11px; font-weight: 700;
-      color: rgba(255,255,255,0.85);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      font-size: 12px; font-weight: 900;
+      color: var(--orange);
     }
     .h-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .h-btn {
-      background: rgba(255,255,255,0.2);
-      border: 2px solid rgba(255,255,255,0.4);
-      color: white;
+      background: white;
+      border: 2px solid var(--border);
+      color: var(--text);
       border-radius: 12px;
-      padding: 9px 16px;
-      font-size: 13px; font-weight: 800;
-      transition: all 0.15s;
-      letter-spacing: 0.04em;
+      padding: 8px 14px;
+      font-size: 13.5px; font-weight: 900;
+      box-shadow: 0 3px 0 var(--border);
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
     }
-    .h-btn:hover { background: rgba(255,255,255,0.3); transform: translateY(-1px); }
-    .h-btn:active { transform: translateY(1px); }
+    .h-btn:hover { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 4px 0 var(--border); }
+    .h-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
     .h-status {
-      font-size: 11px; font-weight: 800;
-      color: white;
-      background: rgba(255,255,255,0.15);
-      padding: 6px 12px;
+      font-size: 12px; font-weight: 900;
+      color: var(--green-dark);
+      background: var(--green-light);
+      border: 2px solid #B8F28C;
+      padding: 5px 12px;
       border-radius: 999px;
-      letter-spacing: 0.04em;
       white-space: nowrap;
     }
     .h-status.live::before {
       content: '';
       display: inline-block;
-      width: 7px; height: 7px;
-      background: #4ade80;
+      width: 8px; height: 8px;
+      background: var(--green);
       border-radius: 50%;
       margin-right: 6px;
-      vertical-align: 1px;
-      box-shadow: 0 0 0 0 rgba(74,222,128,0.6);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%   { box-shadow: 0 0 0 0 rgba(74,222,128,0.6); }
-      70%  { box-shadow: 0 0 0 6px rgba(74,222,128,0); }
-      100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); }
+      vertical-align: 0;
     }
 
     /* ─── LAYOUT ─────────────────────────────────────────── */
     main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px; }
 
+    /* Page top, like the app's pages: a badge and a headline with an orange accent. */
+    .admin-hero { text-align: center; margin: 6px 0 30px; }
+    .admin-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--orange-light); border: 2px solid var(--orange); border-radius: 999px;
+      padding: 6px 16px; font-size: 14px; font-weight: 800; color: var(--orange);
+      margin-bottom: 14px;
+    }
+    .admin-title { font-size: clamp(26px, 4vw, 38px); font-weight: 900; color: var(--text); line-height: 1.08; letter-spacing: -0.02em; }
+    .admin-accent { color: var(--orange); }
+
     .section-title {
-      font-size: 13px; font-weight: 900;
-      color: var(--text-light);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin: 32px 0 14px;
+      font-size: 20px; font-weight: 900;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      margin: 36px 0 14px;
     }
     .section-title:first-child { margin-top: 0; }
 
@@ -172,13 +175,13 @@
       color: var(--text-light);
       margin-top: 6px;
     }
-    .metric-card.orange { border-color: var(--orange-light); box-shadow: 0 4px 0 var(--orange-light); background: linear-gradient(135deg, white, #FFF8F0); }
+    .metric-card.orange { border-color: var(--orange-light); box-shadow: 0 4px 0 var(--orange-light); }
     .metric-card.orange .metric-value { color: var(--orange); }
-    .metric-card.green  { border-color: #B9F6CA;             box-shadow: 0 4px 0 #B9F6CA;             background: linear-gradient(135deg, white, #F0FFF0); }
+    .metric-card.green  { border-color: #B9F6CA;             box-shadow: 0 4px 0 #B9F6CA; }
     .metric-card.green  .metric-value { color: var(--green-dark); }
-    .metric-card.blue   { border-color: var(--blue-light);   box-shadow: 0 4px 0 var(--blue-light);   background: linear-gradient(135deg, white, #F0FAFF); }
+    .metric-card.blue   { border-color: var(--blue-light);   box-shadow: 0 4px 0 var(--blue-light); }
     .metric-card.blue   .metric-value { color: var(--blue-dark); }
-    .metric-card.purple { border-color: var(--purple-light); box-shadow: 0 4px 0 var(--purple-light); background: linear-gradient(135deg, white, #FAF5FF); }
+    .metric-card.purple { border-color: var(--purple-light); box-shadow: 0 4px 0 var(--purple-light); }
     .metric-card.purple .metric-value { color: var(--purple); }
 
     .metric-delta {
@@ -215,12 +218,12 @@
       border-radius: 999px;
       transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
     }
-    .bar-fill.orange { background: linear-gradient(90deg, var(--orange), #FF8C42); }
-    .bar-fill.green  { background: linear-gradient(90deg, var(--green),  #7BE036); }
-    .bar-fill.blue   { background: linear-gradient(90deg, var(--blue),   #5AC8FA); }
-    .bar-fill.purple { background: linear-gradient(90deg, var(--purple), #DEA6FF); }
-    .bar-fill.red    { background: linear-gradient(90deg, var(--red),    #FF7878); }
-    .bar-fill.gold   { background: linear-gradient(90deg, #F2B705, #FFD54F); }
+    .bar-fill.orange { background: var(--orange); }
+    .bar-fill.green  { background: var(--green); }
+    .bar-fill.blue   { background: var(--blue); }
+    .bar-fill.purple { background: var(--purple); }
+    .bar-fill.red    { background: var(--red); }
+    .bar-fill.gold   { background: #F2B705; }
 
     /* ─── SIGNUP MINI-CHART ────────────────────────────── */
     .spark-wrap {
@@ -230,14 +233,14 @@
     }
     .spark-bar {
       flex: 1;
-      background: linear-gradient(180deg, var(--orange), var(--orange-light));
+      background: var(--orange);
       border-radius: 4px 4px 2px 2px;
       min-height: 2px;
       transition: height 0.6s cubic-bezier(0.16,1,0.3,1);
       position: relative;
       cursor: default;
     }
-    .spark-bar:hover { background: linear-gradient(180deg, var(--orange-dark), var(--orange)); }
+    .spark-bar:hover { background: var(--orange-dark); }
     .spark-bar:hover::after {
       content: attr(data-tooltip);
       position: absolute;
@@ -368,41 +371,44 @@
     }
     #authGate .gate-card {
       background: white;
+      border: 2px solid var(--border);
       border-radius: 24px;
+      box-shadow: 0 6px 0 var(--border);
       max-width: 380px;
       width: 100%;
       padding: 0;
       overflow: hidden;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.18);
     }
     .gate-header {
-      background: var(--orange);
-      border-bottom: 4px solid var(--orange-dark);
-      padding: 32px 28px;
+      padding: 30px 28px 4px;
       text-align: center;
     }
     .gate-header img {
       width: 64px; height: 64px;
       border-radius: 50%;
-      border: 3px solid white;
-      margin: 0 auto 10px;
+      border: 3px solid var(--orange);
+      box-shadow: 0 4px 0 var(--orange-dark);
+      margin: 0 auto 14px;
       object-fit: cover;
       display: block;
     }
     .gate-header h1 {
       font-size: 22px; font-weight: 900;
-      color: white;
+      color: var(--text);
       letter-spacing: -0.01em;
     }
     .gate-header p {
-      font-size: 12px; font-weight: 700;
-      color: rgba(255,255,255,0.85);
-      margin-top: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      display: inline-block;
+      font-size: 12px; font-weight: 900;
+      color: var(--orange);
+      background: var(--orange-light);
+      border: 2px solid var(--orange);
+      border-radius: 999px;
+      padding: 3px 12px;
+      margin-top: 8px;
     }
     .gate-body {
-      padding: 24px 28px 28px;
+      padding: 18px 28px 28px;
       text-align: center;
     }
     .gate-msg {
@@ -415,12 +421,10 @@
       width: 100%;
       padding: 14px;
       border-radius: 14px;
-      border: none;
+      border: 2px solid var(--orange-dark);
       background: var(--orange);
       color: white;
-      font-size: 14px; font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-size: 15px; font-weight: 900;
       box-shadow: 0 4px 0 var(--orange-dark);
       transition: all 0.15s;
     }
@@ -621,8 +625,8 @@
   <div class="gate-card">
     <div class="gate-header">
       <img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display='none'">
-      <h1>Admin Console</h1>
-      <p>Restricted Access</p>
+      <h1>Admin console</h1>
+      <p>🔒 Owner only</p>
     </div>
     <div class="gate-body">
       <p class="gate-msg" id="gateMsg">Checking authentication…</p>
@@ -637,7 +641,7 @@
     <img src="/knox-logo-square.jpg" alt="Knox" class="h-logo" onerror="this.style.display='none'">
     <div class="h-title">
       <span class="h-title-main">Knox Knows</span>
-      <span class="h-title-sub">Admin Console</span>
+      <span class="h-title-sub">Admin console</span>
     </div>
   </div>
   <div class="h-right">
@@ -649,6 +653,10 @@
 </header>
 
 <main style="display:none;" id="adminMain">
+  <div class="admin-hero">
+    <div class="admin-badge">📊 Admin console</div>
+    <h1 class="admin-title">How’s Knox<br><span class="admin-accent">doing today?</span></h1>
+  </div>
   <div id="errorBanner" style="display:none;" class="error-banner"></div>
   <div id="privatePanel"></div>
   <div id="dashboard"></div>
@@ -817,9 +825,9 @@
   let privState = null, privMsg = null;
   async function loadPrivate() {
     const box = document.getElementById('privatePanel'); if (!box) return;
-    if (!privState) box.innerHTML = '<h2 class="section-title">🔒 Private version</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Loading…</div></div>';
+    if (!privState) box.innerHTML = '<h2 class="section-title">🦊 Ambassador Update Center</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Loading…</div></div>';
     try { privState = await privFetch('GET'); }
-    catch (e) { box.innerHTML = `<h2 class="section-title">🔒 Private version</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Couldn't load the private version: ${escP(e.message)}</div></div>`; return; }
+    catch (e) { box.innerHTML = `<h2 class="section-title">🦊 Ambassador Update Center</h2><div class="card card-lg"><div class="comp-empty" style="margin:0">Couldn't load the Update Center: ${escP(e.message)}</div></div>`; return; }
     renderPrivate();
   }
   function renderPrivate() {
@@ -830,7 +838,7 @@
     let publish;
     if (!s.github) publish = `<div class="pv-why">Publishing needs one setup step: the GitHub key has to be added in Vercel. Until then, publishing works the same way it does now.</div>`;
     else if (s.githubError) publish = `<div class="pv-why">${escP(s.githubError)}</div>`;
-    else if (!v) publish = `<div class="pv-why">Publish turns on once the private version is online.</div>`;
+    else if (!v) publish = `<div class="pv-why">Publish turns on once the Update Center is online.</div>`;
     else if (!w) publish = `<div class="pv-why">Couldn't check what's waiting. Try Refresh.</div>`;
     else {
       const shown = w.changes.slice(-15);
@@ -843,13 +851,13 @@
         <ul>${(h.summary && h.summary.length ? h.summary : (h.changes || []).slice(0, 8)).map(x => `<li>${escP(x)}</li>`).join('') || '<li>Small behind-the-scenes changes.</li>'}</ul></div>`).join('')
       : '<div class="comp-empty" style="margin:0">Nothing recorded yet. Every publish from now on shows up here, and you get an email.</div>';
     box.innerHTML = `
-      <h2 class="section-title">🔒 Private version</h2>
+      <h2 class="section-title">🦊 Ambassador Update Center</h2>
       <div class="card card-lg">
         <div class="metric-label">The next update, before it goes live</div>
-        <p class="pv-note">The next update running with real accounts and real data, just not public. Only you and the people you add below can open it. Anything you do there really happens to your account. Buying is turned off there.</p>
+        <p class="pv-note">The next update running with real accounts and real data, just not public. Only you and the ambassadors you add below can open it, and they can try Free, Plus and Mega there. Anything you do there really happens to your account. Buying is turned off there.</p>
         <div class="pv-status">${v
-          ? `<span class="pv-grow">Showing <b>${escP(v.branch || 'the next update')}</b>${v.builtAt ? ` · updated ${escP(whenP(v.builtAt))}` : ''} · <span style="color:var(--text-light)">${escP(v.sha.slice(0, 7))}</span></span><a class="pv-open" href="${escP(s.inviteLink || s.url + '/app')}" target="_blank" rel="noopener">Open private version ↗</a>`
-          : `<span class="pv-grow">The private version isn't online yet. It needs its web address set up first (one-time setup).</span>`}</div>
+          ? `<span class="pv-grow">Showing <b>${escP(v.branch || 'the next update')}</b>${v.builtAt ? ` · updated ${escP(whenP(v.builtAt))}` : ''} · <span style="color:var(--text-light)">${escP(v.sha.slice(0, 7))}</span></span><a class="pv-open" href="${escP(s.inviteLink || s.url + '/app')}" target="_blank" rel="noopener">Open Update Center ↗</a>`
+          : `<span class="pv-grow">The Update Center isn't online yet. It needs its web address set up first (one-time setup).</span>`}</div>
         <div class="pv-sub">Who can see it</div>
         ${s.inviteLink
           ? `<div class="pv-status"><span class="pv-grow">Add someone below, then send them the invite link. It gets them past Vercel's sign-in screen, and this list decides if they get in.</span><button class="pick-go" type="button" data-pv-copy>Copy invite link</button></div>`
@@ -860,8 +868,8 @@
       </div>
       <h2 class="section-title">🚀 Publish</h2>
       <div class="card card-lg">
-        <div class="metric-label">Put the private version live for everyone</div>
-        <p class="pv-note">Publishing makes the real website exactly what you checked on the private version. Vercel puts it live in about 1–2 minutes, and you get an email listing what went live.</p>
+        <div class="metric-label">Put the Update Center live for everyone</div>
+        <p class="pv-note">Publishing makes the real website exactly what you checked in the Update Center. Vercel puts it live in about 1–2 minutes, and you get an email listing what went live.</p>
         ${publish}
         <div class="pv-sub">Publish history</div>
         ${history}
@@ -874,7 +882,7 @@
       btn.disabled = true;
       try {
         const r = await privFetch('POST', { action: 'private-add', email });
-        privMsg = { ok: true, text: r.owner ? 'That’s you, and you always have access.' : r.already ? `${r.email} already has access.` : `Added ${r.email}.` + (privState?.inviteLink ? ' Copy the invite link and send it to them.' : ' They can open the private version now.') };
+        privMsg = { ok: true, text: r.owner ? 'That’s you, and you always have access.' : r.already ? `${r.email} already has access.` : `Added ${r.email}.` + (privState?.inviteLink ? ' Copy the invite link and send it to them.' : ' They can open the Update Center now.') };
         await loadPrivate();
       } catch (err) { const m = box.querySelector('#pvMsg'); m.textContent = err.message; m.className = 'comp-msg err'; btn.disabled = false; }
     };
@@ -888,7 +896,7 @@
       }
       const rm = e.target.closest('[data-pv-remove]');
       if (rm) {
-        if (!confirm(`Remove ${rm.dataset.label} from the private version?`)) return;
+        if (!confirm(`Remove ${rm.dataset.label} from the Ambassador Update Center?`)) return;
         rm.disabled = true;
         try { await privFetch('POST', { action: 'private-remove', uid: rm.dataset.pvRemove }); privMsg = { ok: true, text: `Removed ${rm.dataset.label}.` }; await loadPrivate(); }
         catch (err) { alert(err.message); rm.disabled = false; }
@@ -1298,7 +1306,7 @@
             <div class="metric-value">${fmt(revenue.trialingSubscriptions)}</div>
             <div class="metric-sub">Free trial period</div>
           </div>
-          <div class="metric-card ${revenue.pastDueSubscriptions > 0 ? '' : 'purple'}" ${revenue.pastDueSubscriptions > 0 ? 'style="border-color:#FECACA;box-shadow:0 4px 0 #FECACA;background:linear-gradient(135deg,white,#FEF2F2);"' : ''}>
+          <div class="metric-card ${revenue.pastDueSubscriptions > 0 ? '' : 'purple'}" ${revenue.pastDueSubscriptions > 0 ? 'style="border-color:#FECACA;box-shadow:0 4px 0 #FECACA;background:#FEF2F2;"' : ''}>
             <div class="metric-label">Past due</div>
             <div class="metric-value" ${revenue.pastDueSubscriptions > 0 ? 'style="color:var(--red);"' : ''}>${fmt(revenue.pastDueSubscriptions)}</div>
             <div class="metric-sub">Failed payment</div>
