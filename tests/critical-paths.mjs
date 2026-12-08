@@ -2693,14 +2693,15 @@ test('Private version: the owner adds and removes people from the admin panel', 
 test('Publish: shows what is waiting, and only publishes a tested version that has everything already live', async () => {
   const { db, store } = memoryDb();
   const sha = 'a'.repeat(40), main = 'd'.repeat(40), sent = [];
-  const env = { GITHUB_PUBLISH_TOKEN: 'ghp_test', ADMIN_EMAIL: 'owner@example.com', RESEND_API_KEY: 're_test' };
+  const env = { GITHUB_PUBLISH_TOKEN: 'ghp_test', ADMIN_EMAIL: 'owner@example.com', RESEND_API_KEY: 're_test', KNOX_PRIVATE_INVITE: 'v'.repeat(32) };
   const run = async (opts, method, body) => {
     const calls = [];
     const admin = await load('api/admin-comp.js', { db, adminUid: 'u1', env, fetch: githubFetch({ ...opts, calls, sent }) });
     const r = response(); await admin(privReq(method, body), r); return { r, calls };
   };
-  let { r } = await run({}, 'GET');
+  let { r, calls: seen } = await run({}, 'GET');
   assert.equal(r.body.version.sha, sha);
+  assert.equal(seen.find(c => c.url.endsWith('/private-version.json')).headers['x-vercel-protection-bypass'], 'v'.repeat(32), 'the server gets past Vercel\'s sign-in screen too');
   assert.equal(r.body.waiting.canPublish, true);
   assert.deepEqual(plain(r.body.waiting.changes.map(c => c.title)), ['Mega Knox makes worksheets', 'Winter look'], 'merges left out');
   assert.equal(r.body.waiting.tests, 'passed');

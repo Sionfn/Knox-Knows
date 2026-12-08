@@ -104,7 +104,8 @@ function changesOf(list) {
 // What the private version was built from, and its test result (deploy-private.sh writes it).
 async function privateVersion() {
   try {
-    const r = await fetch(`${PRIVATE_URL}/private-version.json`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    // Vercel's sign-in screen covers the private version for the server too; the invite secret gets past it.
+    const r = await fetch(`${PRIVATE_URL}/private-version.json`, { cache: "no-store", headers: bypassHeaders(), signal: AbortSignal.timeout(6000) });
     if (!r.ok) return null;
     const v = await r.json();
     if (!SHA.test(v?.sha || "")) return null;
@@ -133,9 +134,11 @@ async function waiting(version) {
 // copied into KNOX_PRIVATE_INVITE) gets them past it with a cookie, and then
 // the list above decides who gets in. Delete that secret in Vercel to cancel
 // every invite link at once.
+const inviteSecret = () => { const s = (process.env.KNOX_PRIVATE_INVITE || "").trim(); return s.length === 32 ? s : ""; };
+const bypassHeaders = () => inviteSecret() ? { "x-vercel-protection-bypass": inviteSecret() } : {};
 function inviteLink() {
-  const secret = (process.env.KNOX_PRIVATE_INVITE || "").trim();
-  return secret.length === 32 ? `${PRIVATE_URL}/app?x-vercel-protection-bypass=${encodeURIComponent(secret)}&x-vercel-set-bypass-cookie=true` : null;
+  const secret = inviteSecret();
+  return secret ? `${PRIVATE_URL}/app?x-vercel-protection-bypass=${encodeURIComponent(secret)}&x-vercel-set-bypass-cookie=true` : null;
 }
 
 // ── Admin panel (admin-comp.js; the owner is already checked) ────────────
