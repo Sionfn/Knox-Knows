@@ -2847,7 +2847,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
 </style>
 <link rel="stylesheet" href="/logo-theme.css">
-<link rel="stylesheet" href="/study-bar.css?v=dots-click-1">
+<link rel="stylesheet" href="/study-bar.css?v=card-scroll-1">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css?v=flat-dark-1">
@@ -6232,6 +6232,8 @@ window.appCopyAnswer = function(fbId, btn) {
         '<div class="sa-row uc-row"><span class="sa-copy"><b>Knox&rsquo;s Board Game</b><small>Add dice rolls to play the whole board. It&rsquo;s only this board: your real one starts fresh in January.</small></span>' +
         '<div class="sa-size uc-plans uc-add" role="group" aria-label="Add Board Game rolls"><button type="button" data-uc-rolls>🎲 + 3 rolls</button></div>' +
         '<p class="uc-msg uc-rolls" aria-live="polite"></p></div>' +
+        '<div class="sa-row uc-row"><span class="sa-copy"><b>See the guides</b><small>Watch exactly what a brand-new member sees when they join, or the guide everyone who already has an account gets on January 1.</small></span>' +
+        '<div class="sa-size uc-plans uc-add" role="group" aria-label="See the guides"><button type="button" data-uc-guide="new">👋 New member</button><button type="button" data-uc-guide="jan">❄️ January guide</button></div></div>' +
         '<a class="uc-live" href="https://www.knoxknowsapp.com/app">Go to the real site ↗</a>';
       const msg = uc.querySelector('.uc-msg'), btns = [...uc.querySelectorAll('[data-uc-plan]')];
       msg.textContent = window._ucMsg || ''; window._ucMsg = '';
@@ -6245,6 +6247,12 @@ window.appCopyAnswer = function(fbId, btn) {
         } catch (err) { rollsMsg.textContent = err.message || 'Couldn’t add rolls. Try again.'; }
         b.disabled = false;
       };
+      // The real guides: the new-member tour (as right after sign-up, with the welcome email line) and the January guide.
+      uc.querySelectorAll('[data-uc-guide]').forEach(b => b.onclick = () => {
+        const tour = window.knoxTour; if (!tour || tour.running()) return;
+        window.closeAppSettings?.();
+        setTimeout(() => b.dataset.ucGuide === 'new' ? tour.start({ welcomeEmail: true }) : tour.january(), 250);
+      });
       uc.querySelectorAll('[data-uc-add]').forEach(b => b.onclick = async () => {
         const user = window.currentUser; if (!user) return;
         b.disabled = true;

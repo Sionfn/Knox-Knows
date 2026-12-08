@@ -127,6 +127,11 @@ test('the board opens instantly: the last board is saved per account and shown w
   assert.match(board, /c\.uid === window\.currentUser\?\.uid && c\.host === location\.hostname/); // never another account's board
   assert.match(board, /const had = !demo && !state \? savedBoard\(\) : null;\s+if \(had\) state = had;\s+if \(state\) render\(\);/);
   assert.match(board, /if \(seq === rollSeq \|\| !state\) state = s;/); // a slow load never undoes a roll
+  // Scrolling cards get a slim pill in the card's color, with even spacing (mouse computers only).
+  const sb = src('study-bar.css');
+  assert.match(sb, /@media \(hover: hover\) and \(pointer: fine\) and \(min-width: 481px\) \{\s+\.ff-modal \.ff-card, \.usage-info-card\.ub-card \{ --sbc: var\(--orange\); scrollbar-gutter: stable; \}/);
+  assert.match(sb, /\.ff-modal \.brd-card \{ --sbc: var\(--brd\); \}/);
+  assert.match(sb, /\.ff-modal \.ff-card \{ padding-right: 8px; \}/);
   // "You won a Boost", not "You won A Boost".
   assert.match(board, /won \? p\.label\.replace\(\/\^A \/, 'a '\) : p\.label/);
 });

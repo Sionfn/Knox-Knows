@@ -215,3 +215,28 @@ body.app-sidebar-collapsed #sidebarControlsSlot #streakPill #streakFlame { font-
 body.app-sidebar-collapsed #sidebarControlsSlot #streakPill #streakCount { font-size: 13px; }
 body.app-sidebar-collapsed #sidebarControlsSlot #streakPill.dim { opacity: 1; }
 body.app-sidebar-collapsed #sidebarControlsSlot #streakPill.dim > * { opacity: .6; }
+
+/* Pop-up cards that scroll (the Board Game, the study bar panel): a slim Knox pill in the
+   card's own color, kept clear of the rounded corners, instead of the gray system bar
+   pressed against the border (user, Dec 8). Mouse computers only: phones keep their own
+   thin bar that floats over the card. The bar's space is always kept and the right padding
+   gives it back, so both sides of the card look even. */
+@media (hover: hover) and (pointer: fine) and (min-width: 481px) {
+  .ff-modal .ff-card, .usage-info-card.ub-card { --sbc: var(--orange); scrollbar-gutter: stable; }
+  .ff-modal .brd-card { --sbc: var(--brd); }
+  .ff-modal .ff-card { padding-right: 8px; }          /* 22px minus the 14px bar */
+  .usage-info-card.ub-card { padding-right: 12px; }   /* 26px minus the 14px bar */
+  .ff-modal .ff-card::-webkit-scrollbar, .usage-info-card.ub-card::-webkit-scrollbar { width: 14px; }
+  .ff-modal .ff-card::-webkit-scrollbar-track, .usage-info-card.ub-card::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--sbc) 14%, transparent) padding-box; border: 5px solid transparent; border-radius: 999px; margin: 28px 0; }
+  .ff-modal .ff-card::-webkit-scrollbar-thumb, .usage-info-card.ub-card::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--sbc) 65%, var(--surface)) padding-box; border: 4px solid transparent; border-radius: 999px; min-height: 48px; }
+  .ff-modal .ff-card::-webkit-scrollbar-thumb:hover, .usage-info-card.ub-card::-webkit-scrollbar-thumb:hover { background-color: var(--sbc); }
+  .ff-modal .ff-card::-webkit-scrollbar-button, .usage-info-card.ub-card::-webkit-scrollbar-button { display: none; }
+  /* Firefox has no ::-webkit-scrollbar: its own thin bar in the same color, normal padding. */
+  @supports not selector(::-webkit-scrollbar) {
+    .ff-modal .ff-card, .usage-info-card.ub-card { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sbc) 65%, var(--surface)) transparent; scrollbar-gutter: auto; }
+    .ff-modal .ff-card { padding-right: 22px; }
+    .usage-info-card.ub-card { padding-right: 26px; }
+  }
+}

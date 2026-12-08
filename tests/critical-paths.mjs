@@ -2942,6 +2942,9 @@ test('Ambassador Update Center: Knox\'s Board Game plays there early on its own 
   const app = readFileSync('app.html', 'utf8'), board = readFileSync('board.js', 'utf8');
   assert.match(board, /const onNext = location\.hostname === 'next\.knoxknowsapp\.com';/);
   assert.match(app, /data-uc-rolls/); assert.match(app, /await window\.knoxBoard\.addTestRolls\(\)/);
+  // "See the guides": the real new-member tour (as after sign-up) and the January guide.
+  assert.match(app, /data-uc-guide="new">👋 New member<\/button><button type="button" data-uc-guide="jan">❄️ January guide/);
+  assert.match(app, /b\.dataset\.ucGuide === 'new' \? tour\.start\(\{ welcomeEmail: true \}\) : tour\.january\(\)/);
   assert.match(board, /const active = \(\) => demo \|\| onPreview \|\| onNext \|\|/);
   assert.match(app, /on = on \|\| \/preview\|localhost\|127\\\.0\\\.0\\\.1\|\^next\\\.knoxknowsapp\\\.com\$\/\.test\(location\.hostname\)/);
   assert.match(app, /window\.knoxUserDoc\?\.\[location\.hostname === 'next\.knoxknowsapp\.com' \? 'boardNext' : 'board'\]/);
