@@ -2915,6 +2915,11 @@ test('Ambassador Update Center: Knox\'s Board Game plays there early on its own 
   assert.equal(m.boardNext.rolled, 1);
   assert.equal(m.boardNext.start, '2026-12-10');
   assert.deepEqual(plain(m.board), { pos: 3 }, 'the real board is untouched');
+  // Trying Free there: the board shows Free's prizes (Beat Rook = Mega days), like the study bar does.
+  const ffGet = async uid => { const h = await load('api/flame-fest.js', { db, date, adminUid: OWNER, env: { KNOX_PRIVATE_VERSION: '1' }, token: { uid, email: uid + '@x.com', email_verified: true } }); const g = response(); await h({ method: 'GET', headers: { authorization: 'Bearer test' }, query: { event: 'board', day: '2026-12-10' } }, g); return g.body; };
+  assert.match((await ffGet('m1')).beatRookPrize.label, /Golden Flame/);
+  store.set('users/m1', { ...store.get('users/m1'), privateTestPlan: 'free' });
+  assert.match((await ffGet('m1')).beatRookPrize.label, /Mega Knox/);
   r = await roll('f1');
   assert.equal(r.code, 200);
   assert.ok(r.body.prizes.some(p => /Boost/.test(p.label)));

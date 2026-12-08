@@ -29,7 +29,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
-import { MEGA_PLAN, BANKS } from "./_plans.js";
+import { MEGA_PLAN, BANKS, privateTestTier } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
 import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES, boardField, rawBoard } from "./_board.js";
 import { barTierFor, barGrantBoost, barGrantRush, barState, barDoc, HOLD_MAX } from "./_bar.js";
@@ -120,6 +120,9 @@ function prizeTier(d) {
       apple === "plus" || Number(d?.applePlusUntil) > now) return "plus";
   return "free";
 }
+// Knox's Board Game prizes: on the Ambassador Update Center, the plan you're trying there
+// (its board prizes are only shown, never given for real). December's events keep prizeTier.
+const boardTier = d => privateTestTier(d) || prizeTier(d);
 const pick = (r, tier) => (tier === "mega" && r.mega) || (tier === "free" ? r.free : r.plus);
 const DAY_MS = 86400000;
 
@@ -304,7 +307,7 @@ export default async function handler(req, res) {
         const day = studyDay(req.query.day);
         let d = snap.exists ? snap.data() : {};
         if (rookWinDue(boardOf(d), day)) d = await rookWins(db, userRef, day);
-        return res.status(200).json({ ...boardStatus(d, day, prizeTier(d), !!barTierFor(d)), ...(tester ? { tester: true, rolls: 99 } : {}) });
+        return res.status(200).json({ ...boardStatus(d, day, boardTier(d), !!barTierFor(d)), ...(tester ? { tester: true, rolls: 99 } : {}) });
       }
       if (req.query?.event === "bags") return res.status(200).json({ ...bagStatus(snap.exists ? snap.data() : {}), ...(tester ? { unlimited: true, unopened: 99 } : {}) });
       return send(snap.exists ? snap.data() : {});
@@ -381,7 +384,7 @@ export default async function handler(req, res) {
         tx.set(userRef, update, { merge: true });
         return { ...data, ...update };
       });
-      return res.status(200).json(boardStatus(out, day, prizeTier(out), !!barTierFor(out)));
+      return res.status(200).json(boardStatus(out, day, boardTier(out), !!barTierFor(out)));
     }
 
     // Knox's Board Game (January): roll the die. Rolls are earned by studying
@@ -392,7 +395,7 @@ export default async function handler(req, res) {
       const out = await db.runTransaction(async tx => {
         const snap = await tx.get(userRef);
         const data = snap.exists ? snap.data() : {};
-        const b = boardOf(data), tier = prizeTier(data), hasBar = !!barTierFor(data), st = status(data);
+        const b = boardOf(data), tier = boardTier(data), hasBar = !!barTierFor(data), st = status(data);
         if (b.pos >= SPACES) return { error: "You already finished the board!", code: 409 };
         if (b.rolls < 1 && !tester) return { error: "No rolls yet. Ask Knox a question to earn one!", code: 403 };
         if (rookWinDue(b, day)) return { rookWinFirst: true };
@@ -427,7 +430,7 @@ export default async function handler(req, res) {
       // board gifts), then show the board — the student can still roll to finish.
       if (out.rookWinFirst) {
         const d = await rookWins(db, userRef, day);
-        return res.status(200).json({ ...boardStatus(d, day, prizeTier(d), !!barTierFor(d)), rookWonNow: true });
+        return res.status(200).json({ ...boardStatus(d, day, boardTier(d), !!barTierFor(d)), rookWonNow: true });
       }
       if (out.error) return res.status(out.code).json({ error: out.error });
       // Boosts and Rush Hours live on the study bar (their own record).
