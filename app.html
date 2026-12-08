@@ -4405,6 +4405,15 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       usage.setAttribute('aria-label', usage.title);
     }
   }
+  // Counts a "64%" up or down to its new number (instantly with Reduce motion).
+  function countPct(el, to, end) {
+    const from = parseInt(el.textContent, 10);
+    cancelAnimationFrame(el._knoxCount);
+    if (isNaN(from) || from === to || document.documentElement.classList.contains('knox-reduce-motion')) { el.textContent = to + end; return; }
+    const t0 = performance.now(), ms = 750;
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e) + end; if (k < 1) el._knoxCount = requestAnimationFrame(step); };
+    el._knoxCount = requestAnimationFrame(step);
+  }
   function paintBar() {
     const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
     if (!b || !usage || !text) { paintBarDots(null); return; }
@@ -4415,8 +4424,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     usage.classList.toggle('ub-rush', rush);
     usage.classList.toggle('ub-plus', plus);
     usage.classList.toggle('danger', !rush && b.pct <= 10);
-    text.innerHTML = rush ? `${kic('alarm')} Rush Hour · ${barLeft(b.rushUntil)}`
-      : `${plus ? kic('bolt') + ' ' : ''}<span class="ub-meter" aria-hidden="true"><i style="width:${b.pct}%"></i></span>${b.pct}%`;
+    // The bar slides and its number counts to the new amount (a question just used some, a Boost
+    // filled it) instead of jumping (user, Dec 8: "show the usage going down").
+    const mode = rush ? 'rush' : plus ? 'plus' : 'bar', fill = text.querySelector('.ub-meter i'), num = text.querySelector('.ub-pct');
+    if (!rush && fill && num && text.dataset.mode === mode) { fill.style.width = b.pct + '%'; countPct(num, b.pct, '%'); }
+    else text.innerHTML = rush ? `${kic('alarm')} Rush Hour · ${barLeft(b.rushUntil)}`
+      : `${plus ? kic('bolt') + ' ' : ''}<span class="ub-meter" aria-hidden="true"><i style="width:${b.pct}%"></i></span><span class="ub-pct">${b.pct}%</span>`;
+    text.dataset.mode = mode;
     usage.title = rush ? `Rush Hour: nothing uses your study bar until ${barTime(b.rushUntil)}`
       : `Study bar: ${b.pct}% left` + (b.resetsAt ? ` — full again at ${barTime(b.resetsAt)}` : '');
     usage.setAttribute('aria-label', usage.title);
@@ -4483,10 +4497,17 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       document.body.appendChild(modal);
     }
     const html = barPanelHtml(b, note);
+    const was = modal.classList.contains('open') ? modal.querySelector('.ub-track i')?.style.width : '';
     modal.innerHTML = `<div class="usage-info-card ui-card ${b.tier === 'plus' ? 'ui-plus' : 'ui-free'} ub-card">
       <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">✕</button>
       ${html}
     </div>`;
+    // Open already (a Boost just filled it): the big bar slides from where it was.
+    const fill = modal.querySelector('.ub-track i'), num = modal.querySelector('.ub-num b');
+    if (was && fill && was !== fill.style.width && !document.documentElement.classList.contains('knox-reduce-motion')) {
+      const to = fill.style.width; fill.style.width = was; fill.offsetWidth; fill.style.width = to;
+      if (num) { num.textContent = parseInt(was, 10) + '%'; countPct(num, parseInt(to, 10), '%'); }
+    }
     modal.classList.add('open');
     window.knoxInvite?.paint?.(); // this month's count in the Invite friends box
     if (_usageCountdownInterval) clearInterval(_usageCountdownInterval);

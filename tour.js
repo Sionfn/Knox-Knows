@@ -64,10 +64,12 @@
     const paid = tier === 'plus' || tier === 'mega' || tier === 'paid';
     const plan = tier === 'mega' ? '💎 Mega Knox' : '⚡ Knox Plus';
     const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
+    const vid = videoStep(false);
     return [
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
-        text: 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
+        text: vid.length ? 'Your study buddy for every subject. Watch a quick video, then I’ll show you where everything is.' : 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
         next: 'Show me around', skip: 'Skip for now' },
+      ...vid,
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Ask Knox',
         text: 'Ask about any subject. Type it, snap a photo of your homework, or upload a PDF or Word file. Knox walks you through it step by step, and adds a simulation you can play with when it helps.' },
       { color: 'purple', target: '.sidebar-quicknav-link[data-nav="learn"]', icon: navIcon('[data-nav="learn"]'), title: 'Learn',
@@ -160,13 +162,26 @@
     return window.knoxBoard?.active?.() ? [{ color: 'purple', target: '#brdPill', optional: true, before: closeBar, where: sideWhere(), icon: kIcon('die'), title: 'Knox’s Board Game',
       text: 'Race Rook the raccoon to space 50! Studying earns rolls, sleds slide you ahead, thin ice slides you back, and gifts on the board include Boosts and Rush Hours. It runs until February 7.' }] : [];
   }
+  // A one-minute edited video right after the first card: Knox answering
+  // questions, reading a homework photo, the study bar going down, a Boost, a
+  // Rush Hour (and for January the Board Game and Winter). Mega Knox has no
+  // study bar, so it skips them.
+  function videoStep(jan) {
+    if (window.userTier === 'mega') return [];
+    return [{ color: jan ? 'blue' : 'orange', video: jan ? 'january' : 'welcome', icon: kIcon('video'),
+      title: jan ? 'The January update in a minute' : 'See Knox in action',
+      text: jan ? 'The study bar, Boosts, Rush Hours, Knox’s Board Game and Winter.' : 'Questions, a homework photo, your study bar, Learn and Flashcards.',
+      label: jan ? 'Video: the January update. Knox answers questions and a homework photo while the study bar goes down, then a Boost refills it, a Rush Hour starts, the Board Game rolls a Boost and the Winter look turns on.'
+        : 'Video: Knox answers two questions and a homework photo while the study bar goes down, then a Boost refills it, and Learn, Flashcards and the Calculator open.' }];
+  }
   function janSteps(name, opts = {}) {
     const b = myBar();
     const list = [];
+    const vid = opts.barOnly ? [] : videoStep(true);
     if (!opts.barOnly) list.push({ color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">',
       title: name === 'there' ? 'Happy New Year! 🎉' : `Happy New Year, ${esc(name)}! 🎉`,
-      text: 'The January update is here: a new study bar, Boosts, Rush Hours, Knox’s Board Game and a snowy new look. Let me take you to each one. It takes about a minute.',
-      next: 'Show me', skip: 'Later' });
+      text: 'The January update is here: a new study bar, Boosts, Rush Hours, Knox’s Board Game and a snowy new look. ' + (vid.length ? 'Watch a quick video, then I’ll take you to each one.' : 'Let me take you to each one. It takes about a minute.'),
+      next: 'Show me', skip: 'Later' }, ...vid);
     list.push(...barSteps(opts));
     if (opts.barOnly) {
       list.push({ color: 'orange', before: closeBar, icon: kIcon('party'), title: b ? 'That’s the study bar!' : 'That’s it!',
@@ -280,14 +295,47 @@
       card.classList.remove('kt-moving');
       draw();
     }
+    // The video step: plays muted on its own (unless Reduce motion is on), a tap
+    // pauses or plays, the thin bar shows how far along it is and jumps when tapped.
+    let vidT = 0;
+    function stopVideo() {
+      cancelAnimationFrame(vidT);
+      const v = card.querySelector('.kt-vid video');
+      if (v) { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+    }
+    function wireVideo() {
+      const box = card.querySelector('.kt-vid'), v = box?.querySelector('video');
+      if (!v) return;
+      const fill = box.querySelector('.kt-vid-bar i'), btn = box.querySelector('.kt-vid-play');
+      const show = st => { box.dataset.state = st; btn.setAttribute('aria-label', st === 'ended' ? 'Watch again' : st === 'playing' ? 'Pause the video' : 'Play the video'); };
+      const tick = () => { if (v.duration) fill.style.width = (v.currentTime / v.duration * 100).toFixed(2) + '%'; if (!v.paused) vidT = requestAnimationFrame(tick); };
+      const play = () => { const p = v.play(); if (p?.catch) p.catch(() => show('paused')); };
+      v.addEventListener('play', () => { show('playing'); cancelAnimationFrame(vidT); tick(); });
+      v.addEventListener('pause', () => { if (!v.ended) show('paused'); tick(); });
+      v.addEventListener('ended', () => { show('ended'); fill.style.width = '100%'; card.querySelector('.kt-main')?.classList.add('kt-ready'); });
+      box.addEventListener('click', e => {
+        e.stopPropagation();
+        const bar = e.target.closest('.kt-vid-bar');
+        if (bar && v.duration) { const r = bar.getBoundingClientRect(); v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration; tick(); return; }
+        if (v.paused || v.ended) play(); else v.pause();
+      });
+      show('paused');
+      if (!document.documentElement.classList.contains('knox-reduce-motion')) play();
+    }
     function draw() {
       const s = list[i], last = i === list.length - 1;
+      stopVideo();
       layer.dataset.color = s.color;
+      card.classList.toggle('kt-has-vid', !!s.video);
       const dots = list.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
       card.innerHTML = `<button type="button" class="kt-x" aria-label="Close the tour">×</button>
         ${s.where ? `<div class="kt-where"><span aria-hidden="true">📍</span>${esc(s.where)}</div>` : ''}
         <div class="kt-head"><span class="kt-icon">${s.icon || ''}</span><h2 id="ktTitle">${s.title}</h2></div>
         <p>${esc(s.text)}</p>
+        ${s.video ? `<div class="kt-vid" data-state="paused">
+          <video muted playsinline preload="auto" poster="/media/guides/${s.video}.jpg" src="/media/guides/${s.video}.mp4" aria-label="${esc(s.label || s.title)}"></video>
+          <button type="button" class="kt-vid-play" aria-label="Play the video"><span aria-hidden="true"></span></button>
+          <div class="kt-vid-bar" aria-hidden="true"><i></i></div></div>` : ''}
         ${i === 0 && opts.welcomeEmail ? '<p class="kt-fine">We also sent a welcome email from support@knoxknowsapp.com.</p>' : ''}
         <div class="kt-foot${s.next ? ' kt-wide' : ''}"><div class="kt-dots" aria-label="Step ${i + 1} of ${list.length}">${dots}</div>
           <div class="kt-btns">${s.skip ? `<button type="button" class="kt-btn kt-ghost" data-act="end">${s.skip}</button>` : s.extra ? `<button type="button" class="kt-btn kt-ghost" data-act="extra">${esc(s.extra.label)}</button>` : s.tap && !s.tapOnly ? '<button type="button" class="kt-btn kt-ghost" data-act="next">Next</button>' : i > 0 && !last ? '<button type="button" class="kt-btn kt-ghost" data-act="back">Back</button>' : ''}
@@ -295,6 +343,7 @@
       // Long tours (many dots) + two buttons don't fit on one row: dots on top, buttons below.
       const foot = card.querySelector('.kt-foot'), fd = foot.querySelector('.kt-dots'), fb = foot.querySelector('.kt-btns');
       if (!foot.classList.contains('kt-wide') && fd.offsetWidth + fb.offsetWidth + 10 > foot.clientWidth) foot.classList.add('kt-wide');
+      wireVideo();
       place();
       card.focus({ preventScroll: true });
       // Reached the Flame Fest step: the separate Flame Fest popup would repeat it.
@@ -313,6 +362,7 @@
     function onScroll() { cancelAnimationFrame(scrollT); scrollT = requestAnimationFrame(() => { if (running && card.isConnected) place(); }); }
     function end(finish) {
       gen++;
+      stopVideo();
       removeEventListener('scroll', onScroll, true);
       const s = list[i];
       try { s?.leave?.(); } catch (e) {}
@@ -330,6 +380,7 @@
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
       else if (e.key === 'ArrowRight' && i < list.length - 1) { if (list[i].tapOnly) tapIt(); else go(i + 1); }
       else if (e.key === 'ArrowLeft' && i > 0) go(i - 1);
+      else if (e.key === ' ' && list[i].video && !e.target.closest?.('button')) { e.preventDefault(); card.querySelector('.kt-vid')?.click(); } // Space: play / pause
       else if (e.key === 'Tab') { // keep focus inside the card
         const b = [...card.querySelectorAll('button')], f = b[0], l = b[b.length - 1];
         if (e.shiftKey && (document.activeElement === f || document.activeElement === card)) { e.preventDefault(); l.focus(); }

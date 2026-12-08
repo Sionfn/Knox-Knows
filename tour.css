@@ -75,3 +75,22 @@ html[data-theme="dark"] .kt-where { background: color-mix(in srgb, var(--kt) 18%
 @keyframes ktFall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(85vh) rotate(var(--r)); opacity: 0; } }
 html.knox-reduce-motion .kt-spot.kt-tapme::after, html.knox-reduce-motion .kt-tap-ic { animation: none; }
 html.knox-reduce-motion .kt-spot, html.knox-reduce-motion .kt-hit, html.knox-reduce-motion .kt-card { transition: none; }
+/* The video step (January 2027): a wide card with the one-minute guide video. Knox look: border + bottom edge, flat colors. */
+.kt-card.kt-has-vid { width: min(720px, calc(100vw - 24px), calc((100dvh / var(--kz, 1) - 230px) * 1.6 + 40px)); }
+.kt-vid { position: relative; margin: 12px 0 4px; border-radius: 16px; overflow: hidden; border: 2px solid var(--kt); box-shadow: 0 4px 0 var(--kt-dark); background: #FFF8F0; aspect-ratio: 16 / 10; cursor: pointer; }
+.kt-vid video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kt-vid-play { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; padding: 0; border-radius: 50%; border: 2px solid var(--kt); background: #fff; box-shadow: 0 4px 0 var(--kt-dark); display: grid; place-items: center; cursor: pointer; transition: opacity .2s, transform .2s; }
+.kt-vid-play span { width: 0; height: 0; margin-left: 6px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent var(--kt); }
+.kt-vid[data-state="playing"] .kt-vid-play { opacity: 0; transform: scale(.85); pointer-events: none; }
+.kt-vid[data-state="playing"] .kt-vid-play span { box-sizing: border-box; width: 20px; height: 24px; margin: 0; border: 0; border-left: 7px solid var(--kt); border-right: 7px solid var(--kt); }
+@media (hover: hover) { .kt-vid[data-state="playing"]:hover .kt-vid-play { opacity: .92; transform: none; } }
+.kt-vid-play:focus-visible { outline: 3px solid color-mix(in srgb, var(--kt) 60%, transparent); outline-offset: 3px; opacity: 1 !important; transform: none !important; }
+.kt-vid-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; cursor: pointer; }
+.kt-vid-bar::before, .kt-vid-bar i { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; transition: height .15s; }
+.kt-vid-bar::before { right: 0; background: color-mix(in srgb, var(--kt) 22%, transparent); }
+.kt-vid-bar i { width: 0; background: var(--kt); }
+.kt-vid-bar:hover::before, .kt-vid-bar:hover i { height: 8px; }
+/* The video finished: the main button gently says "next". */
+.kt-main.kt-ready { animation: ktReady 1.4s ease-in-out infinite; }
+@keyframes ktReady { 50% { box-shadow: 0 3px 0 var(--kt-dark), 0 0 0 6px color-mix(in srgb, var(--kt) 30%, transparent); } }
+html.knox-reduce-motion .kt-main.kt-ready, html.knox-reduce-motion .kt-vid-play { animation: none; transition: none; }

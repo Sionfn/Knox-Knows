@@ -16,6 +16,9 @@
   position: absolute; inset: 0 auto 0 0; display: block;
   min-width: 3px; border-radius: 999px; background: #1CB0F6;
 }
+/* The bar slides to its new amount (app.html paintBar counts the number with it). */
+#headerUsage .ub-meter i, .ub-track i { transition: width .75s cubic-bezier(.2,.8,.2,1); }
+html.knox-reduce-motion #headerUsage .ub-meter i, html.knox-reduce-motion .ub-track i { transition: none; }
 #headerUsage.ub-plus .ub-meter i { background: #58CC02; }
 #headerUsage.danger .ub-meter i { background: #FF4B4B; }
 #headerUsage.ub-on .kk-ic { width: 16px; height: 16px; }
