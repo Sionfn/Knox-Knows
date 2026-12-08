@@ -695,6 +695,7 @@
     document.getElementById('gateBtn').style.display = 'none';
     try {
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' }); // always ask which Google account (the admin may be signed in to several)
       await signInWithPopup(auth, provider);
       // onAuthStateChanged will fire and call loadStats
     } catch (err) {
