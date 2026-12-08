@@ -74,7 +74,7 @@ export async function privateGate(req, res) {
     return true;
   }
   if (allowed) return false;
-  res.status(403).json({ error: "This is a private version of Knox Knows. Ask the owner for access.", private: true });
+  res.status(403).json({ error: "This is the Ambassador Update Center. Ask the owner for access.", private: true });
   return true;
 }
 
@@ -121,9 +121,9 @@ async function waiting(version) {
   const ahead = Number(cmp.ahead_by) || 0, missing = Number(cmp.behind_by) || 0;
   const tests = version.tests?.passed ? "passed" : version.tests ? "failed" : "untested";
   let reason = null;
-  if (!ahead) reason = "Nothing new: the live site already has everything in the private version.";
-  else if (missing) reason = `The live site has ${missing} change${missing === 1 ? "" : "s"} the private version doesn't have yet. Update the private version first, so publishing doesn't undo anything that's live.`;
-  else if (tests !== "passed") reason = "This private version went up without its tests passing, so it can't be published. Put it up again with the private version script.";
+  if (!ahead) reason = "Nothing new: the live site already has everything in the Update Center.";
+  else if (missing) reason = `The live site has ${missing} change${missing === 1 ? "" : "s"} the Update Center doesn't have yet. Update the Update Center first, so publishing doesn't undo anything that's live.`;
+  else if (tests !== "passed") reason = "This Update Center version went up without its tests passing, so it can't be published. Put it up again so its tests run.";
   const full = changesOf(cmp.commits).slice(-80);
   return { ahead, missing, tests, testCount: version.tests?.count || 0, live: SHA.test(cmp.base_commit?.sha || "") ? cmp.base_commit.sha : null, changes: full.map(c => ({ sha: c.sha.slice(0, 7), title: c.title })).slice(-60), canPublish: !reason, reason, full };
 }
@@ -186,7 +186,7 @@ export async function privateAdmin(req, res, { db, auth, adminUid }) {
       tx.set(accessRef(db), { members, updatedAt: new Date().toISOString() });
       return "added";
     });
-    if (result === "full") return res.status(400).json({ error: `The private version can have up to ${MAX_MEMBERS} people.` });
+    if (result === "full") return res.status(400).json({ error: `The Ambassador Update Center can have up to ${MAX_MEMBERS} people.` });
     accessCache = null;
     return res.status(200).json({ ok: true, already: result === "already", email: account.email || email });
   }
@@ -213,7 +213,7 @@ async function publish(res, { db, body, adminUid }) {
   if (!sha) return res.status(400).json({ error: "Refresh the page and try again." });
   if (!process.env.GITHUB_PUBLISH_TOKEN) return res.status(503).json({ error: "Publishing isn't set up yet: the GitHub key needs to be added in Vercel." });
   const version = await privateVersion();
-  if (!version || version.sha !== sha) return res.status(409).json({ error: "The private version changed since this page loaded. Refresh and check it again first." });
+  if (!version || version.sha !== sha) return res.status(409).json({ error: "The Update Center changed since this page loaded. Refresh and check it again first." });
   let check;
   try { check = await waiting(version); }
   catch (err) { console.error("Publish check:", err?.status, err?.message); return res.status(502).json({ error: "Couldn't reach GitHub to check this version. Try again in a minute." }); }

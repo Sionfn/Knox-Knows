@@ -2712,7 +2712,7 @@ test('Publish: shows what is waiting, and only publishes a tested version that h
 
   ({ r } = await run({ behind: 2 }, 'GET'));
   assert.equal(r.body.waiting.canPublish, false);
-  assert.match(r.body.waiting.reason, /2 changes the private version doesn't have/);
+  assert.match(r.body.waiting.reason, /2 changes the Update Center doesn't have/);
   const untested = { branch: 'jan-1-update', sha, builtAt: '2026-12-07T20:00:00Z' };
   ({ r } = await run({ version: untested }, 'GET'));
   assert.equal(r.body.waiting.tests, 'untested');
