@@ -69,3 +69,19 @@ test('the Calculator has a Graph mode, wired to Ask Knox, Learn and Learn graphs
   assert.match(css, /\.kg-rows \{ display: flex; flex-direction: column; gap: 10px; \}/);
   assert.match(css, /@media \(max-width: 768px\), \(max-width: 820px\) and \(hover: none\)[^{]*\{\n  \.kg \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 });
+
+test('Graph mode has a full screen view (Jan): button, F key, Esc goes back first, hide the equations', () => {
+  const g = src('calc-graph.js'), css = src('calc.css');
+  assert.match(g, /data-act="big" aria-pressed="false" aria-label="Full screen"/);
+  assert.match(g, /data-act="panel"/);
+  assert.match(g, /e\.key === 'f' \|\| e\.key === 'F'/);
+  // Esc leaves full screen before the app's Esc closes the whole Calculator (capture phase).
+  assert.match(g, /if \(e\.key !== 'Escape' \|\| !big[^\n]*\n\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); setBig\(false\);[^\n]*\n[^\n]*\n\s*\}, true\);/);
+  assert.match(g, /function show\(\) \{ if \(!host\) return; if \(big\) setBig\(false\);/, 'opening the Calculator again starts at the usual size');
+  assert.match(g, /if \(what && big\) setBig\(false\);/, 'Ask Knox / Explain it go back to the chat at the usual size');
+  assert.equal(typeof G.fullScreen, 'function');
+  assert.equal(G.isFullScreen, false);
+  assert.match(css, /\.kg\.kg-big \{\s*position: fixed; inset: 0; z-index: 4000;/);
+  assert.match(css, /\.kg\.kg-big\.kg-nopanel \.kg-side \{ display: none; \}/);
+  assert.match(css, /env\(safe-area-inset-top\)/);
+});

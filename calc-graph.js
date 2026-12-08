@@ -27,6 +27,13 @@
   const save = () => !originalGraph && store.set({ rows: st.rows.map(r => ({ text: r.text, hidden: !!r.hidden })), sliders: st.sliders, deg: st.deg });
   const HOME = { cx: 0, cy: 0, k: 0 }; // k 0 = "fit about −10…10 across"
   let view = { ...HOME }, active = 0, pin = null, host = null, canvas = null, g = null, send = null, compiled = [], lastFocus = null, raf = 0;
+  // Full screen (Jan): the graph fills the whole window; the equations stay beside it or hide.
+  let big = false;
+  const ICON = {
+    big: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    small: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+    panel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg>',
+  };
 
   // ── Reading equations ──────────────────────────────────────────────────
   function compile(text) {
@@ -242,19 +249,45 @@
       <div class="kg-stage">
         <canvas class="kg-canvas" tabindex="0" role="img" aria-label="Graph"></canvas>
         <div class="kg-zoom">
-          <button type="button" data-act="zin" aria-label="Zoom in">+</button><button type="button" data-act="zout" aria-label="Zoom out">−</button><button type="button" data-act="home" aria-label="Back to the start view">⌂</button>
+          <button type="button" data-act="zin" aria-label="Zoom in">+</button><button type="button" data-act="zout" aria-label="Zoom out">−</button><button type="button" data-act="home" aria-label="Back to the start view">⌂</button><button type="button" class="kg-big-btn" data-act="big" aria-pressed="false" aria-label="Full screen" title="Full screen (F)">${ICON.big}</button><button type="button" class="kg-panel-btn" data-act="panel" aria-pressed="true" aria-label="Hide the equations" title="Hide the equations">${ICON.panel}</button>
         </div>
         <button type="button" class="kg-deg" data-act="deg" title="How sin, cos and tan read x"></button>
         <p class="kg-hint"${(() => { try { return localStorage.getItem('knoxGraphHint') ? ' hidden' : ''; } catch { return ''; } })()}>Drag to move · scroll or pinch to zoom · tap a curve</p>
       </div>
     </div>`;
     canvas = host.querySelector('.kg-canvas'); g = canvas.getContext('2d');
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !big || !host.querySelector('.kg-big')?.getClientRects().length) return; // only while it's on screen
+      e.preventDefault(); e.stopImmediatePropagation(); setBig(false);
+      host.querySelector('[data-act="big"]')?.focus({ preventScroll: true });
+    }, true);
     recompile(); renderPanel();
     new ResizeObserver(redraw).observe(canvas);
     wire();
     redraw();
   }
-  function show() { if (!host) return; recompile(); renderPanel(); redraw(); }
+  function setBig(on) {
+    if (!host) return;
+    big = !!on;
+    const kg = host.querySelector('.kg'), b = host.querySelector('[data-act="big"]');
+    kg.classList.toggle('kg-big', big);
+    if (!big) kg.classList.remove('kg-nopanel');
+    b.innerHTML = big ? ICON.small : ICON.big;
+    b.setAttribute('aria-pressed', big);
+    b.setAttribute('aria-label', big ? 'Exit full screen' : 'Full screen');
+    b.title = big ? 'Exit full screen (Esc)' : 'Full screen (F)';
+    syncPanelBtn();
+    redraw();
+    if (big) canvas.focus({ preventScroll: true });
+  }
+  function syncPanelBtn() {
+    const kg = host.querySelector('.kg'), p = host.querySelector('[data-act="panel"]'), open = !kg.classList.contains('kg-nopanel');
+    p.setAttribute('aria-pressed', open);
+    p.setAttribute('aria-label', open ? 'Hide the equations' : 'Show the equations');
+    p.title = p.getAttribute('aria-label');
+  }
+  // Each time the Calculator opens on Graph, it starts at its usual size.
+  function show() { if (!host) return; if (big) setBig(false); recompile(); renderPanel(); redraw(); }
   // Graph these (from a Learn graph's "Open in Calculator").
   function set(list) {
     const rows = (Array.isArray(list) ? list : [list]).map(t => String(t || '').trim()).filter(Boolean).slice(0, MAX_ROWS);
@@ -328,6 +361,7 @@
         if (keys[e.key]) { e.preventDefault(); view.cx += keys[e.key][0]; view.cy += keys[e.key][1]; redraw(); }
         else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(1.4, geom().W / 2, geom().H / 2); }
         else if (e.key === '-') { e.preventDefault(); zoomAt(1 / 1.4, geom().W / 2, geom().H / 2); }
+        else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setBig(!big); }
       }
     });
     // The math keys type into the equation you were on (without stealing focus).
@@ -342,9 +376,12 @@
       else if (act === 'toggle') { st.rows[i].hidden = !st.rows[i].hidden; pin = null; renderPanel(); save(); redraw(); }
       else if (act === 'zin' || act === 'zout') { const { W, H } = geom(); zoomAt(act === 'zin' ? 1.5 : 1 / 1.5, W / 2, H / 2); }
       else if (act === 'home') { view = { ...HOME }; pin = null; redraw(); }
+      else if (act === 'big') setBig(!big);
+      else if (act === 'panel') { host.querySelector('.kg').classList.toggle('kg-nopanel'); syncPanelBtn(); redraw(); }
       else if (act === 'deg') { st.deg = !st.deg; recompile(); renderPanel(); save(); pin = null; redraw(); }
       else if ((act === 'ask' || act === 'explain') && send) {
         const what = summary();
+        if (what && big) setBig(false); // back to the chat at the usual size
         if (!what) { host.querySelector('.kg-in')?.focus(); return; }
         const many = summary().includes(' and ');
         send(act === 'ask' ? `I graphed ${what}. What does the graph show — where it crosses the axes, its highs and lows${many ? ', and where the graphs meet' : ''}?` : `Teach me how to graph ${what}, step by step.`, act === 'ask' ? 'send' : 'explain');
@@ -393,5 +430,5 @@
     host.querySelectorAll('.kg-in')[active]?.focus();
   }
 
-  window.KnoxGraph = { mount, show, set, state: st, specialPoints, compile };
+  window.KnoxGraph = { mount, show, set, state: st, specialPoints, compile, fullScreen: on => setBig(on), get isFullScreen() { return big; } };
 })();
