@@ -18,6 +18,8 @@
 // `family: true`; each member gets `familyUntil` (ms, the payer's paid-through
 // date plus a few days, refreshed on every renewal) and `familyOwner`. Only the
 // server writes these (api/_family.js, api/webhook.js).
+import { isPrivateBuild } from "./_private-flag.js";
+
 export const MEGA_PLAN = "max";
 export const PLUS_PLAN = "super";
 export const FAMILY_PLAN = "family";   // the checkout choice; stored as PLUS_PLAN + family: true
@@ -30,7 +32,15 @@ export function activeAppleTier(d, now = Date.now()) {
   return null;
 }
 
+// The private version only (https://next.knoxknowsapp.com): a tester's "Try a plan"
+// pick (api/_tester-plan.js) stands in for their plan there. The live site never
+// reads it, and nothing real (plan, comps, billing) changes.
+export const TEST_TIERS = ["free", "plus", "mega"];
+export const privateTestTier = d => isPrivateBuild() && TEST_TIERS.includes(d?.privateTestPlan) ? d.privateTestPlan : null;
+
 export function tierOf(d, now = Date.now()) {
+  const test = privateTestTier(d);
+  if (test) return test;
   const apple = activeAppleTier(d, now);
   if (d?.plan === MEGA_PLAN || Number(d?.megaUntil) > now || (d?.comped === true && d?.compedTier === "mega") || apple === "mega") return "mega";
   if (d?.plan === "super" || d?.plan === "plus" || d?.comped === true || Number(d?.plusUntil) > now || Number(d?.familyUntil) > now || apple === "plus") return "plus";

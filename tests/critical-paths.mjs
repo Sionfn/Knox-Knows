@@ -2811,6 +2811,61 @@ test('Private version: on the real site the lock does nothing; on the private ve
   assert.equal(res.body.owner, true);
 });
 
+test('Ambassador Update Center: try Free, Plus or Mega there; the real plan never changes and the live site ignores it', async () => {
+  const { db, store } = memoryDb();
+  // A Knox Ambassador (comped Mega) on the list.
+  store.set('users/u1', { plan: 'max', comped: true, compedTier: 'mega', ambassador: true });
+  store.set('config/privateVersion', { members: { u1: { email: 'u1@x.com', addedAt: '2026-12-07T00:00:00Z' } } });
+  const env = { KNOX_PRIVATE_VERSION: '1' };
+  const me = await load('api/me.js', { db, adminUid: OWNER, env });
+  const tryPlan = async tier => { const r = response(); await me({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'tester-plan' }, body: { tier } }, r); return r; };
+  const plan = async handler => { const r = response(); await handler({ method: 'GET', headers: { authorization: 'Bearer test' }, query: {} }, r); return r.body; };
+
+  let r = await tryPlan('free');
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body), { tier: 'free', real: 'mega', trying: true });
+  let u = store.get('users/u1');
+  assert.equal(u.privateTestPlan, 'free');
+  assert.deepEqual([u.plan, u.comped, u.compedTier, u.ambassador], ['max', true, 'mega', true], 'the real plan is untouched');
+  assert.equal((await plan(me)).tier, 'free', 'the Update Center treats them as Free');
+  // The live site never reads it.
+  const live = await load('api/me.js', { db, adminUid: OWNER });
+  const lb = await plan(live);
+  assert.equal(lb.tier, 'mega'); assert.equal(lb.plan, 'max');
+  r = response(); await live({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'tester-plan' }, body: { tier: 'free' } }, r);
+  assert.equal(r.code, 403, 'no plan switching on the live site');
+
+  // Plus is Plus, even for a Mega account (not Mega's limits).
+  r = await tryPlan('plus');
+  assert.equal(r.body.trying, true);
+  const pb = await plan(me);
+  assert.equal(pb.tier, 'plus'); assert.equal(pb.plan, 'plus');
+
+  // Picking the real plan goes back to it.
+  r = await tryPlan('mega');
+  assert.deepEqual(plain(r.body), { tier: 'mega', real: 'mega', trying: false });
+  assert.ok(!store.get('users/u1').privateTestPlan);
+  assert.equal((await plan(me)).tier, 'mega');
+
+  // Off the list: the Update Center turns them away before any of this.
+  store.set('config/privateVersion', { members: {} });
+  const me2 = await load('api/me.js', { db, adminUid: OWNER, env });
+  r = response(); await me2({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'tester-plan' }, body: { tier: 'free' } }, r);
+  assert.equal(r.code, 403);
+  assert.equal(r.body.private, true);
+});
+
+test('Ambassador Update Center: the tag sits in the sidebar (not over the account), with a Try a plan picker', () => {
+  const gate = readFileSync('private-gate.js', 'utf8'), app = readFileSync('app.html', 'utf8');
+  assert.match(gate, /const NAME = 'Ambassador Update Center'/);
+  assert.match(gate, /if \(side\) \{ if \(tag\.parentElement !== slot \|\| slot\.firstElementChild !== tag\) slot\.prepend\(tag\); \}/);
+  assert.match(gate, /await window\.knoxSwitchTestPlan\(tier\)/);
+  assert.match(app, /window\.knoxSwitchTestPlan = async tier =>/);
+  assert.match(app, /const testTier = KNOX_PRIVATE_SITE && \['free', 'plus', 'mega'\]\.includes\(d\.privateTestPlan\)/);
+  assert.match(app, /private-gate\.js\?v=3/);
+  assert.doesNotMatch(gate, /linear-gradient|rgba\(0, ?0, ?0/, 'the Knox look: flat colors, no soft shadows');
+});
+
 test('Private version: it runs the next update early, so January\'s study bar is already on there', async () => {
   const { db, store } = memoryDb();
   store.set('users/u1', { plan: 'free' });

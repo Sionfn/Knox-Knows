@@ -1095,7 +1095,7 @@ export default async function handler(req, res) {
         // Free / Knox Plus / Mega Knox — including comped accounts and gift or
         // Flame Fest time (api/_plans.js). Mega is plan 'max'.
         tier = tierOf(d);
-        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(d.plan) === "paid" ? d.plan : "plus") : "free";
+        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(d.plan) === "paid" && d.plan !== MEGA_PLAN ? d.plan : "plus") : "free";
       }
     } catch {
       return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });
@@ -1113,7 +1113,7 @@ export default async function handler(req, res) {
       if (user?.exists && user.data().discordId === botMember) {
         uid = linkedUid; userRef = user.ref; userData = user.data();
         tier = tierOf(userData);
-        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
+        plan = tier === "mega" ? MEGA_PLAN : tier === "plus" ? (planTier(userData.plan) === "paid" && userData.plan !== MEGA_PLAN ? userData.plan : "plus") : "free";
       }
     } catch {
       return res.status(503).json({ error: "Account service is temporarily unavailable. Please try again." });

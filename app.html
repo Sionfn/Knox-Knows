@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>/* The private version only (private-gate.js); nothing loads on the real site. */ if (location.hostname === 'next.knoxknowsapp.com') document.write('<script src="/private-gate.js?v=2"><\/script>');</script>
+  <script>/* The private version only (private-gate.js); nothing loads on the real site. */ if (location.hostname === 'next.knoxknowsapp.com') document.write('<script src="/private-gate.js?v=3"><\/script>');</script>
   <script>
     // Applied as early as possible — before any CSS has a chance to paint —
     // so a returning dark-mode user never sees a flash of the light theme
@@ -3661,28 +3661,48 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // On the preview site every tester can really switch their test account's
   // plan (the server allows it only there — api/_tester-plan.js).
   window._testerPlans = false;
-  fetch('/api/me?route=tester-plan').then(r => r.ok ? r.json() : {}).then(d => {
+  // The private version (https://next.knoxknowsapp.com, real accounts): the owner and
+  // the people on its list can try Free, Plus or Mega there. Only that site reads the
+  // pick (privateTestPlan, api/_tester-plan.js); their real plan and billing don't change.
+  const KNOX_PRIVATE_SITE = location.hostname === 'next.knoxknowsapp.com';
+  window.knoxPrivatePlans = () => KNOX_PRIVATE_SITE && !!window.currentUser;
+  if (!KNOX_PRIVATE_SITE) fetch('/api/me?route=tester-plan').then(r => r.ok ? r.json() : {}).then(d => {
     window._testerPlans = d.available === true;
     if (window._testerPlans) {
       try { localStorage.removeItem('knoxViewAs'); } catch {}
       if (window._viewAs && window.currentUser) fetchPlan(window.currentUser.uid); else syncViewAs();
     }
   }).catch(() => {});
+  const planName = { free: 'Free', plus: 'Knox Plus', mega: 'Mega Knox' };
+  window.knoxPlanName = t => planName[t] || 'Free';
+  // Switch plans: the preview's test account for real, or a plan to try on the private version.
+  window.knoxSwitchTestPlan = async tier => {
+    const res = await fetch('/api/me?route=tester-plan', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await window.currentUser.getIdToken() },
+      body: JSON.stringify({ tier }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Couldn’t switch plans.');
+    await fetchPlan(window.currentUser.uid);
+    window.updateUsageIndicator?.();
+  };
   function syncViewAs() {
     const box = document.getElementById('ddViewAs');
     if (!box) return;
-    box.hidden = !window.currentUser || !(window._testerPlans || window.knoxOwnerTools());
+    const priv = window.knoxPrivatePlans();
+    box.hidden = !window.currentUser || !(priv || window._testerPlans || window.knoxOwnerTools());
     if (box.hidden) return;
-    document.getElementById('ddViewAsTitle').innerHTML = window._testerPlans
-      ? '🧪 Pick your plan <span>preview only</span>' : '👀 View as <span>only you see this</span>';
+    document.getElementById('ddViewAsTitle').innerHTML = priv ? '🧪 Try a plan <span>Update Center only</span>'
+      : window._testerPlans ? '🧪 Pick your plan <span>preview only</span>' : '👀 View as <span>only you see this</span>';
     const real = window.userTierReal || 'free', shown = window.userTier || real;
     box.querySelectorAll('[data-view-as]').forEach(b => {
       b.classList.toggle('on', b.dataset.viewAs === shown);
       b.setAttribute('aria-pressed', String(b.dataset.viewAs === shown));
       b.classList.toggle('real', b.dataset.viewAs === real);
     });
-    const name = { free: 'Free', plus: 'Knox Plus', mega: 'Mega Knox' };
-    document.getElementById('ddViewAsNote').textContent = window._testerPlans
+    const name = planName;
+    document.getElementById('ddViewAsNote').textContent = priv
+      ? (shown === real ? 'You’re on your real plan (' + name[real] + '). Try another one here — nothing is charged, and the real site doesn’t change.'
+        : 'Trying ' + name[shown] + ' here. Your real plan (' + name[real] + ', green dot) stays the same on the real site; tap it to go back.')
+      : window._testerPlans
       ? 'Your test account is on ' + name[real] + '. Switch anytime to try each plan — nothing is charged.'
       : shown === real
       ? 'Showing your real plan (' + name[real] + ').'
@@ -3690,20 +3710,14 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('#ddViewAs [data-view-as]');
-    if (!b || !window.currentUser || !(window._testerPlans || window.knoxOwnerTools())) return;
+    if (!b || !window.currentUser || !(window.knoxPrivatePlans() || window._testerPlans || window.knoxOwnerTools())) return;
     e.stopPropagation(); // keep the menu open to see the change
-    if (window._testerPlans) {
-      // Preview: really switch this test account's plan, then reload it.
+    if (window.knoxPrivatePlans() || window._testerPlans) {
+      // Preview: really switch this test account's plan. Private version: try it there. Then reload it.
       const note = document.getElementById('ddViewAsNote');
       note.textContent = 'Switching…';
-      try {
-        const res = await fetch('/api/me?route=tester-plan', { method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await window.currentUser.getIdToken() },
-          body: JSON.stringify({ tier: b.dataset.viewAs }) });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Couldn’t switch plans.');
-      } catch (err) { note.textContent = err.message || 'Couldn’t switch plans. Try again.'; return; }
-      await fetchPlan(window.currentUser.uid);
-      window.updateUsageIndicator?.();
+      try { await window.knoxSwitchTestPlan(b.dataset.viewAs); }
+      catch (err) { note.textContent = err.message || 'Couldn’t switch plans. Try again.'; }
       return;
     }
     try {
@@ -3734,15 +3748,18 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       window.userFamily = d.family === true ? 'owner' : Number(d.familyUntil) > now ? 'member' : null;
       // "View as" (owner account only, see knoxViewAs below): show the app as
       // Free, Plus or Mega. Display only: the server still uses the real plan.
-      window._viewAs = !window._testerPlans && window.knoxOwnerTools?.() ? window.knoxViewAsChoice?.() : null;
-      const tier = window._viewAs || realTier;
+      // The private version: a plan tried there (see knoxPrivatePlans above; the server reads it the same way).
+      const testTier = KNOX_PRIVATE_SITE && ['free', 'plus', 'mega'].includes(d.privateTestPlan) ? d.privateTestPlan : null;
+      window.userTierTrying = testTier && testTier !== realTier ? testTier : null;
+      window._viewAs = !testTier && !window._testerPlans && window.knoxOwnerTools?.() ? window.knoxViewAsChoice?.() : null;
+      const tier = window._viewAs || testTier || realTier;
       window.userTier = tier;
-      window.userPlan = tier === 'mega' ? 'max' : tier === 'plus' ? (planTier(d.plan) === 'paid' ? d.plan : 'plus') : 'free';
+      window.userPlan = tier === 'mega' ? 'max' : tier === 'plus' ? (planTier(d.plan) === 'paid' && d.plan !== 'max' ? d.plan : 'plus') : 'free';
       // Plan time from a gift or Flame Fest, beyond what they pay for (shown in Account & Plan).
-      window.userGiftUntil = tier !== ownTier && !(tier === 'plus' && window.userFamily === 'member') ? Number(tier === 'mega' ? d.megaUntil : d.plusUntil) || 0 : 0;
-      window.userAmbassador = d.ambassador === true;
+      window.userGiftUntil = !window.userTierTrying && tier !== ownTier && !(tier === 'plus' && window.userFamily === 'member') ? Number(tier === 'mega' ? d.megaUntil : d.plusUntil) || 0 : 0;
+      window.userAmbassador = d.ambassador === true && !window.userTierTrying; // (trying a plan: look like that plan, comps and all)
       window.hasBillingAccount = !!(snap.exists() && snap.data().stripeCustomerId);
-      window.userComped = !!(snap.exists() && snap.data().comped === true);
+      window.userComped = !!(snap.exists() && snap.data().comped === true) && !window.userTierTrying;
       // One free trial per device: once an account here trialed (or was refused
       // a repeat trial), no account on this browser is offered the trial again.
       window.megaTrialUsed = !!(d.planActivatedAt || d.stripeSubscription || d.trialDenied);

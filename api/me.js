@@ -166,7 +166,7 @@ export default async function handler(req, res) {
     // time (api/_plans.js). Mega is plan 'max' (paid everywhere, extension too).
     const planTierName = tierOf(userData, now);
     if (planTierName === "plus") userData = await resolvePlusRollover(db, userRef, userData, now);
-    const plan     = planTierName === "mega" ? MEGA_PLAN : planTierName === "plus" ? (planTier(userData.plan) === "paid" ? userData.plan : "plus") : "free";
+    const plan     = planTierName === "mega" ? MEGA_PLAN : planTierName === "plus" ? (planTier(userData.plan) === "paid" && userData.plan !== MEGA_PLAN ? userData.plan : "plus") : "free";
     const tier     = planTier(plan);
 
     let used, limit, remaining, resetInMs, bar = null;

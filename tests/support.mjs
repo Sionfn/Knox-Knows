@@ -89,7 +89,8 @@ async function setup({ users = {} } = {}) {
   const link = async (spec, ref) => {
     if (spec.startsWith('./')) {
       const path = new URL(spec, 'file:///' + ref.identifier).pathname.slice(1);
-      if (!cache.has(path)) { const m = new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }); cache.set(path, m); await m.link(link); }
+      // Node links a returned module with this same linker (linking it here too breaks when two helpers share one, e.g. _plans.js → _private-flag.js).
+      if (!cache.has(path)) cache.set(path, new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }));
       return cache.get(path);
     }
     const exports = spec === 'firebase-admin/auth' ? { getAuth: () => ({ verifyIdToken: async () => state.token, getUserByEmail: async e => { if (!accounts[e]) throw new Error('none'); return accounts[e]; } }) }
