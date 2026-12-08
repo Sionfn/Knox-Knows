@@ -84,4 +84,5 @@ test('Graph mode has a full screen view (Jan): button, F key, Esc goes back firs
   assert.match(css, /\.kg\.kg-big \{\s*position: fixed; inset: 0; z-index: 4000;/);
   assert.match(css, /\.kg\.kg-big\.kg-nopanel \.kg-side \{ display: none; \}/);
   assert.match(css, /env\(safe-area-inset-top\)/);
+  assert.match(css, /#calcModal \.kc-wrap:has\(\.kg-big\) { z-index: auto; }/, 'above the phone top bar');
 });

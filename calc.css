@@ -304,6 +304,9 @@ html[data-theme="dark"] .kg-slider b { color: var(--blue); }
   grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
+/* The Calculator box is its own layer (z-index 1), which kept the phone top bar over the
+   full screen graph: while it's full screen, the box joins the page's layer. */
+#calcModal .kc-wrap:has(.kg-big) { z-index: auto; }
 .kg.kg-big .kg-side { max-height: none; min-height: 0; }
 .kg.kg-big .kg-stage { height: auto; min-height: 0; }
 .kg.kg-big .kg-panel-btn { display: block; }
