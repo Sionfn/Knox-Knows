@@ -188,9 +188,14 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
   // The user asked (Dec 2): never show "about N more questions" — only the bar.
   assert.doesNotMatch(app, /more questions or|estimate\.questions|estimate\.photos/);
-  // User (Dec 2): saved Boosts / Rush Hours show as dots on the bar's corner (no extra
-  // buttons); the panel has the counts, and using one always asks first.
-  assert.match(app, /<span id="barDots" class="bar-dots" aria-hidden="true" hidden>/);
+  // User (Dec 2): saved Boosts / Rush Hours show as dots on the bar's corner; the panel has
+  // the counts, and using one always asks first. User (Dec 8): the dots really work — tap
+  // the rocket to use a Boost, the clock to start a Rush Hour; none saved = it says how to get one.
+  assert.match(app, /<span id="barDots" class="bar-dots" hidden><button type="button" class="bd-dot bd-boost" onclick="knoxBarAction\('boost'\)"/);
+  assert.match(app, /<button type="button" class="bd-dot bd-rush" onclick="knoxBarAction\('rush'\)"/);
+  assert.match(app, /const none = have < 1 \|\| running, full = !none && boost && !b\.canBoost, left = have - 1;/);
+  assert.match(app, /\$\{full \|\| none \? '<button type="button" class="ub-confirm-yes" data-no>OK<\/button>'/);
+  assert.doesNotMatch(src('study-bar.css'), /\.bar-dots \{[^}]*pointer-events: none/);
   assert.match(app, /if \(\(action === 'boost' \|\| action === 'rush'\) && !\(await barConfirm\(action\)\)\) return;/);
   assert.match(app, /<button id="brdPill" type="button" onclick="window\.knoxBoard\?\.open\(\)" hidden>/);
   // Knox's own icons: the pink Boost rocket and the gold Rush Hour clock.

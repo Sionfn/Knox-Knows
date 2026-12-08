@@ -38,10 +38,14 @@ body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
 .bar-dots:not(.has-any) { display: none !important; } /* full sidebar: only when something is saved */
 .bd-dot:not(.on) { display: none; }
 #appHeader .bar-dots { display: none !important; }
-.bar-dots { position: absolute; top: -7px; left: -4px; z-index: 3; display: flex; pointer-events: none; }
+.bar-dots { position: absolute; top: -7px; left: -4px; z-index: 3; display: flex; }
 /* White with a colored ring: Knox's icons are already pink/gold, so a pink or
    gold fill would hide them. The outer rim keeps the two dots apart. */
-.bd-dot { width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid; box-shadow: 0 0 0 1.5px var(--surface); display: grid; place-items: center; box-sizing: border-box; }
+.bd-dot { width: 19px; height: 19px; padding: 0; border-radius: 50%; background: #fff; border: 2px solid; box-shadow: 0 0 0 1.5px var(--surface); display: grid; place-items: center; box-sizing: border-box; cursor: pointer; font: inherit; color: inherit; transition: transform .12s ease; }
+/* They're buttons: tap the rocket to use a Boost, the clock to start a Rush Hour (it asks first). */
+.bd-dot:hover { transform: scale(1.15); z-index: 4; }
+.bd-dot:active { transform: scale(.94); }
+.bd-dot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .bd-dot + .bd-dot { margin-left: -6px; }
 .bd-boost { border-color: #EC4899; z-index: 2; }
 .bd-rush { border-color: #FFC800; z-index: 1; }

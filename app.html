@@ -2847,7 +2847,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
 </style>
 <link rel="stylesheet" href="/logo-theme.css">
-<link rel="stylesheet" href="/study-bar.css?v=small-sidebar-10">
+<link rel="stylesheet" href="/study-bar.css?v=dots-click-1">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css?v=flat-dark-1">
@@ -3186,10 +3186,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <span class="sidebar-control-label">day streak</span>
       </button>
       <span class="ub-wrap">
-      <!-- Saved Boosts / Rush Hours: small dots on the usage pill's top-left corner (pink
-           rocket, gold clock; both = stacked). Just a hint; tapping the pill opens
-           the panel with the counts and the Use buttons. Sidebar only. -->
-      <span id="barDots" class="bar-dots" aria-hidden="true" hidden><span class="bd-dot bd-boost" title="Boost"></span><span class="bd-dot bd-rush" title="Rush Hour"></span></span>
+      <!-- Saved Boosts / Rush Hours: small buttons on the usage pill's top-left corner (pink
+           rocket, gold clock; both = stacked). Tap one to use it (it asks first; none saved =
+           it says how to get one). Tapping the pill opens the panel. Sidebar only. -->
+      <span id="barDots" class="bar-dots" hidden><button type="button" class="bd-dot bd-boost" onclick="knoxBarAction('boost')" aria-label="Use a Boost" title="Use a Boost"></button><button type="button" class="bd-dot bd-rush" onclick="knoxBarAction('rush')" aria-label="Start a Rush Hour" title="Start a Rush Hour"></button></span>
       <button id="headerUsage" onclick="openUsageInfo()" title="Tap to see how questions work">
         <span class="usage-dot" aria-hidden="true">🪙</span>
         <span id="headerUsageText">10 questions left</span>
@@ -4393,6 +4393,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     bd.classList.toggle('on', boost); rd.classList.toggle('on', rush);
     if (!bd.firstChild) bd.innerHTML = kic('boost');
     if (!rd.firstChild) rd.innerHTML = kic('alarm');
+    if (b) {
+      bd.title = boost ? `Use a Boost · ${b.boosts} saved` : 'Boosts · none saved right now';
+      rd.title = b.rushUntil > Date.now() ? 'Rush Hour is on' : rush ? `Start a Rush Hour · ${b.rush} saved` : 'Rush Hours · none saved right now';
+      bd.setAttribute('aria-label', bd.title); rd.setAttribute('aria-label', rd.title);
+    }
     const usage = document.getElementById('headerUsage');
     if (usage && (boost || rush)) {
       const saved = [boost && `${b.boosts} Boost${b.boosts === 1 ? '' : 's'}`, rush && `${b.rush} Rush Hour${b.rush === 1 ? '' : 's'}`].filter(Boolean).join(' and ');
@@ -4500,19 +4505,24 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     const b = window._knoxBar; if (!b) return Promise.resolve(false);
     return new Promise(done => {
       document.getElementById('barConfirm')?.remove();
-      const boost = action === 'boost', full = boost && !b.canBoost, left = (boost ? b.boosts : b.rush) - 1;
+      const boost = action === 'boost', have = boost ? b.boosts : b.rush, running = !boost && b.rushUntil > Date.now();
+      // None saved, or a Rush Hour already on: say so (and how to get one) with just OK.
+      const none = have < 1 || running, full = !none && boost && !b.canBoost, left = have - 1;
       const until = barTime(Date.now() + 3600e3);
       const m = document.createElement('div');
       m.id = 'barConfirm'; m.className = 'ub-confirm-overlay';
       m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'ubConfirmTitle');
       m.innerHTML = `<div class="ub-confirm ${boost ? 'is-boost' : 'is-rush'}">
         <span class="ub-confirm-ic">${kic(boost ? 'boost' : 'alarm')}</span>
-        <h3 id="ubConfirmTitle">${full ? 'Your bar is already full' : boost ? 'Use a Boost?' : 'Start a Rush Hour?'}</h3>
-        <p>${full ? 'A Boost refills your study bar, and it’s at 100% right now. Save it for when you need it!'
+        <h3 id="ubConfirmTitle">${running ? 'Rush Hour is on!' : none ? (boost ? 'No Boosts right now' : 'No Rush Hours yet') : full ? 'Your bar is already full' : boost ? 'Use a Boost?' : 'Start a Rush Hour?'}</h3>
+        <p>${running ? `Nothing uses your study bar until <b>${barTime(b.rushUntil)}</b>. Ask away!`
+          : none ? (boost ? 'You get <b>2 new Boosts every Monday</b>. A Boost refills your whole study bar right away.'
+            : 'Earn one with every <b>7 days of streak</b>, on Knox’s Board Game, or when a friend you invite joins Knox. For one hour, nothing uses your bar.')
+          : full ? 'A Boost refills your study bar, and it’s at 100% right now. Save it for when you need it!'
           : boost ? `Your study bar goes from <b>${b.pct}%</b> back to <b>100%</b> right now.`
           : `For the next hour (until <b>${until}</b>), nothing uses your study bar — photos included.`}</p>
-        ${full ? '' : `<small>You’ll have ${left} ${boost ? 'Boost' : 'Rush Hour'}${left === 1 ? '' : 's'} left${boost ? ' · 2 new every Monday' : ''}.</small>`}
-        <div class="ub-confirm-btns">${full ? '<button type="button" class="ub-confirm-yes" data-no>OK</button>'
+        ${full || none ? '' : `<small>You’ll have ${left} ${boost ? 'Boost' : 'Rush Hour'}${left === 1 ? '' : 's'} left${boost ? ' · 2 new every Monday' : ''}.</small>`}
+        <div class="ub-confirm-btns">${full || none ? '<button type="button" class="ub-confirm-yes" data-no>OK</button>'
           : `<button type="button" class="ub-confirm-yes" data-yes>${boost ? 'Use a Boost' : 'Start Rush Hour'}</button><button type="button" class="ub-confirm-no" data-no>Not now</button>`}</div>
       </div>`;
       const finish = yes => { m.remove(); document.removeEventListener('keydown', onKey, true); done(yes); };
