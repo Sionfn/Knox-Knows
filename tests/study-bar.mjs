@@ -219,3 +219,16 @@ test('board game prizes are kept even past the usual caps (they used to vanish a
   assert.equal((await barRead(db, uid, 'free', nextMonday)).rush, 5); // …but never removes any either
   assert.ok(RUSH_MAX < 5);
 });
+
+test('guests see a study bar their one free question uses up, not a "1 free question" coin (Jan)', () => {
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  const guest = app.slice(app.indexOf('function paintGuestBar('), app.indexOf('function paintBar('));
+  assert.match(guest, /const pct = left > 0 \? 100 : 0/);
+  assert.match(guest, /usage\.classList\.add\('ub-on'\)/);
+  assert.match(guest, /class="ub-meter"/);
+  assert.match(guest, /countPct\(num, pct, '%'\)/, 'it slides and counts down when the question is used');
+  assert.match(guest, /openAuthModal\?\.\('signup'\)/);
+  assert.equal((app.match(/(?<!function )paintGuestBar\((?:left|0)\)/g) || []).length, 3, 'every guest pill path draws the bar');
+  assert.doesNotMatch(app, /'1 free question'|'Sign up for more'/);
+  assert.match(app, /id="guestCta">\s*<p>You've used your free question! <strong>Sign up free<\/strong> for your own study bar/);
+});

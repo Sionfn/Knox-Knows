@@ -3944,19 +3944,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // Guests DO get a credits pill — it shows their remaining free question
       // and nudges sign-up when it's used. (Previously it was hidden, so
       // guests had no credit indicator at all.)
-      const usage = document.getElementById('headerUsage');
-      const text  = document.getElementById('headerUsageText');
-      if (usage && text) {
-        const left = window._guestCanAsk === false ? 0 : Math.max(0, 1 - (window._getGuestCount?.() || 0));
-        usage.style.display = 'inline-flex';
-        usage.classList.toggle('danger', left === 0);
-        usage.classList.remove('unlimited');
-        text.textContent = left > 0 ? '1 free question' : 'Sign up for more';
-        setUsageShort(String(left));
-        if (left > 0) window.checkGuestServer?.(); // the server has the final say
-        // For guests the pill opens sign-up rather than the usage breakdown.
-        usage.onclick = () => window.openAuthModal?.('signup');
-      }
+      const left = window._guestCanAsk === false ? 0 : Math.max(0, 1 - (window._getGuestCount?.() || 0));
+      paintGuestBar(left); // January: a study bar their one free question uses up
+      if (left > 0) window.checkGuestServer?.(); // the server has the final say
       // History belongs to signed-in accounts — guests don't get saved
       // history, so the empty state points them to sign in instead of
       // implying their questions will be saved.
@@ -4034,13 +4024,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     // pill that updatePlanUI had shown.)
     if (!window.currentUser) {
       const left = window._guestCanAsk === false ? 0 : Math.max(0, 1 - (window._getGuestCount?.() || 0));
-      usage.style.display = 'inline-flex';
-      usage.classList.toggle('danger', left === 0);
-      usage.classList.remove('unlimited');
-      text.textContent = left > 0 ? '1 free question' : 'Sign up for more';
-      setUsageShort(String(left));
+      paintGuestBar(left);
       if (left > 0) window.checkGuestServer?.(); // the server has the final say
-      usage.onclick = () => window.openAuthModal?.('signup');
       return;
     }
     usage.onclick = () => window.openUsageInfo?.();
@@ -4062,7 +4047,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const keepPlusCredits = window.userTier !== 'mega' && window._knoxUsageState?.tier === 'plus' && window._knoxUsageState.uid === uid;
       if (!keepPlusCredits) {
         usage.style.display = 'inline-flex';
-        usage.classList.remove('danger');
+        usage.classList.remove('danger', 'ub-on', 'ub-rush', 'ub-plus'); // no bar (and no guest bar left over)
         usage.classList.add('unlimited');
         text.textContent = window.userTier === 'mega' ? (isCompact ? '💎 Mega' : '💎 Mega Knox') : (isCompact ? '⚡ Plus' : '⚡ Knox Plus'); // short on phones
         setUsageShort(window.userTier === 'mega' ? '💎' : '⚡');
@@ -4106,7 +4091,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         window._knoxPlusLegacyUntil = Number(u.plusLegacyUntil) || 0; // Plus from before Dec 1: unlimited photos until this date
         if (window._knoxUsageState?.tier === 'plus') window._knoxUsageState = null;
         usage.style.display = 'inline-flex';
-        usage.classList.remove('danger');
+        usage.classList.remove('danger', 'ub-on', 'ub-rush', 'ub-plus'); // no bar (and no guest bar left over)
         usage.classList.add('unlimited');
         text.textContent = window.userTier === 'mega' ? (isCompact ? '💎 Mega' : '💎 Mega Knox') : (isCompact ? '⚡ Plus' : '⚡ Knox Plus'); // short on phones
         setUsageShort(window.userTier === 'mega' ? '💎' : '⚡');
@@ -4203,11 +4188,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   window.markGuestBlocked = function() {
     window._guestCanAsk = false;
     if (window.currentUser) return;
-    const usage = document.getElementById('headerUsage');
-    const text  = document.getElementById('headerUsageText');
-    if (usage) usage.classList.add('danger');
-    if (text) text.textContent = 'Sign up for more';
-    setUsageShort('0');
+    paintGuestBar(0);
   };
   window.checkGuestServer = function() {
     if (window.currentUser || guestCheck) return guestCheck;
@@ -4413,6 +4394,26 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     const t0 = performance.now(), ms = 750;
     const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e) + end; if (k < 1) el._knoxCount = requestAnimationFrame(step); };
     el._knoxCount = requestAnimationFrame(step);
+  }
+  // Guests (January): the same study bar members have, instead of a "1 free
+  // question" coin. Their one free question uses the whole bar (it slides and
+  // counts down to 0%); after that the pill opens sign-up for a bar that refills.
+  function paintGuestBar(left) {
+    const usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
+    if (!usage || !text) return;
+    const pct = left > 0 ? 100 : 0, fill = text.querySelector('.ub-meter i'), num = text.querySelector('.ub-pct');
+    usage.style.display = 'inline-flex';
+    usage.classList.remove('unlimited', 'ub-rush', 'ub-plus');
+    usage.classList.add('ub-on');
+    usage.classList.toggle('danger', !pct);
+    if (fill && num && text.dataset.mode === 'guest') { fill.style.width = pct + '%'; countPct(num, pct, '%'); }
+    else text.innerHTML = `<span class="ub-meter" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="ub-pct">${pct}%</span>`;
+    text.dataset.mode = 'guest';
+    usage.title = pct ? 'Your free try: one question uses this whole bar. Sign up free for a study bar that refills every 5 hours.'
+      : 'Your free try is used. Sign up free for a study bar that refills every 5 hours.';
+    usage.setAttribute('aria-label', usage.title);
+    setUsageShort(pct + '%');
+    usage.onclick = () => window.openAuthModal?.('signup'); // guests: the pill opens sign-up
   }
   function paintBar() {
     const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
