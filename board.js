@@ -264,7 +264,9 @@
     burst.innerHTML = Array.from({ length: 14 }, (_, k) => `<span style="--a:${k * 360 / 14}deg;--d:${80 + (k % 3) * 30}px">${k % 2 ? ic('die') : ic(r.prizes[0].icon)}</span>`).join('');
     card.append(burst); setTimeout(() => burst.remove(), 1200);
     const head = r.beatRookNow ? 'You beat Rook!' : r.finishedNow ? 'You finished!' : 'You won';
-    toast(`${head} ${r.prizes.map(p => p.label).join(' + ')}`, 5200);
+    // Mid-sentence after "You won": "A Boost" reads "a Boost".
+    const won = head === 'You won';
+    toast(`${head} ${r.prizes.map(p => won ? p.label.replace(/^A /, 'a ') : p.label).join(' + ')}`, 5200);
   }
   function toast(msg, ms = 3600) {
     const el = wrap?.querySelector('.ff-toast'); if (!el) return;

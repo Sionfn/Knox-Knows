@@ -127,4 +127,6 @@ test('the board opens instantly: the last board is saved per account and shown w
   assert.match(board, /c\.uid === window\.currentUser\?\.uid && c\.host === location\.hostname/); // never another account's board
   assert.match(board, /const had = !demo && !state \? savedBoard\(\) : null;\s+if \(had\) state = had;\s+if \(state\) render\(\);/);
   assert.match(board, /if \(seq === rollSeq \|\| !state\) state = s;/); // a slow load never undoes a roll
+  // "You won a Boost", not "You won A Boost".
+  assert.match(board, /won \? p\.label\.replace\(\/\^A \/, 'a '\) : p\.label/);
 });
