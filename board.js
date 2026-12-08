@@ -81,18 +81,28 @@
     if (!r.ok) throw new Error(data.error || 'The board is busy right now. Please try again.');
     return data;
   }
-  async function load() { state = demo ? (state?.demo ? state : demoState()) : await api('GET'); paintPill(); return state; }
+  // rollSeq: a board read that started before a roll never undoes that roll.
+  let rollSeq = 0;
+  async function load() { const seq = rollSeq; const s = demo ? (state?.demo ? state : demoState()) : await api('GET'); if (seq === rollSeq || !state) state = s; paintPill(); return state; }
   // The purple board game button beside the study bar: your rolls ready (solid when you can roll).
+  // It shows right away from your last visit (saved on this device), then the server's answer
+  // updates it (user, Dec 8: it used to take a few seconds to appear).
+  // The board opens instantly too (user, Dec 8: no loading screen): your last board is saved
+  // on this device and shown at once; the server's answer replaces it a moment later.
+  const SAVE_KEY = 'knoxBoardState.v1';
+  const savedBoard = () => { try { const c = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return c && c.uid === window.currentUser?.uid && c.host === location.hostname && c.state ? c.state : null; } catch (e) { return null; } };
   function paintPill() {
     const pill = document.getElementById('brdPill'); if (!pill) return;
-    const show = !!state && active() && (!!window.currentUser || demo);
+    const s = state || (!demo && savedBoard());
+    const show = !!s && active() && (!!window.currentUser || demo);
     pill.hidden = !show; if (!show) return;
-    const ready = state.rolls > 0 && !state.finished;
+    const ready = s.rolls > 0 && !s.finished;
     pill.querySelector('.brd-pill-ic').innerHTML = ic('die');
-    pill.querySelector('.brd-pill-n').textContent = state.finished ? '' : String(state.rolls);
+    pill.querySelector('.brd-pill-n').textContent = s.finished ? '' : String(s.rolls);
     pill.classList.toggle('ready', ready);
-    pill.title = state.finished ? "Knox's Board Game — you finished!" : `Knox's Board Game — ${state.rolls} roll${state.rolls === 1 ? '' : 's'} ready`;
+    pill.title = s.finished ? "Knox's Board Game — you finished!" : `Knox's Board Game — ${s.rolls} roll${s.rolls === 1 ? '' : 's'} ready`;
     pill.setAttribute('aria-label', pill.title);
+    if (state && !state.demo && window.currentUser) try { localStorage.setItem(SAVE_KEY, JSON.stringify({ uid: window.currentUser.uid, host: location.hostname, state })); } catch (e) {}
   }
 
   // ── The board: 50 spaces in 5 rows of 10, winding up from the bottom left ──
@@ -211,7 +221,7 @@
 
   async function roll() {
     if (rolling || !state || state.rolls < 1 || state.finished) return;
-    rolling = true;
+    rolling = true; rollSeq++;
     wrap.querySelectorAll('[data-roll]').forEach(b => { b.disabled = true; });
     const die = wrap.querySelector('.brd-die');
     die.classList.add('spin');
@@ -290,8 +300,13 @@
     addEventListener('resize', onResize);
     document.body.append(wrap);
     const card = wrap.querySelector('.ff-card'); card.tabIndex = -1; card.focus({ preventScroll: true });
-    try { showRules = false; try { showRules = !localStorage.getItem('knoxBoardRules'); } catch (e2) {} await load(); render(); }
-    catch (e) { if (wrap && e.name !== 'AbortError') wrap.querySelector('.ff-body').innerHTML = `<p class="brd-error">${esc(e.message)}</p>`; }
+    showRules = false; try { showRules = !localStorage.getItem('knoxBoardRules'); } catch (e2) {}
+    // Show the board you already have right away (read at sign-in, or saved from last time).
+    const had = !demo && !state ? savedBoard() : null;
+    if (had) state = had;
+    if (state) render();
+    try { if (!demo || !state) { await load(); if (wrap && !rolling) render(); } }
+    catch (e) { if (wrap && e.name !== 'AbortError' && !state) wrap.querySelector('.ff-body').innerHTML = `<p class="brd-error">${esc(e.message)}</p>`; }
   }
 
   // A question earned a roll: say so, with a button straight to the board.
@@ -315,7 +330,7 @@
   // Signed in during the event: read the board quietly so the button shows your rolls.
   addEventListener('knox-auth-changed', () => {
     state = demo ? state : null; close(); paintPill();
-    if (window.currentUser && active() && !demo) setTimeout(() => { if (window.currentUser && !state) load().catch(() => {}); }, 2500);
+    if (window.currentUser && active() && !demo) setTimeout(() => { if (window.currentUser && !state) load().catch(() => {}); }, 150);
   });
   if (demo) addEventListener('load', () => { load().catch(() => {}); });
   if (demo && new URLSearchParams(location.search).get('board') === 'demo') addEventListener('load', () => setTimeout(open, 600));

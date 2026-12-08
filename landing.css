@@ -480,10 +480,19 @@ html[data-theme="dark"] .kl-msg.good { color:var(--green); } html[data-theme="da
 .kl-app-phones .kl-phone.back { transform:translateX(-130px) rotate(-7deg) scale(.88); opacity:.98; }
 .kl-app-phones .kl-phone.front { transform:translateX(70px) rotate(4deg); }
 .kl-app-phones .kl-phone .kl-scene { opacity:1; visibility:visible; }
-.kl-widget { position:absolute; right:-6px; bottom:30px; width:150px; height:150px; padding:14px; border-radius:30px; background:#FDF2E2; border:2px solid #E9D9C4; box-shadow:0 5px 0 rgba(0,0,0,.25); color:#3C3C3C; z-index:7; display:flex; flex-direction:column; transform:rotate(4deg); }
-.kl-widget svg { width:40px; height:40px; }
-.kl-widget b { font-size:30px; font-weight:1000; line-height:1; margin-top:auto; }
-.kl-widget small { font-size:12px; font-weight:900; color:#8A7F74; }
+/* The real iPhone widget (Knox orange "Streak", KnoxWidget.swift StreakBlock), drawn 1:1:
+   the fox + Knox Knows, the flame on a white tile with its ledge, the count, today's note. */
+.kl-widget { position:absolute; right:-10px; bottom:26px; width:158px; height:158px; padding:15px; box-sizing:border-box; border-radius:36px; background:#FF6B00; box-shadow:0 6px 0 rgba(0,0,0,.16); color:#fff; z-index:7; display:flex; flex-direction:column; justify-content:space-between; transform:rotate(4deg); font-family:'Nunito', sans-serif; }
+.kl-widget .kw-brand { display:flex; align-items:center; gap:7px; font-size:13.5px; font-weight:900; line-height:1; white-space:nowrap; }
+.kl-widget .kw-brand img { width:22px; height:22px; border-radius:7px; border:2px solid #fff; box-sizing:border-box; object-fit:cover; }
+.kl-widget .kw-row { display:flex; align-items:center; gap:9px; }
+.kl-widget .kw-tile { flex:0 0 48px; width:48px; height:48px; border-radius:14px; background:#fff; box-shadow:0 4px 0 #B34700; display:grid; place-items:center; }
+.kl-widget .kw-tile .kl-widget-flame { width:30px; height:34px; }
+.kl-widget .kw-tile .kl-widget-flame svg { width:auto; height:32px; }
+.kl-widget .kw-count { display:flex; flex-direction:column; }
+.kl-widget .kw-count b { font-size:35px; font-weight:900; line-height:.95; letter-spacing:-1px; }
+.kl-widget .kw-count small { font-size:12px; font-weight:900; opacity:.9; }
+.kl-widget .kw-note { align-self:flex-start; font-size:11px; font-weight:900; color:#3F8F00; background:#fff; border-radius:999px; padding:4px 9px; box-shadow:0 2px 0 #B34700; line-height:1.1; }
 .kl-platform-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:56px; }
 .kl-platform { padding:20px; display:flex; gap:14px; align-items:flex-start; text-decoration:none; color:var(--text); }
 .kl-platform h3 { font-size:18px; font-weight:900; }
@@ -590,7 +599,7 @@ nav.kl-modes { overflow:visible; padding-bottom:6px; }
 .kl-rec-preview { position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); object-fit:cover; pointer-events:none; }
 .kl-browser-screen { overflow:hidden; }
 .kl-rec-stage { display:flex; justify-content:center; }
-.kl-widget .kl-emoji-flame { font-size:36px; }
+.kl-widget .kl-emoji-flame { font-size:24px; }
 
 /* Streaks: the real flame looks from the app. */
 .kl-flamecard .kl-realflame { display:flex; align-items:center; justify-content:center; height:86px; font-size:58px; line-height:1; }
@@ -921,7 +930,7 @@ html[data-theme="dark"] #pricing .kp-bg i { background:rgba(255,255,255,.035); }
 #pricing .kl-h2 em { color:var(--orange); }
 #pricing .kl-sub { color:var(--text-body); }
 #pricing .kp-toggle { border-color:#CDEBFA; box-shadow:0 4px 0 #A9DDF5; }
-#pricing .mb-chip { border-color:#CDEFB0; box-shadow:0 4px 0 #A9DDF5; }
+#pricing .mb-chip { border-color:#CDEFB0; box-shadow:0 4px 0 #A9DE84; } /* a green chip gets a green edge (user, Dec 8) */
 #pricing.kl-pricing .pt-card { box-shadow:0 6px 0 var(--pd); }
 #pricing.kl-pricing .pt-mega { box-shadow:0 8px 0 var(--pd); }
 #pricing .kp-divider::before { border-top-color:#B7E3F8; }
@@ -1100,3 +1109,17 @@ html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::before { backg
 html[data-theme="dark"]:not(.knox-christmas) #streaks.kl-section::after { background: rgba(255, 138, 43, .13); }
 html[data-theme="dark"]:not(.knox-christmas) :is(#how-it-works, #faq) { background: color-mix(in srgb, #FFB866 5%, var(--cream)) !important; }
 html[data-theme="dark"]:not(.knox-christmas) :is(#tools, #subjects, #reviews, #gift-christmas, .kl-final) { background: var(--cream) !important; }
+
+/* ═══ January 2027: the study bar section and the Board Game (real recordings) ═══ */
+.kl-rec-stage .kl-browser { width:100%; }
+.kl-bar-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:22px 0 18px; }
+.kl-bar-card { --c:#EC4899; --cd:#D63F8C; --cl:#FFF0F7; --ct:#B8246F; padding:14px 16px 15px; border:3px solid var(--c); border-radius:20px; background:var(--cl); box-shadow:0 4px 0 var(--cd); }
+.kl-bar-card.kb-rush { --c:#F2B705; --cd:#C99404; --cl:#FFFBEA; --ct:#8A5A00; }
+.kl-bar-card b { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:900; color:var(--ct); }
+.kl-bar-card .kb-ic { display:inline-flex; width:24px; height:24px; }
+.kl-bar-card .kb-ic svg { width:24px; height:24px; }
+.kl-bar-card p { margin:6px 0 0; font-size:14.5px; font-weight:700; line-height:1.45; color:var(--text-body); }
+.kl-bar-free { font-size:14.5px; font-weight:700; color:var(--text-light); line-height:1.5; margin:0 0 24px; }
+.kl-bar-free b { color:var(--text); }
+html[data-theme="dark"] .kl-bar-card { --cl:color-mix(in srgb, var(--c) 12%, var(--surface)); --ct:color-mix(in srgb, var(--c) 70%, #fff); }
+@media (max-width:520px) { .kl-bar-cards { grid-template-columns:1fr; } }

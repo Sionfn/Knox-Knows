@@ -120,3 +120,11 @@ test('wired up: ask.js counts questions, flame-fest.js rolls on the server, the 
   assert.match(ff, /iceRide: move\.ice/); assert.doesNotMatch(ff, /[^a-zA-Z]ice: move\.ice/);
   assert.equal(board.match(/function demoRoll\(/g).length, 1);
 });
+
+test('the board opens instantly: the last board is saved per account and shown while the new one loads', () => {
+  const board = src('board.js');
+  assert.match(board, /const SAVE_KEY = 'knoxBoardState\.v1'/);
+  assert.match(board, /c\.uid === window\.currentUser\?\.uid && c\.host === location\.hostname/); // never another account's board
+  assert.match(board, /const had = !demo && !state \? savedBoard\(\) : null;\s+if \(had\) state = had;\s+if \(state\) render\(\);/);
+  assert.match(board, /if \(seq === rollSeq \|\| !state\) state = s;/); // a slow load never undoes a roll
+});

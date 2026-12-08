@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
@@ -143,9 +143,37 @@ test('late autoplay rejection after leaving the section never displays a preview
 test('all landing recordings use muted inline loops without native controls', () => {
   const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const tags = [...markup.matchAll(/<video class="kl-rec"[^>]*>/g), ...script.matchAll(/<video class="kl-rec"[^>]*>/g)];
-  assert.equal(tags.length, 8);
+  assert.equal(tags.length, 10);
   for (const [tag] of tags) {
     for (const attr of ['muted', 'playsinline', 'loop']) assert.match(tag, new RegExp(' ' + attr + '\\b'));
     assert.doesNotMatch(tag, / controls\b/);
   }
+});
+
+test('January: the study bar and Board Game sections have real recordings, the widget looks like the iPhone widget', () => {
+  const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../landing.css', import.meta.url), 'utf8');
+  // Study bar sits right before the plans; the Board Game right after Streaks.
+  assert.ok(markup.indexOf('id="study-bar"') < markup.indexOf('id="pricing"'));
+  assert.ok(markup.indexOf('id="streaks"') < markup.indexOf('id="board-game"') && markup.indexOf('id="board-game"') < markup.indexOf('id="subjects"'));
+  for (const clip of ['web-bar', 'web-board']) {
+    assert.match(markup, new RegExp('<div class="kl-rec-stage">[\\s\\S]{0,400}poster="/media/landing/' + clip + '\\.jpg" src="/media/landing/' + clip + '\\.mp4"'));
+    for (const file of [clip + '.mp4', clip + '.jpg', 'previews/' + clip + '.webp']) {
+      const url = new URL('../media/landing/' + file, import.meta.url);
+      assert.ok(existsSync(url), file);
+      assert.ok(statSync(url).size < 2.5e6, file + ' stays small');
+    }
+  }
+  // The Board Game section only shows during the event (and on the preview / Update Center).
+  assert.match(markup, /k >= 20270101 && k <= 20270207/);
+  assert.match(markup, /getElementById\('board-game'\)[^;]*;[^}]*remove\(\)/);
+  // Boost and Rush Hour cards in the app's own colors.
+  assert.match(css, /\.kl-bar-card \{ --c:#EC4899; --cd:#D63F8C;/);
+  assert.match(css, /\.kl-bar-card\.kb-rush \{ --c:#F2B705; --cd:#C99404;/);
+  // The streak widget is the real iPhone widget: orange, white flame tile, "Done today ✓".
+  assert.match(script, /class="kw-brand"[\s\S]*class="kw-tile"[\s\S]*class="kw-note">Done today ✓/);
+  assert.match(css, /\.kl-widget \{[^}]*background:#FF6B00/);
+  // The 7-day money back chip has a green bottom edge; the footer links the iPhone app.
+  assert.match(css, /#pricing \.mb-chip \{[^}]*box-shadow:0 4px 0 #A9DE84/);
+  assert.match(markup, /<a href="#get-the-app" data-appstore aria-label="Get the Knox Knows iPhone app"[^>]*class="ft-social"/);
 });
