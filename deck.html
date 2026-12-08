@@ -72,7 +72,7 @@
       var id = (location.pathname.split('/deck/')[1] || new URLSearchParams(location.search).get('id') || '').replace(/[^A-Za-z0-9]/g, '');
       var main = document.getElementById('deck');
       var esc = function (s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; };
-      var safeImg = function (u) { return /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u || '') || /^data:image\/(jpeg|png|webp);base64,/.test(u || '') ? u : ''; };
+      var safeImg = function (u) { return /^https:\/\/((upload|thumb)\.wikimedia\.org\/|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/$)/.test(u || '') || /^data:image\/(jpeg|png|webp);base64,/.test(u || '') ? u : ''; };
       var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var problem = function (title, text) {
         main.innerHTML = '<div class="card state"><img src="/knox-logo-square.jpg" alt=""><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p><a class="btn btn-green" href="/app">Make your own decks, free</a></div>';

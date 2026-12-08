@@ -175,12 +175,14 @@ async function articlePictures(title, deadline) {
     .sort((a, b) => (b.title === main) - (a.title === main));
   return {
     title: page && !("missing" in page) ? page.title : "",
-    pictures: files.filter(p => !/\.(stl|webm|ogv|mid)$/i.test(p.title)).map(p => {
-      const meta = p.imageinfo[0].extmetadata || {};
-      const credit = [cleanArtist(stripTags(meta.Artist?.value)), stripTags(meta.LicenseShortName?.value).slice(0, 40)].filter(Boolean).join(" · ");
-      return { name: p.title, main: p.title === main, src: p.imageinfo[0].thumburl.replace(/\?.*$/, ""), credit: ("Wikimedia Commons" + (credit ? " · " + credit : "")).slice(0, 200) };
-    }),
+    pictures: files.filter(p => !/\.(stl|webm|ogv|mid)$/i.test(p.title)).map(p => commonsPicture(p, p.title === main)),
   };
+}
+// One Commons file as a card picture, credited with its creator and license.
+function commonsPicture(p, main = false) {
+  const meta = p.imageinfo[0].extmetadata || {};
+  const credit = [cleanArtist(stripTags(meta.Artist?.value)), stripTags(meta.LicenseShortName?.value).slice(0, 40)].filter(Boolean).join(" · ");
+  return { name: p.title, main, src: p.imageinfo[0].thumburl.replace(/\?.*$/, ""), credit: ("Wikimedia Commons" + (credit ? " · " + credit : "")).slice(0, 200) };
 }
 async function pictureMap(items, run) {
   let next = 0;
@@ -190,6 +192,138 @@ async function pictureMap(items, run) {
   }));
   return results;
 }
+
+// ── More pictures (January) ─────────────────────────────────────────────────
+// Every card gets its own picture: no picture is ever on two cards of a deck.
+// A card whose article had nothing that fits (or whose fitting pictures went
+// to other cards) searches all of Wikimedia Commons by keyword, then
+// Openverse's museum, NASA and library collections. Nobody picked these for
+// an article, so a file's name must still share real words with the card, and
+// OpenAI's image moderation checks each one first: any doubt means no picture.
+const COMMONS_API = "https://commons.wikimedia.org/w/api.php?action=query&format=json";
+const OPENVERSE_API = "https://api.openverse.org/v1/";
+const OPENVERSE_THUMB = /^https:\/\/api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/$/;
+// Openverse collections from museums, NASA and libraries. Not personal photo
+// sites (Flickr: anyone's snapshots) or 3-D model sites.
+const SMITHSONIAN = "national_museum_of_natural_history american_history_museum air_and_space_museum portrait_gallery african_american_history_museum american_art_museum institution_archives gardens zoo_and_conservation american_indian_museum libraries".split(" ");
+const OPENVERSE_SOURCES = {
+  nasa: "NASA", spacex: "SpaceX", met: "The Met", rawpixel: "Rawpixel", wellcome_collection: "Wellcome Collection",
+  sciencemuseum: "Science Museum", brooklynmuseum: "Brooklyn Museum", clevelandmuseum: "Cleveland Museum of Art",
+  rijksmuseum: "Rijksmuseum", nypl: "New York Public Library", bio_diversity: "Biodiversity Heritage Library",
+  museumsvictoria: "Museums Victoria", phylopic: "PhyloPic", animaldiversity: "Animal Diversity Web", WoRMS: "WoRMS",
+  ...Object.fromEntries(SMITHSONIAN.map(s => ["smithsonian_" + s, "Smithsonian"])),
+};
+const MAX_OPENVERSE = 8; // Openverse searches per deck: its free allowance is small
+// Names that never belong on a student's card, whatever moderation says.
+const UNSAFE_NAME = /\b(nudes?|naked|nudity|nudist|topless|porn\w*|erotic\w*|hentai|lingerie|fetish\w*|bdsm|masturbat\w*|sex[ -]?toys?|corpses?|cadavers?|autopsy|gore|gory|beheading|decapitat\w*|lynching|suicide)\b/i;
+// "PPF opportunity cost-mr.svg", "Thylakoid membrane 3-ca.svg": the same diagram labeled in another language.
+const OTHER_LANGUAGE = /[-_ (](ar|az|bg|bn|bs|ca|cs|cy|da|de|el|eo|es|et|eu|fa|fi|fr|ga|gl|gu|he|hi|hr|hu|hy|ja|ka|kk|kn|ko|ku|ky|lt|lv|mk|ml|mr|ne|nl|nn|pa|pl|pt|ro|ru|si|sk|sl|sq|sr|sv|sw|ta|te|th|tr|uk|ur|uz|vi|zh(-han[st])?)\)?$/i;
+const fileBase = name => String(name || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "");
+// Everyday words that say nothing about a picture: "What comes out of a volcano?"
+// must not match a photo named "…bubbling noise was coming from".
+const WEAK = new Set("come comes coming came out happen happens happened happening does did done doing make makes making made call called calls mean means meaning help helps helped keep keeps kept stay stays like many much same they them way ways get gets got take takes took give gives gave thing things something someone people person example examples both while because since often usually why what whose good bad lot lots able look looks looking see seen show shows showing shown".split(" "));
+const strong = list => list.filter(w => !WEAK.has(w));
+// Short searches (Commons wants every word to match): the article Knox
+// named, and the card's own key words, question first.
+function pictureSearches(card, common) {
+  const topic = words(card.imageTitle).slice(0, 4).join(" ");
+  const key = strong(words([card.front, card.back].join(" "))).filter(w => !common.has(w) && !common.has(stem(w)));
+  return [...new Set([topic, key.slice(0, 3).join(" "), key.slice(0, 2).join(" ")].filter(Boolean))];
+}
+// How well a found file fits the card (0 = not at all). Words from the card
+// count 1, words only in Knox's article name ½; search order breaks ties.
+function searchScore(card, name, rank, common) {
+  const text = [card.front, card.back].join(" ").toLowerCase();
+  const all = words(name), n = strong(all);
+  if (!n.length || UNSAFE_NAME.test(name) || OTHER_LANGUAGE.test(fileBase(name))) return 0;
+  const animal = all.join(" ").match(ANIMALS);
+  if (animal && !text.includes(animal[1].replace(/s$/, ""))) return 0;
+  if (DEEP_SPACE.test(all.join(" ")) && !DEEP_SPACE.test(text)) return 0;
+  const own = new Set(strong(words(text)).flatMap(w => [w, stem(w)]).filter(w => !common.has(w) && !WEAK.has(w)));
+  const topic = new Set(words(card.imageTitle).flatMap(w => [w, stem(w)]));
+  const fit = w => own.has(w) || own.has(stem(w)) ? 1 : topic.has(w) || topic.has(stem(w)) ? 0.5 : 0;
+  let hits = n.reduce((h, w) => h + fit(w), 0);
+  if (n.length > 6) hits /= 2; // a long caption-like name is mostly about something else
+  // One shared word isn't enough unless it's the whole name: "Vimpelin Veto 1960"
+  // is a Finnish sports team, not a presidential veto; "Friction.png" is friction.
+  return hits >= 2 || (hits >= 1 && n.every(fit)) ? hits + Math.max(0, 12 - rank) / 48 : 0;
+}
+async function commonsSearch(query, deadline) {
+  const found = await wiki(`${COMMONS_API}&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${encodeURIComponent(query + " filetype:bitmap|drawing")}&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize&iiurlwidth=640`, deadline);
+  return Object.values(found.query?.pages || {})
+    .filter(p => !NOT_A_PICTURE.test(p.title) && !/\.(stl|webm|ogv|mid)$/i.test(p.title) && (p.imageinfo?.[0]?.width || 0) >= 150 && isWikimediaImage(p.imageinfo?.[0]?.thumburl))
+    .map(p => ({ ...commonsPicture(p), rank: p.index || 99 }));
+}
+const licenseName = x => {
+  const l = String(x.license || "").toLowerCase();
+  return l === "cc0" ? "CC0" : l === "pdm" ? "Public domain" : /^by(-sa|-nd)?$/.test(l) ? `CC ${l.toUpperCase()} ${String(x.license_version || "").slice(0, 5)}`.trim() : "";
+};
+// Works without an account (a small shared allowance). If OPENVERSE_CLIENT_ID
+// and OPENVERSE_CLIENT_SECRET are set, Knox uses its own, bigger allowance.
+let openverseToken = null;
+async function openverseHeaders(deadline) {
+  const id = process.env.OPENVERSE_CLIENT_ID, secret = process.env.OPENVERSE_CLIENT_SECRET;
+  if (!id || !secret) return WIKI_HEADERS;
+  if (!openverseToken || openverseToken.until < Date.now()) {
+    const t = await fetch(`${OPENVERSE_API}auth_tokens/token/`, { method: "POST", headers: { ...WIKI_HEADERS, "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=client_credentials&client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}`,
+      signal: AbortSignal.timeout(Math.max(1, Math.min(3000, deadline - Date.now()))) }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!t?.access_token) return WIKI_HEADERS;
+    openverseToken = { value: t.access_token, until: Date.now() + Math.max(60, (Number(t.expires_in) || 3600) - 60) * 1000 };
+  }
+  return { ...WIKI_HEADERS, Authorization: `Bearer ${openverseToken.value}` };
+}
+async function openverseSearch(query, deadline) {
+  if (Date.now() >= deadline) return [];
+  const url = `${OPENVERSE_API}images/?q=${encodeURIComponent(query)}&page_size=12&license_type=commercial&source=${Object.keys(OPENVERSE_SOURCES).join(",")}`;
+  const headers = await openverseHeaders(deadline);
+  const found = Date.now() >= deadline ? {} : await fetch(url, { headers, signal: AbortSignal.timeout(Math.max(1, Math.min(5000, deadline - Date.now()))) }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  return (Array.isArray(found.results) ? found.results : [])
+    .filter(x => !x.mature && OPENVERSE_SOURCES[x.source] && OPENVERSE_THUMB.test(x.thumbnail || "") && licenseName(x) && !/[<>]/.test(x.title || "") && !(x.width && x.width < 150))
+    .map((x, i) => ({ name: stripTags(x.title).slice(0, 200), rank: i + 1, src: x.thumbnail,
+      credit: [OPENVERSE_SOURCES[x.source] + " via Openverse", cleanArtist(stripTags(x.creator)), licenseName(x)].filter(Boolean).join(" · ").slice(0, 200) }));
+}
+// OpenAI's image moderation (free). No key, no answer or any doubt: no picture.
+async function safeToShow(src, by) {
+  const left = by - Date.now(), key = process.env.OPENAI_API_KEY;
+  if (left < 300 || !key) return false;
+  try {
+    const r = await fetch("https://api.openai.com/v1/moderations", { method: "POST",
+      headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "omni-moderation-latest", input: [{ type: "image_url", image_url: { url: src } }] }),
+      signal: AbortSignal.timeout(Math.min(6000, left)) });
+    const x = r.ok ? (await r.json())?.results?.[0] : null;
+    const s = x?.category_scores || {};
+    return !!x && x.flagged === false && (s.sexual || 0) < 0.2 && (s["violence/graphic"] || 0) < 0.3 && (s.violence || 0) < 0.5 && (s["self-harm"] || 0) < 0.3;
+  } catch { return false; }
+}
+async function morePictures(cards, used, common, deadline) {
+  const missing = cards.filter(c => !c.image).slice(0, MAX_PICTURES);
+  if (!missing.length || Date.now() >= deadline) return;
+  let openverseLeft = MAX_OPENVERSE;
+  const options = await pictureMap(missing, async card => {
+    const searches = pictureSearches(card, common);
+    const fits = list => list.map(p => ({ ...p, score: searchScore(card, p.name, p.rank, common) })).filter(p => p.score > 0 && !used.has(p.src));
+    let found = fits((await Promise.all(searches.map(q => commonsSearch(q, deadline)))).flat());
+    if (!found.length && searches.length && openverseLeft > 0 && Date.now() < deadline) {
+      openverseLeft--;
+      found = fits(await openverseSearch(searches[0], deadline));
+    }
+    return found.sort((a, b) => b.score - a.score);
+  });
+  // A picture is claimed before it's checked, so two cards never get the same
+  // one. Moderation gets a little time past the search deadline.
+  const checkBy = deadline + 2500;
+  await pictureMap(missing.map((card, i) => [card, options[i] || []]), async ([card, list]) => {
+    for (let tries = 0; tries < 2; tries++) {
+      const pick = list.find(p => !used.has(p.src));
+      if (!pick) return;
+      used.add(pick.src);
+      if (await safeToShow(pick.src, checkBy)) { card.image = pick.src; card.imageCredit = pick.credit; return; }
+    }
+  });
+}
+
 async function addPictures(cards, deadline = Date.now() + 12000) {
   try {
     for (const c of cards) if (!c.imageTitle && c.imageAlternatives?.length) c.imageTitle = c.imageAlternatives[0];
@@ -243,20 +377,14 @@ async function addPictures(cards, deadline = Date.now() + 12000) {
         const alt = pictureFor(card, other.pictures, used, common);
         if (alt.score > best.score) { best = alt; title = other.title; }
       }
-      // Exhausting the relevant unique pictures must not leave a blank just
-      // because unrelated unused files remain. Reuse an accurate illustration.
-      if (!best.pick || best.score < 1) {
-        for (const source of [found.get(card.imageTitle), ...(retry.get(card) || [])].filter(Boolean)) {
-          if (!source.suggested && source.title !== found.get(card.imageTitle)?.title && !words(source.title).some(w=>cardText.has(w)||cardText.has(stem(w)))) continue;
-          const repeat = pictureFor(card, source.pictures, new Set(), common);
-          if (repeat.score > best.score) { best = repeat; title = source.title; }
-        }
-      }
       if (title) card.imageTopic = title; // the picture picker searches this later
       // Score 0: nothing about the file matches the card (a singer's Walk of Fame
       // star on a Newton's third law card) — no picture beats a wrong one.
+      // A picture already on another card isn't reused (January): the card
+      // searches Commons and Openverse for its own instead.
       if (best.pick && best.score >= 1) { used.add(best.pick.src); card.image = best.pick.src; card.imageCredit = best.pick.credit; }
     }
+    await morePictures(cards, used, common, deadline);
   } catch (err) {
     console.error("Card pictures skipped:", err?.message);
   } finally {
@@ -513,7 +641,7 @@ export default async function handler(req, res) {
   }
 
   const title = clean(parsed.title, MAX_TITLE) || clean(request.split(/[.\n]/)[0], 60) || "My Knox deck";
-  if (pictures) await addPictures(cards, Math.min(Date.now()+12000, startedAt+55000));
+  if (pictures) await addPictures(cards, Math.min(Date.now()+12000, startedAt+52000)); // + up to 2.5s of picture checks
   else for (const c of cards) { if (c.imageTitle) c.imageTopic = c.imageTitle; delete c.imageTitle; delete c.imageAlternatives; }
   return res.status(200).json({ title, cards, ...(charge.kind === "free" ? { creditsLeft: charge.remaining, creditCost: DECK_CREDIT_COST } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) });
 }

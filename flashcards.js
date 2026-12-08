@@ -1,4 +1,4 @@
-import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage} from './flashcards-core.js';
+import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage,LIBRARY_IMAGE} from './flashcards-core.js';
 const panel=document.createElement('section'); panel.id='flashcardsPanel'; panel.hidden=true;
 panel.setAttribute('aria-label','Flashcards'); document.querySelector('#chatAndInput').append(panel);
 // Backdrop layer (stays put; draws the Knox circles in CSS) + scrolling
@@ -1049,7 +1049,7 @@ async function cmPublish(b){
  if(deck.cards.length<3){message('Add at least 3 cards before publishing.');return;}
  const label=b.textContent;b.disabled=true;b.textContent='Checking…';
  try{
-  const cards=deck.cards.map(c=>({front:c.front,back:c.back,...(c.image&&/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(c.image)?{image:c.image,imageCredit:c.imageCredit}:{})}));
+  const cards=deck.cards.map(c=>({front:c.front,back:c.back,...(c.image&&LIBRARY_IMAGE.test(c.image)?{image:c.image,imageCredit:c.imageCredit}:{})}));
   const r=await cmApi('POST',{action:'publish',title:deck.title,subject,grade,desc,cards,ignoreFacts:!!b.dataset.ignore});
   cm.list=[];cm.loadedOnce=false;home();message(`“${deck.title}” is in Community decks${r.checked?' — checked by Knox ✓':''}.`,'ok');
  }catch(e){

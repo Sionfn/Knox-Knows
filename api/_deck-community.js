@@ -108,8 +108,8 @@ export default async function deckCommunity(req, res, { db, auth }) {
   if (action === "publish") {
     let deck;
     try { deck = cleanDeck(body.title, body.cards); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
-    // Never publish a student's own photos (faces, homework, rooms): Wikimedia pictures only.
-    deck.cards.forEach(c => { if (c.image && !/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(c.image)) { delete c.image; delete c.imageCredit; } });
+    // Never publish a student's own photos (faces, homework, rooms): Wikimedia or Openverse pictures only.
+    deck.cards.forEach(c => { if (c.image && !/^https:\/\/((upload|thumb)\.wikimedia\.org\/|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/$)/.test(c.image)) { delete c.image; delete c.imageCredit; } });
     if (deck.cards.length < 3) return res.status(400).json({ error: "Add at least 3 cards before publishing." });
     const subject = SUBJECTS.includes(body.subject) ? body.subject : "Other", grade = GRADES.includes(body.grade) ? body.grade : "Any", desc = clean(body.desc, 200);
     const texts = [deck.title, desc, ...deck.cards.flatMap(c => [c.front, c.back])];

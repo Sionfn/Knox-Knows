@@ -23,7 +23,7 @@ function shareOrigin(req) {
 }
 const SHARE_ID = /^[A-Za-z0-9]{12}$/;
 const DECK_ID = /^[A-Za-z0-9_-]{1,80}$/;
-const IMAGE_URL = /^https:\/\/(upload|thumb)\.wikimedia\.org\/[^\s"'<>]+$/;
+const IMAGE_URL = /^https:\/\/((upload|thumb)\.wikimedia\.org\/[^\s"'<>]+|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/; // Wikimedia or Openverse
 const IMAGE_DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_CARDS = 300;
 const MAX_BYTES = 900000;          // one Firestore record stays under 1 MB
