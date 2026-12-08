@@ -169,16 +169,16 @@
   const T = {
     equation: {
       group: 'Math', icon: 'pencil', free: true, title: 'Graph your own', blurb: 'Type any equation — letters become sliders', anim: true, loop: true,
-      params: [text('eq', 'Your equation (y = …)', 'y = a x^2 + b x + c'), text('eq2', 'A second equation (optional)', ''),
-        ...LETTERS.map(L => ({ ...range('p_' + L, `Slider ${L}`, -10, 10, .1, L === 'a' ? 1 : L === 'c' ? -2 : 0), show: s => [s.eq, s.eq2].some(e => { try { return parseMath(e).vars.has(L); } catch (_) { return false; } }) })),
+      params: [text('eq', 'Your equation (y = …)', 'y = a x^2 + b x + c'), text('eq2', 'A second equation (optional)', ''), text('eq3', 'A third equation (optional)', ''),
+        ...LETTERS.map(L => ({ ...range('p_' + L, `Slider ${L}`, -10, 10, .1, L === 'a' ? 1 : L === 'c' ? -2 : 0), show: s => [s.eq, s.eq2, s.eq3].some(e => { try { return parseMath(e).vars.has(L); } catch (_) { return false; } }) })),
         range('xmax', 'How far x goes (±)', 1, 100, 1, 10, '', true), toggle('fity', 'Fit y to the graph', true), range('ymax', 'How far y goes (±) when not fitting', 1, 200, 1, 10, '', true),
         toggle('roots', 'Mark where it crosses the x-axis', true), toggle('meet', 'Mark where the two graphs meet', true), toggle('trace', 'A dot traces the graph when playing', true)],
       presets: [['Parabola', { eq: 'y = a x^2 + b x + c', p_a: 1, p_b: 0, p_c: -4 }], ['Wave', { eq: 'y = a sin(b x) + c', p_a: 3, p_b: 1, p_c: 0 }], ['Line vs curve', { eq: 'y = m x + b', eq2: 'y = x^2 - 3', p_m: 2, p_b: 1 }], ['Exponential', { eq: 'y = a * 2^(x/b)', p_a: 1, p_b: 1 }], ['Circle-ish', { eq: 'y = sqrt(r^2 - x^2)', eq2: 'y = -sqrt(r^2 - x^2)', p_r: 5 }]],
       duration: () => 6,
       draw(g, s, c, t) {
-        const env = Object.fromEntries(LETTERS.map(L => [L, s['p_' + L]])), cols = [c.blue, c.red];
+        const env = Object.fromEntries(LETTERS.map(L => [L, s['p_' + L]])), cols = [c.blue, c.red, c.purple];
         const fs = []; let err = '';
-        for (const e of [s.eq, s.eq2]) { if (!String(e || '').trim()) continue; try { const m = parseMath(e); fs.push(x => m.f({ ...env, x })); } catch (ex) { err = err || ex.message; } }
+        for (const e of [s.eq, s.eq2, s.eq3]) { if (!String(e || '').trim()) continue; try { const m = parseMath(e); fs.push(x => m.f({ ...env, x })); } catch (ex) { err = err || ex.message; } }
         const X = s.xmax; let Y = s.ymax;
         if (s.fity && fs.length) {
           // Fit y to the interesting points — where the graphs turn, cross each other or
@@ -190,7 +190,7 @@
             row.forEach((y, i) => { if (!Number.isFinite(y)) return; all.push(Math.abs(y)); const a = row[i - 1], d = row[i + 1];
               if (i > 0 && i < N && Number.isFinite(a) && Number.isFinite(d) && ((y > a && y >= d) || (y < a && y <= d))) keys.push(Math.abs(y)); });
           });
-          if (ys.length === 2) for (let i = 1; i <= N; i++) { const d0 = ys[0][i - 1] - ys[1][i - 1], d1 = ys[0][i] - ys[1][i]; if (Number.isFinite(d0) && Number.isFinite(d1) && d0 * d1 <= 0) keys.push(Math.abs(ys[0][i])); }
+          for (let j = 0; j < ys.length; j++) for (let k = j + 1; k < ys.length; k++) for (let i = 1; i <= N; i++) { const d0 = ys[j][i - 1] - ys[k][i - 1], d1 = ys[j][i] - ys[k][i]; if (Number.isFinite(d0) && Number.isFinite(d1) && d0 * d1 <= 0) keys.push(Math.abs(ys[j][i])); }
           if (all.length) {
             all.sort((p, q) => p - q);
             const full = all[all.length - 1] * 1.2, turnsOrMeets = keys.length > fs.length;
@@ -204,9 +204,15 @@
         const zeros = (f, from, to) => { const out = []; let px = from, py = f(px); for (let i = 1; i <= 800; i++) { const x = from + (to - from) * i / 800, y = f(x); if (Number.isFinite(py) && Number.isFinite(y) && (py === 0 || py * y < 0) && Math.abs(y - py) < Y) { let a = px, b = x; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; (f(a) * f(m) <= 0) ? b = m : a = m; } out.push((a + b) / 2); } px = x; py = y; } return out.slice(0, 6); };
         let out = '';
         if (s.roots) { const r = zeros(fs[0], -X, X); r.forEach(x => ch.dot(x, 0, c.green, 6)); out += r.length ? `Crosses the x-axis at x = ${r.map(v => fmt(v)).join(', ')}` : 'Doesn’t cross the x-axis here'; }
-        if (fs[1] && s.meet) { const m = zeros(x => fs[0](x) - fs[1](x), -X, X); m.forEach(x => ch.dot(x, fs[0](x), c.orange, 8)); out += (out ? ' · ' : '') + (m.length ? `The graphs meet at ${m.map(x => `(${fmt(x)}, ${fmt(fs[0](x))})`).join(', ')}` : 'The two graphs don’t meet here'); }
+        if (fs[1] && s.meet) {
+          // Every pair of graphs: where each two meet (three equations → up to three pairs).
+          const pts = [];
+          for (let j = 0; j < fs.length; j++) for (let k = j + 1; k < fs.length; k++) zeros(x => fs[j](x) - fs[k](x), -X, X).forEach(x => pts.push([x, fs[j](x)]));
+          pts.forEach(([x, y]) => ch.dot(x, y, c.orange, 8));
+          out += (out ? ' · ' : '') + (pts.length ? `The graphs meet at ${pts.slice(0, 6).map(([x, y]) => `(${fmt(x)}, ${fmt(y)})`).join(', ')}${pts.length > 6 ? ' …' : ''}` : fs.length > 2 ? 'The graphs don’t meet here' : 'The two graphs don’t meet here');
+        }
         if (s.trace && t != null) { const x = -X + 2 * X * (t / 6); ch.dot(x, fs[0](x), c.orange, 7); out += ` · tracing x = ${fmt(x, 1)}, y = ${fmt(fs[0](x))}`; }
-        const used = LETTERS.filter(L => [s.eq, s.eq2].some(e => { try { return parseMath(e).vars.has(L); } catch (_) { return false; } }));
+        const used = LETTERS.filter(L => [s.eq, s.eq2, s.eq3].some(e => { try { return parseMath(e).vars.has(L); } catch (_) { return false; } }));
         return (used.length ? used.map(L => `${L} = ${fmt(s['p_' + L])}`).join(', ') + ' · ' : '') + out;
       },
     },

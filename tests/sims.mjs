@@ -33,7 +33,7 @@ test('normal prose is left alone; a Learn reply shows its simulation above Your 
 test('the server offers simulations on every plan (Ask Knox and Learn), only when they help, and validates the flag', () => {
   assert.match(ask, /const simsOn = simulations === true && !casual && !isBot;/);
   assert.match(ask, /const SIM_LINES = SIM_CATALOG\.map/);
-  assert.match(ask, /learnMode \? SIM_LEARN_INSTRUCTION : SIM_INSTRUCTION/);
+  assert.match(ask, /learnMode \? SIM_LEARN_INSTRUCTION : simInstructionFor\(simMax\)/);
   assert.match(ask, /typeof simulations !== 'boolean'/);
 });
 
@@ -186,4 +186,26 @@ test('a Sim line Knox runs onto the end of the Answer line still becomes the car
   assert.doesNotMatch(context.renderAnswerHtml('The game is called Sim: City.', 'answer'), /knox-sim/);
   const ask = readFileSync(new URL('../api/ask.js', import.meta.url), 'utf8');
   assert.match(ask, /A Sim line Knox ran onto the end of another line/);
+});
+
+test('an Ask answer shows up to 3 graph cards (Jan): mid-answer ones in place, end ones below the Answer box; Learn keeps one', () => {
+  const html = context.renderAnswerHtml('First, the parabola.\n\nSim: equation | eq=y = x^2\n\nPart B: now the line.\n\nAnswer: **Two graphs**\n\nSim: equation | eq=y = 2x + 1\nSim: line | m=1\nSim: parabola | a=1', 'answer');
+  const cards = [...html.matchAll(/data-sim="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(cards, ['equation | eq=y = x^2', 'equation | eq=y = 2x + 1', 'line | m=1'], 'three cards, the fourth dropped');
+  assert.ok(html.indexOf('eq=y = x^2') < html.indexOf('Part B'), 'a graph mid-answer sits right after its part');
+  assert.ok(html.indexOf('knox-final-answer') < html.indexOf('eq=y = 2x + 1'), 'graphs at the end go below the Answer box, as before');
+  assert.doesNotMatch(html, /Sim:|KNOXSIMCARD/);
+  const one = context.renderAnswerHtml('Answer: **x = 2**\n\nSim: line | m=2, b=1', 'answer');
+  assert.ok(one.indexOf('knox-final-answer') < one.indexOf('knox-sim'), 'a single sim still comes after the Answer box');
+  const learn = context.renderAnswerHtml('Try it.\nSim: line | m=1\nSim: parabola | a=1\nYour turn: What next?', 'learn');
+  assert.equal((learn.match(/class="knox-sim"/g) || []).length, 1, 'Learn: one sim per step');
+  assert.doesNotMatch(learn, /Sim:|KNOXSIMCARD/);
+});
+
+test('the website asks for up to 3 graphs and the equation graph draws up to 3 equations', () => {
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8'), lab = readFileSync(new URL('../simlab.js', import.meta.url), 'utf8');
+  assert.match(app, /simulations: true,[^\n]*\n\s*simCards: 3,/);
+  assert.match(lab, /text\('eq3', 'A third equation \(optional\)', ''\)/);
+  assert.match(lab, /cols = \[c\.blue, c\.red, c\.purple\]/);
+  assert.match(lab, /for \(const e of \[s\.eq, s\.eq2, s\.eq3\]\)/);
 });

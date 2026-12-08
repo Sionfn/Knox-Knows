@@ -883,6 +883,14 @@ const SIM_INSTRUCTION = 'Simulations are ON. Only when a hands-on simulation wou
   SIM_LINES.join('\n') + '\n' +
   SIM_GRAVITY + ' Use the numbers from the student\'s problem as the starting values. For projectile, include item= (what is launched) when the problem names it; for motion, include who= (what A, the one ahead, is) and who2= (what B, the chaser, is) when they differ, and time= is the time unit inside the speeds (mph → h, m/s → s), never the unit of your answer. Never add a sim for writing, history, small talk, or when a picture would not help. Do not mention or describe the Sim line — the app shows it as a card. Keep the normal answer complete without it.';
 
+// January (website): several graphs in one answer. "Graph these three functions"
+// or a worksheet with three graphing problems used to get one graph (one Sim
+// line, at most two equations). Apps that can show several cards say so with
+// simCards; everyone else keeps the one-sim instruction above.
+const simInstructionFor = max => max < 2 ? SIM_INSTRUCTION : SIM_INSTRUCTION
+  .replace('end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value"', 'add a line "Sim: <type> | key=value, key=value"') +
+  ` Several graphs: you may add up to ${max} Sim lines in one answer, one per graph or simulation, each on its own line right after the part of the answer it shows (a single one can go at the end). When the student asks you to graph, plot or sketch functions, always draw them with Sim lines — every graph they asked for (up to ${max}), not just the first. The equation sim also takes eq3, a third equation: to compare up to three functions on the same axes, use ONE equation sim with eq, eq2 and eq3; when they ask for separate graphs, or the answer works through separate problems that each need a graph, give each its own Sim line. Never repeat the same sim, and never add extra sims the student didn't need.`;
+
 // Learn: the same templates, as the JSON "sim" field, and never a shortcut to the answer.
 const SIM_LEARN_INSTRUCTION = 'Simulations are ON. You may set the JSON field "sim" to ONE simulation when moving sliders would genuinely help the student understand the idea of the current step (otherwise sim is ""). Write it as "type | key=value, ..." using only these sims:\n' +
   SIM_LINES.map(l => l.replace(/^Sim: /, '')).join('\n') +
@@ -1139,9 +1147,11 @@ export default async function handler(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ error: 'Invalid request.' });
   }
-  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, language, pages } = req.body;
+  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, simCards, language, pages } = req.body;
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
+  // How many sim cards the app can show in one answer (Jan: the website sends 3; older apps show one).
+  if (simCards != null && !(Number.isInteger(simCards) && simCards >= 1 && simCards <= 3)) return res.status(400).json({ error: 'Invalid request.' });
   if (language != null && (typeof language !== 'string' || !Object.hasOwn(ANSWER_LANGUAGES, language))) return res.status(400).json({ error: 'Invalid request.' });
   // The bot uses Learn mode (/learn) unless it asks for Ask Knox (/ask sends
   // learnMode: false). History is the lesson so far (its Reply button) and a
@@ -1522,7 +1532,8 @@ export default async function handler(req, res) {
     // Mega Knox with "Simulations" on: Knox may add one Sim: line (Ask Knox), or
     // fill Learn's sim field (Dec 1) without giving away an unearned answer.
     const simsOn = simulations === true && !casual && !isBot; // every plan (Dec 1): a sim only when it really helps
-    if (simsOn) messages.splice(messages.length - 1, 0, { role: 'system', content: learnMode ? SIM_LEARN_INSTRUCTION : SIM_INSTRUCTION });
+    const simMax = simsOn && !learnMode ? (simCards || 1) : 1; // Learn stays one sim per step
+    if (simsOn) messages.splice(messages.length - 1, 0, { role: 'system', content: learnMode ? SIM_LEARN_INSTRUCTION : simInstructionFor(simMax) });
     if (lessonState) lessonState.sims = simsOn;
     const requestBody = {
       model:       modelToUse,
@@ -1628,6 +1639,8 @@ export default async function handler(req, res) {
     // A citation line is pasted into a Works Cited page as is: no chips or link markup in it.
     // A Sim line Knox ran onto the end of another line (e.g. the Answer line) goes on its own line.
     answer = answer.replace(/([^\n])[ \t]+(?:\*\*)?Sim:(?:\*\*)?[ \t]*([a-z]+[ \t]*\|[^\n]{0,180}?)[ \t]*$/gim, '$1\n\nSim: $2');
+    // Only as many Sim lines as this app shows as cards (the website 3, older apps 1): the rest would be raw text.
+    if (!learnMode) { let sims = 0; answer = answer.replace(/^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?Sim:(?:\*\*)?[ \t]*[a-z]+\b[^\n]*(?:\n|$)/gim, line => ++sims <= simMax ? line : '').replace(/\n{3,}/g, '\n\n').trimEnd(); }
     answer = answer.replace(/^([ \t]*(?:[-*•][ \t]+)?Citation(?:[ \t]*\([^)\n]{2,24}\))?:[ \t]*)(.+)$/gim, (m, head, body) =>
       head + body.replace(/[ \t]*\(\[[^\]\n]+\]\(https?:\/\/[^\s()]+\)\)/g, '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)/g, '$1').trimEnd());
     // Pages named in citations are sources too: they join the card ("3 MLA sources" → 3 pages).

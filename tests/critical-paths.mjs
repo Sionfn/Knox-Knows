@@ -3130,3 +3130,21 @@ test('Publish history: anything pushed straight to GitHub is caught up (admin pa
   assert.deepEqual(plain(store.get('config/publishLog').entries[0].summary), ['The live site went back to an earlier version.']);
   assert.equal(store.get('config/publishLog').entries.length, 3);
 });
+
+test('Several graphs (Jan): the website gets up to 3 graph cards in one Ask answer; other apps keep one', async () => {
+  const { db, store } = memoryDb(); store.set('users/u1', { plan: 'super' });
+  const reply = 'Here are your graphs.\n\nSim: equation | eq=y = x^2\n\nNext one.\n\nSim: equation | eq=y = 2x + 1\n\nSim: line | m=1, b=2\n\nSim: parabola | a=1';
+  const calls = [];
+  const fetch = async (_, options) => { const body = JSON.parse(options.body); calls.push(body); const classifier = /Classify the LATEST/.test(body.messages?.[0]?.content || ''); return { ok: true, json: async () => ({ choices: [{ message: { content: classifier ? 'SUBSTANTIVE' : reply }, finish_reason: 'stop' }] }) }; };
+  const handler = await load('api/ask.js', { db, fetch });
+  const question = 'Graph y = x^2, y = 2x + 1 and y = x + 2';
+  let r = response(); await handler(askRequest({ question, simulations: true, simCards: 3 }), r);
+  assert.equal(r.code, 200); assert.equal((r.body.answer.match(/^Sim:/gm) || []).length, 3, 'the website shows three');
+  let sys = calls.at(-1).messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+  assert.match(sys, /up to 3 Sim lines/); assert.match(sys, /eq3/); assert.doesNotMatch(sys, /exactly ONE extra line/);
+  r = response(); await handler(askRequest({ question, simulations: true }), r);
+  assert.equal((r.body.answer.match(/^Sim:/gm) || []).length, 1, 'apps that show one card never get raw extra Sim lines');
+  sys = calls.at(-1).messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+  assert.match(sys, /exactly ONE extra line/); assert.doesNotMatch(sys, /eq3/);
+  for (const simCards of [9, 0, '3', 1.5]) { r = response(); await handler(askRequest({ question, simulations: true, simCards }), r); assert.equal(r.code, 400, String(simCards)); }
+});

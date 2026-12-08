@@ -7829,6 +7829,7 @@ window.appHandleAsk = async function() {
         webSearch: true, // Ask Knox and Learn search the web only when an answer needs facts checked
         // Mega Knox's "Simulations" setting (Account & Plan); the server checks the plan.
         simulations: true, // Ask Knox and Learn add a Simulation Lab sim when it really helps (every plan)
+        simCards: 3, // Jan: this page shows up to 3 graph/sim cards in one Ask Knox answer
         language: requestUid && window.knoxAnswerLanguage?.(requestUid) !== 'auto' ? window.knoxAnswerLanguage(requestUid) : undefined, // Account & Plan → Knox answers in
         // The student's own calendar day, for the 🔥 streak (see api/ask.js).
         localDay: (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date()),
@@ -8336,13 +8337,19 @@ function webSourcesHtml(list, heading) {
 function renderAnswerHtml(text, kind = 'answer') {
   if (!text) return '';
   let webSources = '', simCard = '';
-  // Mega "Simulations": one "Sim: type | key=value, …" line becomes a hands-on card (sims.js),
-  // in Ask Knox answers and (Dec 1) Learn replies.
+  // "Simulations": a "Sim: type | key=value, …" line becomes a hands-on card (sims.js),
+  // in Ask Knox answers and (Dec 1) Learn replies. January: an Ask Knox answer can
+  // have up to 3 (several graphs). A card Knox puts mid-answer shows right there,
+  // after the problem it belongs to; ones at the very end go below the answer, as before.
+  const simCards = [];
   {
-    // Its own line, or (when Knox runs it onto the end of the Answer line) the end of a line — then it needs the "|".
-    const sim = /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?Sim:(?:\*\*)?[ \t]*([a-z]+[ \t]*(?:\|[^\n]{0,180})?)[ \t]*$/im.exec(text)
-      || /[ \t]+(?:\*\*)?Sim:(?:\*\*)?[ \t]*([a-z]+[ \t]*\|[^\n]{0,180}?)[ \t]*$/im.exec(text);
-    if (sim) { text = (text.slice(0, sim.index) + text.slice(sim.index + sim[0].length)).replace(/\n{3,}/g, '\n\n').trim(); simCard = '<div class="knox-sim" data-sim="' + escHtml(sim[1].trim()) + '"></div>'; }
+    const card = spec => '<div class="knox-sim" data-sim="' + escHtml(spec.trim()) + '"></div>', max = kind === 'learn' ? 1 : 3;
+    text = text.replace(/^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?Sim:(?:\*\*)?[ \t]*([a-z]+[ \t]*(?:\|[^\n]{0,180})?)[ \t]*$/gim,
+      (m, spec) => simCards.length < max ? '\n' + 'KNOXSIMCARD' + (simCards.push(card(spec)) - 1) + '\n' : '');
+    // Or (when Knox runs it onto the end of the Answer line) the end of a line — then it needs the "|".
+    const tail = !simCards.length && /[ \t]+(?:\*\*)?Sim:(?:\*\*)?[ \t]*([a-z]+[ \t]*\|[^\n]{0,180}?)[ \t]*$/im.exec(text);
+    if (tail) { text = text.slice(0, tail.index) + text.slice(tail.index + tail[0].length) + '\nKNOXSIMCARD' + (simCards.push(card(tail[1])) - 1); }
+    text = text.replace(/\n{3,}/g, '\n\n').trim();
   }
   // Sources (Ask Knox and, from Dec 1, Learn) come last in the reply text.
   const section = /\n*(?:🌐 (Searched the web)|🔗 (Links in this answer))\n((?:- \[[^\]\n]+\]\(https?:\/\/[^\s()]+\)\n?)+)\s*$/;
@@ -8352,6 +8359,8 @@ function renderAnswerHtml(text, kind = 'answer') {
     text = text.slice(0, web.index);
     webSources = webSourcesHtml(web[3], web[1] || web[2]) + webSources;
   }
+  // Cards with only other cards after them go below the answer (and its Answer box).
+  for (let end; (end = /\n*KNOXSIMCARD(\d)\s*$/.exec(text));) { simCard = simCards[+end[1]] + simCard; text = text.slice(0, end.index).trimEnd(); }
   const learnX = kind === 'learn' ? parseLearnExtras(text) : null;
   if (learnX) text = learnX.clean;
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
@@ -8375,6 +8384,8 @@ function renderAnswerHtml(text, kind = 'answer') {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) { flush(); continue; }
+    const simHere = /^KNOXSIMCARD(\d)$/.exec(line); // a graph/sim card mid-answer
+    if (simHere) { closeList(); html += simCards[+simHere[1]] || ''; continue; }
     // Process fences directly; no string placeholders that can collide with prose.
     const fence = /^(~{3,}|`{3,})([^ ]*)\s*$/.exec(line);
     if (fence) {
