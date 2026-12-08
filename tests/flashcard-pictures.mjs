@@ -124,6 +124,22 @@ test('photo-stream copies named with a caption must be described as the card’s
  assert.equal(civics.image,undefined,'a budget office photo called Checks and Balances');
  assert.equal(volcano.image,'https://upload.wikimedia.org/raikoke.jpg');
 });
+test('article pictures that share a word or two but are mostly about something else are skipped',async()=>{
+ const treaty={front:'How does the Senate check the president’s power to make treaties?',back:'Two-thirds of senators must approve a treaty.',imageTitle:'Treaty Clause'};
+ const court={front:'What does Article III of the Constitution establish?',back:'The Supreme Court and the federal court system.',imageTitle:'Article Three of the United States Constitution'};
+ const h=harness({'Treaty Clause':{pictures:[file('File:1979- Average age of US Senators.svg','https://upload.wikimedia.org/age.png'),file('File:Senators approve the treaty.jpg','https://upload.wikimedia.org/approve.jpg')]},
+  'Article Three of the United States Constitution':{pictures:[file('File:Hypothetical Popular Vote Supreme Court Nominations.png','https://upload.wikimedia.org/hypo.png')]}});
+ await h.ctx.addPictures([treaty,court]);
+ assert.equal(treaty.image,'https://upload.wikimedia.org/approve.jpg');
+ assert.equal(court.image,undefined);
+});
+test('searched things named after a topic (a trophy, a ship) are skipped unless the card is about them',async()=>{
+ const chief={front:'What is the president’s role as commander in chief?',back:'The president leads the armed forces.',imageTitle:'Commander-in-chief'};
+ const navy={front:'Which ship is nicknamed Old Ironsides?',back:'The USS Constitution, a ship launched in 1797.',imageTitle:'USS Constitution'};
+ const h=harness({},{commons:{'commander chief':[['File:Commander in Chief\'s Trophy.jpg','https://upload.wikimedia.org/trophy.jpg']],'uss constitution':[['File:USS Constitution ship.jpg','https://upload.wikimedia.org/ship.jpg']]}});
+ await h.ctx.addPictures([chief,navy]);
+ assert.equal(chief.image,undefined,'a football trophy');assert.equal(navy.image,'https://upload.wikimedia.org/ship.jpg','the card is about the ship');
+});
 test('no moderation answer means no searched picture, and Openverse searches are capped per deck',async()=>{
  const card={front:'What is a thylakoid?',back:'A membrane sac inside a chloroplast.',imageTitle:'Thylakoid'};
  const h=harness({},{commons:{thylakoid:[['File:Thylakoid membrane.svg','https://upload.wikimedia.org/thylakoid.png']]},moderation:'down'});

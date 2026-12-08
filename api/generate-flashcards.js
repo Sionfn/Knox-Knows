@@ -137,7 +137,11 @@ function pictureFor(card, pictures, used, common = new Set()) {
     // A long caption-like name ("Locomotora de vapor Kitson-Meyer, año 1909, del
     // Museo Ferroviario de Santiago de Chile") is mostly about something else, so
     // its matches count half; a short one ("Blausen 0608 LegBones") is all about them.
-    const hits = name.filter(w => cardWords.has(w) || cardWords.has(stem(w))).reduce((n, w) => n + (topic.has(w) || topic.has(stem(w)) ? 0.5 : 1), 0);
+    const matched = name.filter(w => cardWords.has(w) || cardWords.has(stem(w)));
+    // Any other picture has to be mostly about the card: "1979- Average age of US
+    // Senators" shares one word with a Senate treaty card but isn't about treaties.
+    if (!p.main && matched.length * 5 < name.length * 2) continue;
+    const hits = matched.reduce((n, w) => n + (topic.has(w) || topic.has(stem(w)) ? 0.5 : 1), 0);
     const s = (p.main ? 1.4 : 0) + (name.length > 6 ? hits / 2 : hits);
     if (s > score) { pick = p; score = s; }
   }
@@ -234,6 +238,9 @@ function pictureSearches(card, common) {
 // files copied from photo streams (Flickr, the military, NASA) are named with
 // the photographer's caption, so their description must be about the card too.
 const PHOTO_STREAM = /\(\d{5,}\)\s*$/;
+// Things named after a topic, not pictures of it: "Commander in Chief's Trophy"
+// is a football trophy, "USS Constitution" a ship. Fine when the card says so.
+const NAMESAKE = /\b(troph(?:y|ies)|awards?|medals?|cup|championships?|tournament|stadium|team|club|league|band|album|song|film|movie|poster|jersey|mascot|uss|hms|ship|locomotive|restaurant|hotel|pub|brewery|beer|wine|street|avenue|road|station|school|college|university|church|cemetery|grave|memorial|statue|plaque|stamp|coin|banknote|postcard|tattoo|costume|cosplay|toy|lego|game)\b/;
 // How well a found file fits the card (0 = not at all). Words from the card
 // count 1, words only in Knox's article name ½; search order breaks ties.
 function searchScore(card, name, rank, common, about = "") {
@@ -243,6 +250,9 @@ function searchScore(card, name, rank, common, about = "") {
   const animal = all.join(" ").match(ANIMALS);
   if (animal && !text.includes(animal[1].replace(/s$/, ""))) return 0;
   if (DEEP_SPACE.test(all.join(" ")) && !DEEP_SPACE.test(text)) return 0;
+  const namesake = all.join(" ").match(NAMESAKE);
+  const one = w => w.length > 4 ? w.replace(/ies$/, "y").replace(/s$/, "") : w; // trophies → trophy
+  if (namesake && !words(text).some(w => one(w) === one(namesake[1]))) return 0;
   const own = new Set(strong(words(text)).flatMap(w => [w, stem(w)]).filter(w => !common.has(w) && !WEAK.has(w)));
   if (PHOTO_STREAM.test(fileBase(name))) {
     const said = new Set(strong(words(text)).flatMap(w => [w, stem(w)]));
