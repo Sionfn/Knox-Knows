@@ -31,7 +31,7 @@ const auth = (uid, createdMsAgo = 3600e3) => ({
   verifyIdToken: async t => ({ uid: t }),
   getUser: async () => ({ metadata: { creationTime: new Date(Date.now() - createdMsAgo).toUTCString() } }),
 });
-const bar = (db, uid) => db.docs.get(`users/${uid}/usage/bar`) || {};
+const bar = (db, uid) => db.docs.get(`users/${uid}/usage/studyBar`) || {};
 
 test('a friend\'s first real answer gives them a Boost and the inviter a Rush Hour, once', async () => {
   const db = fakeDb();
@@ -52,7 +52,7 @@ test('nothing happens for students who were not invited', async () => {
   const db = fakeDb();
   db.docs.set('users/solo', { plan: 'free' });
   assert.equal(await rewardInvite(db, 'solo', T0), null);
-  assert.equal(db.docs.has('users/solo/usage/bar'), false);
+  assert.equal(db.docs.has('users/solo/usage/studyBar'), false);
 });
 
 test('the inviter earns up to 5 Rush Hours a month; friends still get their Boost', async () => {

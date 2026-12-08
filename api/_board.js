@@ -15,20 +15,25 @@
 //      and takes back the gifts you won on the board that you haven't used.
 //      (You can still finish for the Finish badge.)
 //
-// Stored in users/{uid}.board (server only; the browser never writes it):
+// Stored in users/{uid}.board (server only; the browser never writes it); the Ambassador
+// Update Center keeps its own, users/{uid}.boardNext, so nothing played there carries over:
 //   { pos, rolls, day, qToday, rollsToday, start, studyDays, got: { [space]: iso },
 //     won: { boost, rush, shields }, finishedAt, beatRook, rookWon, rolled }
 // Rolls and prizes are decided here (api/flame-fest.js routes them); the app
 // only shows them.
 
 import { studyDay } from "./_streak.js";
+import { isPrivateBuild } from "./_private-flag.js";
 
 export const SPACES = 50, ROLLS_PER_DAY = 2, MORE_FOR_SECOND = 10, MAX_SAVED_ROLLS = 10;
 export const ROOK_PER_DAY = 3, ROOK_PER_SKIP = 2;
 export const BOARD_START = "2027-01-01", BOARD_END = "2027-01-31", BOARD_PLAY_UNTIL = "2027-02-07";
-// The private preview (Vercel preview deploys) plays it now, from Dec 2.
+// The private preview (Vercel preview deploys) and the Ambassador Update Center play it now, from Dec 2.
 const PREVIEW_START = "2026-12-02";
-const onPreview = () => process.env.VERCEL_ENV === "preview" || process.env.KNOX_BOARD === "1";
+const onPreview = () => process.env.VERCEL_ENV === "preview" || process.env.KNOX_BOARD === "1" || isPrivateBuild();
+// Where the board is saved on the user (see above), and what is saved there now.
+export const boardField = () => isPrivateBuild() ? "boardNext" : "board";
+export const rawBoard = data => { const r = data?.[boardField()]; return r && typeof r === "object" ? r : {}; };
 export const boardStart = () => onPreview() ? PREVIEW_START : BOARD_START;
 export const boardOpen = day => day >= boardStart() && day <= BOARD_PLAY_UNTIL; // can roll (a week to finish after Jan 31)
 export const boardEarning = day => day >= boardStart() && day <= BOARD_END;     // studying earns rolls
@@ -68,7 +73,7 @@ export const beatRookPrize = tier => tier === "mega" ? BEAT_ROOK.mega : BEAT_ROO
 const dayNum = day => Math.floor(Date.parse(day + "T00:00:00Z") / 86400000);
 
 export function boardOf(data) {
-  const b = data?.board && typeof data.board === "object" ? data.board : null;
+  const r = data?.[boardField()], b = r && typeof r === "object" ? r : null;
   const n = v => Math.max(0, Math.floor(Number(v) || 0));
   const w = b?.won && typeof b.won === "object" ? b.won : {};
   return {
@@ -179,7 +184,7 @@ export async function countQuestionForBoard(db, uid, clientDay) {
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const { board, earned } = countQuestion(boardOf(snap.exists ? snap.data() : {}), day);
-    tx.set(ref, { board: { ...(snap.exists && snap.data().board && typeof snap.data().board === "object" ? snap.data().board : {}), ...board } }, { merge: true });
+    tx.set(ref, { [boardField()]: { ...rawBoard(snap.exists ? snap.data() : {}), ...board } }, { merge: true });
     return earned;
   });
 }

@@ -2736,10 +2736,10 @@ test('Discord in January: a linked member uses their study bar (not credits), an
   assert.equal(r.body.discord.creditsLeft, undefined, 'no credits in January');
   assert.equal(typeof r.body.discord.barPct, 'number');
   assert.ok(r.body.discord.barPct < 100, 'the question used some of the bar');
-  const used = store.get('users/u1/usage/bar').used;
+  const used = store.get('users/u1/usage/studyBar').used;
   r = response(); await handler(botRequest({ question: 'Solve 3x + 5 = 20', learnMode: true, alreadyPaid: true }), r);
   assert.equal(r.code, 200);
-  assert.equal(store.get('users/u1/usage/bar').used, used, 'Teach me this was paid for by the /ask');
+  assert.equal(store.get('users/u1/usage/studyBar').used, used, 'Teach me this was paid for by the /ask');
 });
 
 test('Website sign-ins are unchanged by the Discord lookup', async () => {
@@ -2891,7 +2891,47 @@ test('Ambassador Update Center: Private only settings add as many Boosts and Rus
   const live = await load('api/me.js', { db, adminUid: OWNER, env: { KNOX_BAR: '1' } });
   r = await add(live, 'testBoost');
   assert.notEqual(r.code, 200);
-  assert.equal(store.get('users/u1/usage/bar').boosts, 17);
+  assert.equal(store.get('users/u1/usage/barNext').boosts, 17);
+  assert.ok(!store.has('users/u1/usage/studyBar'), 'saved only on the Update Center\'s own bar');
+});
+
+test('Ambassador Update Center: Knox\'s Board Game plays there early on its own save; nothing carries over to the real account', async () => {
+  const { db, store } = memoryDb();
+  const date = class extends Date { constructor(...a) { super(...(a.length ? a : ['2026-12-10T18:00:00Z'])); } static now() { return Date.parse('2026-12-10T18:00:00Z'); } };
+  const members = { m1: { email: 'm@x.com', addedAt: '2026-12-07T00:00:00Z' }, f1: { email: 'f@x.com', addedAt: '2026-12-07T00:00:00Z' } };
+  store.set('config/privateVersion', { members });
+  // A Mega member just before the Flame Shield on 11; a Free member just before the Boost on 5.
+  store.set('users/m1', { plan: 'max', flameShields: 1, board: { pos: 3 }, boardNext: { pos: 10, rolls: 1 } });
+  store.set('users/f1', { plan: 'free', boardNext: { pos: 4, rolls: 1 } });
+  const roll = async uid => {
+    const ff = await load('api/flame-fest.js', { db, date, adminUid: OWNER, env: { KNOX_PRIVATE_VERSION: '1' }, token: { uid, email: uid + '@x.com', email_verified: true } });
+    const r = response(); await ff(ffReq('POST', { board: 'roll', localDay: '2026-12-10' }), r); return r;
+  };
+  let r = await roll('m1');
+  assert.equal(r.code, 200, 'on in the Update Center before Jan 1');
+  assert.ok(r.body.prizes.some(p => /Flame Shield/.test(p.label)), 'the prize shows');
+  const m = store.get('users/m1');
+  assert.equal(m.flameShields, 1, 'but no real Flame Shield');
+  assert.equal(m.boardNext.rolled, 1);
+  assert.equal(m.boardNext.start, '2026-12-10');
+  assert.deepEqual(plain(m.board), { pos: 3 }, 'the real board is untouched');
+  r = await roll('f1');
+  assert.equal(r.code, 200);
+  assert.ok(r.body.prizes.some(p => /Boost/.test(p.label)));
+  assert.equal(store.get('users/f1/usage/barNext').boosts, 3, 'the Boost goes on the Update Center\'s own bar');
+  assert.ok(!store.has('users/f1/usage/studyBar') && !store.get('users/f1').board, 'nothing on the real account');
+  // The real site: the board waits for Jan 1, and reads its own save.
+  const live = await load('api/flame-fest.js', { db, date, adminUid: OWNER, token: { uid: 'f1', email: 'f1@x.com', email_verified: true } });
+  r = response(); await live(ffReq('POST', { board: 'roll', localDay: '2026-12-10' }), r);
+  assert.equal(r.code, 410);
+  r = response(); await live({ method: 'GET', headers: { authorization: 'Bearer test' }, query: { event: 'board', day: '2026-12-10' } }, r);
+  assert.equal(r.body.rolled, 0); assert.equal(r.body.pos, 0);
+  // The app: the board's card and game are on there, and the January badges read its own save.
+  const app = readFileSync('app.html', 'utf8'), board = readFileSync('board.js', 'utf8');
+  assert.match(board, /const onNext = location\.hostname === 'next\.knoxknowsapp\.com';/);
+  assert.match(board, /const active = \(\) => demo \|\| onPreview \|\| onNext \|\|/);
+  assert.match(app, /on = on \|\| \/preview\|localhost\|127\\\.0\\\.0\\\.1\|\^next\\\.knoxknowsapp\\\.com\$\/\.test\(location\.hostname\)/);
+  assert.match(app, /window\.knoxUserDoc\?\.\[location\.hostname === 'next\.knoxknowsapp\.com' \? 'boardNext' : 'board'\]/);
 });
 
 test('Private version: it runs the next update early, so January\'s study bar is already on there', async () => {
@@ -2906,7 +2946,8 @@ test('Private version: it runs the next update early, so January\'s study bar is
   r = response(); await next(askRequest({ question: 'Solve 3x = 9' }), r);
   assert.equal(r.code, 200);
   assert.equal(typeof r.body.bar?.pct, 'number', 'the private version: the study bar');
-  assert.ok(store.has('users/u1/usage/bar'));
+  assert.ok(store.has('users/u1/usage/barNext'), 'the Update Center\'s own bar');
+  assert.ok(!store.has('users/u1/usage/studyBar') && !store.has('users/u1/usage/bar'), 'nothing carries over to the real site');
 });
 
 test('Private version: the owner adds and removes people from the admin panel', async () => {

@@ -31,8 +31,9 @@ import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
-import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES } from "./_board.js";
-import { barTierFor, barGrantBoost, barGrantRush, barState, HOLD_MAX } from "./_bar.js";
+import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES, boardField, rawBoard } from "./_board.js";
+import { barTierFor, barGrantBoost, barGrantRush, barState, barDoc, HOLD_MAX } from "./_bar.js";
+import { isPrivateBuild } from "./_private-flag.js";
 import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 import { discordFlames } from "./_discord-flame.js";
 import { privateGate } from "./_private.js";
@@ -93,7 +94,7 @@ const GIFT_DAYS = 7;
 // gifts the student hasn't used yet (Boosts / Rush Hours still saved on the bar,
 // Flame Shields still unused) — never more than they won on the board.
 async function rookWins(db, userRef, day) {
-  const barRef = userRef.collection("usage").doc("bar");
+  const barRef = userRef.collection("usage").doc(barDoc());
   return db.runTransaction(async tx => {
     const [snap, barSnap] = await Promise.all([tx.get(userRef), tx.get(barRef)]);
     const data = snap.exists ? snap.data() : {}, b = boardOf(data);
@@ -101,9 +102,9 @@ async function rookWins(db, userRef, day) {
     const bar = barState(barSnap.exists ? barSnap.data() : null);
     const shields = Math.max(0, Math.floor(Number(data.flameShields) || 0));
     const took = rookTakes(b, { boost: bar.boosts, rush: bar.rush, shields });
-    const raw = data.board && typeof data.board === "object" ? data.board : {};
-    const update = { board: { ...raw, rookWon: { day, at: new Date().toISOString(), took } } };
-    if (took.shields) update.flameShields = shields - took.shields;
+    const update = { [boardField()]: { ...rawBoard(data), rookWon: { day, at: new Date().toISOString(), took } } };
+    // (The Ambassador Update Center never gave real Flame Shields, so it takes none back.)
+    if (took.shields && !isPrivateBuild()) update.flameShields = shields - took.shields;
     tx.set(userRef, update, { merge: true });
     if (took.boost || took.rush) tx.set(barRef, { ...bar, boosts: bar.boosts - took.boost, rush: bar.rush - took.rush, updatedAt: new Date().toISOString() });
     return { ...data, ...update };
@@ -376,8 +377,7 @@ export default async function handler(req, res) {
       const day = studyDay(body.localDay);
       const out = await db.runTransaction(async tx => {
         const snap = await tx.get(userRef), data = snap.exists ? snap.data() : {}, b = boardOf(data);
-        const raw = data.board && typeof data.board === "object" ? data.board : {};
-        const update = { board: { ...raw, ...b, rolls: Math.min(10, b.rolls + 3) } };
+        const update = { [boardField()]: { ...rawBoard(data), ...b, rolls: Math.min(10, b.rolls + 3) } };
         tx.set(userRef, update, { merge: true });
         return { ...data, ...update };
       });
@@ -410,13 +410,16 @@ export default async function handler(req, res) {
         let beat = false;
         if (move.finished && rook < SPACES) { beat = true; const p = beatRookPrize(tier); add(p.gives, p.label, p.icon); }
         const grabbed = move.grabbed.map(n => giftFor(n, hasBar)).map(g => ({ label: g.label, icon: g.icon }));
-        const raw = data.board && typeof data.board === "object" ? data.board : {};
-        const board = { ...raw, ...b, pos: move.to, rolls: tester ? b.rolls : b.rolls - 1, got, won, rolled: b.rolled + 1, lastRoll: { dice, at: when },
+        const board = { ...rawBoard(data), ...b, pos: move.to, rolls: tester ? b.rolls : b.rolls - 1, got, won, rolled: b.rolled + 1, lastRoll: { dice, at: when },
           ...(move.finished ? { finishedAt: when, beatRook: beat } : {}) };
-        const update = { board };
-        if (grant.shields) update.flameShields = st.shields + grant.shields;
-        if (grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
-        if (grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
+        const update = { [boardField()]: board };
+        // The Ambassador Update Center shows these prizes but doesn't give them to the real
+        // account (Flame Shields, flame styles, Mega days), so nothing carries over. Boosts and
+        // Rush Hours go on its own study bar (api/_bar.js).
+        const real = !isPrivateBuild();
+        if (real && grant.shields) update.flameShields = st.shields + grant.shields;
+        if (real && grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
+        if (real && grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
         tx.set(userRef, update, { merge: true });
         return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat } };
       });

@@ -19,7 +19,8 @@
   try { if (demo) sessionStorage.setItem('knoxBoardDemo', '1'); else demo = sessionStorage.getItem('knoxBoardDemo') === '1'; } catch (e) {}
   const pad = n => String(n).padStart(2, '0');
   const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const active = () => demo || onPreview || (localDay() >= START && localDay() <= PLAY_UNTIL);
+  const onNext = location.hostname === 'next.knoxknowsapp.com'; // the Ambassador Update Center plays it early too (its own save)
+  const active = () => demo || onPreview || onNext || (localDay() >= START && localDay() <= PLAY_UNTIL);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => window.KI ? window.KI(n) : '';
   const reduced = () => document.documentElement.classList.contains('knox-reduce-motion');

@@ -26,7 +26,9 @@
 // any time it isn't already full (the app asks first). Rush Hour: earned (save up to 3); for 60 minutes
 // nothing uses the bar (a hidden safety limit stops bots).
 //
-// Stored in users/{uid}/usage/bar (server only; the browser never writes it).
+// Stored in users/{uid}/usage/studyBar (server only; the browser never writes it). The
+// Ambassador Update Center keeps its own, usage/barNext, so nothing tried there carries over
+// to the real site. (Until Dec 7 the Update Center saved to usage/bar; nothing reads that now.)
 
 import { tierOf, plusUsesCredits } from "./_plans.js";
 import { isPrivateBuild } from "./_private-flag.js";
@@ -130,7 +132,8 @@ export function barReport(s, tier, now = Date.now()) {
   };
 }
 
-const barRef = (db, uid) => db.collection("users").doc(uid).collection("usage").doc("bar");
+export const barDoc = () => isPrivateBuild() ? "barNext" : "studyBar";
+export const barRef = (db, uid) => db.collection("users").doc(uid).collection("usage").doc(barDoc());
 const save = (tx, ref, s) => tx.set(ref, { ...s, updatedAt: new Date().toISOString() });
 
 // Before an answer: take its usual bite now (so two tabs can't both spend the

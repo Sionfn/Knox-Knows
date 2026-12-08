@@ -107,12 +107,12 @@ test('reserve → settle uses the real amount; the window starts with the first 
   assert.equal(r.bar.resetsAt, T0 + WINDOW_MS);
   const bar = await barSettle(db, 'u1', r.charge, 2, T0 + 1000);
   assert.equal(bar.used, 2);
-  assert.equal(db.docs.get('users/u1/usage/bar').used, 2);
+  assert.equal(db.docs.get('users/u1/usage/studyBar').used, 2);
 });
 
 test('any bar left = the question goes through, then the bar is empty (finishing up)', async () => {
   const db = fakeDb();
-  db.docs.set('users/u1/usage/bar', { used: 99, windowStart: T0, boosts: 0, boostWeek: weekKey(T0) });
+  db.docs.set('users/u1/usage/studyBar', { used: 99, windowStart: T0, boosts: 0, boostWeek: weekKey(T0) });
   const r = await barReserve(db, 'u1', 'free', 'photo', T0 + 1);
   assert.equal(r.allowed, true); assert.equal(r.charge.reserved, 1);
   const bar = await barSettle(db, 'u1', r.charge, 12, T0 + 2);
@@ -129,18 +129,18 @@ test('a failed answer gives its bite back', async () => {
   const db = fakeDb();
   const r = await barReserve(db, 'u1', 'free', 'worksheet', T0);
   await barRefund(db, 'u1', r.charge, T0 + 1);
-  const saved = db.docs.get('users/u1/usage/bar');
+  const saved = db.docs.get('users/u1/usage/studyBar');
   assert.equal(saved.used, 0); assert.equal(saved.windowStart, 0);
 });
 
 test('a Boost refills the bar now, any time it is not full (user, Dec 2)', async () => {
   const db = fakeDb();
-  db.docs.set('users/u1/usage/bar', { used: 0, windowStart: 0, boosts: 2, boostWeek: weekKey(T0) });
+  db.docs.set('users/u1/usage/studyBar', { used: 0, windowStart: 0, boosts: 2, boostWeek: weekKey(T0) });
   const full = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
   assert.match(full.error, /already full/);
-  db.docs.set('users/u1/usage/bar', { used: 10, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
+  db.docs.set('users/u1/usage/studyBar', { used: 10, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
   assert.equal((await barAction(db, 'u1', 'free', 'boost', T0 + 1)).ok, true); // 90% left: still fine
-  db.docs.set('users/u1/usage/bar', { used: 70, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
+  db.docs.set('users/u1/usage/studyBar', { used: 70, windowStart: T0, boosts: 2, boostWeek: weekKey(T0) });
   const ok = await barAction(db, 'u1', 'free', 'boost', T0 + 1);
   assert.equal(ok.ok, true); assert.equal(ok.bar.pct, 100); assert.equal(ok.bar.boosts, 1); assert.equal(ok.bar.resetsAt, 0);
 });
@@ -150,7 +150,7 @@ test('Rush Hour: earned, saved up to 3, an hour where nothing uses the bar, with
   const none = await barAction(db, 'u1', 'free', 'rush', T0);
   assert.match(none.error, /7-day streak/);
   await barGrantRush(db, 'u1', 5, T0);
-  assert.equal(db.docs.get('users/u1/usage/bar').rush, 3);
+  assert.equal(db.docs.get('users/u1/usage/studyBar').rush, 3);
   const go = await barAction(db, 'u1', 'free', 'rush', T0);
   assert.equal(go.ok, true); assert.equal(go.bar.rushUntil, T0 + RUSH_MS); assert.equal(go.bar.rush, 2);
   const again = await barAction(db, 'u1', 'free', 'rush', T0 + 1);
@@ -158,8 +158,8 @@ test('Rush Hour: earned, saved up to 3, an hour where nothing uses the bar, with
   const q = await barReserve(db, 'u1', 'free', 'worksheet', T0 + 2);
   assert.equal(q.allowed, true); assert.equal(q.charge.rush, true);
   assert.equal(await barSettle(db, 'u1', q.charge, 20, T0 + 3), null);
-  assert.equal(db.docs.get('users/u1/usage/bar').used, 0);
-  db.docs.set('users/u1/usage/bar', { ...db.docs.get('users/u1/usage/bar'), rushCount: RUSH_SAFETY });
+  assert.equal(db.docs.get('users/u1/usage/studyBar').used, 0);
+  db.docs.set('users/u1/usage/studyBar', { ...db.docs.get('users/u1/usage/studyBar'), rushCount: RUSH_SAFETY });
   assert.equal((await barReserve(db, 'u1', 'free', 'typed', T0 + 4)).rushLimit, true);
   // after the hour, the bar counts again
   const later = await barReserve(db, 'u1', 'free', 'typed', T0 + RUSH_MS + 1);
@@ -168,10 +168,10 @@ test('Rush Hour: earned, saved up to 3, an hour where nothing uses the bar, with
 
 test('reading the bar saves a new week of Boosts', async () => {
   const db = fakeDb();
-  db.docs.set('users/u1/usage/bar', { used: 0, boosts: 0, boostWeek: '2026-12-28' });
+  db.docs.set('users/u1/usage/studyBar', { used: 0, boosts: 0, boostWeek: '2026-12-28' });
   const r = await barRead(db, 'u1', 'plus', T0);
   assert.equal(r.boosts, 2); assert.equal(r.cap, 500);
-  assert.equal(db.docs.get('users/u1/usage/bar').boostWeek, '2027-01-04');
+  assert.equal(db.docs.get('users/u1/usage/studyBar').boostWeek, '2027-01-04');
 });
 
 test('every place that uses AI is wired to the bar, and the app shows it', () => {

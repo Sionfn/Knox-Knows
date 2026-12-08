@@ -3050,10 +3050,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             });
           })();
           if (!window.knoxFlameFestWindow()) rot.querySelectorAll('.sidebar-flame-card, .ff-dot').forEach(function(el) { el.remove(); });
-          // Knox's Board Game leads in January (until Feb 7, to finish); the preview and ?board=demo show it any time.
+          // Knox's Board Game leads in January (until Feb 7, to finish); the preview, the Ambassador Update Center and ?board=demo show it any time.
           (function() {
             var d = new Date(), k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), on = k >= 20270101 && k <= 20270207;
-            on = on || /preview|localhost|127\.0\.0\.1/.test(location.hostname) || /[?&]board=demo/.test(location.search);
+            on = on || /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname) || /[?&]board=demo/.test(location.search);
             try { on = on || sessionStorage.getItem('knoxBoardDemo') === '1'; } catch (e) {}
             if (!on) rot.querySelectorAll('.sidebar-board-card, .brd-dot').forEach(function(el) { el.remove(); });
           })();
@@ -4812,7 +4812,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   const bestStreak = () => { const d = window.knoxUserDoc || {}; return Math.max(Number(d.bestStreak) || 0, Number(d.streakCount) || 0); };
   const adventOf = () => { const a = window.knoxUserDoc?.advent; return a && typeof a === 'object' ? a : {}; };
   const figuresOf = () => { const g = window.knoxUserDoc?.knoxBags?.got; return g && typeof g === 'object' ? g : {}; };
-  const boardOf = () => { const b = window.knoxUserDoc?.board; return b && typeof b === 'object' ? b : {}; };
+  const boardOf = () => { const b = window.knoxUserDoc?.[location.hostname === 'next.knoxknowsapp.com' ? 'boardNext' : 'board']; return b && typeof b === 'object' ? b : {}; }; // the Update Center's own board (api/_board.js)
   const BADGES = [
     // January 2027: Knox's Board Game
     { id: 'board', set: 'jan', color: 'purple', icon: 'die', name: 'Board Game 2027', how: "Roll the die in Knox's Board Game (January 2027)", earned: () => (Number(boardOf().rolled) || 0) > 0 },
