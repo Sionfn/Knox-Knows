@@ -49,8 +49,7 @@
     /* In the app: its own row at the bottom of the sidebar, above your account. */
     #kpvTag.kpv-side { position: relative; margin: 0 10px 8px; padding: 9px 10px 10px; border-radius: 14px; border: 2px solid #CE82FF; background: #F3E8FF; box-shadow: 0 3px 0 #CE82FF; }
     #kpvTag .kpv-head { display: flex; align-items: center; gap: 6px; }
-    #kpvTag .kpv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #kpvTag .kpv-real { font-size: 11px; font-weight: 800; }
+    #kpvTag .kpv-name { flex: 1; min-width: 0; line-height: 1.25; }
     #kpvTag .kpv-plan { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 11px; border: 2px solid #CE82FF; background: #fff; color: #2B2433; font: inherit; font-size: 12.5px; text-align: left; box-shadow: 0 2px 0 #CE82FF; cursor: pointer; }
     #kpvTag .kpv-plan:hover { border-color: #A855F7; }
     #kpvTag .kpv-plan:active { transform: translateY(2px); box-shadow: none; }
@@ -121,7 +120,8 @@
     const shown = planOf(window.userTier), trying = !!window.userTierTrying;
     const plan = canSwitch() ? `<button type="button" class="kpv-plan" data-kpv-plans aria-haspopup="dialog">${shown.icon} <b>${trying ? 'Trying ' : ''}${esc(shown.name)}</b><span>Try a plan ▾</span></button>` : '';
     if (!side) return `🦊 ${NAME} · <a href="${realHref()}">Real site</a><button type="button" class="kpv-x" aria-label="Hide">✕</button>`;
-    return `<div class="kpv-head"><span class="kpv-name">🦊 ${NAME}</span><a class="kpv-real" href="${realHref()}">Real site ↗</a></div>${plan}
+    // (The real site link lives in the picker, so the full name fits here.)
+    return `<div class="kpv-head"><span class="kpv-name">🦊 ${NAME}</span></div>${plan}
       <button type="button" class="kpv-icon" data-kpv-plans aria-label="${NAME}: try a plan" title="${NAME}">🦊</button>`;
   }
   // Put the tag where it fits: the app's sidebar if it's on screen, otherwise the corner.
@@ -132,10 +132,12 @@
     let tag = document.getElementById('kpvTag');
     if (!tag) { tag = document.createElement('div'); tag.id = 'kpvTag'; }
     const want = side ? 'kpv-side' : 'kpv-float', html = tagHtml(side);
-    if (tag.className !== want || tag.dataset.html !== html) { tag.className = want; tag.innerHTML = html; tag.dataset.html = html; }
+    const changed = tag.className !== want || tag.dataset.html !== html;
+    if (changed) { tag.className = want; tag.innerHTML = html; tag.dataset.html = html; }
     if (side) { if (tag.parentElement !== slot || slot.firstElementChild !== tag) slot.prepend(tag); }
     else if (tag.parentElement !== document.body) document.body.appendChild(tag);
-    if (picker && !picker.hidden) { renderPicker(); aim(); }
+    // Only redraw an open picker when the plan changed (redrawing it all the time ate clicks).
+    if (changed && picker && !picker.hidden && !busy) { renderPicker(); aim(); }
   }
   function renderPicker() {
     const real = window.userTierReal || 'free', shown = window.userTier || real;
@@ -151,7 +153,9 @@
     const tag = document.getElementById('kpvTag'); if (!tag || !picker) return;
     const r = tag.getBoundingClientRect(), w = picker.offsetWidth, h = picker.offsetHeight;
     const beside = tag.classList.contains('kpv-side');
-    let left = beside ? r.right + 12 : r.left, top = beside ? r.bottom - h : r.top - h - 10;
+    // Beside the sidebar, never on top of it (it covered "New chat" and the sidebar cards).
+    const sideRight = beside ? Math.max(r.right, document.getElementById('rightSidebar')?.getBoundingClientRect().right || 0) : 0;
+    let left = beside ? sideRight + 12 : r.left, top = beside ? r.bottom - h : r.top - h - 10;
     left = Math.max(12, Math.min(left, innerWidth - w - 12)); top = Math.max(12, Math.min(top, innerHeight - h - 12));
     picker.style.left = left + 'px'; picker.style.top = top + 'px';
   }
