@@ -2843,6 +2843,10 @@ test('Private version: the owner adds and removes people from the admin panel', 
   assert.deepEqual(plain(r.body.members.map(m => m.email)), ['ava@x.com']);
   assert.equal(r.body.version, null, 'not online yet');
   assert.equal(r.body.github, false);
+  assert.equal(r.body.inviteLink, null, 'no invite links until the Vercel bypass secret is set');
+  const withInvite = await load('api/admin-comp.js', { db, adminUid: 'u1', auth, fetch: githubFetch({ version: null }), env: { KNOX_PRIVATE_INVITE: 'x'.repeat(32) } });
+  const inv = response(); await withInvite(privReq('GET'), inv);
+  assert.equal(inv.body.inviteLink, 'https://next.knoxknowsapp.com/app?x-vercel-protection-bypass=' + 'x'.repeat(32) + '&x-vercel-set-bypass-cookie=true');
   r = await call('POST', { action: 'private-remove', uid: 'ava' });
   assert.equal(r.code, 200);
   assert.equal(Object.keys(store.get('config/privateVersion').members).length, 0);

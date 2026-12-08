@@ -845,9 +845,12 @@
         <div class="metric-label">The next update, before it goes live</div>
         <p class="pv-note">The next update running with real accounts and real data, just not public. Only you and the people you add below can open it. Anything you do there really happens to your account. Buying is turned off there.</p>
         <div class="pv-status">${v
-          ? `<span class="pv-grow">Showing <b>${escP(v.branch || 'the next update')}</b>${v.builtAt ? ` · updated ${escP(whenP(v.builtAt))}` : ''} · <span style="color:var(--text-light)">${escP(v.sha.slice(0, 7))}</span></span><a class="pv-open" href="${escP(s.url)}/app" target="_blank" rel="noopener">Open private version ↗</a>`
+          ? `<span class="pv-grow">Showing <b>${escP(v.branch || 'the next update')}</b>${v.builtAt ? ` · updated ${escP(whenP(v.builtAt))}` : ''} · <span style="color:var(--text-light)">${escP(v.sha.slice(0, 7))}</span></span><a class="pv-open" href="${escP(s.inviteLink || s.url + '/app')}" target="_blank" rel="noopener">Open private version ↗</a>`
           : `<span class="pv-grow">The private version isn't online yet. It needs its web address set up first (one-time setup).</span>`}</div>
         <div class="pv-sub">Who can see it</div>
+        ${s.inviteLink
+          ? `<div class="pv-status"><span class="pv-grow">Add someone below, then send them the invite link. It gets them past Vercel's sign-in screen, and this list decides if they get in.</span><button class="pick-go" type="button" data-pv-copy>Copy invite link</button></div>`
+          : '<div class="pv-why">Invite links turn on once KNOX_PRIVATE_INVITE is added in Vercel (Production) and the site redeploys. Until then only you can open it.</div>'}
         <form class="pick-inputs" id="pvAddForm" autocomplete="off"><input id="pvEmail" type="email" placeholder="their@email.com" maxlength="254" aria-label="Their email" required><button class="pick-go" type="submit">Add</button></form>
         <div class="comp-msg ${privMsg?.ok ? 'ok' : 'err'}" id="pvMsg">${escP(privMsg?.text || '')}</div>
         <div class="comp-list" style="margin-top:8px"><div class="comp-row"><div class="comp-who"><strong>You</strong><span>Always has access</span></div><span class="comp-tag">Owner</span></div>${people}</div>
@@ -868,11 +871,18 @@
       btn.disabled = true;
       try {
         const r = await privFetch('POST', { action: 'private-add', email });
-        privMsg = { ok: true, text: r.owner ? 'That’s you, and you always have access.' : r.already ? `${r.email} already has access.` : `Added ${r.email}. They can open the private version now.` };
+        privMsg = { ok: true, text: r.owner ? 'That’s you, and you always have access.' : r.already ? `${r.email} already has access.` : `Added ${r.email}.` + (privState?.inviteLink ? ' Copy the invite link and send it to them.' : ' They can open the private version now.') };
         await loadPrivate();
       } catch (err) { const m = box.querySelector('#pvMsg'); m.textContent = err.message; m.className = 'comp-msg err'; btn.disabled = false; }
     };
     box.onclick = async e => {
+      const copy = e.target.closest('[data-pv-copy]');
+      if (copy && privState?.inviteLink) {
+        try { await navigator.clipboard.writeText(privState.inviteLink); copy.textContent = '✓ Copied'; }
+        catch { prompt('Copy this invite link:', privState.inviteLink); }
+        setTimeout(() => { copy.textContent = 'Copy invite link'; }, 2500);
+        return;
+      }
       const rm = e.target.closest('[data-pv-remove]');
       if (rm) {
         if (!confirm(`Remove ${rm.dataset.label} from the private version?`)) return;

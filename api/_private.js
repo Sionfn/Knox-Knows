@@ -127,6 +127,17 @@ async function waiting(version) {
   return { ahead, missing, tests, testCount: version.tests?.count || 0, live: SHA.test(cmp.base_commit?.sha || "") ? cmp.base_commit.sha : null, changes: full.map(c => ({ sha: c.sha.slice(0, 7), title: c.title })).slice(-60), canPublish: !reason, reason, full };
 }
 
+// The link the owner sends to people on the list. Vercel's own sign-in screen
+// covers next.knoxknowsapp.com (it isn't the live site's domain); this link's
+// bypass secret (Vercel → Deployment Protection → "Private Version Invites",
+// copied into KNOX_PRIVATE_INVITE) gets them past it with a cookie, and then
+// the list above decides who gets in. Delete that secret in Vercel to cancel
+// every invite link at once.
+function inviteLink() {
+  const secret = (process.env.KNOX_PRIVATE_INVITE || "").trim();
+  return secret.length === 32 ? `${PRIVATE_URL}/app?x-vercel-protection-bypass=${encodeURIComponent(secret)}&x-vercel-set-bypass-cookie=true` : null;
+}
+
 // ── Admin panel (admin-comp.js; the owner is already checked) ────────────
 export async function privateAdmin(req, res, { db, auth, adminUid }) {
   if (req.method === "GET") {
@@ -147,7 +158,7 @@ export async function privateAdmin(req, res, { db, auth, adminUid }) {
     }
     const history = (log.exists && Array.isArray(log.data().entries) ? log.data().entries : []).slice(0, 20);
     if (next) delete next.full;
-    return res.status(200).json({ url: PRIVATE_URL, members, version, github, githubError, waiting: next, history });
+    return res.status(200).json({ url: PRIVATE_URL, inviteLink: inviteLink(), members, version, github, githubError, waiting: next, history });
   }
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
