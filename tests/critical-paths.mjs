@@ -2862,7 +2862,7 @@ test('Ambassador Update Center: the tag sits in the sidebar (not over the accoun
   assert.match(gate, /await window\.knoxSwitchTestPlan\(tier\)/);
   assert.match(app, /window\.knoxSwitchTestPlan = async tier =>/);
   assert.match(app, /const testTier = KNOX_PRIVATE_SITE && \['free', 'plus', 'mega'\]\.includes\(d\.privateTestPlan\)/);
-  assert.match(app, /private-gate\.js\?v=4/);
+  assert.match(app, /private-gate\.js\?v=5/);
   assert.doesNotMatch(gate, /linear-gradient|rgba\(0, ?0, ?0/, 'the Knox look: flat colors, no soft shadows');
 });
 

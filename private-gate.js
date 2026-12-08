@@ -151,13 +151,15 @@
   }
   function aim() {
     const tag = document.getElementById('kpvTag'); if (!tag || !picker) return;
-    const r = tag.getBoundingClientRect(), w = picker.offsetWidth, h = picker.offsetHeight;
+    // Short laptops zoom the whole page (knox-fit-short): sizes on screen are zoomed, but left/top are set before the zoom.
+    const z = parseFloat(getComputedStyle(root).zoom) || 1;
+    const r = tag.getBoundingClientRect(), pr = picker.getBoundingClientRect(), w = pr.width, h = pr.height;
     const beside = tag.classList.contains('kpv-side');
     // Beside the sidebar, never on top of it (it covered "New chat" and the sidebar cards).
     const sideRight = beside ? Math.max(r.right, document.getElementById('rightSidebar')?.getBoundingClientRect().right || 0) : 0;
     let left = beside ? sideRight + 12 : r.left, top = beside ? r.bottom - h : r.top - h - 10;
     left = Math.max(12, Math.min(left, innerWidth - w - 12)); top = Math.max(12, Math.min(top, innerHeight - h - 12));
-    picker.style.left = left + 'px'; picker.style.top = top + 'px';
+    picker.style.left = left / z + 'px'; picker.style.top = top / z + 'px';
   }
   function openPicker() {
     if (!canSwitch()) return;
