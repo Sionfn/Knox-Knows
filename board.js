@@ -309,7 +309,9 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 7000);
   }
 
-  window.knoxBoard = { open, active, earned, close };
+  // The Ambassador Update Center's Private only settings (app.html): 3 more rolls on its own board.
+  async function addTestRolls() { const d = await api('POST', { board: 'testRolls', localDay: localDay() }); state = d; if (wrap) render(); paintPill(); return d; }
+  window.knoxBoard = { open, active, earned, close, addTestRolls };
   // Signed in during the event: read the board quietly so the button shows your rolls.
   addEventListener('knox-auth-changed', () => {
     state = demo ? state : null; close(); paintPill();

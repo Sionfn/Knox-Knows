@@ -2925,15 +2925,23 @@ test('Ambassador Update Center: Knox\'s Board Game plays there early on its own 
   assert.ok(r.body.prizes.some(p => /Boost/.test(p.label)));
   assert.equal(store.get('users/f1/usage/barNext').boosts, 3, 'the Boost goes on the Update Center\'s own bar');
   assert.ok(!store.has('users/f1/usage/studyBar') && !store.get('users/f1').board, 'nothing on the real account');
+  // Private only settings: + 3 rolls, on its own board only.
+  const ffF1 = await load('api/flame-fest.js', { db, date, adminUid: OWNER, env: { KNOX_PRIVATE_VERSION: '1' }, token: { uid: 'f1', email: 'f1@x.com', email_verified: true } });
+  r = response(); await ffF1(ffReq('POST', { board: 'testRolls', localDay: '2026-12-10' }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.rolls, 3);
+  assert.equal(store.get('users/f1').boardNext.rolls, 3);
   // The real site: the board waits for Jan 1, and reads its own save.
   const live = await load('api/flame-fest.js', { db, date, adminUid: OWNER, token: { uid: 'f1', email: 'f1@x.com', email_verified: true } });
   r = response(); await live(ffReq('POST', { board: 'roll', localDay: '2026-12-10' }), r);
   assert.equal(r.code, 410);
+  r = response(); await live(ffReq('POST', { board: 'testRolls', localDay: '2026-12-10' }), r);
+  assert.equal(r.code, 404, 'no + 3 rolls on the real site');
   r = response(); await live({ method: 'GET', headers: { authorization: 'Bearer test' }, query: { event: 'board', day: '2026-12-10' } }, r);
   assert.equal(r.body.rolled, 0); assert.equal(r.body.pos, 0);
   // The app: the board's card and game are on there, and the January badges read its own save.
   const app = readFileSync('app.html', 'utf8'), board = readFileSync('board.js', 'utf8');
   assert.match(board, /const onNext = location\.hostname === 'next\.knoxknowsapp\.com';/);
+  assert.match(app, /data-uc-rolls/); assert.match(app, /await window\.knoxBoard\.addTestRolls\(\)/);
   assert.match(board, /const active = \(\) => demo \|\| onPreview \|\| onNext \|\|/);
   assert.match(app, /on = on \|\| \/preview\|localhost\|127\\\.0\\\.0\\\.1\|\^next\\\.knoxknowsapp\\\.com\$\/\.test\(location\.hostname\)/);
   assert.match(app, /window\.knoxUserDoc\?\.\[location\.hostname === 'next\.knoxknowsapp\.com' \? 'boardNext' : 'board'\]/);

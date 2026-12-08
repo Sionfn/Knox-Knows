@@ -6219,10 +6219,22 @@ window.appCopyAnswer = function(fbId, btn) {
         '<div class="sa-row uc-row"><span class="sa-copy"><b>Boosts &amp; Rush Hours</b><small>Add as many as you want to try them. ' + (shown === 'mega' ? 'Mega Knox has no study bar, so try Free or Plus to use them.' : 'Use them from your study bar.') + '</small></span>' +
         '<div class="sa-size uc-plans uc-add" role="group" aria-label="Add Boosts and Rush Hours"><button type="button" data-uc-add="testBoost">🚀 + Boost</button><button type="button" data-uc-add="testRush">⏰ + Rush Hour</button></div>' +
         '<p class="uc-msg uc-saved" aria-live="polite">' + saved + '</p></div>' +
+        '<div class="sa-row uc-row"><span class="sa-copy"><b>Knox&rsquo;s Board Game</b><small>Add dice rolls to play the whole board. It&rsquo;s only this board: your real one starts fresh in January.</small></span>' +
+        '<div class="sa-size uc-plans uc-add" role="group" aria-label="Add Board Game rolls"><button type="button" data-uc-rolls>🎲 + 3 rolls</button></div>' +
+        '<p class="uc-msg uc-rolls" aria-live="polite"></p></div>' +
         '<a class="uc-live" href="https://www.knoxknowsapp.com/app">Go to the real site ↗</a>';
       const msg = uc.querySelector('.uc-msg'), btns = [...uc.querySelectorAll('[data-uc-plan]')];
       msg.textContent = window._ucMsg || ''; window._ucMsg = '';
-      const savedMsg = uc.querySelector('.uc-saved');
+      const savedMsg = uc.querySelector('.uc-saved'), rollsMsg = uc.querySelector('.uc-rolls');
+      uc.querySelector('[data-uc-rolls]').onclick = async e => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          if (!window.knoxBoard?.addTestRolls) throw new Error('The Board Game isn’t ready yet. Try again in a moment.');
+          const d = await window.knoxBoard.addTestRolls();
+          rollsMsg.textContent = d.rolls >= 10 ? d.rolls + ' rolls ready (the most you can save). Roll some, then add more.' : 'Rolls added! ' + d.rolls + ' roll' + (d.rolls === 1 ? '' : 's') + ' ready.';
+        } catch (err) { rollsMsg.textContent = err.message || 'Couldn’t add rolls. Try again.'; }
+        b.disabled = false;
+      };
       uc.querySelectorAll('[data-uc-add]').forEach(b => b.onclick = async () => {
         const user = window.currentUser; if (!user) return;
         b.disabled = true;
