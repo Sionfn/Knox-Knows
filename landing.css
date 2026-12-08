@@ -1123,3 +1123,44 @@ html[data-theme="dark"]:not(.knox-christmas) :is(#tools, #subjects, #reviews, #g
 .kl-bar-free b { color:var(--text); }
 html[data-theme="dark"] .kl-bar-card { --cl:color-mix(in srgb, var(--c) 12%, var(--surface)); --ct:color-mix(in srgb, var(--c) 70%, #fff); }
 @media (max-width:520px) { .kl-bar-cards { grid-template-columns:1fr; } }
+
+/* ═══ January 2027: the two new sections follow the background rule ═══════
+   Colored panels with flat Knox circles (like Ask, Learn, Flashcards and
+   Streaks), so two plain panels never touch: Streaks (red) → Board Game
+   (purple, the January event) → Every grade (white), and Reviews (white) →
+   Study bar (pink, the Boost color) → Plans (blue). */
+.m-pink { --m:#E23D93; --md:#B5246F; --ml:#FFE6F2; }
+html[data-theme="dark"] .m-pink { --ml:#4A1F35; }
+#board-game.kl-section { background:#F6F0FF; }
+#study-bar.kl-section { background:#FFF2F8; }
+#board-game.kl-section, #study-bar.kl-section { position:relative; overflow:hidden; isolation:isolate; }
+#board-game.kl-section::before, #study-bar.kl-section::before,
+#board-game.kl-section::after, #study-bar.kl-section::after { content:''; position:absolute; z-index:-1; border-radius:50%; pointer-events:none; }
+#board-game.kl-section::before, #study-bar.kl-section::before { width:520px; height:520px; left:-210px; top:-170px; }
+#board-game.kl-section::after, #study-bar.kl-section::after { width:600px; height:600px; right:-250px; bottom:-280px; }
+#board-game.kl-section::before { background:#EADBFF; } #board-game.kl-section::after { background:#E0F2FD; }
+#study-bar.kl-section::before { background:#FFDDEE; } #study-bar.kl-section::after { background:#FFF0C2; }
+@media (max-width:900px) {
+  #board-game.kl-section::before, #study-bar.kl-section::before { width:300px; height:300px; left:-150px; top:-110px; }
+  #board-game.kl-section::after, #study-bar.kl-section::after { width:340px; height:340px; right:-170px; bottom:-170px; }
+}
+html[data-theme="dark"] #board-game.kl-section { background: color-mix(in srgb, #A560F2 14%, var(--cream)); }
+html[data-theme="dark"] #study-bar.kl-section { background: color-mix(in srgb, #E23D93 11%, var(--cream)); }
+html[data-theme="dark"] #board-game.kl-section::before { background: rgba(165, 96, 242, .2); } html[data-theme="dark"] #board-game.kl-section::after { background: rgba(28, 176, 246, .1); }
+html[data-theme="dark"] #study-bar.kl-section::before { background: rgba(226, 61, 147, .16); } html[data-theme="dark"] #study-bar.kl-section::after { background: rgba(255, 200, 0, .09); }
+/* Cards on a colored panel are white with their color's border and edge, like the Streaks and plan cards. */
+#study-bar .kl-bar-card { background:var(--surface); }
+
+/* Plans at every window size (user, Dec 8): Plus is always bigger than Free.
+   Tablet-wide windows keep the stair columns (they were three equal cards);
+   stacked on phones, the cards step out in width: Free, then Plus, then Mega.
+   landing.js also keeps each top a step above the last when text wraps. */
+@media (min-width:768px) and (max-width:900px) {
+  #pricing.kl-pricing .pt-cards { grid-template-columns:.9fr 1fr 1.16fr; align-items:end; gap:14px !important; }
+}
+@media (max-width:767px) {
+  #pricing.kl-pricing .pt-cards { justify-items:center; }
+  #pricing.kl-pricing .pt-card { width:100%; box-sizing:border-box; }
+  #pricing.kl-pricing .pt-free { width:calc(100% - 36px); }
+  #pricing.kl-pricing .pt-plus { width:calc(100% - 16px); }
+}

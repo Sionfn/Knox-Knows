@@ -277,6 +277,30 @@
   });
   if (angleIn) angleIn.addEventListener('input', function () { angleOut.textContent = angleIn.value + '°'; if (sim) sim.restart(); });
 
+  // ── PLANS: Free is always the smallest card, Plus bigger, Mega the biggest ──
+  // Side by side, the tops step up like stairs. A narrow window wraps Free's
+  // narrow column onto more lines, which could make it as tall as Plus, so
+  // Plus (and Mega) grow to stay at least a step taller. Stacked (phones), the
+  // CSS also makes the cards step out in width.
+  (function plansStairs() {
+    var free = $$('#pricing .pt-free')[0], plus = $$('#pricing .pt-plus')[0], mega = $$('#pricing .pt-mega')[0];
+    if (!free || !plus || !mega) return;
+    var STEP = 18, busy = false;
+    function fit() {
+      busy = true;
+      plus.style.minHeight = mega.style.minHeight = '';
+      var f = free.offsetHeight; if (plus.offsetHeight < f + STEP) plus.style.minHeight = (f + STEP) + 'px';
+      var p = plus.offsetHeight; if (mega.offsetHeight < p + STEP) mega.style.minHeight = (p + STEP) + 'px';
+      requestAnimationFrame(function () { busy = false; });
+    }
+    var queued = 0;
+    function later() { if (busy) return; cancelAnimationFrame(queued); queued = requestAnimationFrame(fit); }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(later).observe(free); // window size, Monthly/Yearly, fonts
+    window.addEventListener('resize', later);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  })();
+
   // ── EVERY GRADE ────────────────────────────────────────────────────────
   var GRADES = {
     elementary: [['Math', 'orange', 'How do I add 3/8 + 1/4?'], ['Science', 'green', 'Why does the moon change shape?'], ['Reading', 'purple', 'What is the main idea of a story?'], ['Social studies', 'blue', 'What are the three branches of government?']],

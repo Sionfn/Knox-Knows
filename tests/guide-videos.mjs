@@ -64,3 +64,36 @@ test('the study bar slides and counts when it changes (not a jump)', () => {
   assert.match(css, /#headerUsage \.ub-meter i, \.ub-track i \{ transition: width \.75s cubic-bezier\(\.2,\.8,\.2,1\); \}/);
   assert.match(css, /html\.knox-reduce-motion #headerUsage \.ub-meter i, html\.knox-reduce-motion \.ub-track i \{ transition: none; \}/);
 });
+
+test('What’s new has the January update on top', () => {
+  const up = src('updates.html');
+  const jan = up.indexOf('January 1, 2027'), dec = up.indexOf('December 1, 2026');
+  assert.ok(jan > 0 && jan < dec, 'January card comes before December');
+  const card = up.slice(jan, dec);
+  for (const s of ['Your study bar', 'Boosts', 'Rush Hours', 'Knox’s Board Game', 'Invite friends', 'Winter looks', 'printable worksheets', 'Know before you send'])
+    assert.ok(card.includes(s), s);
+  assert.match(card, /2 new Boosts every Monday, and you can save up to 4/);
+  assert.match(card, /for up to 5 friends a month/);
+  assert.doesNotMatch(card, /credits? (a|per) day|photo credits/, 'January has no credits');
+});
+
+test('landing: the two January sections are colored panels with circles, and Plus is always bigger than Free', () => {
+  const index = src('index.html'), css = src('landing.css'), js = src('landing.js');
+  // Background rule: colored panels get circles, so no two plain panels touch.
+  assert.match(index, /<section id="board-game" class="kl-section kl-feature flip m-purple">/);
+  assert.match(index, /<section id="study-bar" class="kl-section kl-feature m-pink">/);
+  assert.match(css, /#board-game\.kl-section \{ background:#F6F0FF; \}/);
+  assert.match(css, /#study-bar\.kl-section \{ background:#FFF2F8; \}/);
+  assert.match(css, /#board-game\.kl-section::before \{ background:#EADBFF; \}/);
+  assert.match(css, /#study-bar\.kl-section::before \{ background:#FFDDEE; \}/);
+  assert.match(css, /html\[data-theme="dark"\] #study-bar\.kl-section \{ background: color-mix/);
+  // Section order: Streaks → Board Game → Every grade, Reviews → Study bar → Plans.
+  const at = id => index.indexOf(`<section id="${id}"`);
+  assert.ok(at('streaks') < at('board-game') && at('board-game') < at('subjects'));
+  assert.ok(at('reviews') < at('study-bar') && at('study-bar') < at('pricing'));
+  // Plans: stairs on tablet widths, width steps when stacked, heights kept a step apart.
+  assert.match(css, /@media \(min-width:768px\) and \(max-width:900px\) \{\n  #pricing\.kl-pricing \.pt-cards \{ grid-template-columns:\.9fr 1fr 1\.16fr; align-items:end;/);
+  assert.match(css, /#pricing\.kl-pricing \.pt-free \{ width:calc\(100% - 36px\); \}/);
+  assert.match(js, /var f = free\.offsetHeight; if \(plus\.offsetHeight < f \+ STEP\) plus\.style\.minHeight = \(f \+ STEP\) \+ 'px';/);
+  assert.match(js, /var p = plus\.offsetHeight; if \(mega\.offsetHeight < p \+ STEP\) mega\.style\.minHeight = \(p \+ STEP\) \+ 'px';/);
+});
