@@ -156,7 +156,9 @@ export async function privateAdmin(req, res, { db, auth, adminUid }) {
       try { next = await waiting(version); }
       catch (err) {
         console.error("Private version check:", err?.status, err?.message);
-        githubError = [401, 403, 404].includes(err?.status) ? "GitHub didn't accept the publishing key. Check that it can read and write this repository." : "Couldn't reach GitHub right now. Try Refresh in a minute.";
+        githubError = err?.status === 401 ? "GitHub says the publishing key is wrong or expired. Make a new one and paste it into GITHUB_PUBLISH_TOKEN in Vercel, then redeploy."
+          : [403, 404].includes(err?.status) ? "GitHub didn't accept the publishing key. Check that it can read and write this repository."
+          : "Couldn't reach GitHub right now. Try Refresh in a minute.";
       }
     }
     const history = (log.exists && Array.isArray(log.data().entries) ? log.data().entries : []).slice(0, 20);
