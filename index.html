@@ -2309,6 +2309,37 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       .section { padding: 48px 16px; }
       .header-logo-img { width: 36px; height: 36px; }
     }
+    /* Phones (Dec 9 2026): the Log in / Sign up card fits between Safari's bars
+       like the app's pop-ups (it ran to the very bottom, under Safari's toolbar),
+       and scrolls inside without stretching the page behind it. */
+    @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse) {
+      .login-modal { padding: 14px 14px calc(64px + env(safe-area-inset-bottom)); overscroll-behavior: none; }
+      .login-modal .login-panel { max-height: 100%; overscroll-behavior: none; }
+    }
+    /* Phones: "Open Knox" in the top bar, so getting into Knox is always one tap
+       (the floating button is hidden on phones because it covered page text). */
+    .header-app-btn { display: none; }
+    @media (max-width: 640px) {
+      #main-header { padding-left: 10px; padding-right: 10px; }
+      #main-header > div:first-child { gap: 8px !important; }
+      #main-header .header-logo { display: none; }
+      .header-app-btn {
+        display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+        min-height: 40px; padding: 3px 10px 3px 3px; border-radius: 12px;
+        /* Same as the top bar's other buttons in every look, in Knox orange. */
+        background: var(--surface); color: var(--orange); border: 2px solid var(--border);
+        box-shadow: 0 3px 0 var(--border); font-size: 13px; font-weight: 900;
+        white-space: nowrap; text-decoration: none; -webkit-tap-highlight-color: transparent;
+      }
+      .header-app-btn img { width: 28px; height: 28px; border-radius: 8px; display: block; }
+      .header-app-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
+    }
+    @media (max-width: 400px) { #main-header .header-login { padding: 9px 10px; } }
+    /* The narrowest phones: Upgrade keeps its gem, without the word, so it all fits. */
+    @media (max-width: 370px) {
+      #proBadgeLabel { display: none; }
+      #main-header #proBadge { padding: 9px 11px !important; }
+    }
   </style>
 <link rel="stylesheet" href="/logo-theme.css">
 <script src="/logo-theme.js" defer></script>
@@ -2319,7 +2350,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   <link rel="stylesheet" href="/harvest.css">
   <link rel="stylesheet" href="/pumpkin-patch.css">
 <link rel="stylesheet" href="/hover-steady.css">
-  <link rel="stylesheet" href="./landing.css?v=jan-bar-1">
+  <link rel="stylesheet" href="./landing.css?v=jan-bar-2">
 <script>
   // Free saves up to 30 credits all December (api/_december.js), 20 otherwise,
   // same as the app. Numbers marked data-free-cap follow it.
@@ -2365,6 +2396,8 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       clearTimeout(window._landingLoadingTimer);
       window._landingLoadingShownAt = 0;
       document.body.classList.remove('landing-loading', 'landing-loading-slow');
+      // Recordings that Safari wouldn't start behind the loading screen start now.
+      window.dispatchEvent(new Event('knox-landing-shown'));
     }, wait);
   };
   window.showLandingLoading();
@@ -2384,13 +2417,16 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <img src="./knox-logo-square.jpg" alt="Knox" class="header-logo-img" draggable="false" onerror="this.style.fontSize='24px';this.outerHTML='<span style=\'font-size:28px;\'>🦊</span>'">
       <span class="header-logo-text">Knox Knows</span>
     </a>
+    <!-- Phones: the way into Knox, always in the top bar (Dec 9 2026). It takes
+         the logo's spot and carries the logo, so the brand stays. -->
+    <a href="/app" class="header-app-btn" id="headerOpenKnox"><img src="./knox-logo-square.jpg" alt="" aria-hidden="true" draggable="false">Open Knox</a>
   </div>
 
   <div class="header-nav">
     <!-- Dark-mode toggle and "Open Knox" removed from the top bar. The theme
          (light, dark or fall) is picked in the app and carries over; getting
          back to the app is now the floating button (see #appFab below). -->
-    <button class="pro-badge" id="proBadge" style="text-decoration:none;border:none;font-family:inherit;" onclick="goToPricing()"><svg class="kk-ic kk-gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="proBadgeLabel"> Upgrade</span></button>
+    <button class="pro-badge" id="proBadge" aria-label="Upgrade" style="text-decoration:none;border:none;font-family:inherit;" onclick="goToPricing()"><svg class="kk-ic kk-gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="proBadgeLabel"> Upgrade</span></button>
 
     <!-- Account button + menu: same as the app's (avatar, name, plan badge;
          identity, plan card, then the same items). -->
@@ -2576,7 +2612,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <div class="kl-demo kl-card" id="klTour" aria-label="A quick tour of Knox Knows on iPhone">
         <!-- One real screen recording of the Knox Knows iPhone app; each step is a stretch of it. -->
         <div class="kl-phone kl-rec-phone">
-          <div class="kl-screen"><video class="kl-rec" id="klTourVideo" muted playsinline loop preload="none" poster="/media/landing/tour.jpg" src="/media/landing/tour.mp4"></video></div>
+          <div class="kl-screen"><video class="kl-rec" id="klTourVideo" muted playsinline loop autoplay preload="auto" poster="/media/landing/tour.jpg" src="/media/landing/tour.mp4"></video></div>
         </div>
 
         <div class="kl-demo-side">
@@ -6115,7 +6151,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 
 <!-- Floating back-to-app button -->
 <a id="appFab" href="/app" aria-label="Open Knox app">Open Knox<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-<script src="./landing.js?v=jan-bar-2" defer></script>
+<script src="./landing.js?v=jan-bar-3" defer></script>
 <script>
 // The Discord flame (/link): Slime through Thu Dec 10, then the Candy Cane (api/_discord-flame.js).
 (function () {

@@ -2753,9 +2753,10 @@
       .msg-knox { gap: 10px; }
       .msg-knox-avatar { width: 34px; height: 34px; }
       /* Even tighter spacing on phones */
-      #welcomeScreen { padding: 16px 14px 24px; }
+      #welcomeScreen { padding: 16px 14px 14px; }
+      .welcome-badge { margin-bottom: 14px; }
       .welcome-title { font-size: 24px; }
-      .welcome-sub { font-size: 14px; margin-bottom: 20px; }
+      .welcome-sub { font-size: 14px; margin-bottom: 16px; }
       #chatThread { padding: 12px 12px 8px; }
       #inputArea { padding: 10px 12px 12px; padding-bottom: max(10px, calc(env(safe-area-inset-bottom) - 20px)); } /* last line is passive text, so it only needs to clear the home bar itself */
       /* Pin input area to avoid iOS Safari address bar covering it */
@@ -2948,7 +2949,17 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   /* Grid backdrops (Advent Calendar, blind bags) size rows to their content. */
   .adv-card, .kb-card { max-height: calc(100dvh - 78px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
   #appAccountDropdown { max-height: calc(100dvh - 68px - 64px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
-  #mobileHistoryDrawer .drawer-panel { overscroll-behavior: none; }
+  /* The chats menu keeps iPhone's own bounce at its ends (without it the
+     scroll stopped dead at the bottom and felt stiff), and it never pulls
+     the page behind it along. Its Christmas lights stay on instead of
+     blinking, and the snow behind the menu rests while it's open, so the
+     phone only has the list to draw while you scroll. */
+  #mobileHistoryDrawer .drawer-panel { overscroll-behavior: contain; }
+  #mobileHistoryDrawer .xmas-lights .xb { animation: none; }
+  html:has(#mobileHistoryDrawer.open) #welcomeScreen :is(.xmas-deco, .wn-deco) * { animation-play-state: paused !important; }
+  /* The welcome screen (the big topic cards) doesn't bounce when you drag it:
+     the bounce pulled the cards and the Christmas snow away from the edges. */
+  #welcomeScreen { overscroll-behavior: none; }
   /* The Appearance menu (the sun or moon) and other menus under the top bar. */
   .knox-theme-menu { max-height: calc(100dvh - 124px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
   /* The plan card, a little tighter so there's less to scroll on a phone. */
@@ -5178,7 +5189,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   for (const list of [document.getElementById('sidebarHistoryList'), document.querySelector('#mobileHistoryDrawer .drawer-panel')]) {
     list?.addEventListener('scroll', event => {
       const list = event.currentTarget;
-      if (list.scrollTop + list.clientHeight >= list.scrollHeight - 120) loadMoreSidebarHistory();
+      // A screen before the end, so the next chats are there before you reach them.
+      if (list.scrollTop + list.clientHeight >= list.scrollHeight - Math.max(400, list.clientHeight)) loadMoreSidebarHistory();
     }, { passive: true });
   }
   window.syncActiveHistoryRows = function() {

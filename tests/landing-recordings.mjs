@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../landing.js', import.meta.url), 'utf8');
 
-function setup({ reduced = false, block = false, phone = false } = {}) {
+function setup({ reduced = false, block = false, phone = false, fetched = null } = {}) {
   const video = Object.assign(new EventTarget(), {
     style: {},
     attributes: new Map(),
@@ -51,11 +51,12 @@ function setup({ reduced = false, block = false, phone = false } = {}) {
       };
     },
   });
-  let intersect, warm;
+  let intersect, warm, near;
   class IntersectionObserver {
     constructor(callback, options = {}) {
       const notify = ratio => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
-      if (options.rootMargin) {
+      if (options.rootMargin === '150% 0px') near = notify;
+      else if (options.rootMargin) {
         assert.equal(options.rootMargin, '96px 0px');
         warm = notify;
       }
@@ -66,12 +67,14 @@ function setup({ reduced = false, block = false, phone = false } = {}) {
   const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: phone ? () => ({ matches: true }) : true });
   const timers = new Map();
   let nextTimer = 1;
-  runInNewContext(script, {
+  const context = {
     setTimeout(fn) { timers.set(nextTimer, fn); return nextTimer++; },
     clearTimeout(id) { timers.delete(id); },
     document, window, IntersectionObserver, matchMedia: () => ({ matches: reduced }),
-  });
-  return { video, frame, document, intersect, warm, timers };
+  };
+  if (fetched) context.fetch = url => { fetched.push(url); return Promise.resolve(); };
+  runInNewContext(script, context);
+  return { video, frame, document, window, intersect, warm, near, timers };
 }
 
 test('recordings start inline before entering view and stop outside the nearby zone', () => {
@@ -185,13 +188,13 @@ test('January: the study bar and Board Game sections have real recordings, the w
 });
 
 test('on phones a recording that leaves the screen lets go of its video and picks up where it was', () => {
-  const { video, warm } = setup({ phone: true });
+  const { video, warm, near } = setup({ phone: true });
   warm(1);
   assert.equal(video.paused, false);
   video.currentTime = 4.2;
-  warm(0);
+  warm(0); near(0);
   assert.equal(video.paused, true);
-  assert.equal(video.srcAttr, null, 'released while off screen');
+  assert.equal(video.srcAttr, null, 'released while far off screen');
   assert.equal(video.loads, 1);
   warm(1);
   assert.equal(video.srcAttr, '/media/landing/web-ask.mp4', 'loaded again on the way back');
@@ -207,4 +210,71 @@ test('on computers recordings keep their video when they leave the screen', () =
   assert.equal(video.paused, true);
   assert.equal(video.srcAttr, '/media/landing/web-ask.mp4');
   assert.equal(video.loads, 0);
+});
+
+test('on phones a recording a little way off screen only pauses, so scrolling back is instant', () => {
+  const { video, warm, near } = setup({ phone: true });
+  near(1); warm(1);
+  assert.equal(video.paused, false);
+  video.currentTime = 3;
+  warm(0);
+  assert.equal(video.paused, true);
+  assert.equal(video.srcAttr, '/media/landing/web-ask.mp4', 'kept while it is close');
+  assert.equal(video.loads, 0);
+  warm(1);
+  assert.equal(video.paused, false);
+  assert.equal(video.loads, 0, 'no reload on the way back');
+  warm(0); near(0);
+  assert.equal(video.srcAttr, null, 'let go once it is far away');
+});
+
+test('on phones a blocked recording keeps its preview close by and downloads the next one early', async () => {
+  const fetched = [];
+  const { frame, warm, near } = setup({ phone: true, block: true, fetched });
+  near(1); warm(1);
+  await Promise.resolve();
+  const preview = frame.preview;
+  assert.ok(preview, 'preview shown when autoplay is blocked');
+  preview.img.onload();
+  warm(0);
+  assert.equal(frame.preview, preview, 'kept (hidden) just off screen');
+  assert.equal(preview.style?.display ?? 'none', 'none');
+  warm(1);
+  await Promise.resolve();
+  assert.equal(frame.preview, preview, 'the same preview comes straight back');
+  near(0); near(1);
+  assert.deepEqual(fetched, ['/media/landing/previews/web-ask.avif'], 'the preview downloads before it scrolls into view');
+});
+
+test('recordings try again as soon as the loading screen lifts', () => {
+  const { video, window, warm } = setup();
+  video.blocked = true;
+  warm(1);
+  assert.equal(video.paused, true);
+  video.blocked = false;
+  window.dispatchEvent(new Event('knox-landing-shown'));
+  assert.equal(video.paused, false);
+});
+
+test('the hero tour starts downloading while the page loads', () => {
+  const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const hero = markup.match(/<video class="kl-rec" id="klTourVideo"[^>]*>/)[0];
+  assert.match(hero, / autoplay\b/);
+  assert.match(hero, / preload="auto"/);
+  assert.match(markup, /document\.body\.classList\.remove\('landing-loading', 'landing-loading-slow'\);\s*\/\/[^\n]*\n\s*window\.dispatchEvent\(new Event\('knox-landing-shown'\)\);/);
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const media = vercel.headers.find(rule => rule.source === '/media/(.*)');
+  assert.match(media.headers.find(h => h.key === 'Cache-Control').value, /max-age=86400/);
+});
+
+test('on phones the first check on page load keeps a video that is just below the screen', () => {
+  const { video, warm, intersect } = setup({ phone: true });
+  warm(0); intersect(0);
+  assert.equal(video.srcAttr, '/media/landing/web-ask.mp4');
+  assert.equal(video.loads, 0);
+});
+
+test('the hero tour starts a screen early (on phones it sits just below the first screen)', () => {
+  assert.match(script, /\}, '100% 0px'\); \/\/ On phones the tour sits just below the first screen/);
+  assert.match(script, /rootMargin: lead \|\| '96px 0px'/);
 });

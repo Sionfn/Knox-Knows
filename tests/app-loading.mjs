@@ -139,9 +139,11 @@ test('3D peek: Candy Cane and Frost hop like the other flames (whole layer, so t
 test('Winter: the Learn review panel never sits on the hills, sled or snowman', () => {
   const css = readFileSync(new URL('../winter.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
   assert.match(css, /html\.knox-winter #welcomeScreen\.has-learn-review \{ padding-bottom: 164px; \}/);
-  assert.match(css, /html\.knox-winter #welcomeScreen\.has-learn-review > \.wn-deco \{ bottom: auto !important; height: var\(--wn-page-h, 100%\) !important; \}/);
+  assert.match(css, /html\.knox-winter #welcomeScreen > \.wn-deco \{ bottom: auto !important; height: var\(--wn-page-h, 100%\) !important; \}/);
   assert.match(js, /function fitWinterScene\(\) \{[\s\S]*?ws\.style\.removeProperty\('--wn-page-h'\);[\s\S]*?if \(h > ws\.clientHeight \+ 1\) ws\.style\.setProperty\('--wn-page-h', h \+ 'px'\);/);
-  assert.match(js, /winterFitRO\.observe\(host\);\s*const review = document\.getElementById\('learnReviewPanel'\); if \(review\) winterFitRO\.observe\(review\);/);
+  // Every part of the welcome screen (the review panel included) is watched, so the scene follows it.
+  assert.match(js, /winterFitRO\.observe\(host\);\s*for \(const el of host\.children\) if \(!el\.classList\.contains\('wn-deco'\)\) winterFitRO\.observe\(el\);/);
+  assert.doesNotMatch(js, /!ws\.classList\.contains\('has-learn-review'\)\) return;/);
 });
 
 test('Tour "where it lives" chips use Knox\'s pin icon, not the system pin emoji', () => {
@@ -193,12 +195,32 @@ test('phones: pop-ups fit between Safari\'s bars, nothing stretches, and loading
   assert.match(block, /\.usage-info-overlay, \.modal-backdrop, \.ff-modal, \.adv-wrap, \.kb-wrap \{\s*padding: 14px 14px calc\(64px \+ env\(safe-area-inset-bottom\)\);\s*overscroll-behavior: none;/);
   assert.match(block, /\.usage-info-card, \.auth-card, \.settings-card, \.ff-card \{ max-height: 100%; overscroll-behavior: none; \}/);
   assert.match(block, /\.adv-card, \.kb-card \{ max-height: calc\(100dvh - 78px - env\(safe-area-inset-bottom\)\); overscroll-behavior: none; \}/);
-  assert.match(block, /#mobileHistoryDrawer \.drawer-panel \{ overscroll-behavior: none; \}/);
+  assert.match(block, /#mobileHistoryDrawer \.drawer-panel \{ overscroll-behavior: contain; \}/);
+  assert.match(block, /#mobileHistoryDrawer \.xmas-lights \.xb \{ animation: none; \}/);
+  assert.match(block, /html:has\(#mobileHistoryDrawer\.open\) #welcomeScreen :is\(\.xmas-deco, \.wn-deco\) \* \{ animation-play-state: paused !important; \}/);
+  assert.match(block, /#welcomeScreen \{ overscroll-behavior: none; \}/);
+  assert.match(html, /list\.scrollHeight - Math\.max\(400, list\.clientHeight\)\) loadMoreSidebarHistory\(\)/);
+  const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+  const winter = readFileSync(new URL('../winter.css', import.meta.url), 'utf8');
+  assert.match(theme, /function fitWinterScene\(\)/);
+  assert.match(winter, /html\.knox-winter #welcomeScreen > \.wn-deco \{ bottom: auto !important; height: var\(--wn-page-h, 100%\) !important; \}/);
   // The block comes after every event stylesheet, so it wins.
   assert.ok(html.indexOf("/* Phones (Dec 9 2026): pop-ups fit") > html.indexOf('<link rel="stylesheet" href="/bags.css">'));
   assert.match(landing, /html, body \{ overscroll-behavior-y: none; \}/);
   assert.match(landing, /await Promise\.race\(\[fetchAndSetPlan\(user\.uid\), new Promise\(r => setTimeout\(r, 5000\)\)\]\);/);
   const ret = readFileSync(new URL('../landing-return.js', import.meta.url), 'utf8');
   assert.match(ret, /window\.addEventListener\('load', done, \{ once: true \}\); setTimeout\(done, 1500\);/);
-  assert.match(landing, /landing\.js\?v=jan-bar-2/);
+  assert.match(landing, /landing\.js\?v=jan-bar-3/);
+});
+
+test('phones: the landing top bar has Open Knox, and its Log in card fits between Safari\'s bars', () => {
+  assert.match(landing, /<a href="\/app" class="header-app-btn" id="headerOpenKnox"><img [^>]*>Open Knox<\/a>/);
+  const block = landing.slice(landing.indexOf('/* Phones: "Open Knox" in the top bar'));
+  assert.match(block, /\.header-app-btn \{ display: none; \}\s*@media \(max-width: 640px\) \{/);
+  assert.match(block, /#main-header \.header-logo \{ display: none; \}/);
+  assert.match(landing, /\.login-modal \{ padding: 14px 14px calc\(64px \+ env\(safe-area-inset-bottom\)\); overscroll-behavior: none; \}/);
+  assert.match(landing, /\.login-modal \.login-panel \{ max-height: 100%; overscroll-behavior: none; \}/);
+  // Both come after the older phone rules, so they win.
+  assert.ok(landing.indexOf('/* Phones: "Open Knox" in the top bar') > landing.indexOf('.header-open-knox { display:none; }'));
+  assert.match(landing, /id="proBadge" aria-label="Upgrade"/);
 });

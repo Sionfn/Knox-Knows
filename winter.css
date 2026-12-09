@@ -43,7 +43,7 @@ html.knox-winter #welcomeScreen > :not(.wn-deco), html.knox-winter #home > :not(
    ground, and the scene covers the whole scrolling page (theme.js sets --wn-page-h), so
    the panel never sits on the hills, sled or snowman, open or closed. */
 html.knox-winter #welcomeScreen.has-learn-review { padding-bottom: 164px; }
-html.knox-winter #welcomeScreen.has-learn-review > .wn-deco { bottom: auto !important; height: var(--wn-page-h, 100%) !important; }
+html.knox-winter #welcomeScreen > .wn-deco { bottom: auto !important; height: var(--wn-page-h, 100%) !important; }
 @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
   html.knox-winter #welcomeScreen.has-learn-review { padding-bottom: 118px; }
 }

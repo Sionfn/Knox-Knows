@@ -1057,7 +1057,7 @@ html[data-theme="dark"] #pricing .kpf-tag { color:#FF9A4D; }
 .kgx-points li { padding: 5px 12px 5px 28px; position: relative; border-radius: 999px; background: var(--orange-light); border: 2px solid var(--orange); color: var(--text); font-size: 13px; font-weight: 800; }
 .kgx-points li::before { content: "✓"; position: absolute; left: 10px; top: 4px; font-weight: 900; color: var(--orange-dark); }
 .kgx-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.kgx-redeem { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 900; color: var(--orange); text-decoration: underline; cursor: pointer; }
+.kgx-redeem { border: 0; background: none; padding: 10px 4px; margin: -10px -4px; /* bigger to tap, same spot */ font: inherit; font-size: 14px; font-weight: 900; color: var(--orange); text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px) { .kgx-card { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .kgx-box { width: 160px; margin: 0 auto; } .kgx-points, .kgx-cta { justify-content: center; } }
 /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .kgx-box { animation: none; }
 

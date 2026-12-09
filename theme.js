@@ -331,7 +331,9 @@
   function fitWinterScene() {
     const ws = document.getElementById('welcomeScreen'); if (!ws) return;
     ws.style.removeProperty('--wn-page-h');
-    if (!isWinter() || !ws.classList.contains('has-learn-review')) return;
+    // Any time it scrolls (a short phone too, not only with Learn's review panel),
+    // so scrolling never lifts the ground off the bottom (Dec 9 2026).
+    if (!isWinter()) return;
     const h = ws.scrollHeight; // measured with the scene back at the window's height
     if (h > ws.clientHeight + 1) ws.style.setProperty('--wn-page-h', h + 'px');
   }
@@ -345,7 +347,7 @@
     if (host?.id === 'welcomeScreen' && winterFitRO && !host.dataset.wnFit) {
       host.dataset.wnFit = '1';
       winterFitRO.observe(host);
-      const review = document.getElementById('learnReviewPanel'); if (review) winterFitRO.observe(review);
+      for (const el of host.children) if (!el.classList.contains('wn-deco')) winterFitRO.observe(el);
     }
     const col = document.getElementById('chatColumn'); // behind the chat (winter.css shows it once you've asked something)
     if (col && !col.querySelector(':scope > .wn-chat-snow')) col.insertAdjacentHTML('afterbegin', `<div class="wn-chat-snow" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 22)}</div></div>`);
