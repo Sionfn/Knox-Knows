@@ -1729,7 +1729,8 @@ export default async function handler(req, res) {
       // December: every 10 questions earn a Knox blind bag (up to 3 a day).
       try { await countQuestionForBags(db, uid, localDay); }
       catch (err) { console.error('Blind bag count failed:', err?.message); }
-      // January: Knox's Board Game — the first question of the day earns a dice roll, 5 more earn another.
+      // January: Knox's Board Game — the first question of the day earns a dice roll, 10 more earn another
+      // (plus catch-up rolls for joining late and a welcome-back roll after missed days).
       try { boardRoll = await countQuestionForBoard(db, uid, localDay); }
       catch (err) { console.error('Board game count failed:', err?.message); }
     }
@@ -1751,7 +1752,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
       ...(isBot ? { discord: { linked: !!uid, tier, ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
-      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
+      webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true, boardRolls: boardRoll.rolls, ...(boardRoll.catchUp ? { boardCatchUp: boardRoll.catchUp } : {}), ...(boardRoll.comeback ? { boardComeback: true } : {}) } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 
   } catch (err) {
     console.error("Ask error:", err.message);

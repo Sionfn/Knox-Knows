@@ -1,11 +1,13 @@
 // board.js — Knox's Board Game (the January 2027 event).
 //
 // Knox races Rook the raccoon to space 50. The rules live in api/_board.js
-// (made harder on Dec 2): studying earns rolls (the first question of a day,
-// then 10 more for a second); Rook moves 3 a day from when you start, +2 for
-// every day you skip; sleds slide you ahead, thin ice slides you back; Rook
-// grabs gifts he reaches first; land exactly on 50; if Rook wins he takes back
-// the board gifts you haven't used. The server rolls the die and gives the
+// (Dec 9: somewhat hard, but anyone can join any time with the same chance):
+// studying earns rolls (the first question of a day, then 10 more for a
+// second); Rook moves 2½ a day from when you start, faster if you join late
+// (he finishes by Feb 7) and then you start with catch-up rolls; back after
+// missed days = a bonus roll; sleds slide you ahead, thin ice
+// slides you back; Rook grabs gifts he reaches first; land exactly on 50; if
+// Rook wins he takes back the board gifts you haven't used. The server rolls the die and gives the
 // prizes; this file only shows the board (and plays a pretend one for ?board=demo).
 //
 //   window.knoxBoard.open()    — open the board (sidebar card, the roll notice)
@@ -35,19 +37,19 @@
     return { event: { name: "Knox's Board Game" }, open: true, earning: true, spaces: 50, sleds: { 8: 13, 21: 26, 33: 38, 44: 48 },
       ice: { 15: 10, 28: 22, 39: 31, 47: 41 }, pos: 0, rook: 0, rolls: 2, nextRollIn: 10, gifts, started: false,
       beatRookPrize: { label: '3 days of Mega Knox', icon: 'gem' }, finished: false, beatRook: false, rookWon: null, rolled: 0,
-      rookPerDay: 3, rookPerSkip: 2, perDay: 2, moreForSecond: 10, demo: true, demoWon: { boost: 0, rush: 0, shields: 0 } };
+      rookPerDay: 2.5, rookDays: 0, perDay: 2, moreForSecond: 10, catchUpNow: 0, demo: true, demoWon: { boost: 0, rush: 0, shields: 0 } };
   }
   // A pretend roll for ?board=demo (same rules as the server). Each roll counts
-  // as a day (a student who asks a few questions a day), so Rook moves 3 after it.
+  // as a day (a student who asks a few questions a day), so Rook moves 2½ after it.
   const DEMO_GIVES = { boost: { boost: 1 }, shield: { shields: 1 }, alarm: { rush: 1 }, gift: { boost: 1, shields: 1 }, star: { rush: 1 } };
   function demoRoll() {
     const s = state, dice = 1 + Math.floor(Math.random() * 6), from = s.pos, path = [], reach = from + dice;
-    if (!s.started) { s.started = true; s.rook = s.rookPerDay; }
+    if (!s.started) { s.started = true; s.rookDays = 1; s.rook = Math.floor(s.rookPerDay); }
     for (let p = from + 1; p <= Math.min(s.spaces, reach); p++) path.push(p);
     let to = reach, bounce = null, sled = null, ice = null;
     if (reach > s.spaces) { to = s.spaces - (reach - s.spaces); for (let p = s.spaces - 1; p >= to; p--) path.push(p); bounce = { over: reach - s.spaces, to }; }
     if (s.sleds[to]) { sled = { from: to, to: s.sleds[to] }; to = s.sleds[to]; }
-    else if (s.ice[to]) { ice = { from: to, to: s.ice[to] }; to = s.ice[to]; }
+    else if (s.ice[to] && !bounce) { ice = { from: to, to: s.ice[to] }; to = s.ice[to]; } // (as the server: no thin ice after a bounce)
     const finishedNow = to >= s.spaces && !s.finished;
     const passedTo = Math.max(sled ? to : 0, finishedNow ? s.spaces : Math.min(reach, s.spaces - 1));
     const passed = s.gifts.filter(g => g.n > from && g.n <= passedTo && !g.got);
@@ -62,7 +64,7 @@
     Object.assign(s, { pos: to, rolled: s.rolled + 1, finished: s.finished || finishedNow, beatRook: s.beatRook || beatRookNow });
     // A new pretend day after each roll: Rook moves, grabs gifts, maybe wins.
     const rookFrom = s.rook;
-    if (!s.finished) s.rook = Math.min(s.spaces, s.rook + s.rookPerDay);
+    if (!s.finished) { s.rookDays += 1; s.rook = Math.min(s.spaces, Math.floor(s.rookDays * s.rookPerDay)); }
     s.gifts.forEach(g => { g.rook = !g.got && g.n <= s.rook; });
     if (s.rook >= s.spaces && !s.finished && !s.rookWon) s.rookWon = { took: { ...s.demoWon } };
     s.rolls = s.rolls - 1 || 2;
@@ -125,7 +127,7 @@
   const lead = s => {
     if (s.finished) return s.beatRook ? 'You beat Rook!' : 'You finished the board!';
     if (s.rookWon) return 'Rook won the race.';
-    if (!s.started) return 'Rook starts when you do!';
+    if (!s.started) return s.catchUpNow ? `Start now: +${s.catchUpNow} catch-up rolls!` : 'Rook starts when you do!';
     const d = s.pos - s.rook;
     return d > 0 ? `You're ahead by ${d}!` : d < 0 ? `Rook is ahead by ${-d} — study to catch up!` : 'Neck and neck!';
   };
@@ -137,14 +139,17 @@
   const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const dieFace = n => `<span class="brd-pips">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[n].includes(k + 1) ? ' class="on"' : ''}></i>`).join('')}</span>`;
 
+  // Rook's pace in words: 2.5 → "2½", 2.94 → "about 3", 5 → "5".
+  const speedText = n => { const h = Math.round((Number(n) || 2.5) * 2) / 2; return (h === n ? '' : 'about ') + String(h).replace('.5', '½'); };
   // The rules (api/_board.js has the same ones).
   function rulesList(s) {
     const rules = [
       ['die', `<b>Study to earn rolls.</b> Your first question each day earns one, and ${s.moreForSecond} more that day earn a second.`],
-      ['rook', `<b>Rook starts when you do.</b> He moves ${s.rookPerDay} spaces every day, and ${s.rookPerSkip} more for each day you skip.`],
+      ['rook', `<b>Rook starts when you do,</b> so it's never too late to join. He moves ${speedText(s.rookPerDay)} spaces a day.`],
+      ['clock', `<b>Joining late?</b> Rook has to finish by February 7, so he hurries, but you start with catch-up rolls to keep up.${s.started ? '' : s.catchUpNow ? ` Start today: +${s.catchUpNow}.` : ''} Missed a few days? Your first question back earns a bonus roll.`],
       ['sled', `<b>Sleds slide you ahead.</b> Thin ice ${ic('snowflake')} slides you back.`],
       ['gift', `<b>Pass a gift to win it,</b> but Rook grabs any gift he reaches first.`],
-      ['flag', `<b>Land exactly on ${s.spaces} to finish.</b> Roll too high and you bounce back.`],
+      ['flag', `<b>Land exactly on ${s.spaces} to finish.</b> Roll too high and you bounce back (but never onto thin ice).`],
       ['trophy', `<b>Beat Rook for ${esc(s.beatRookPrize.label)}.</b> If Rook gets there first, he takes back the board gifts you haven't used, so use them!`],
     ];
     return `<ol class="brd-rules">${rules.map(([icon, text]) => `<li><span class="brd-rule-ic">${ic(icon)}</span><span>${text}</span></li>`).join('')}</ol>`;
@@ -234,6 +239,7 @@
       state = r; render(); paintPill(); toast(`Rook reached the finish first! ${tookText(r.rookWon?.took)}`, 6000);
       window.updateUsageIndicator?.(); return;
     }
+    if (r.catchUpGiven) toast(`Welcome to the race! +${r.catchUpGiven} catch-up roll${r.catchUpGiven === 1 ? '' : 's'} for joining late.`, 4200);
     await wait(500);
     clearInterval(shuffle); die.classList.remove('spin');
     die.innerHTML = dieFace(r.dice);
@@ -312,16 +318,19 @@
   }
 
   // A question earned a roll: say so, with a button straight to the board.
-  function earned() {
+  function earned(d = {}) {
     if (!active()) return;
-    if (state && !state.demo) { state.rolls += 1; if (wrap) render(); paintPill(); }
+    const n = Math.max(1, Math.floor(Number(d.boardRolls)) || 1), late = Number(d.boardCatchUp) || 0;
+    if (state && !state.demo) { state.rolls = Math.min(10, state.rolls + n); if (late) { state.started = true; state.catchUpNow = 0; } if (wrap) render(); paintPill(); }
     let el = document.getElementById('brdEarned');
     if (!el) {
       el = document.createElement('button'); el.type = 'button'; el.id = 'brdEarned'; el.className = 'brd-earned';
       el.addEventListener('click', () => { el.classList.remove('show'); open(); });
       document.body.append(el);
     }
-    el.innerHTML = `${ic('die')}<span><b>You earned a dice roll!</b><small>Tap to roll on the board</small></span>`;
+    const head = late ? `Welcome to the race! +${n} rolls` : d.boardComeback ? `Welcome back! +${n} rolls` : n > 1 ? `You earned ${n} dice rolls!` : 'You earned a dice roll!';
+    const sub = late ? `Including ${late} catch-up roll${late === 1 ? '' : 's'} for joining late` : d.boardComeback ? 'A bonus roll for coming back' : 'Tap to roll on the board';
+    el.innerHTML = `${ic('die')}<span><b>${esc(head)}</b><small>${esc(sub)}</small></span>`;
     requestAnimationFrame(() => el.classList.add('show'));
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 7000);
   }

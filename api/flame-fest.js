@@ -31,7 +31,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS, privateTestTier } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
-import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, SPACES, boardField, rawBoard } from "./_board.js";
+import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, startBoard, SPACES, boardField, rawBoard } from "./_board.js";
 import { barTierFor, barGrantBoost, barGrantRush, barState, barDoc, HOLD_MAX } from "./_bar.js";
 import { isPrivateBuild } from "./_private-flag.js";
 import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
@@ -400,7 +400,7 @@ export default async function handler(req, res) {
         if (b.pos >= SPACES) return { error: "You already finished the board!", code: 409 };
         if (b.rolls < 1 && !tester) return { error: "No rolls yet. Ask Knox a question to earn one!", code: 403 };
         if (rookWinDue(b, day)) return { rookWinFirst: true };
-        if (!b.start) b.start = day; // Rook starts when you do
+        const catchUp = startBoard(b, day); // Rook starts when you do (late joiners get catch-up rolls)
         const rook = rookPos(b, day);
         const dice = 1 + Math.floor(Math.random() * 6);
         const move = moveBy(b, dice, rook);
@@ -425,7 +425,7 @@ export default async function handler(req, res) {
         if (real && grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
         if (real && grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
         tx.set(userRef, update, { merge: true });
-        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat } };
+        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat, ...(catchUp ? { catchUpGiven: catchUp } : {}) } };
       });
       // Rook reached 50 before this roll: settle that first (he takes back the
       // board gifts), then show the board — the student can still roll to finish.

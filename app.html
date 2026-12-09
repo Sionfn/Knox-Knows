@@ -7978,7 +7978,7 @@ window.appHandleAsk = async function() {
     }
     // The study bar moved: show it right away (the indicator then re-reads it).
     if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); } if (data.inviteBonus && window.currentUser?.uid === requestUid) window.knoxInvite?.welcomeBonus?.();
-    if (data.boardRoll && requestUid && window.currentUser?.uid === requestUid) window.knoxBoard?.earned?.(); // Knox's Board Game (January)
+    if (data.boardRoll && requestUid && window.currentUser?.uid === requestUid) window.knoxBoard?.earned?.(data); // Knox's Board Game (January): how many rolls, catch-up or welcome back
     if (window.updateUsageIndicator) window.updateUsageIndicator();
 
   } catch (e) {
