@@ -820,18 +820,19 @@
           ks.forEach((k, i) => { g.fillStyle = X.color(i ? B : A, k); g.beginPath(); if (ks.length === 1) g.arc(x, y, r, 0, Math.PI * 2); else { g.moveTo(x, y); g.arc(x, y, r, i ? -Math.PI / 2 : Math.PI / 2, i ? Math.PI / 2 : Math.PI * 1.5); } g.fill(); });
           g.strokeStyle = c.axis; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.restore(); };
         // The square: parent 1's copies down the side, parent 2's across the top.
-        const side = Math.max(60, Math.min(c.h - 20, c.w * (c.w < 420 ? .56 : .46))), cell = side / (N + 1), gx = 10, gy = (c.h - side) / 2;
-        const fs = clamp(cell * (B ? .24 : .34), 8, 20);
+        // On a phone-sized card the square is centered on its own (the odds are in the readout).
+        const narrow = c.w < 420, side = Math.max(60, Math.min(c.h - 20, narrow ? c.w - 20 : c.w * .46)), hs = side * (B ? .13 : .18), cell = (side - hs) / N, gx = narrow ? (c.w - side - hs * .5) / 2 : 10, gy = (c.h - side) / 2;
+        const fs = clamp(cell * (B ? .22 : .3), 9, 24);
         if (!c.ghost) {
           g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.font = `900 ${Math.round(fs * .8)}px Nunito, system-ui, sans-serif`; g.fillStyle = c.light; g.fillText('×', gx + cell / 2, gy + cell / 2);
+          g.font = `900 ${Math.round(fs * .8)}px Nunito, system-ui, sans-serif`; g.fillStyle = c.light; g.fillText('×', gx + hs / 2, gy + hs / 2);
           for (let i = 0; i < N; i++) {
             g.font = `900 ${Math.round(fs)}px Nunito, system-ui, sans-serif`;
-            g.fillStyle = c.orange; g.fillText(g1[i], gx + cell / 2, gy + cell * (i + 1.5));
-            g.fillStyle = c.blue; g.fillText(g2[i], gx + cell * (i + 1.5), gy + cell / 2);
+            g.fillStyle = c.orange; g.fillText(g1[i], gx + hs / 2, gy + hs + cell * (i + .5));
+            g.fillStyle = c.blue; g.fillText(g2[i], gx + hs + cell * (i + .5), gy + hs / 2);
           }
           for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-            const b = X.box(g1[i], g2[j]), x = gx + cell * (j + 1), y = gy + cell * (i + 1);
+            const b = X.box(g1[i], g2[j]), x = gx + hs + cell * j, y = gy + hs + cell * i;
             b.looks.forEach((k, n) => { g.globalAlpha = .38; g.fillStyle = X.color(n ? B : A, k); g.fillRect(x + (B ? n * cell / 2 : 0), y, B ? cell / 2 : cell, cell); });
             g.globalAlpha = 1; g.strokeStyle = c.axis; g.lineWidth = 1.5; g.strokeRect(x, y, cell, cell);
             g.fillStyle = c.text; g.font = `900 ${Math.round(fs)}px Nunito, system-ui, sans-serif`; g.fillText(b.text, x + cell / 2, y + cell / 2 + 1);
@@ -839,21 +840,21 @@
           g.restore();
         }
         // Beside it: each look's chance, and how the bred babies came out.
-        const px = gx + side + 18, pw = c.w - px - 12, rows = order.slice(0, 6), rh = Math.min(44, (c.h - 46) / Math.max(rows.length, 1));
-        if (pw >= 110) {
-          label(g, c, cross, px, 16, c.text, 'left', 15);
+        const px = gx + side + 20, pw = c.w - px - 14, rows = order.slice(0, 6), fz = clamp(Math.round(c.h / 24), 11, 15), top0 = gy + fz + 22, rh = clamp((c.h - top0 - 26) / Math.max(rows.length, 1), 22, 58);
+        if (!narrow && pw >= 110) {
+          label(g, c, cross, px, gy + 10, c.text, 'left', fz + 5);
           rows.forEach((k, i) => {
-            const y = 40 + i * rh, exp = kinds.get(k) / total, got = done ? (bred.get(k) || 0) / done : 0;
-            swatch(px + 9, y + 6, 8, k);
-            label(g, c, `${X.name(k.split('-').map(Number))} · ${fmt(exp * 100, 1)}%`, px + 23, y + 6, c.text, 'left', 11);
+            const y = top0 + i * rh, exp = kinds.get(k) / total, got = done ? (bred.get(k) || 0) / done : 0;
+            swatch(px + fz * .7, y + 6, fz * .65, k);
+            label(g, c, `${X.name(k.split('-').map(Number))} · ${fmt(exp * 100, 1)}%`, px + fz * 1.7, y + 6, c.text, 'left', fz);
             if (!c.ghost && rh >= 26) {
-              const by = y + 16, bw = pw - 4;
-              g.save(); g.fillStyle = c.grid; rr(g, px, by, bw, 8, 4); g.fill();
-              if (got) { g.fillStyle = X.color(A, Number(k.split('-')[0])); rr(g, px, by, Math.max(8, bw * got), 8, 4); g.fill(); }
-              g.strokeStyle = c.text; g.lineWidth = 2; g.beginPath(); g.moveTo(px + bw * exp, by - 3); g.lineTo(px + bw * exp, by + 11); g.stroke(); g.restore();
+              const by = y + fz + 6, bw = pw - 4, bh = fz > 12 ? 10 : 8;
+              g.save(); g.fillStyle = c.grid; rr(g, px, by, bw, bh, bh / 2); g.fill();
+              if (got) { g.fillStyle = X.color(A, Number(k.split('-')[0])); rr(g, px, by, Math.max(bh, bw * got), bh, bh / 2); g.fill(); }
+              g.strokeStyle = c.text; g.lineWidth = 2; g.beginPath(); g.moveTo(px + bw * exp, by - 4); g.lineTo(px + bw * exp, by + bh + 4); g.stroke(); g.restore();
             }
           });
-          if (done) label(g, c, `${done} bred · bar = bred, line = odds`, px, Math.min(c.h - 10, 40 + rows.length * rh + 4), c.light, 'left', 10);
+          if (done) label(g, c, `${done} bred · bar = how they came out, line = the odds`, px, Math.min(c.h - 10, top0 + rows.length * rh + 4), c.light, 'left', Math.max(10, fz - 2));
         }
         const ratio = (() => { const n = order.map(k => kinds.get(k)), d = n.reduce(gcd); return n.map(v => v / d).join(' : '); })();
         const gRatio = B ? '' : ` → ${[...genos.keys()].sort().map(k => `${genos.get(k)} ${k}`).join(' : ')}`;
@@ -906,7 +907,7 @@
           g.save(); g.strokeStyle = c.text; g.lineWidth = 2; g.beginPath(); g.moveTo(X(s.mean), T + 6); g.lineTo(X(s.mean), B); g.stroke(); g.restore();
           if (s.skew) { g.save(); g.setLineDash([6, 4]); g.strokeStyle = c.green; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(b.median), T + 6); g.lineTo(X(b.median), B); g.stroke(); g.restore();
             const right = b.median < s.mean; label(g, c, 'median', X(b.median) + (right ? -4 : 4), T + 12, c.green, right ? 'right' : 'left', 11); label(g, c, 'mean', X(s.mean) + (right ? 4 : -4), T + 12, c.text, right ? 'left' : 'right', 11); }
-          for (const [k, on] of [['x1', ['below', 'above', 'between'].includes(s.shade)], ['x2', s.shade === 'between']]) if (on && s[k] >= x0 && s[k] <= x1) { g.save(); g.strokeStyle = c.orange; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(s[k]), T + 6); g.lineTo(X(s[k]), B); g.stroke(); g.restore(); }
+          for (const [k, on] of [['x1', ['below', 'above', 'between'].includes(s.shade)], ['x2', s.shade === 'between']]) if (on && s[k] >= x0 && s[k] <= x1) { g.save(); g.strokeStyle = c.orange; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(s[k]), T + 6); g.lineTo(X(s[k]), B); g.stroke(); g.restore(); const right = X(s[k]) > c.w - 70; label(g, c, fmt(s[k], 1), X(s[k]) + (right ? -5 : 5), T + 14, c.orange, right ? 'right' : 'left', 12); }
           if (s.shade !== 'none' && A.share > 0) { const mid = clamp((Math.max(A.from, x0) + Math.min(A.to, x1)) / 2, x0, x1); label(g, c, `${fmt(A.share * 100, 1)}%`, X(mid), Math.max(T + 26, Y(b.pdf(mid)) - 14), s.shade.endsWith('sd') ? c.blue : c.orange, 'center', 15); }
         }
         // The readout.
@@ -923,7 +924,7 @@
     },
     ramp: {
       group: 'Physics', icon: 'up', title: 'Ramp & friction', blurb: 'Forces on a slope: will it slide?', anim: true,
-      params: [range('angle', 'Ramp angle', 0, 80, 1, 30, '°'), range('mass', 'Mass', .1, 100, .1, 5, 'kg'), range('mu', 'Friction (μ)', 0, 1.5, .01, .2), range('push', 'Push up the ramp', 0, 1000, 1, 0, 'N'),
+      params: [range('angle', 'Ramp angle', 0, 80, 1, 30, '°'), range('mass', 'Mass', .1, 100, .1, 5, 'kg'), range('mu', 'Friction', 0, 1.5, .01, .2), range('push', 'Push up the ramp', 0, 1000, 1, 0, 'N'),
         range('len', 'Ramp length', 1, 50, .5, 10, 'm', true), select('planet', 'Planet', planetOpts, 'earth'),
         toggle('fbd', 'Show the force arrows', true), toggle('split', 'Split gravity into two parts (along and into the ramp)', true)],
       presets: [['Icy hill (μ = 0.05)', { angle: 20, mu: .05 }], ['Sticky ramp (stays put)', { angle: 25, mu: .6 }], ['Push a crate up', { angle: 20, mass: 40, mu: .3, push: 300 }], ['On the Moon', { planet: 'moon', angle: 35, mu: .1 }]],
@@ -931,7 +932,7 @@
       draw(g, s, c, t) {
         const f = rampForces(s), th = f.th, cos = Math.cos(th), sin = Math.sin(th);
         // The ramp, as big as fits: from the top-left corner down to the bottom right.
-        const pl = 26, pr = 26, pt = 30, pb = 28, W = c.w - pl - pr, H = c.h - pt - pb, k = Math.min(W / Math.max(cos, .05), H / Math.max(sin, .05));
+        const big = clamp(Math.min(c.w, c.h) * .26, 34, 100), pl = 26, pr = 26, pt = s.fbd ? Math.round(big * .45 + 16) : 30, pb = s.fbd ? Math.round(big * .85 + 24) : 28, W = c.w - pl - pr, H = c.h - pt - pb, k = Math.min(W / Math.max(cos, .05), H / Math.max(sin, .05));
         const x0 = pl + (W - k * cos) / 2, yb = pt + H, P0 = [x0, yb - k * sin], P1 = [x0 + k * cos, yb];
         if (!c.ghost) {
           g.save(); g.fillStyle = c.ground; g.fillRect(0, yb, c.w, c.h - yb); g.strokeStyle = c.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(0, yb); g.lineTo(c.w, yb); g.stroke();
@@ -940,19 +941,19 @@
           g.restore();
         }
         // Where the box is: it starts at the top (sliding down) or the bottom (pushed up).
-        const now = t == null ? 0 : t, went = f.moves ? clamp(.5 * f.a * now * now / s.len, 0, 1) : 0, d = !f.moves ? .5 : f.dir > 0 ? .1 + .8 * went : .9 - .8 * went;
+        const now = t == null ? 0 : t, went = f.moves ? clamp(.5 * f.a * now * now / s.len, 0, 1) : 0, d = !f.moves ? .5 : f.dir > 0 ? .3 + .42 * went : .72 - .42 * went; // clear of both ends, so the arrows fit
         const bs = clamp(Math.min(c.w, c.h) * .14, 22, 46), n = [sin, -cos], u = [cos, sin], C = [P0[0] + u[0] * d * k + n[0] * bs / 2, P0[1] + u[1] * d * k + n[1] * bs / 2];
         g.save(); g.translate(C[0], C[1]); g.rotate(th); g.fillStyle = c.ghost ? c.light : '#FF8A3D'; g.strokeStyle = c.ghost ? c.light : '#B84A00'; g.lineWidth = 2.5; rr(g, -bs / 2, -bs / 2, bs, bs, 5); g.fill(); g.stroke(); g.restore();
-        if (bs >= 30) label(g, c, `${fmt(s.mass, 1)} kg`, C[0], C[1], '#FFFFFF', 'center', 10);
+        if (bs >= 30 && !s.fbd) label(g, c, `${fmt(s.mass, 1)} kg`, C[0], C[1], '#FFFFFF', 'center', 10);
         // The forces, drawn to scale from the middle of the box.
         if (s.fbd && !c.ghost) {
-          const big = Math.max(f.W, s.push, 1e-9), sc = clamp(Math.min(c.w, c.h) * .3, 36, 110) / big, at = (v, len) => [C[0] + v[0] * len * sc, C[1] + v[1] * len * sc];
-          const tag = (p, text, col, dx = 0, dy = 0) => label(g, c, text, p[0] + dx, p[1] + dy, col, 'center', 11);
+          const sc = big / Math.max(f.W, s.push, 1e-9), at = (v, len) => { const px = Math.sign(len) * Math.max(Math.abs(len) * sc, len ? 16 : 0); return [C[0] + v[0] * px, C[1] + v[1] * px]; };
+          const tag = (p, text, col, dx = 0, dy = 0) => label(g, c, text, clamp(p[0] + dx, 40, c.w - 40), clamp(p[1] + dy, 8, c.h - 8), col, 'center', 11); // kept inside the picture
           if (s.split && f.W > 0) { g.save(); g.setLineDash([5, 4]); g.globalAlpha = .6; const a1 = at(u, f.along), a2 = at([-n[0], -n[1]], f.N); arrow(g, C[0], C[1], a1[0], a1[1], c.red); arrow(g, C[0], C[1], a2[0], a2[1], c.red); g.restore();
             if (f.along * sc > 26) tag(at(u, f.along), 'mg sin θ', c.red, 14, 10); if (f.N * sc > 26 && s.angle >= 12) tag(at([-n[0], -n[1]], f.N), 'mg cos θ', c.red, -26, 6); }
           const w = at([0, 1], f.W); arrow(g, C[0], C[1], w[0], w[1], c.red); tag(w, `gravity ${fmt(f.W, 1)} N`, c.red, 0, 10);
           if (f.N * sc > 4) { const p = at(n, f.N); arrow(g, C[0], C[1], p[0], p[1], c.blue); tag(p, `normal ${fmt(f.N, 1)} N`, c.blue, 0, -10); }
-          if (Math.abs(f.fr) * sc > 4) { const p = at(u, f.fr); arrow(g, C[0], C[1], p[0], p[1], c.green); tag(p, `friction ${fmt(Math.abs(f.fr), 1)} N`, c.green, f.fr < 0 ? -10 : 10, -10); }
+          if (Math.abs(f.fr) * sc > 4) { const p = at(u, f.fr); arrow(g, C[0], C[1], p[0], p[1], c.green); const sg = Math.sign(f.fr); tag(p, `friction ${fmt(Math.abs(f.fr), 1)} N`, c.green, sg * u[0] * (bs / 2 + 44), sg * u[1] * (bs / 2 + 44) - 12); } // clear of the box
           if (s.push * sc > 4) { const p = at([-u[0], -u[1]], s.push); arrow(g, C[0], C[1], p[0], p[1], c.purple); tag(p, `push ${fmt(s.push, 0)} N`, c.purple, -8, -12); }
         }
         const head = `Gravity ${fmt(f.W, 1)} N: ${fmt(f.along, 1)} N along the ramp, ${fmt(f.N, 1)} N into it (so the normal force is ${fmt(f.N, 1)} N) · friction can hold up to μN = ${fmt(f.fmax, 1)} N`;
