@@ -121,3 +121,20 @@ test('Candy Cane Flame 3D peek: still stripes (no tearing), no sway, a plain red
   // The small flame still twists and sways.
   assert.match(css, /\.candy-flame \.candy-stripes \{ animation: candyTwist 1\.5s linear infinite; \}/);
 });
+
+test('3D peek: Candy Cane and Frost hop like the other flames (whole layer, so the stripes stay clean)', () => {
+  const css = readFileSync(new URL('../flamefest.css', import.meta.url), 'utf8');
+  assert.match(css, /\.fp-layer:has\(:is\(\.flame-candy, \.flame-frost\)\) \{ transform-origin: 50% 92%; animation: fpHop 1\.1s ease-in-out infinite; \}/);
+  assert.match(css, /@keyframes fpHop \{ 0%, 100% \{ scale: 1 1; \} 25% \{ scale: \.97 1\.05; \}/);
+  assert.match(css, /html\.knox-reduce-motion \.fp-layer:has\(:is\(\.flame-candy, \.flame-frost\)\) \{ animation: none; \}/);
+  // Same beat as the fire flicker the other flames use.
+  assert.match(css, /\.fp-layer \.knox-flame > svg \{ transform-origin: 50% 92%; animation: fpFlicker 1\.1s ease-in-out infinite; \}/);
+});
+
+test('Winter: the Learn review panel never sits on the hills, sled or snowman', () => {
+  const css = readFileSync(new URL('../winter.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+  assert.match(css, /html\.knox-winter #welcomeScreen\.has-learn-review \{ padding-bottom: 164px; \}/);
+  assert.match(css, /html\.knox-winter #welcomeScreen\.has-learn-review > \.wn-deco \{ bottom: auto !important; height: var\(--wn-page-h, 100%\) !important; \}/);
+  assert.match(js, /function fitWinterScene\(\) \{[\s\S]*?ws\.style\.removeProperty\('--wn-page-h'\);[\s\S]*?if \(h > ws\.clientHeight \+ 1\) ws\.style\.setProperty\('--wn-page-h', h \+ 'px'\);/);
+  assert.match(js, /winterFitRO\.observe\(host\);\s*const review = document\.getElementById\('learnReviewPanel'\); if \(review\) winterFitRO\.observe\(review\);/);
+});

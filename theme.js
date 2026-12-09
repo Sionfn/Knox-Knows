@@ -324,11 +324,28 @@
   function sizeWinterSnow(layer) { const h = layer.clientHeight; if (!h) return; layer.style.setProperty('--fall', h + 'px'); layer.style.setProperty('--dm', Math.max(1, h / 800).toFixed(2)); }
   const winterSnowRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => sizeWinterSnow(e.target))) : null;
   const winterSnowIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('wn-run', e.isIntersecting))) : null;
+  // Learn's "Review from your lessons" (learn-review.js) can make the welcome screen
+  // taller than the window. The scene then covers the whole scrolling page with the
+  // ground at the very bottom (winter.css keeps room for it), instead of staying
+  // window-sized and ending up behind the panel (user, Dec 9).
+  function fitWinterScene() {
+    const ws = document.getElementById('welcomeScreen'); if (!ws) return;
+    ws.style.removeProperty('--wn-page-h');
+    if (!isWinter() || !ws.classList.contains('has-learn-review')) return;
+    const h = ws.scrollHeight; // measured with the scene back at the window's height
+    if (h > ws.clientHeight + 1) ws.style.setProperty('--wn-page-h', h + 'px');
+  }
+  const winterFitRO = 'ResizeObserver' in window ? new ResizeObserver(() => fitWinterScene()) : null;
   function winterDecorate() {
     if (!root.classList.contains('knox-winter')) return; // only built when a Winter look is on
     const host = document.getElementById('welcomeScreen') || document.getElementById('home');
     if (host && !host.querySelector(':scope > .wn-deco')) {
       host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${W_CLOUDS}${W_CLOUDS_R}${W_GROUND}</div>`);
+    }
+    if (host?.id === 'welcomeScreen' && winterFitRO && !host.dataset.wnFit) {
+      host.dataset.wnFit = '1';
+      winterFitRO.observe(host);
+      const review = document.getElementById('learnReviewPanel'); if (review) winterFitRO.observe(review);
     }
     const col = document.getElementById('chatColumn'); // behind the chat (winter.css shows it once you've asked something)
     if (col && !col.querySelector(':scope > .wn-chat-snow')) col.insertAdjacentHTML('afterbegin', `<div class="wn-chat-snow" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 22)}</div></div>`);

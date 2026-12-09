@@ -39,6 +39,14 @@ html.knox-winter .thinking-dot:nth-child(3), html.knox-winter .fc-dots span:nth-
 html.knox-winter .wn-deco { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 html.knox-winter #welcomeScreen > .wn-deco, html.knox-winter #home > .wn-deco { position: absolute !important; inset: 0 !important; z-index: 0 !important; margin: 0 !important; width: auto !important; height: auto !important; }
 html.knox-winter #welcomeScreen > :not(.wn-deco), html.knox-winter #home > :not(.wn-deco) { position: relative; z-index: 1; }
+/* Learn's "Review from your lessons" panel: the page keeps room at the bottom for the
+   ground, and the scene covers the whole scrolling page (theme.js sets --wn-page-h), so
+   the panel never sits on the hills, sled or snowman, open or closed. */
+html.knox-winter #welcomeScreen.has-learn-review { padding-bottom: 164px; }
+html.knox-winter #welcomeScreen.has-learn-review > .wn-deco { bottom: auto !important; height: var(--wn-page-h, 100%) !important; }
+@media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
+  html.knox-winter #welcomeScreen.has-learn-review { padding-bottom: 118px; }
+}
 
 /* Snow */
 .wn-snow { position: absolute; inset: 0; overflow: hidden; }
