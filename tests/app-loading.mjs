@@ -167,3 +167,18 @@ test('Flames and the study bar open at once from a copy kept on this device (per
   assert.match(html, /if \(b\.resetsAt && b\.resetsAt <= Date\.now\(\)\) return \{ \.\.\.b, used: 0, left: b\.cap, pct: 100, resetsAt: 0, canBoost: false \};/, 'a refill while away shows full');
   assert.match(html, /window\._knoxBar = null; forgetBar\(\);/, 'no bar on this plan: nothing kept');
 });
+
+test('January notes and legal pages cover everything in the update', () => {
+  const up = readFileSync(new URL('../updates.html', import.meta.url), 'utf8'), terms = readFileSync(new URL('../terms.html', import.meta.url), 'utf8'), privacy = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  const jan = up.slice(up.indexOf('January 1, 2027'), up.indexOf('December 1, 2026'));
+  for (const s of ['Your free question shows as a bar too', 'your flames and study bar show up right away', 'flashcard edit boxes grow as you type', 'the upload button shows a file icon', 'Snow while you chat', '3 new simulations', 'Full screen graphing', 'through February 7'])
+    assert.ok(jan.includes(s), s);
+  assert.match(terms, /Last updated: January 2027/);
+  assert.match(terms, /Flame Fest, the Knox Advent Calendar or Knox's Board Game \(for example, a week of Mega Knox, or 3 days of Mega Knox for beating Rook\)/);
+  assert.match(terms, /multiple accounts \(including inviting your own accounts\)/);
+  assert.match(terms, /A hidden safety limit applies during a Rush Hour and on Mega Knox/, 'Mega fair use');
+  assert.match(privacy, /Last updated: January 2027/);
+  assert.match(privacy, /<span class="highlight">Invites<\/span>/);
+  assert.match(privacy, /Quick loading<\/span> — a copy of your study bar, your Flames and Board Game progress and your Learn review topics/);
+  assert.doesNotMatch(privacy, /daily question count|seasonal one like Christmas|your Knox Plus perks/);
+});
