@@ -2639,7 +2639,7 @@ test('Knox makes: a worksheet Knox won’t write gives the day’s use back', as
   assert.equal(store.get('users/u1/usage/make').worksheet, 0);
 });
 
-test('Mega Knox fair use: 300 questions a day, starting over at the student\'s own midnight', async () => {
+test('Mega Knox and Knox Plus fair use: 300 questions a day, starting over at the student\'s own midnight', async () => {
   const { db, store } = memoryDb();
   const handler = await load('api/ask.js', { db, fetch: askFetch() });
   store.set('users/u1', { plan: 'max' });
@@ -2678,12 +2678,17 @@ test('Mega Knox fair use: 300 questions a day, starting over at the student\'s o
   assert.equal(res.code, 429);
   assert.match(res.body.message, /all caught up for now — more opens back up in about/);
 
-  // Knox Plus keeps its 3-hour line only.
+  // Knox Plus on the fair-use path (bought before Dec 1, in January) has the same day line.
   store.set('users/u1', { plan: 'super', comped: true });
   store.set('users/u1/usage/rolling', { log: Array.from({ length: 1200 }, (_, i) => now - 20 * H + i) });
   res = await ask();
-  assert.equal(res.code, 200);
+  assert.equal(res.code, 200, 'yesterday\'s questions don\'t count');
   assert.equal(store.get('users/u1/usage/rolling').log.length, 1);
+  assert.equal(saved().days[today], 1);
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 } });
+  res = await ask();
+  assert.equal(res.code, 429);
+  assert.match(res.body.message, /all caught up for today\. More opens back up tomorrow!/);
 });
 
 // ── Discord bot: a linked member uses the same Knox credits as the website ──

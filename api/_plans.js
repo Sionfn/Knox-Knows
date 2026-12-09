@@ -52,7 +52,11 @@ export const isPaidTier = tier => tier === "plus" || tier === "mega";
 // paid plans; same AI for everyone).
 export const LIMITS = {
   free: { deckCards: 10, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 0,    learnTurns: 20 },
-  plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 500,  learnTurns: 30 },
+  // Knox Plus gets the same hidden 300-a-day line (user, Dec 9 2026). In January it only
+  // reaches Plus from before Dec 1 (until it renews; yearly plans can run most of 2027) —
+  // newer Plus uses the study bar instead. Without it, a shared or scripted account could
+  // ask 500 every 3 hours, around the clock.
+  plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 500,  askPerDay: 300, learnTurns: 30 },
   // Mega Knox's hidden fair-use line: 300 questions a day, starting over at the student's
   // own midnight (user, Dec 9 2026; was 1,000 in any 24 hours from Dec 7). The heaviest real
   // student asks about 50 a day, so nobody studying notices; a shared or scripted account

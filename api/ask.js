@@ -98,10 +98,10 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null, loca
   }
   // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
   const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
-  // Mega Knox also has a day line (Dec 9: 300 a day). It starts over at the student's own
-  // midnight: the app sends its date, and the server takes it only within a day of real
+  // Both paid plans also have a day line (Dec 9: 300 a day). It starts over at the student's
+  // own midnight: the app sends its date, and the server takes it only within a day of real
   // time (studyDay). Counted per date, so switching dates back and forth can't reset it.
-  const DAY_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPerDay : 0;
+  const DAY_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPerDay : tier === 'paid' ? LIMITS.plus.askPerDay : 0;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
   const now = Date.now();
 

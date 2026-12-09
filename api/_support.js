@@ -36,7 +36,7 @@ const BAR_FACTS = `January 2027 update (these facts replace any older ones about
 - The study bar: on Free and Knox Plus, anything that uses Knox's AI takes part of the study bar, sized by how much work the answer took. A typed question uses about 1–8% (quick ones 1–3%), one photo 6–9%, several photos 10–15%, a PDF/Word/PowerPoint file 6–12%, a web search adds 2%, a flashcard deck 10% (12% from photos or notes), Quiz me 3% once, Knox building a simulation 6%.
 - Free: small talk, the Calculator and graphing, playing simulations, studying flashcards, Community and replies inside a Learn lesson.
 - The bar refills completely 5 hours after the first question of a session. If any bar is left, a question always goes through.
-- Knox Plus has 5 times the Free bar. Mega Knox has no bar (a hidden fair-use safety limit only stops bots and abuse).
+- Knox Plus has 5 times the Free bar. Mega Knox has no bar, and neither does Knox Plus bought before December 1, 2026 until it renews (both have a hidden fair-use safety limit that only stops bots and abuse).
 - Boosts: everyone gets 2 every Monday, saves up to 4; a Boost refills the whole bar right away. Tap the study bar in the sidebar to use one.
 - Rush Hours: earned (every 7 days of streak, events like Knox's Board Game, invites); save up to 3; for 60 minutes nothing uses the bar.
 - Knox's Board Game (January 1 – February 7): race Rook the raccoon to space 50; studying earns rolls; open it from the dice button in the sidebar.
