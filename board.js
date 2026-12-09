@@ -177,7 +177,7 @@
     const canRoll = s.rolls > 0 && !s.finished && s.open;
     body.innerHTML = `
       <div class="brd-head">
-        <div class="brd-head-row"><span class="brd-badge">${ic('die')} January event</span><button type="button" class="brd-rules-btn" data-rules>${ic('book')} Rules</button></div>
+        <div class="brd-head-row"><span class="brd-badge">${ic('die')} January event</span><button type="button" class="brd-rules-btn" data-rules>${ic('book')} How to play</button></div>
         <h2 id="brdTitle">Race Rook to <span>the finish.</span></h2>
         <p>Study to earn dice rolls. Beat Rook to space ${s.spaces} for <b>${esc(s.beatRookPrize.label)}</b>. If he wins, he takes back your board gifts!</p>
       </div>
@@ -331,6 +331,10 @@
     const head = late ? `Welcome to the race! +${n} rolls` : d.boardComeback ? `Welcome back! +${n} rolls` : n > 1 ? `You earned ${n} dice rolls!` : 'You earned a dice roll!';
     const sub = late ? `Including ${late} catch-up roll${late === 1 ? '' : 's'} for joining late` : d.boardComeback ? 'A bonus roll for coming back' : 'Tap to roll on the board';
     el.innerHTML = `${ic('die')}<span><b>${esc(head)}</b><small>${esc(sub)}</small></span>`;
+    // Just above the Ask Knox box (the question was asked there), so it never covers typing or Send.
+    const box = document.getElementById('inputOuter')?.getBoundingClientRect();
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    el.style.setProperty('--brd-above', box && box.height ? Math.round((innerHeight - box.top) / z + 12) + 'px' : '22px');
     requestAnimationFrame(() => el.classList.add('show'));
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 7000);
   }

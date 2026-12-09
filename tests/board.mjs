@@ -164,3 +164,13 @@ test('the board opens instantly: the last board is saved per account and shown w
   // "You won a Boost", not "You won A Boost".
   assert.match(board, /won \? p\.label\.replace\(\/\^A \/, 'a '\) : p\.label/);
 });
+
+test('How to play is a real button, and the roll notice sits above the Ask Knox box (never over it)', () => {
+  const board = src('board.js'), css = src('board.css');
+  assert.match(board, /<button type="button" class="brd-rules-btn" data-rules>\$\{ic\('book'\)\} How to play<\/button>/);
+  assert.match(css, /\.brd-rules-btn \{[^}]*background: var\(--brd\); border: 2px solid var\(--brd-d\); box-shadow: 0 3px 0 var\(--brd-d\); color: #fff;/);
+  assert.match(board, /el\.style\.setProperty\('--brd-above', box && box\.height \? Math\.round\(\(innerHeight - box\.top\) \/ z \+ 12\) \+ 'px' : '22px'\)/);
+  assert.match(css, /\.brd-earned \{\s*position: fixed; left: 50%; bottom: var\(--brd-above, 22px\);/);
+  // The notice says what kind of rolls these are.
+  assert.match(board, /Welcome to the race! \+\$\{n\} rolls/); assert.match(board, /Welcome back! \+\$\{n\} rolls/);
+});

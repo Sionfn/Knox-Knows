@@ -16,13 +16,17 @@ html[data-theme="dark"] .brd-card { --brd-l: color-mix(in srgb, #7C3AED 22%, var
 }
 html[data-theme="dark"] .brd-badge { color: #C4B5FD; }
 .brd-head-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* "How to play": a real button (user, Dec 9: "Rules" read like a label), not another tag. */
 .brd-rules-btn {
-  display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  background: var(--surface); border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border); color: var(--text);
-  font: inherit; font-size: 13px; font-weight: 900;
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 12px; cursor: pointer;
+  background: var(--brd); border: 2px solid var(--brd-d); box-shadow: 0 3px 0 var(--brd-d); color: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 900;
 }
-.brd-rules-btn:hover, .brd-rules-btn:focus-visible { border-color: var(--brd); outline: none; }
-.brd-rules-btn:active { transform: translateY(2px); box-shadow: none; }
+.brd-rules-btn .kk-ic { filter: brightness(0) invert(1); }
+.brd-rules-btn::after { content: '›'; font-size: 17px; line-height: 1; margin-left: 1px; }
+.brd-rules-btn:hover { background: #6D28D9; }
+.brd-rules-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--brd) 40%, transparent); outline-offset: 2px; }
+.brd-rules-btn:active { transform: translateY(3px); box-shadow: none; }
 .brd-head h2 { margin: 10px 0 6px; font-size: clamp(28px, 5.6vw, 38px); font-weight: 900; line-height: 1.02; letter-spacing: -.02em; color: var(--text); }
 .brd-head h2 span { color: var(--brd); }
 html[data-theme="dark"] .brd-head h2 span { color: #A78BFA; }
@@ -184,9 +188,10 @@ html[data-theme="dark"] .brd-rookwon { background: color-mix(in srgb, #8A9099 16
   .brd-pips i { width: 9px; height: 9px; }
 }
 
-/* "You earned a dice roll!" — tap it to open the board */
+/* "You earned a dice roll!" — tap it to open the board. It sits just above the
+   Ask Knox box (board.js sets --brd-above), never over it. */
 .brd-earned {
-  position: fixed; left: 50%; bottom: 22px; z-index: 10030; display: flex; align-items: center; gap: 10px;
+  position: fixed; left: 50%; bottom: var(--brd-above, 22px); z-index: 10030; display: flex; align-items: center; gap: 10px;
   padding: 10px 16px 10px 12px; border-radius: 18px; cursor: pointer; text-align: left;
   background: #7C3AED; color: #fff; border: 2px solid #5B21B6; box-shadow: 0 4px 0 #4C1D95, 0 10px 28px rgba(0,0,0,.25);
   font: inherit; opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: opacity .3s, transform .3s;
