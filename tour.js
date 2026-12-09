@@ -18,7 +18,7 @@
 //
 // January 2027: the guide goes to each part for you. The spotlight slides
 // from one spot to the next, a step can open what it's showing (the study bar
-// panel, the profile menu, the look picker) and close it again, "📍" says where
+// panel, the profile menu, the look picker) and close it again, the pin chip says where
 // that part lives so it's easy to find later, and a "tap" step lets the
 // student press the lit-up part itself.
 (function () {
@@ -329,7 +329,7 @@
       card.classList.toggle('kt-has-vid', !!s.video);
       const dots = list.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
       card.innerHTML = `<button type="button" class="kt-x" aria-label="Close the tour">×</button>
-        ${s.where ? `<div class="kt-where"><span aria-hidden="true">📍</span>${esc(s.where)}</div>` : ''}
+        ${s.where ? `<div class="kt-where">${window.KI ? window.KI('pin') : ''}${esc(s.where)}</div>` : ''}
         <div class="kt-head"><span class="kt-icon">${s.icon || ''}</span><h2 id="ktTitle">${s.title}</h2></div>
         <p>${esc(s.text)}</p>
         ${s.video ? `<div class="kt-vid" data-state="paused">

@@ -138,3 +138,11 @@ test('Winter: the Learn review panel never sits on the hills, sled or snowman', 
   assert.match(js, /function fitWinterScene\(\) \{[\s\S]*?ws\.style\.removeProperty\('--wn-page-h'\);[\s\S]*?if \(h > ws\.clientHeight \+ 1\) ws\.style\.setProperty\('--wn-page-h', h \+ 'px'\);/);
   assert.match(js, /winterFitRO\.observe\(host\);\s*const review = document\.getElementById\('learnReviewPanel'\); if \(review\) winterFitRO\.observe\(review\);/);
 });
+
+test('Tour "where it lives" chips use Knox\'s pin icon, not the system pin emoji', () => {
+  const tour = readFileSync(new URL('../tour.js', import.meta.url), 'utf8'), icons = readFileSync(new URL('../knox-icons.js', import.meta.url), 'utf8');
+  assert.match(tour, /<div class="kt-where">\$\{window\.KI \? window\.KI\('pin'\) : ''\}\$\{esc\(s\.where\)\}<\/div>/);
+  assert.doesNotMatch(tour, /📍|📌/);
+  assert.match(icons, /pin: '<path d="M20 10c0 5\.5-8 12-8 12s-8-6\.5-8-12a8 8 0 0 1 16 0Z"\/><circle cx="12" cy="10" r="3"\/>'/);
+  assert.match(icons, /'📍': 'pin', '📌': 'pin'/, 'any pin emoji elsewhere swaps to the Knox pin too');
+});

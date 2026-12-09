@@ -53,7 +53,7 @@
 .kt-ghost:hover { border-color: var(--kt); }
 
 /* ── January 2027 guide ──────────────────────────────────────────────────────
-   One spotlight that slides from part to part, a "📍 where it lives" chip, and
+   One spotlight that slides from part to part, a "where it lives" chip (Knox pin icon), and
    "tap" steps where the lit-up part can be pressed (a pulsing dot marks it). */
 .kt-layer[data-color="pink"] { --kt: #E23D93; --kt-dark: #B5246F; --kt-light: #FFE6F2; }
 .kt-spot { transition: left .45s cubic-bezier(.4,0,.2,1), top .45s cubic-bezier(.4,0,.2,1), width .45s cubic-bezier(.4,0,.2,1), height .45s cubic-bezier(.4,0,.2,1), opacity .2s; }
@@ -66,6 +66,7 @@
 .kt-card.kt-center { transition: opacity .15s; }
 .kt-card.kt-moving { opacity: .55; }
 .kt-where { display: inline-flex; align-items: center; gap: 5px; margin: 0 36px 10px 0; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--kt-light); border: 1.5px solid color-mix(in srgb, var(--kt) 45%, transparent); color: var(--kt-dark); font-size: 11.5px; font-weight: 900; line-height: 1.2; }
+.kt-where .kk-ic { width: 13px; height: 13px; flex: 0 0 auto; stroke-width: 2.6; } /* Knox's own pin icon, not the system emoji */
 html[data-theme="dark"] .kt-where { background: color-mix(in srgb, var(--kt) 18%, var(--surface)); color: var(--text); }
 .kt-main { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .kt-tap-ic { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: ktDot 1.3s ease-out infinite; }

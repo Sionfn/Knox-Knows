@@ -22,6 +22,7 @@
     math: '<path d="M4 20 20 4v16Z"/><path d="M20 14h-3M20 17h-2M14 20v-3M11 20v-2"/>',
     leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5-6"/>',
     globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    pin: '<path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
     rocket: '<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2Z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>',
     spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15v4M17 17h4M5 3v3M3.5 4.5h3"/>',
@@ -142,7 +143,7 @@
     '✏': 'pencil', '☀': 'sun', '🌙': 'moon', '🧮': 'calc', '🎛': 'sim', '💰': 'tag', '⏰': 'clock', '🔒': 'lock', '🆓': 'spark',
     '💻': 'device', '❓': 'quiz', '🦊': 'fox', '🟢': 'flameGreen', '🌌': 'flamePurple', '⏱': 'clock', '📒': 'book', '☑': 'choices', '💬': 'ask',
     '💸': 'card', '✋': 'xcircle', '🔎': 'search', '🙋': 'person', '👀': 'eye', '🎒': 'cap', '✅': 'check', '🔤': 'choices', '🧩': 'match',
-    '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'die', '🔗': 'link', '♥': 'heartRed',
+    '✍': 'pencil', '⌨': 'keyboard', '🎟': 'ticket', '🐾': 'paw', '💳': 'card', '❌': 'xcircle', '😕': 'frown', '✂': 'scissors', '🎲': 'die', '🔗': 'link', '📍': 'pin', '📌': 'pin', '♥': 'heartRed',
     '🃏': 'cards', '🍪': 'cookie', '🔑': 'lock', '⏳': 'clock', '📧': 'mail', '📈': 'chart', '🎃': 'pumpkin',
   };
   // Line icons get a color of their own where there's no better one around.
