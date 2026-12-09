@@ -156,7 +156,7 @@
   function build(el) {
     el.dataset.ready = '1';
     const p = parse(el.dataset.sim);
-    // The real Simulation Lab sim (all 22), when the Lab is on the page.
+    // The real Simulation Lab sim (every one), when the Lab is on the page.
     if (p && window.knoxSimLab?.mini && window.knoxSimLab.templates.includes(p.type)) { try { if (window.knoxSimLab.mini(el, p.type, p.vals)) return; } catch (e) { console.error('Lab sim card:', e); } }
     const make = p && TEMPLATES[p.type];
     if (!make) { el.remove(); return; }

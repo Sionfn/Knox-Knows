@@ -49,6 +49,47 @@
   const itemOpts = Object.entries(ITEMS).map(([k, v]) => [k, v[0]]);
   const DROPS = { ball: ['Ball', .01, '#FF8A3D'], rock: ['Rock', .002, '#8C8C8C'], apple: ['Apple', .006, '#E5383B'], skydiver: ['Skydiver', .004, '#1CB0F6'], feather: ['Feather', 1.5, '#FFE7A8'] };
   const MOVERS = ['car', 'runner', 'person', 'train', 'bike', 'plane', 'boat', 'dog', 'bus', 'truck'];
+  // Punnett squares (January): [name, letter, dominant look, recessive look,
+  // dominant color, recessive color, in-between look, in-between color].
+  // "In between" is for incomplete dominance (red × white snapdragons → pink).
+  const TRAITS = {
+    pea: ['Pea color', 'Y', 'yellow', 'green', '#FFC800', '#1FA45A', 'yellow-green', '#A8CF3A'],
+    shape: ['Pea shape', 'R', 'round', 'wrinkled', '#FF8A3D', '#A560F2', 'half-wrinkled', '#D2759A'],
+    height: ['Plant height', 'T', 'tall', 'short', '#1CB0F6', '#FF8A3D', 'medium', '#8FA0A8'],
+    flower: ['Flower color', 'F', 'red', 'white', '#E5383B', '#D9D2C8', 'pink', '#FF8FB8'],
+    fur: ['Fur color', 'B', 'black', 'brown', '#3C3C3C', '#A0622D', 'dark brown', '#6E4A2F'],
+  };
+  const TRAIT_OPTS = Object.entries(TRAITS).map(([k, v]) => [k, `${v[0]} (${v[2]} / ${v[3]})`]);
+  // 2 dominant copies → YY, 1 → Yy, 0 → yy.
+  const geno = (tr, n) => n >= 2 ? tr[1] + tr[1] : n === 1 ? tr[1] + tr[1].toLowerCase() : tr[1].toLowerCase().repeat(2);
+  const trait2Of = s => s.trait2 !== s.trait && TRAITS[s.trait2] ? s.trait2 : s.trait === 'shape' ? 'pea' : 'shape';
+  const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  // The bell curve (January). With a lean (skew) it's a skew-normal, shifted and
+  // stretched so the mean and SD stay exactly what the sliders say.
+  const erf = x => { const s = Math.sign(x), a = Math.abs(x), t = 1 / (1 + .3275911 * a); return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-a * a)); };
+  const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+  function bell(s) {
+    const a = s.skew || 0, d = a / Math.sqrt(1 + a * a), w = s.sd / Math.sqrt(1 - 2 * d * d / Math.PI), xi = s.mean - w * d * Math.sqrt(2 / Math.PI);
+    const pdf = x => { const z = (x - xi) / w; return 2 / w * Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * Phi(a * z); };
+    let cdf = x => Phi((x - s.mean) / s.sd), median = s.mean;
+    if (a) { // no neat formula when it leans: add up the area in small slices
+      const lo = s.mean - 7 * s.sd, hi = s.mean + 7 * s.sd, M = 1400, dx = (hi - lo) / M, cum = [0];
+      for (let i = 1; i <= M; i++) cum.push(cum[i - 1] + (pdf(lo + (i - 1) * dx) + pdf(lo + i * dx)) / 2 * dx);
+      const tot = cum[M] || 1;
+      cdf = x => { if (x <= lo) return 0; if (x >= hi) return 1; const f = (x - lo) / dx, i = Math.floor(f); return (cum[i] + (cum[Math.min(M, i + 1)] - cum[i]) * (f - i)) / tot; };
+      const i = cum.findIndex(v => v / tot >= .5), p0 = cum[i - 1] / tot, p1 = cum[i] / tot; median = lo + (i - 1 + (.5 - p0) / ((p1 - p0) || 1)) * dx;
+    }
+    // A random value (Box–Muller, plus the lean).
+    const draw1 = R => { const u = Math.sqrt(-2 * Math.log(1 - R())), v = 2 * Math.PI * R(), z0 = u * Math.cos(v), z1 = u * Math.sin(v); return xi + w * (d * Math.abs(z0) + Math.sqrt(1 - d * d) * z1); };
+    return { pdf, cdf, median, draw1 };
+  }
+  // A box on a ramp (January): every force, and whether friction can hold it.
+  function rampForces(s) {
+    const gv = (PLANETS[s.planet] || PLANETS.earth)[0], th = s.angle * Math.PI / 180, W = s.mass * gv, along = W * Math.sin(th), N = W * Math.cos(th), fmax = s.mu * N;
+    const drive = along - s.push, moves = Math.abs(drive) > fmax + 1e-9, dir = moves ? Math.sign(drive) : 0; // + = down the ramp
+    const fr = moves ? -dir * fmax : -drive, a = moves ? (Math.abs(drive) - fmax) / s.mass : 0, T = a > 0 ? Math.sqrt(2 * s.len / a) : Infinity;
+    return { gv, th, W, along, N, fmax, drive, moves, dir, fr, a, T, crit: Math.atan(s.mu) * 180 / Math.PI };
+  }
 
   // A nice 1/2/5 step whose labels are at least `minPx` apart (small cards get fewer labels).
   const labelStep = (pxPerUnit, minPx = 44) => { if (!(pxPerUnit > 0)) return 1; let st = 10 ** Math.floor(Math.log10(minPx / pxPerUnit)); for (const m of [1, 2, 5, 10]) if (st * m * pxPerUnit >= minPx) return st * m; return st * 10; };
@@ -591,7 +632,7 @@
       },
     },
     probability: {
-      group: 'Chance', icon: 'coin', free: true, title: 'Coins & dice', blurb: 'Do results match the odds?', anim: true,
+      group: 'Chance', icon: 'coin', free: true, title: 'Coins & dice', blurb: 'Do results match the odds?', anim: true, reroll: true,
       params: [select('kind', 'Flip or roll', [['coin', 'A coin'], ['die', 'One die'], ['twodice', 'Two dice (add them)']], 'coin', false), range('trials', 'How many times', 10, 5000, 10, 100),
         toggle('expect', 'Show what to expect', true), select('pace', 'Speed', [['fast', 'Fast'], ['slow', 'Slow, one at a time']], 'fast')],
       presets: [['10 coin flips', { kind: 'coin', trials: 10 }], ['1000 coin flips', { kind: 'coin', trials: 1000 }], ['Two dice ×500', { kind: 'twodice', trials: 500 }]],
@@ -741,6 +782,185 @@
         return out;
       },
     },
+    punnett: {
+      group: 'Biology', icon: 'dna', title: 'Punnett squares', blurb: 'Two parents’ genes: what are the odds?', anim: true, reroll: true,
+      params: [select('trait', 'Trait', TRAIT_OPTS, 'pea', false),
+        { ...range('p1', 'Parent 1', 0, 2, 1, 1), txt: (v, s) => geno(TRAITS[s.trait] || TRAITS.pea, v) },
+        { ...range('p2', 'Parent 2', 0, 2, 1, 1), txt: (v, s) => geno(TRAITS[s.trait] || TRAITS.pea, v) },
+        range('kids', 'Offspring to breed', 4, 400, 4, 16),
+        toggle('blend', 'Incomplete dominance (one of each looks in between, like pink flowers)', false, false),
+        toggle('two', 'Add a second trait (a 4 × 4 square)', false, false),
+        select('trait2', 'Second trait', TRAIT_OPTS, 'shape'),
+        { ...range('q1', 'Parent 1, second trait', 0, 2, 1, 1, '', true), txt: (v, s) => geno(TRAITS[trait2Of(s)], v), show: s => s.two },
+        { ...range('q2', 'Parent 2, second trait', 0, 2, 1, 1, '', true), txt: (v, s) => geno(TRAITS[trait2Of(s)], v), show: s => s.two }],
+      presets: [['Mendel’s peas (Yy × Yy)', { trait: 'pea', p1: 1, p2: 1 }], ['Test cross (Yy × yy)', { trait: 'pea', p1: 1, p2: 0 }], ['Pink snapdragons', { trait: 'flower', blend: true, p1: 1, p2: 1 }], ['Two traits (9 : 3 : 3 : 1)', { trait: 'pea', two: true, trait2: 'shape', p1: 1, p2: 1, q1: 1, q2: 1 }]],
+      duration: s => clamp(s.kids * .04, 1.5, 8),
+      // Every box of the square: its genotype and its look (0 dominant, 1 recessive, 2 in between) for each trait.
+      cross(s) {
+        const A = TRAITS[s.trait] || TRAITS.pea, B = s.two ? TRAITS[trait2Of(s)] : null;
+        const al = (tr, n) => n >= 2 ? [tr[1], tr[1]] : n === 1 ? [tr[1], tr[1].toLowerCase()] : [tr[1].toLowerCase(), tr[1].toLowerCase()];
+        const gam = (n, m) => B ? al(A, n).flatMap(x => al(B, m).map(y => x + y)) : al(A, n);
+        const g1 = gam(s.p1, s.q1), g2 = gam(s.p2, s.q2), pair = (x, y) => x <= y ? x + y : y + x, up = ch => ch !== ch.toLowerCase();
+        const look = (x, y) => { const n = up(x) + up(y); return n === 0 ? 1 : n === 1 && s.blend ? 2 : 0; };
+        const box = (x, y) => ({ text: B ? pair(x[0], y[0]) + pair(x[1], y[1]) : pair(x, y), looks: B ? [look(x[0], y[0]), look(x[1], y[1])] : [look(x, y)] });
+        const name = l => l.map((k, i) => (i ? B : A)[[2, 3, 6][k]]).join(' & '), color = (tr, k) => tr[[4, 5, 7][k]];
+        return { A, B, g1, g2, box, name, color };
+      },
+      draw(g, s, c, t) {
+        const X = this.cross(s), { A, B, g1, g2 } = X, N = g1.length, R = rng(c.seed || 7);
+        const cross = B ? `${geno(A, s.p1)}${geno(B, s.q1)} × ${geno(A, s.p2)}${geno(B, s.q2)}` : `${geno(A, s.p1)} × ${geno(A, s.p2)}`;
+        // Count the looks in the square (each box is an equal chance).
+        const kinds = new Map(), genos = new Map();
+        for (const x of g1) for (const y of g2) { const b = X.box(x, y), k = b.looks.join('-'); kinds.set(k, (kinds.get(k) || 0) + 1); genos.set(b.text, (genos.get(b.text) || 0) + 1); }
+        const rank = k => k.split('-').map(n => [0, 2, 1][n]).join(''), order = [...kinds.keys()].sort((p, q) => rank(p).localeCompare(rank(q))), total = N * N;
+        // Breed the offspring: one random copy of each gene from each parent.
+        const done = t == null ? s.kids : Math.floor(clamp(t / this.duration(s), 0, 1) * s.kids), bred = new Map();
+        for (let i = 0; i < done; i++) { const b = X.box(g1[Math.floor(R() * N)], g2[Math.floor(R() * N)]).looks.join('-'); bred.set(b, (bred.get(b) || 0) + 1); }
+        const swatch = (x, y, r, key) => { const ks = key.split('-').map(Number); g.save(); if (c.ghost) { g.fillStyle = c.light; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore(); return; }
+          ks.forEach((k, i) => { g.fillStyle = X.color(i ? B : A, k); g.beginPath(); if (ks.length === 1) g.arc(x, y, r, 0, Math.PI * 2); else { g.moveTo(x, y); g.arc(x, y, r, i ? -Math.PI / 2 : Math.PI / 2, i ? Math.PI / 2 : Math.PI * 1.5); } g.fill(); });
+          g.strokeStyle = c.axis; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.restore(); };
+        // The square: parent 1's copies down the side, parent 2's across the top.
+        const side = Math.max(60, Math.min(c.h - 20, c.w * (c.w < 420 ? .56 : .46))), cell = side / (N + 1), gx = 10, gy = (c.h - side) / 2;
+        const fs = clamp(cell * (B ? .24 : .34), 8, 20);
+        if (!c.ghost) {
+          g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = `900 ${Math.round(fs * .8)}px Nunito, system-ui, sans-serif`; g.fillStyle = c.light; g.fillText('×', gx + cell / 2, gy + cell / 2);
+          for (let i = 0; i < N; i++) {
+            g.font = `900 ${Math.round(fs)}px Nunito, system-ui, sans-serif`;
+            g.fillStyle = c.orange; g.fillText(g1[i], gx + cell / 2, gy + cell * (i + 1.5));
+            g.fillStyle = c.blue; g.fillText(g2[i], gx + cell * (i + 1.5), gy + cell / 2);
+          }
+          for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+            const b = X.box(g1[i], g2[j]), x = gx + cell * (j + 1), y = gy + cell * (i + 1);
+            b.looks.forEach((k, n) => { g.globalAlpha = .38; g.fillStyle = X.color(n ? B : A, k); g.fillRect(x + (B ? n * cell / 2 : 0), y, B ? cell / 2 : cell, cell); });
+            g.globalAlpha = 1; g.strokeStyle = c.axis; g.lineWidth = 1.5; g.strokeRect(x, y, cell, cell);
+            g.fillStyle = c.text; g.font = `900 ${Math.round(fs)}px Nunito, system-ui, sans-serif`; g.fillText(b.text, x + cell / 2, y + cell / 2 + 1);
+          }
+          g.restore();
+        }
+        // Beside it: each look's chance, and how the bred babies came out.
+        const px = gx + side + 18, pw = c.w - px - 12, rows = order.slice(0, 6), rh = Math.min(44, (c.h - 46) / Math.max(rows.length, 1));
+        if (pw >= 110) {
+          label(g, c, cross, px, 16, c.text, 'left', 15);
+          rows.forEach((k, i) => {
+            const y = 40 + i * rh, exp = kinds.get(k) / total, got = done ? (bred.get(k) || 0) / done : 0;
+            swatch(px + 9, y + 6, 8, k);
+            label(g, c, `${X.name(k.split('-').map(Number))} · ${fmt(exp * 100, 1)}%`, px + 23, y + 6, c.text, 'left', 11);
+            if (!c.ghost && rh >= 26) {
+              const by = y + 16, bw = pw - 4;
+              g.save(); g.fillStyle = c.grid; rr(g, px, by, bw, 8, 4); g.fill();
+              if (got) { g.fillStyle = X.color(A, Number(k.split('-')[0])); rr(g, px, by, Math.max(8, bw * got), 8, 4); g.fill(); }
+              g.strokeStyle = c.text; g.lineWidth = 2; g.beginPath(); g.moveTo(px + bw * exp, by - 3); g.lineTo(px + bw * exp, by + 11); g.stroke(); g.restore();
+            }
+          });
+          if (done) label(g, c, `${done} bred · bar = bred, line = odds`, px, Math.min(c.h - 10, 40 + rows.length * rh + 4), c.light, 'left', 10);
+        }
+        const ratio = (() => { const n = order.map(k => kinds.get(k)), d = n.reduce(gcd); return n.map(v => v / d).join(' : '); })();
+        const gRatio = B ? '' : ` → ${[...genos.keys()].sort().map(k => `${genos.get(k)} ${k}`).join(' : ')}`;
+        return `${cross}${gRatio} · looks: ${order.map(k => `${fmt(kinds.get(k) / total * 100, 1)}% ${X.name(k.split('-').map(Number))}`).join(', ')}${order.length > 1 ? ` (${ratio})` : ''}${done ? ` · ${done} bred: ${order.map(k => `${bred.get(k) || 0} ${X.name(k.split('-').map(Number))}`).join(', ')}` : ''} · each box is a 1 in ${total} chance — more offspring get closer to the odds`;
+      },
+    },
+    normal: {
+      group: 'Chance', icon: 'chart', title: 'Bell curve', blurb: 'Mean, spread, z-scores and the 68–95–99.7 rule', anim: true, reroll: true,
+      params: [range('mean', 'Average (mean)', -100, 1600, .1, 70), range('sd', 'Spread (standard deviation)', .1, 400, .1, 10),
+        select('shade', 'Shade', [['1sd', 'Within 1 SD (about 68%)'], ['2sd', 'Within 2 SD (about 95%)'], ['3sd', 'Within 3 SD (about 99.7%)'], ['below', 'Below a value'], ['above', 'Above a value'], ['between', 'Between two values'], ['none', 'Nothing']], '1sd', false),
+        { ...range('x1', 'Value', -2000, 3200, .1, 85), span: s => [s.mean - 4 * s.sd, s.mean + 4 * s.sd], show: s => ['below', 'above', 'between'].includes(s.shade) },
+        { ...range('x2', 'Second value', -2000, 3200, .1, 95), span: s => [s.mean - 4 * s.sd, s.mean + 4 * s.sd], show: s => s.shade === 'between' },
+        range('n', 'Random sample (people)', 0, 2000, 10, 200),
+        range('skew', 'Lean (skew): − tail to the left, + tail to the right', -6, 6, .5, 0, '', true),
+        toggle('hist', 'Show the sample as bars', true), toggle('marks', 'Mark each standard deviation', true)],
+      presets: [['Test scores', { mean: 75, sd: 8, shade: 'above', x1: 90 }], ['IQ scores', { mean: 100, sd: 15, shade: '2sd' }], ['Heights (cm)', { mean: 170, sd: 7, shade: 'between', x1: 160, x2: 180 }], ['Incomes (lean right)', { mean: 60, sd: 25, skew: 4, shade: 'none' }]],
+      duration: s => s.n ? clamp(s.n / 250, 1.5, 6) : 1,
+      // The shaded part: [from, to] and the share of everyone inside it.
+      area(s, b = bell(s)) {
+        const k = { '1sd': 1, '2sd': 2, '3sd': 3 }[s.shade], lo = s.mean - 9 * s.sd, hi = s.mean + 9 * s.sd;
+        const [p, q] = k ? [s.mean - k * s.sd, s.mean + k * s.sd] : s.shade === 'below' ? [lo, s.x1] : s.shade === 'above' ? [s.x1, hi] : s.shade === 'between' ? [Math.min(s.x1, s.x2), Math.max(s.x1, s.x2)] : [0, 0];
+        return { from: p, to: q, share: s.shade === 'none' ? 0 : b.cdf(q) - b.cdf(p) };
+      },
+      draw(g, s, c, t) {
+        const b = bell(s), A = this.area(s, b), x0 = s.mean - 4 * s.sd, x1 = s.mean + 4 * s.sd, L = 14, Rx = c.w - 14, T = 28, B = c.h - 28;
+        const X = x => L + (x - x0) / (x1 - x0) * (Rx - L);
+        // The sample: n random people, sorted into bars half an SD wide.
+        const done = t == null ? s.n : Math.floor(clamp(t / this.duration(s), 0, 1) * s.n), R = rng(c.seed || 7), bw = s.sd / 2, bins = Array(16).fill(0), vals = [];
+        for (let i = 0; i < done; i++) { const v = b.draw1(R); vals.push(v); const k = Math.floor((v - x0) / bw); if (k >= 0 && k < 16) bins[k]++; }
+        let top = 0; for (let i = 0; i <= 200; i++) top = Math.max(top, b.pdf(x0 + (x1 - x0) * i / 200));
+        if (s.hist && done) top = Math.max(top, ...bins.map(n => n / (done * bw)));
+        const Y = y => B - y / (top * 1.12) * (B - T);
+        // Shading under the curve.
+        if (s.shade !== 'none' && !c.ghost) {
+          const p = clamp(A.from, x0, x1), q = clamp(A.to, x0, x1);
+          if (q > p) { g.save(); g.fillStyle = s.shade === 'above' || s.shade === 'below' || s.shade === 'between' ? 'rgba(255,107,0,.22)' : 'rgba(28,176,246,.22)'; g.beginPath(); g.moveTo(X(p), B); for (let i = 0; i <= 120; i++) { const x = p + (q - p) * i / 120; g.lineTo(X(x), Y(b.pdf(x))); } g.lineTo(X(q), B); g.closePath(); g.fill(); g.restore(); }
+        }
+        if (s.hist && done && !c.ghost) { g.save(); g.fillStyle = 'rgba(165,96,242,.28)'; g.strokeStyle = 'rgba(165,96,242,.55)'; g.lineWidth = 1; bins.forEach((n, i) => { if (!n) return; const h = n / (done * bw), xa = X(x0 + i * bw) + 1, xb = X(x0 + (i + 1) * bw) - 1; g.fillRect(xa, Y(h), xb - xa, B - Y(h)); g.strokeRect(xa, Y(h), xb - xa, B - Y(h)); }); g.restore(); }
+        // The axis, the SD marks and the numbers under them.
+        g.save(); g.strokeStyle = c.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(L, B); g.lineTo(Rx, B); g.stroke(); g.restore();
+        const ticks = s.marks ? [-3, -2, -1, 0, 1, 2, 3] : [-2, 0, 2];
+        for (const k of ticks) {
+          const x = X(s.mean + k * s.sd);
+          if (s.marks && k && !c.ghost) { g.save(); g.setLineDash([4, 5]); g.strokeStyle = c.grid; g.lineWidth = 2; g.beginPath(); g.moveTo(x, T); g.lineTo(x, B); g.stroke(); g.restore(); label(g, c, `${k > 0 ? '+' : '−'}${Math.abs(k)} SD`, x, T - 8, c.light, 'center', 10); }
+          if (c.w > 360 || k % 2 === 0 || !s.marks) label(g, c, fmt(s.mean + k * s.sd, 1), x, B + 12, k ? c.light : c.text, 'center', 11);
+        }
+        // The curve, the mean (and the median when it leans), the value lines.
+        g.save(); g.strokeStyle = c.ghost ? c.light : c.purple; g.lineWidth = 3.5; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= 300; i++) { const x = x0 + (x1 - x0) * i / 300; i ? g.lineTo(X(x), Y(b.pdf(x))) : g.moveTo(X(x), Y(b.pdf(x))); } g.stroke(); g.restore();
+        if (!c.ghost) {
+          g.save(); g.strokeStyle = c.text; g.lineWidth = 2; g.beginPath(); g.moveTo(X(s.mean), T + 6); g.lineTo(X(s.mean), B); g.stroke(); g.restore();
+          if (s.skew) { g.save(); g.setLineDash([6, 4]); g.strokeStyle = c.green; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(b.median), T + 6); g.lineTo(X(b.median), B); g.stroke(); g.restore();
+            const right = b.median < s.mean; label(g, c, 'median', X(b.median) + (right ? -4 : 4), T + 12, c.green, right ? 'right' : 'left', 11); label(g, c, 'mean', X(s.mean) + (right ? 4 : -4), T + 12, c.text, right ? 'left' : 'right', 11); }
+          for (const [k, on] of [['x1', ['below', 'above', 'between'].includes(s.shade)], ['x2', s.shade === 'between']]) if (on && s[k] >= x0 && s[k] <= x1) { g.save(); g.strokeStyle = c.orange; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(s[k]), T + 6); g.lineTo(X(s[k]), B); g.stroke(); g.restore(); }
+          if (s.shade !== 'none' && A.share > 0) { const mid = clamp((Math.max(A.from, x0) + Math.min(A.to, x1)) / 2, x0, x1); label(g, c, `${fmt(A.share * 100, 1)}%`, X(mid), Math.max(T + 26, Y(b.pdf(mid)) - 14), s.shade.endsWith('sd') ? c.blue : c.orange, 'center', 15); }
+        }
+        // The readout.
+        const pct = v => fmt(v * 100, 1) + '%', z = v => fmt((v - s.mean) / s.sd, 2);
+        let out = `Mean ${fmt(s.mean, 1)}, SD ${fmt(s.sd, 1)}`;
+        if (s.shade.endsWith('sd')) out += ` · ${pct(A.share)} of values are within ${s.shade[0]} SD (${fmt(A.from, 1)} to ${fmt(A.to, 1)})`;
+        else if (s.shade === 'below') out += ` · ${pct(A.share)} are below ${fmt(s.x1, 1)} (z = ${z(s.x1)}), so it's about the ${ordinal(clamp(Math.round(A.share * 100), 1, 99))} percentile`;
+        else if (s.shade === 'above') out += ` · ${pct(A.share)} are above ${fmt(s.x1, 1)} (z = ${z(s.x1)})`;
+        else if (s.shade === 'between') out += ` · ${pct(A.share)} are between ${fmt(A.from, 1)} and ${fmt(A.to, 1)} (z = ${z(A.from)} to ${z(A.to)})`;
+        if (s.skew) out += ` · it leans ${s.skew > 0 ? 'right' : 'left'}: the long tail pulls the mean ${s.skew > 0 ? 'up' : 'down'} to ${fmt(s.mean, 1)}, but the median is ${fmt(b.median, 1)}`;
+        if (done > 1) { const m = vals.reduce((p, v) => p + v, 0) / done, sd = Math.sqrt(vals.reduce((p, v) => p + (v - m) ** 2, 0) / (done - 1)); out += ` · random sample of ${done}: mean ${fmt(m, 1)}, SD ${fmt(sd, 1)}`; }
+        return out;
+      },
+    },
+    ramp: {
+      group: 'Physics', icon: 'up', title: 'Ramp & friction', blurb: 'Forces on a slope: will it slide?', anim: true,
+      params: [range('angle', 'Ramp angle', 0, 80, 1, 30, '°'), range('mass', 'Mass', .1, 100, .1, 5, 'kg'), range('mu', 'Friction (μ)', 0, 1.5, .01, .2), range('push', 'Push up the ramp', 0, 1000, 1, 0, 'N'),
+        range('len', 'Ramp length', 1, 50, .5, 10, 'm', true), select('planet', 'Planet', planetOpts, 'earth'),
+        toggle('fbd', 'Show the force arrows', true), toggle('split', 'Split gravity into two parts (along and into the ramp)', true)],
+      presets: [['Icy hill (μ = 0.05)', { angle: 20, mu: .05 }], ['Sticky ramp (stays put)', { angle: 25, mu: .6 }], ['Push a crate up', { angle: 20, mass: 40, mu: .3, push: 300 }], ['On the Moon', { planet: 'moon', angle: 35, mu: .1 }]],
+      duration(s) { const f = rampForces(s); return f.moves ? clamp(f.T, .6, 12) : 2; },
+      draw(g, s, c, t) {
+        const f = rampForces(s), th = f.th, cos = Math.cos(th), sin = Math.sin(th);
+        // The ramp, as big as fits: from the top-left corner down to the bottom right.
+        const pl = 26, pr = 26, pt = 30, pb = 28, W = c.w - pl - pr, H = c.h - pt - pb, k = Math.min(W / Math.max(cos, .05), H / Math.max(sin, .05));
+        const x0 = pl + (W - k * cos) / 2, yb = pt + H, P0 = [x0, yb - k * sin], P1 = [x0 + k * cos, yb];
+        if (!c.ghost) {
+          g.save(); g.fillStyle = c.ground; g.fillRect(0, yb, c.w, c.h - yb); g.strokeStyle = c.axis; g.lineWidth = 2; g.beginPath(); g.moveTo(0, yb); g.lineTo(c.w, yb); g.stroke();
+          g.fillStyle = c.cliff; g.beginPath(); g.moveTo(P0[0], P0[1]); g.lineTo(P1[0], P1[1]); g.lineTo(x0, yb); g.closePath(); g.fill(); g.stroke();
+          if (s.angle > 0) { const r = Math.min(34, k * cos * .3); g.beginPath(); g.arc(P1[0], P1[1], r, Math.PI, Math.PI + th); g.stroke(); label(g, c, `${fmt(s.angle, 0)}°`, P1[0] - (r + 16) * Math.cos(th / 2), P1[1] - (r + 10) * Math.sin(th / 2) - 2, c.text, 'center', 12); }
+          g.restore();
+        }
+        // Where the box is: it starts at the top (sliding down) or the bottom (pushed up).
+        const now = t == null ? 0 : t, went = f.moves ? clamp(.5 * f.a * now * now / s.len, 0, 1) : 0, d = !f.moves ? .5 : f.dir > 0 ? .1 + .8 * went : .9 - .8 * went;
+        const bs = clamp(Math.min(c.w, c.h) * .14, 22, 46), n = [sin, -cos], u = [cos, sin], C = [P0[0] + u[0] * d * k + n[0] * bs / 2, P0[1] + u[1] * d * k + n[1] * bs / 2];
+        g.save(); g.translate(C[0], C[1]); g.rotate(th); g.fillStyle = c.ghost ? c.light : '#FF8A3D'; g.strokeStyle = c.ghost ? c.light : '#B84A00'; g.lineWidth = 2.5; rr(g, -bs / 2, -bs / 2, bs, bs, 5); g.fill(); g.stroke(); g.restore();
+        if (bs >= 30) label(g, c, `${fmt(s.mass, 1)} kg`, C[0], C[1], '#FFFFFF', 'center', 10);
+        // The forces, drawn to scale from the middle of the box.
+        if (s.fbd && !c.ghost) {
+          const big = Math.max(f.W, s.push, 1e-9), sc = clamp(Math.min(c.w, c.h) * .3, 36, 110) / big, at = (v, len) => [C[0] + v[0] * len * sc, C[1] + v[1] * len * sc];
+          const tag = (p, text, col, dx = 0, dy = 0) => label(g, c, text, p[0] + dx, p[1] + dy, col, 'center', 11);
+          if (s.split && f.W > 0) { g.save(); g.setLineDash([5, 4]); g.globalAlpha = .6; const a1 = at(u, f.along), a2 = at([-n[0], -n[1]], f.N); arrow(g, C[0], C[1], a1[0], a1[1], c.red); arrow(g, C[0], C[1], a2[0], a2[1], c.red); g.restore();
+            if (f.along * sc > 26) tag(at(u, f.along), 'mg sin θ', c.red, 14, 10); if (f.N * sc > 26 && s.angle >= 12) tag(at([-n[0], -n[1]], f.N), 'mg cos θ', c.red, -26, 6); }
+          const w = at([0, 1], f.W); arrow(g, C[0], C[1], w[0], w[1], c.red); tag(w, `gravity ${fmt(f.W, 1)} N`, c.red, 0, 10);
+          if (f.N * sc > 4) { const p = at(n, f.N); arrow(g, C[0], C[1], p[0], p[1], c.blue); tag(p, `normal ${fmt(f.N, 1)} N`, c.blue, 0, -10); }
+          if (Math.abs(f.fr) * sc > 4) { const p = at(u, f.fr); arrow(g, C[0], C[1], p[0], p[1], c.green); tag(p, `friction ${fmt(Math.abs(f.fr), 1)} N`, c.green, f.fr < 0 ? -10 : 10, -10); }
+          if (s.push * sc > 4) { const p = at([-u[0], -u[1]], s.push); arrow(g, C[0], C[1], p[0], p[1], c.purple); tag(p, `push ${fmt(s.push, 0)} N`, c.purple, -8, -12); }
+        }
+        const head = `Gravity ${fmt(f.W, 1)} N: ${fmt(f.along, 1)} N along the ramp, ${fmt(f.N, 1)} N into it (so the normal force is ${fmt(f.N, 1)} N) · friction can hold up to μN = ${fmt(f.fmax, 1)} N`;
+        if (!f.moves) return `${head} · it stays put${s.push ? ' (the push, gravity and friction balance)' : ''} · ${s.push ? '' : `with μ = ${fmt(s.mu)} it starts to slide above ${fmt(f.crit, 1)}° (where tan θ = μ)`}`.replace(/ · $/, '');
+        const v = f.a * Math.min(now, f.T);
+        return `${head} · it ${f.dir > 0 ? 'slides down' : 'speeds up the ramp'}: a = net force ÷ mass = ${fmt(f.a, 2)} m/s² · it covers the ${fmt(s.len, 1)} m ramp in ${fmt(f.T, 2)} s, reaching ${fmt(f.a * f.T, 2)} m/s${t != null && now < f.T ? ` (now ${fmt(v, 2)} m/s)` : ''}`;
+      },
+    },
   };
   // ── Data tables (copy into a spreadsheet for a lab report) ──
   const every = (m, n = 25) => { const out = [], step = Math.max(m.end / n, 1 / 60); for (let t = 0; t <= m.end + 1e-9; t += step) out.push(m.at(t)); return out; };
@@ -756,6 +976,9 @@
     else for (let i = 1; i <= 12; i++) { const b = s.b * i / 6; rows.push([fmt(s.a, 2), fmt(b, 2), fmt(Math.hypot(s.a, b), 2)]); }
     return { head: ['Leg a' + u, 'Leg b' + u, 'Long side c' + u], rows }; };
   T.population.table = s => { const r = s.rate / 100, rows = [[0, fmt(s.start, 0), fmt(s.start, 0)]]; let p = s.start, e = s.start; for (let y = 1; y <= s.years; y++) { p += r * p * (1 - p / s.capacity); e *= 1 + r; rows.push([y, fmt(p, 0), fmt(e, 0)]); } return { head: ['Generation', 'With food & space limits', 'Unlimited'], rows }; };
+  T.punnett.table = function (s) { const X = this.cross(s), cnt = new Map(), look = new Map(); for (const x of X.g1) for (const y of X.g2) { const b = X.box(x, y); cnt.set(b.text, (cnt.get(b.text) || 0) + 1); look.set(b.text, X.name(b.looks)); } const tot = X.g1.length * X.g2.length; return { head: ['Genotype', `Boxes (of ${tot})`, 'Chance', 'Looks'], rows: [...cnt.keys()].sort().map(k => [k, cnt.get(k), fmt(cnt.get(k) / tot * 100, 2) + '%', look.get(k)]) }; };
+  T.normal.table = s => { const b = bell(s), rows = []; for (let i = -6; i <= 6; i++) { const z = i / 2, v = s.mean + z * s.sd; rows.push([fmt(v, 2), fmt(z, 1), fmt(b.cdf(v) * 100, 2) + '%', fmt((1 - b.cdf(v)) * 100, 2) + '%']); } return { head: ['Value', 'z-score', 'Below it', 'Above it'], rows }; };
+  T.ramp.table = s => { const rows = []; for (let a = 0; a <= 80; a += 5) { const f = rampForces({ ...s, angle: a }); rows.push([a, fmt(f.along, 2), fmt(f.fmax, 2), f.moves ? (f.dir > 0 ? '' : '−') + fmt(f.a, 2) : '0 (stays put)']); } return { head: ['Angle (°)', 'Gravity along the ramp (N)', 'Friction can hold (N)', 'Acceleration down the ramp (m/s²)'], rows }; };
   T.motion.table = s => { const catchT = s.b > s.a ? s.head / (s.b - s.a) : 4, end = catchT * 1.3, rows = []; for (let i = 0; i <= 20; i++) { const t = end * i / 20; rows.push([fmt(t, 2), fmt(s.head + s.a * t, 2), fmt(s.b * t, 2), fmt(s.head + s.a * t - s.b * t, 2)]); } return { head: [`Time (${s.time})`, `A (${s.unit})`, `B (${s.unit})`, 'Gap'], rows }; };
 
   // ── Challenges: goals checked live as you move things (done ones are kept on this device).
@@ -786,6 +1009,16 @@
     orbit: [['Make an orbit that takes 1 year', s => s.speed < Math.SQRT2 && near(Math.sqrt(Math.pow(s.dist / (2 - s.speed * s.speed), 3) / s.star), 1, .03)], ['Make the planet escape the star', s => s.speed >= Math.SQRT2]],
     seasons: [['Find a place and day where the noon sun is straight overhead', s => near(90 - Math.abs(s.lat - s.tilt * Math.sin(2 * Math.PI * (284 + s.day) / 365)), 90, .6)], ['Find a day with 24 hours of daylight', s => { const D = s.tilt * Math.sin(2 * Math.PI * (284 + s.day) / 365) * Math.PI / 180; return -Math.tan(s.lat * Math.PI / 180) * Math.tan(D) <= -1; }]],
     supply: [['Make the price settle at $50 (±1)', s => near(s.d0 - s.ds * (s.d0 - s.s0) / (s.ds + s.ss), 50, 1)], ['Make more than 80 sell', s => (s.d0 - s.s0) / (s.ds + s.ss) > 80]],
+    punnett: [['Make every offspring show the dominant look, with one parent carrying a recessive copy', s => !s.two && !s.blend && Math.max(s.p1, s.p2) === 2 && Math.min(s.p1, s.p2) < 2],
+      ['Find a cross that gives a 1 : 1 ratio of looks', s => !s.two && !s.blend && s.p1 + s.p2 === 1],
+      ['Turn on incomplete dominance and get a 1 : 2 : 1 ratio of looks', s => !s.two && s.blend && s.p1 === 1 && s.p2 === 1],
+      ['Get Mendel’s famous 9 : 3 : 3 : 1 with two traits', s => s.two && !s.blend && s.p1 === 1 && s.p2 === 1 && s.q1 === 1 && s.q2 === 1]],
+    normal: [['Find the score only 2.5% of people beat', s => s.shade === 'above' && near(T.normal.area(s).share, .025, .002)],
+      ['Make a test where 95% of students score between 60 and 100', s => near(bell(s).cdf(100) - bell(s).cdf(60), .95, .005)],
+      ['Make the median land below the mean', s => bell(s).median < s.mean - s.sd * .02]],
+    ramp: [['With μ = 0.3 and no push, find the steepest angle where the box stays put', s => near(s.mu, .3, 1e-9) && !s.push && Math.tan(s.angle * D) <= .3 && Math.tan((s.angle + 1) * D) > .3],
+      ['On Earth with no friction, make it slide at half of g (4.9 m/s²)', s => s.planet === 'earth' && !s.mu && !s.push && near(9.81 * Math.sin(s.angle * D), 4.905, .01)],
+      ['With no friction, push a 10 kg box so it stays still on a 30° ramp (±1 N)', s => !s.mu && near(s.mass, 10, 1e-9) && s.angle === 30 && near(s.push, 10 * (PLANETS[s.planet] || PLANETS.earth)[0] * .5, 1)]],
     probability: [['Flip a coin 1000 times or more', s => s.kind === 'coin' && s.trials >= 1000], ['Roll two dice 500 times and look for the most common sum', s => s.kind === 'twodice' && s.trials >= 500]],
     population: [['Make it reach half its capacity by generation 10', s => { const r = s.rate / 100; let p = s.start; for (let y = 1; y <= 10; y++) p += r * p * (1 - p / s.capacity); return s.logistic && p >= s.capacity / 2; }], ['Turn off the limit and pass 1,000,000', s => !s.logistic && s.start * Math.pow(1 + s.rate / 100, s.years) > 1e6]],
   };
@@ -794,7 +1027,7 @@
   const markDone = id => { const d = doneSet(); d.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); } catch (_) {} };
 
   const GROUPS = ['Math', 'Physics', 'Chemistry', 'Earth', 'Money', 'Chance', 'Biology'];
-  const ORDER = ['equation', 'projectile', 'line', 'parabola', 'triangle', 'fraction', 'interest', 'probability', 'freefall', 'pendulum', 'spring', 'motion', 'ohm', 'sine', 'exponential', 'unitcircle', 'population', 'gas', 'ph', 'wave', 'orbit', 'seasons', 'supply'];
+  const ORDER = ['equation', 'projectile', 'line', 'parabola', 'triangle', 'fraction', 'interest', 'probability', 'freefall', 'pendulum', 'spring', 'motion', 'ohm', 'sine', 'exponential', 'unitcircle', 'population', 'gas', 'ph', 'wave', 'orbit', 'seasons', 'supply', 'punnett', 'normal', 'ramp'];
   const COMMON = [range('speedx', 'Playback speed', .25, 3, .25, 1, '×', true), toggle('grid', 'Show the grid', true), toggle('labels', 'Show labels and numbers', true)];
   const paramsOf = id => [...T[id].params, ...COMMON.filter(p => p.k !== 'speedx' || T[id].anim)];
   const defaults = id => Object.fromEntries(paramsOf(id).map(p => [p.k, p.v]));
@@ -813,7 +1046,9 @@
     return s;
   }
   const canUse = id => T[id].free || paid();
-  const unitFmt = (p, v) => p.unit === '$' ? '$' + fmt(v) : fmt(v) + (p.unit ? (/^[°%×]/.test(p.unit) ? '' : ' ') + p.unit : '');
+  // txt: a range shown as words (Punnett: 0/1/2 → yy/Yy/YY). span: a range whose ends follow other settings (the bell curve's values stay within 4 SD).
+  const lim = (p, s) => { if (!p.span) return [p.min, p.max]; const q = v => clamp(Math.round(v / p.step) * p.step, p.min, p.max); return p.span(s).map(q); };
+  const unitFmt = (p, v, s) => p.txt ? p.txt(v, s || {}) : p.unit === '$' ? '$' + fmt(v) : fmt(v) + (p.unit ? (/^[°%×]/.test(p.unit) ? '' : ' ') + p.unit : '');
 
   // ── Saved sims (this device, per account) ────────────────────────────────
   const saveKey = () => 'knoxSimLab.v1:' + (window.currentUser?.uid || 'guest');
@@ -827,7 +1062,7 @@
   const planTag = t => t === 'mega' ? '<span class="fc-plus-tag mega">💎 Mega</span>' : '<span class="fc-plus-tag">⚡ Plus</span>';
   let pendingUpsell = null; // a plan note that stays while you're on the page
   let host = null, tab = 'home', editor = null, buildBusy = false, buildMsg = '', lastPrompt = '', buildCtl = null;
-  const EXAMPLES = ['A soccer ball kicked at 25 m/s off a 30 m cliff', 'Dropping a feather and a rock on the Moon', 'Saving $50 a month at 7% for 30 years', 'Rolling two dice 1000 times', 'Where y = 2x + 1 and y = -x + 7 cross', 'A 3 m pendulum on Mars', 'How fast rabbits grow with limited food'];
+  const EXAMPLES = ['A soccer ball kicked at 25 m/s off a 30 m cliff', 'Dropping a feather and a rock on the Moon', 'Saving $50 a month at 7% for 30 years', 'Rolling two dice 1000 times', 'Where y = 2x + 1 and y = -x + 7 cross', 'A 3 m pendulum on Mars', 'How fast rabbits grow with limited food', 'Crossing two Yy pea plants', 'Test scores with a mean of 75 and SD of 8', 'A 10 kg box on a 30° ramp with friction'];
   // Like Flashcards: coming back to Simulations starts on the Lab home (fresh),
   // and anything you'd lose — a sim Knox just built, or your own scene with
   // changes — asks before you leave it.
@@ -1262,8 +1497,8 @@
     const sliders = paramsOf(id).filter(p => p.type === 'range' && !p.more && p.k !== 'speedx' && (!p.show || p.show(s))).slice(0, 4);
     el.innerHTML = fill(`<div class="ksim-head"><span class="ksim-badge" aria-hidden="true">${ki(def.icon, false)}</span><span><b>Try it yourself</b><small>${esc(meta.title || def.title)}</small></span></div>
       <canvas class="ksim-canvas" role="img"></canvas><p class="ksim-readout" aria-live="polite"></p>
-      ${sliders.length ? `<div class="ksim-controls">${sliders.map(p => `<label class="ksim-slider"><span><span>${esc(p.label)}</span><b data-out="${p.k}"></b></span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${s[p.k]}" data-k="${p.k}"></label>`).join('')}</div>` : ''}
-      <div class="ksim-actions">${def.anim ? `<button type="button" class="ksim-play">${PI.play} Play</button>` : ''}${id === 'probability' ? `<button type="button" class="ksim-reset ksim-reroll">${PI.dice} New run</button>` : ''}<button type="button" class="ksim-reset ksim-back">${PI.restart} Reset</button><button type="button" class="ksim-lab">Open in Lab →</button></div>`);
+      ${sliders.length ? `<div class="ksim-controls">${sliders.map(p => `<label class="ksim-slider"><span><span>${esc(p.label)}</span><b data-out="${p.k}"></b></span><input type="range" min="${lim(p, s)[0]}" max="${lim(p, s)[1]}" step="${p.step}" value="${s[p.k]}" data-k="${p.k}"></label>`).join('')}</div>` : ''}
+      <div class="ksim-actions">${def.anim ? `<button type="button" class="ksim-play">${PI.play} Play</button>` : ''}${def.reroll ? `<button type="button" class="ksim-reset ksim-reroll">${PI.dice} New run</button>` : ''}<button type="button" class="ksim-reset ksim-back">${PI.restart} Reset</button><button type="button" class="ksim-lab">Open in Lab →</button></div>`);
     const canvas = el.querySelector('canvas'), g = canvas.getContext('2d'), out = el.querySelector('.ksim-readout'), playBtn = el.querySelector('.ksim-play');
     let seed = (Math.random() * 1e9) | 0;
     let t = def.anim ? 0 : null, playing = false, raf = 0, last = 0;
@@ -1280,7 +1515,7 @@
       let text = '';
       try { text = def.draw.call(def, g, s, { w, h, s, seed, ...simColors() }, t) || ''; } catch (_) { text = 'That setup can’t be drawn — try different numbers.'; }
       out.textContent = text; canvas.setAttribute('aria-label', def.title + '. ' + text);
-      for (const p of sliders) { const o = el.querySelector(`[data-out="${p.k}"]`); if (o) o.textContent = unitFmt(p, s[p.k]); el.querySelector(`[data-k="${p.k}"]`)?.style.setProperty('--p', (100 * (s[p.k] - p.min) / (p.max - p.min)) + '%'); }
+      for (const p of sliders) { const o = el.querySelector(`[data-out="${p.k}"]`); if (o) o.textContent = unitFmt(p, s[p.k], s); const i = el.querySelector(`[data-k="${p.k}"]`), [lo, hi] = lim(p, s); if (!i) continue; if (p.span) { i.min = lo; i.max = hi; i.value = s[p.k]; } i.style.setProperty('--p', clamp(100 * (s[p.k] - lo) / ((hi - lo) || 1), 0, 100) + '%'); }
     }
     function frame(now) {
       if (!el.isConnected) { playing = false; return; }
@@ -1315,7 +1550,7 @@
       const hide = p.show && !p.show(s) ? ' hidden' : '';
       if (p.type === 'toggle') return `<label class="sl-toggle${lock ? ' locked' : ''}"><input type="checkbox" data-k="${p.k}"${v ? ' checked' : ''}${lock ? ' disabled' : ''}><span class="sl-sw" aria-hidden="true"></span><span>${esc(p.label)}</span></label>`;
       if (p.type === 'select') return `<label class="sl-field${lock ? ' locked' : ''}"><span>${esc(p.label)}</span><select class="kx-select" data-k="${p.k}"${lock ? ' disabled' : ''}>${p.options.map(([o, n]) => `<option value="${o}"${o === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-      return `<label class="sl-field${lock ? ' locked' : ''}"${hide}><span>${esc(p.label)} <output data-out="${p.k}">${esc(unitFmt(p, v))}</output></span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}"${lock ? ' disabled' : ''}></label>`;
+      return `<label class="sl-field${lock ? ' locked' : ''}"${hide}><span>${esc(p.label)} <output data-out="${p.k}">${esc(unitFmt(p, v, s))}</output></span><input type="range" data-k="${p.k}" min="${lim(p, s)[0]}" max="${lim(p, s)[1]}" step="${p.step}" value="${v}"${lock ? ' disabled' : ''}></label>`;
     };
     const presets = def.presets || [];
     const shareBtn = `<span class="sl-menu-wrap">${B(`Share <svg class="sl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`, `data-menu="share"${meta.community ? ' data-nopub="1"' : ''} aria-haspopup="menu" aria-expanded="false"`, 'small')}</span>`;
@@ -1324,7 +1559,7 @@
       ${topbar(fromCard ? `<span class="sl-backs">${B('← Back to answer', `data-answer data-from="${fromCard.closest?.('.msg-knox-bubble')?.querySelector('.knox-response-heading.learn') || document.body.classList.contains('knox-learn-mode') ? 'learn' : 'ask'}"`, 'ghost sl-back-ans')}${B(backLabel(), 'data-back', 'ghost')}</span>` : B(backLabel(), 'data-back', 'ghost'), `${shareBtn}${B('Save', 'data-save', 'primary small')}`)}
       <div class="sl-main">
         <div class="sl-stage sl-box"><canvas class="sl-canvas" aria-label="${esc(def.title)} simulation"></canvas>
-          <div class="sl-play">${def.anim ? `${B(`${PI.play} Play`, 'data-play', 'primary small sl-playbtn')}${B(`${PI.restart} Restart`, 'data-restart', 'small')}` : ''}${id === 'probability' ? B(`${PI.dice} New run`, 'data-reroll', 'small') : ''}${B('Randomize', 'data-random', 'small')}${B('Reset', 'data-reset', 'small')}${def.table ? B('Data table', 'data-table', 'small') : ''}${B(`<span>Compare</span>${tier() === 'mega' ? '' : '<span class="fc-plus-tag mega" title="Mega Knox">💎 Mega</span>'}`, `data-compare aria-pressed="${!!ghost}"`, 'small' + (tier() === 'mega' ? '' : ' locked') + (ghost ? ' sl-on' : ''))}</div>
+          <div class="sl-play">${def.anim ? `${B(`${PI.play} Play`, 'data-play', 'primary small sl-playbtn')}${B(`${PI.restart} Restart`, 'data-restart', 'small')}` : ''}${def.reroll ? B(`${PI.dice} New run`, 'data-reroll', 'small') : ''}${B('Randomize', 'data-random', 'small')}${B('Reset', 'data-reset', 'small')}${def.table ? B('Data table', 'data-table', 'small') : ''}${B(`<span>Compare</span>${tier() === 'mega' ? '' : '<span class="fc-plus-tag mega" title="Mega Knox">💎 Mega</span>'}`, `data-compare aria-pressed="${!!ghost}"`, 'small' + (tier() === 'mega' ? '' : ' locked') + (ghost ? ' sl-on' : ''))}</div>
           ${B(PI.full, 'data-full aria-label="Full screen" title="Full screen"', 'small sl-icon-btn sl-full')}
           <p class="sl-readout" aria-live="polite"></p><div class="sb-table" hidden></div></div>
         <div class="sl-controls sl-box">
@@ -1388,8 +1623,8 @@
     function syncControls() {
       for (const p of params) {
         const el = host.querySelector(`[data-k="${p.k}"]`); if (!el) continue;
-        if (p.type === 'toggle') el.checked = !!s[p.k]; else el.value = s[p.k];
-        const o = host.querySelector(`[data-out="${p.k}"]`); if (o) o.textContent = unitFmt(p, s[p.k]);
+        if (p.type === 'toggle') el.checked = !!s[p.k]; else { if (p.span) [el.min, el.max] = lim(p, s); el.value = s[p.k]; }
+        const o = host.querySelector(`[data-out="${p.k}"]`); if (o) o.textContent = unitFmt(p, s[p.k], s);
       }
       window.knoxSelect?.refresh(host);
       refreshShown();
@@ -1400,7 +1635,9 @@
       const p = params.find(x => x.k === k);
       s[k] = p.type === 'toggle' ? e.target.checked : p.type === 'select' || p.type === 'text' ? e.target.value : Number(e.target.value);
       if (p.type === 'text' || p.type === 'select') refreshShown(); // e.g. Right triangles: Find → b swaps the c slider in
-      const o = host.querySelector(`[data-out="${k}"]`); if (o) o.textContent = unitFmt(p, s[k]);
+      const o = host.querySelector(`[data-out="${k}"]`); if (o) o.textContent = unitFmt(p, s[k], s);
+      // Ranges that follow this setting (their ends or their words), like the bell curve's values or a Punnett parent's letters.
+      for (const q of params) if (q.k !== k && q.type === 'range' && (q.span || q.txt)) { const el = host.querySelector(`[data-k="${q.k}"]`); if (el && q.span) { [el.min, el.max] = lim(q, s); el.value = s[q.k]; } const oq = host.querySelector(`[data-out="${q.k}"]`); if (oq) oq.textContent = unitFmt(q, s[q.k], s); }
       if (def.anim && !playing && k !== 'speedx') t = def.loop ? t : dur(); // the new result right away
       draw();
     };
@@ -1419,7 +1656,7 @@
         else if (b.matches('[data-restart]')) { t = 0; setPlaying(true); }
         else if (b.matches('[data-reroll]')) { seed = (Math.random() * 1e9) | 0; t = 0; setPlaying(true); }
         else if (b.matches('[data-reset]')) { Object.assign(s, defaults(id)); syncControls(); t = def.anim ? 0 : null; draw(); if (def.anim) setPlaying(true); }
-        else if (b.matches('[data-random]')) { for (const p of basic) if (p.type === 'range' && (!p.show || p.show(s))) s[p.k] = clamp(Math.round((p.min + Math.random() * (p.max - p.min)) / p.step) * p.step, p.min, p.max); syncControls(); t = def.anim ? 0 : null; draw(); if (def.anim) setPlaying(true); }
+        else if (b.matches('[data-random]')) { for (const p of basic) if (p.type === 'range' && (!p.show || p.show(s))) { const [lo, hi] = lim(p, s); s[p.k] = clamp(Math.round((lo + Math.random() * (hi - lo)) / p.step) * p.step, lo, hi); } syncControls(); t = def.anim ? 0 : null; draw(); if (def.anim) setPlaying(true); }
         else if (b.matches('[data-preset]') && !paid() && Object.keys(def.presets[+b.dataset.preset][1]).some(k => more.some(p => p.k === k))) { upsell('plus', 'That one uses More settings (other planets, air, cliffs…) — they come with ⚡ Knox Plus.'); }
         else if (b.matches('[data-preset]')) { Object.assign(s, defaults(id), cleanValues(id, def.presets[+b.dataset.preset][1])); syncControls(); t = def.anim ? 0 : null; draw(); if (def.anim) setPlaying(true); }
         else if (b.matches('[data-more]')) {

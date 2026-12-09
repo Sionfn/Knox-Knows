@@ -8,7 +8,7 @@ const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('Simulation Lab: the server catalog and the Lab have the same simulations and the same free starter set', () => {
   const lab = src('simlab.js');
   const ids = [...lab.matchAll(/^    ([a-z]+): \{\n      group:/gm)].map(m => m[1]);
-  assert.equal(ids.length, 23);
+  assert.equal(ids.length, 26);
   assert.deepEqual([...ids].sort(), SIM_CATALOG.map(s => s[0]).sort());
   const freeLab = ids.filter(id => new RegExp(`^    ${id}: \\{\\n      group: '[A-Za-z]+', icon: '[a-zA-Z]+', free: true`, 'm').test(lab)).sort();
   assert.deepEqual(freeLab, SIM_CATALOG.filter(s => s[1]).map(s => s[0]).sort());
@@ -131,4 +131,24 @@ test('Right triangles: a Lab sim for the Pythagorean theorem (ladders, ramps, mi
   // Changing Find swaps the b and c sliders (select changes re-check which settings show).
   assert.match(lab, /if \(p\.type === 'text' \|\| p\.type === 'select'\) refreshShown\(\);/);
   assert.match(src('knox-icons.js'), /triangle: '<path d="M4 20h16V4Z"\/>/);
+});
+
+test('January sims: Punnett squares, the bell curve and the ramp — in the Lab, the catalog, Learn, with challenges and data tables', async () => {
+  const lab = src('simlab.js'), { SIM_CATALOG } = await import('../api/_sim-build.js'), learn = src('api/_learn-output.js');
+  for (const id of ['punnett', 'normal', 'ramp']) {
+    assert.ok(SIM_CATALOG.some(s => s[0] === id && s[1] === false), id + ' is in the catalog (Plus, like most)');
+    assert.match(lab, new RegExp(`^    ${id}: \\[\\['`, 'm'), id + ' has challenges');
+    assert.match(lab, new RegExp(`T\\.${id}\\.table = `), id + ' has a data table');
+    assert.match(learn, new RegExp(`\\|${id}[|)]`), id + ' works in Learn');
+  }
+  assert.match(lab, /'supply', 'punnett', 'normal', 'ramp'\];/);
+  // Punnett parents are sliders shown as letters (yy / Yy / YY); the bell curve's values stay within 4 SD of the mean.
+  assert.match(lab, /const geno = \(tr, n\) => n >= 2 \?/);
+  assert.match(lab, /txt: \(v, s\) => geno\(TRAITS\[s\.trait\] \|\| TRAITS\.pea, v\)/);
+  assert.match(lab, /span: s => \[s\.mean - 4 \* s\.sd, s\.mean \+ 4 \* s\.sd\]/);
+  assert.match(lab, /const unitFmt = \(p, v, s\) => p\.txt \? p\.txt\(v, s \|\| \{\}\)/);
+  assert.match(lab, /min="\$\{lim\(p, s\)\[0\]\}" max="\$\{lim\(p, s\)\[1\]\}"/);
+  // "New run" for every sim with random results, not just coins and dice.
+  assert.equal((lab.match(/reroll: true/g) || []).length, 3);
+  assert.doesNotMatch(lab, /id === 'probability' \?/);
 });
