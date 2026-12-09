@@ -112,3 +112,12 @@ test('Ask Knox upload button shows a file, not a camera (it takes photos, PDFs, 
   assert.match(btn, /class="upload-file-ic"/);
   assert.doesNotMatch(btn, /<circle/);
 });
+
+test('Candy Cane Flame 3D peek: still stripes (no tearing), no sway, a plain red edge behind, no stacked haze', () => {
+  const css = readFileSync(new URL('../flamefest.css', import.meta.url), 'utf8');
+  assert.match(css, /\.fp-layer \.candy-flame \{ filter: none; will-change: auto; \}/);
+  assert.match(css, /\.fp-layer \.candy-flame :is\(\.candy-body, \.candy-stripes\) \{ animation: none; \}/);
+  assert.match(css, /\.fp-layer\.fp-depth \.candy-flame :is\(\.candy-stripes, \.cs, ellipse, circle\) \{ display: none; \}/);
+  // The small flame still twists and sways.
+  assert.match(css, /\.candy-flame \.candy-stripes \{ animation: candyTwist 1\.5s linear infinite; \}/);
+});

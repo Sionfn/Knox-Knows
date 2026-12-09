@@ -402,5 +402,11 @@ html[data-theme="dark"]:not(.knox-seasonal) .ff-rarity { color:var(--r); }
 @keyframes candyTwist { to { transform: translateY(-6px); } }
 @keyframes candySparkle { 0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 25% { transform: scale(1.15) rotate(45deg); opacity: 1; } 50% { transform: scale(0) rotate(90deg); opacity: 0; } }
 .fp-layer .flame-candy > svg { animation: none; }
+/* In the 3D peek the stripes hold still: moving stripes inside a turning 3D layer get redrawn in pieces and tear into zigzags.
+   No sway either (the whole flame turns), no stacked red haze, and the layers behind are a plain red edge — not a second set of stripes and sparkles. */
+.fp-layer .candy-flame { filter: none; will-change: auto; }
+.fp-layer .candy-flame :is(.candy-body, .candy-stripes) { animation: none; }
+.fp-layer.fp-depth .candy-flame :is(.candy-stripes, .cs, ellipse, circle) { display: none; }
+.fp-layer.fp-depth .candy-flame .candy-body > path:first-child { fill: #D42A40; }
 .ff-style .candy-flame { filter: none; }
 /* Knox setting "Reduce motion" */ html.knox-reduce-motion .candy-flame * { animation: none !important; } html.knox-reduce-motion .candy-flame .cs { opacity: 0; }
