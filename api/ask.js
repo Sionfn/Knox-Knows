@@ -2,7 +2,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { advanceStudyStreak, countQuestionForBags } from "./_streak.js";
+import { advanceStudyStreak, countQuestionForBags, studyDay } from "./_streak.js";
 import { countQuestionForBoard } from "./_board.js";
 import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits } from "./_plans.js";
 import { resolvePlusRollover } from "./_plus-rollover.js";
@@ -82,7 +82,7 @@ function planTier(plan) {
 // credits — 1 for a text question, PHOTO_CREDIT_COST for a photo — from
 // the SAME pool, rather than a separate daily photo cap. A Firestore
 // transaction keeps concurrent requests from double-spending.
-async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
+async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null, localDay = null) {
   let tier = bankName ? 'bank' : planTier(plan);
   const bank = BANKS[bankName || 'free'];
   const max = bankMax(bank); // Free saves up to 30 in December (api/_december.js)
@@ -98,7 +98,9 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
   }
   // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
   const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
-  // Mega Knox also has a 24-hour line, so its log keeps a day of questions.
+  // Mega Knox also has a day line (Dec 9: 300 a day). It starts over at the student's own
+  // midnight: the app sends its date, and the server takes it only within a day of real
+  // time (studyDay). Counted per date, so switching dates back and forth can't reset it.
   const DAY_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPerDay : 0;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
   const now = Date.now();
@@ -107,21 +109,21 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null) {
     try {
       const result = await db.runTransaction(async (tx) => {
         const snap = await tx.get(usageRef);
-        const log  = snap.exists ? (snap.data().log || []) : [];
-        const kept = log.filter(ts => now - ts < (DAY_LIMIT ? oneDayMs() : PLUS_WINDOW_MS));
-        const recent = kept.filter(ts => now - ts < PLUS_WINDOW_MS);
+        const saved = snap.exists ? snap.data() : {};
+        const recent = (saved.log || []).filter(ts => now - ts < PLUS_WINDOW_MS);
         if (recent.length >= PAID_LIMIT) {
           const oldest = Math.min(...recent);
           return { allowed: false, remaining: 0, limit: PAID_LIMIT, retryAfterMs: PLUS_WINDOW_MS - (now - oldest) };
         }
-        if (DAY_LIMIT && kept.length >= DAY_LIMIT) {
-          // Room opens when the question that put them over is a day old.
-          const frees = [...kept].sort((a, b) => a - b)[kept.length - DAY_LIMIT];
-          return { allowed: false, remaining: 0, limit: DAY_LIMIT, retryAfterMs: oneDayMs() - (now - frees) };
+        const day = DAY_LIMIT ? studyDay(localDay) : null, days = {};
+        if (day) {
+          for (const [d, n] of Object.entries(saved.days || {})) if (Math.abs(Date.parse(d) - Date.parse(day)) <= 2 * 86400000) days[d] = n;
+          if ((days[day] || 0) >= DAY_LIMIT) return { allowed: false, remaining: 0, limit: DAY_LIMIT, dayLimit: true };
+          days[day] = (days[day] || 0) + 1;
         }
-        kept.push(now);
-        tx.set(usageRef, { log: kept, updatedAt: new Date().toISOString() });
-        return { allowed: true, remaining: PAID_LIMIT - recent.length - 1, limit: PAID_LIMIT, charge: { kind: 'paid', timestamp: now } };
+        recent.push(now);
+        tx.set(usageRef, { log: recent, ...(day ? { days } : {}), updatedAt: new Date().toISOString() });
+        return { allowed: true, remaining: PAID_LIMIT - recent.length, limit: PAID_LIMIT, charge: { kind: 'paid', timestamp: now, ...(day ? { day } : {}) } };
       });
       return result;
     } catch (err) {
@@ -182,9 +184,11 @@ async function refundUsage(uid, charge) {
     const snap = await tx.get(usageRef);
     if (!snap.exists) return;
     if (charge.kind === 'paid') {
-      const log = Array.isArray(snap.data().log) ? [...snap.data().log] : [];
+      const saved = snap.data(), log = Array.isArray(saved.log) ? [...saved.log] : [], update = {};
       const index = log.indexOf(charge.timestamp);
-      if (index !== -1) { log.splice(index, 1); tx.update(usageRef, { log }); }
+      if (index !== -1) { log.splice(index, 1); update.log = log; }
+      if (charge.day && saved.days?.[charge.day] > 0) update.days = { ...saved.days, [charge.day]: saved.days[charge.day] - 1 };
+      if (Object.keys(update).length) tx.update(usageRef, update);
     } else {
       tx.update(usageRef, { balance: (snap.data().balance || 0) + charge.cost }); // exactly what was taken
     }
@@ -1386,7 +1390,7 @@ export default async function handler(req, res) {
       const now = Date.now();
       const usePlusBank = tier === "plus" && !!(image || doc) &&
         plusUsesCredits(await resolvePlusRollover(db, userRef, userData, now), now);
-      const usage = await checkAndIncrementUsage(uid, plan, cost, usePlusBank ? 'plus' : null);
+      const usage = await checkAndIncrementUsage(uid, plan, cost, usePlusBank ? 'plus' : null, localDay);
       if (usage.unavailable) return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
       if (!usage.allowed) {
         const minutes = Math.max(1, Math.ceil((usage.retryAfterMs || 0) / 60000));
@@ -1402,6 +1406,8 @@ export default async function handler(req, res) {
           message = `A ${doc ? 'file' : 'photo'} costs ${PHOTO_CREDIT_COST} credits and you've only got ${usage.remaining} left — more opens up in ${waitMsg}. Knox Plus gets unlimited typed questions and 50 photo credits a day.`;
         } else if (usage.isDailyBank) {
           message = `You're out of free credits for now — you'll get ${FREE_DAILY_REGEN} more in ${waitMsg}. Knox Plus gets unlimited typed questions.`;
+        } else if (usage.dayLimit) {
+          message = "You're all caught up for today. More opens back up tomorrow!";
         } else {
           message = `You're all caught up for now — more opens back up in ${waitMsg}.`;
         }

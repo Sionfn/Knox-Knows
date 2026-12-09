@@ -2639,32 +2639,44 @@ test('Knox makes: a worksheet Knox won’t write gives the day’s use back', as
   assert.equal(store.get('users/u1/usage/make').worksheet, 0);
 });
 
-test('Mega Knox fair use: 300 questions in any 24 hours', async () => {
+test('Mega Knox fair use: 300 questions a day, starting over at the student\'s own midnight', async () => {
   const { db, store } = memoryDb();
   const handler = await load('api/ask.js', { db, fetch: askFetch() });
   store.set('users/u1', { plan: 'max' });
-  const now = Date.now(), H = 3600000;
-  const ask = async () => { const res = response(); await handler(askRequest({ question: 'Solve 2x = 8' }), res); return res; };
+  const now = Date.now(), H = 3600000, DAY = 86400000, today = new Date(now).toISOString().slice(0, 10);
+  const dayKey = off => new Date(Date.parse(today) + off * DAY).toISOString().slice(0, 10);
+  const ask = async (localDay = today) => { const res = response(); await handler(askRequest({ question: 'Solve 2x = 8', localDay }), res); return res; };
+  const saved = () => store.get('users/u1/usage/rolling');
 
-  // 299 earlier today: the 300th question is fine, the 301st waits.
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 299 }, (_, i) => now - 2 * H + i) });
+  // 299 so far today: the 300th question is fine, the 301st waits until tomorrow.
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 299 } });
   assert.equal((await ask()).code, 200);
-  assert.equal(store.get('users/u1/usage/rolling').log.length, 300, 'Mega keeps a day of questions');
+  assert.equal(saved().days[today], 300);
   let res = await ask();
   assert.equal(res.code, 429);
   assert.equal(res.body.limitReached, true);
-  assert.match(res.body.message, /all caught up for now/, 'a friendly message, never an upgrade pitch');
+  assert.match(res.body.message, /all caught up for today\. More opens back up tomorrow!/, 'friendly, never an upgrade pitch');
 
-  // Room opens when the oldest question is a day old.
-  store.set('users/u1/usage/rolling', { log: [...Array.from({ length: 50 }, (_, i) => now - 20 * H + i), ...Array.from({ length: 250 }, (_, i) => now - 2 * H + i)] });
-  res = await ask();
-  assert.equal(res.code, 429, 'over 300 in 24 hours');
-  assert.match(res.body.message, /about 4 hours/, 'room opens when the oldest question is a day old');
-
-  // Questions older than a day don't count.
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 300 }, (_, i) => now - 25 * H + i) });
+  // A new day on the student's own calendar starts over; yesterday keeps its own count.
+  store.set('users/u1/usage/rolling', { log: [], days: { [dayKey(-1)]: 300 } });
+  assert.equal((await ask(today)).code, 200);
+  assert.equal(JSON.stringify(saved().days), JSON.stringify({ [dayKey(-1)]: 300, [today]: 1 }));
+  // Switching the date back can't reset it: each date keeps its own count.
+  assert.equal((await ask(dayKey(-1))).code, 429, 'yesterday is still full');
+  // A date far from real time isn't believed (the server's own date counts instead).
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 } });
+  assert.equal((await ask(dayKey(-5))).code, 429);
+  // Old dates drop out of the saved counts.
+  store.set('users/u1/usage/rolling', { log: [], days: { [dayKey(-9)]: 300 } });
   assert.equal((await ask()).code, 200);
-  assert.equal(store.get('users/u1/usage/rolling').log.length, 1);
+  assert.deepEqual(Object.keys(saved().days), [today]);
+  assert.equal(saved().log.length, 1, 'the log only keeps the last 3 hours');
+
+  // The 3-hour line still catches a burst (300 before midnight + 300 after).
+  store.set('users/u1/usage/rolling', { log: Array.from({ length: 500 }, (_, i) => now - H + i), days: {} });
+  res = await ask();
+  assert.equal(res.code, 429);
+  assert.match(res.body.message, /all caught up for now — more opens back up in about/);
 
   // Knox Plus keeps its 3-hour line only.
   store.set('users/u1', { plan: 'super', comped: true });

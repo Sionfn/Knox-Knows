@@ -53,11 +53,11 @@ export const isPaidTier = tier => tier === "plus" || tier === "mega";
 export const LIMITS = {
   free: { deckCards: 10, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 0,    learnTurns: 20 },
   plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 500,  learnTurns: 30 },
-  // Mega Knox's hidden fair-use line: 300 questions in any 24 hours (user, Dec 9 2026;
-  // was 1,000 from Dec 7). The heaviest real student asks about 50 a day, so nobody
-  // studying notices; a shared or scripted account can't cost more than about $22 a
-  // month. Small talk and Learn replies don't count. (The 3-hour line, 500, can't be
-  // reached under the day line; it stays only as a backstop.)
+  // Mega Knox's hidden fair-use line: 300 questions a day, starting over at the student's
+  // own midnight (user, Dec 9 2026; was 1,000 in any 24 hours from Dec 7). The heaviest real
+  // student asks about 50 a day, so nobody studying notices; a shared or scripted account
+  // can't cost more than about $22 a month. Small talk and Learn replies don't count. The
+  // 3-hour line (500) only matters right around midnight (300 before + 300 after).
   mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPer3h: 500, askPerDay: 300, learnTurns: 50 },
 };
 
