@@ -66,7 +66,14 @@
   document.querySelector('#chatAndInput')?.append(simsPanel);
   const isMega = () => window.userTier === 'mega';
   // The Simulation Lab (simlab.js): Knox builds it, Playground, My sims.
-  function simsHome(fresh) { if (window.knoxSimLab) window.knoxSimLab.show(simsView, fresh); }
+  function simsHome(fresh) {
+    if (window.knoxSimLab) return window.knoxSimLab.show(simsView, fresh);
+    if (!window.knoxLazy) return;
+    // It loads just after the app does (app.html knoxLazy); opened before that, wait a moment.
+    simsView.innerHTML = '<p class="sl-wait">Opening the Simulation Lab…</p>';
+    window.knoxLazy('simlab').then(() => { if (!simsPanel.hidden && window.knoxSimLab) window.knoxSimLab.show(simsView, fresh); },
+      () => { simsView.innerHTML = '<p class="sl-wait">The Simulation Lab didn’t load. Check your internet and try again.</p>'; });
+  }
   // Like Flashcards, Simulations always opens on its home. `then(view)` opens
   // a sim straight away instead (Open in Lab from an answer).
   function openSims(then) {
@@ -75,6 +82,7 @@
     simsPanel.hidden = false;
     setNavActive();
     window.closeMobileHistory?.();
+    if (typeof then === 'function' && !window.knoxSimLab && window.knoxLazy) { simsHome(true); window.knoxLazy('simlab').then(() => { if (!simsPanel.hidden) then(simsView); }, () => {}); return; }
     if (typeof then === 'function' && window.knoxSimLab) then(simsView); else simsHome(true);
   }
   // A sim Knox just built, or your own scene with changes: ask before leaving it.

@@ -24,7 +24,16 @@ test('Simulation Lab: plans like Flashcards, and Knox builds through /api/me', (
   assert.match(me, /route === "sim-build"\) return simBuild\(req, res, \{ db, auth: adminAuth \}\)/);
   assert.match(lab, /fetch\('\/api\/me\?route=sim-build'/);
   assert.match(src('notes.js'), /window\.knoxSimLab\.show\(simsView, fresh\)/);
-  assert.match(src('app.html'), /<script src="\/simlab\.js" defer><\/script>/);
+  // January: the Lab loads right after the app is ready (or when something needs it), not before the loading screen.
+  const app = src('app.html');
+  assert.doesNotMatch(app, /<script src="\/simlab\.js"|<script src="\/simbuilder\.js"|<link rel="stylesheet" href="\/simlab\.css">/);
+  assert.match(app, /const GROUPS = \{ simlab: \{ css: \['\/simlab\.css'\], js: \['\/simbuilder\.js', '\/simlab\.js'\] \} \}/);
+  assert.match(app, /later\(\(\) => window\.knoxLazy\?\.\('simlab'\)\.catch\(\(\) => \{\}\), \{ timeout: 2500 \}\);/);
+  // Everything that needs it waits for it: answer cards, the Simulations page, Open in Lab, the Calculator graph.
+  assert.match(src('sims.js'), /if \(p && !window\.knoxSimLab && window\.knoxLazy\) \{/);
+  assert.match(src('notes.js'), /window\.knoxLazy\('simlab'\)\.then\(\(\) => \{ if \(!simsPanel\.hidden && window\.knoxSimLab\) window\.knoxSimLab\.show\(simsView, fresh\); \}/);
+  assert.match(src('notes.js'), /window\.knoxLazy\('simlab'\)\.then\(\(\) => \{ if \(!simsPanel\.hidden\) then\(simsView\); \}/);
+  assert.match(src('calc-graph.js'), /if \(!window\.knoxSimLab\?\.parseMath && window\.knoxLazy && !labWait\) labWait = window\.knoxLazy\('simlab'\)/);
 });
 
 test('Wallpaper stickers are gone (Dec 2026): no sticker menu or layer, and old saved ones are cleared', () => {

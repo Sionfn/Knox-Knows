@@ -2872,7 +2872,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/flamefest.css">
 <link rel="stylesheet" href="/board.css">
 <link rel="stylesheet" href="/sims.css">
-<link rel="stylesheet" href="/simlab.css">
 <link rel="stylesheet" href="/knox-select.css?v=right-2">
 <script src="/knox-sound.js" defer></script>
 <script src="/flamefest.js" defer></script>
@@ -2887,8 +2886,20 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
 <script src="/sims.js" defer></script>
-<script src="/simbuilder.js" defer></script>
-<script src="/simlab.js" defer></script>
+<script>
+  // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
+  // biggest files on the page) loads right after the app is ready, or the
+  // moment something needs it (an answer's sim card, the Calculator's graph,
+  // the Simulations page) — not before the loading screen.
+  window.knoxLazy = (() => {
+    const GROUPS = { simlab: { css: ['/simlab.css'], js: ['/simbuilder.js', '/simlab.js'] } }, got = {};
+    const add = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.append(el); });
+    return name => got[name] ||= Promise.all([
+      ...GROUPS[name].css.map(href => add('link', { rel: 'stylesheet', href })),
+      ...GROUPS[name].js.map(src => add('script', { src, async: false })), // in order
+    ]).catch(e => { delete got[name]; throw e; });
+  })();
+</script>
 <script src="/knox-select.js?v=right-2" defer></script>
 <link rel="stylesheet" href="/gift.css">
 <script src="/gift.js" defer></script>
@@ -2959,6 +2970,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         clearTimeout(window._appLoadingTimer);
         window._appLoadingShownAt = 0;
         document.body.classList.remove('app-auth-pending', 'app-loading-slow');
+        // Then the Simulation Lab, when the browser has a free moment.
+        const later = window.requestIdleCallback || (f => setTimeout(f, 300));
+        later(() => window.knoxLazy?.('simlab').catch(() => {}), { timeout: 2500 });
       }, wait);
     };
     window.showAppLoading();

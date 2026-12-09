@@ -227,7 +227,12 @@
     host.querySelector('[data-act="deg"]').textContent = st.deg ? 'Degrees' : 'Radians';
     errors();
   }
-  function recompile() { compiled = st.rows.map(r => compile(r.text)); }
+  // The equation reader lives in the Simulation Lab, which loads just after the app (app.html knoxLazy).
+  let labWait = null;
+  function recompile() {
+    compiled = st.rows.map(r => compile(r.text));
+    if (!window.knoxSimLab?.parseMath && window.knoxLazy && !labWait) labWait = window.knoxLazy('simlab').then(() => { if (host) { compiled = st.rows.map(r => compile(r.text)); renderPanel(); redraw(); } }, () => {}).finally(() => { labWait = null; });
+  }
   function syncSliders() {
     const box = host.querySelector('.kg-sliders'), want = letters().join(',');
     if (box.dataset.letters !== want) { box.innerHTML = slidersHtml(); box.dataset.letters = want; }

@@ -1,6 +1,10 @@
 /* Interactive simulations (sims.js): a Knox card with a blue border and edge. */
 .knox-sim { margin: 14px 0 4px; padding: 14px; border: 2px solid var(--blue, #1CB0F6); border-radius: 20px; background: var(--surface, #fff); box-shadow: 0 4px 0 var(--blue-dark, #1899D6); font-family: Nunito, sans-serif; color: var(--text); }
 .knox-sim:not([data-ready]) { display: none; }
+/* January: the Lab is still loading (a second at most) — hold its place. */
+.knox-sim.ksim-wait { min-height: 220px; display: grid; place-items: center; }
+.knox-sim.ksim-wait::before { content: 'Getting your simulation ready…'; color: var(--text-light); font-weight: 800; font-size: 14px; }
+.sl-wait { text-align: center; padding: 56px 16px; color: var(--text-light); font-weight: 800; font-family: Nunito, sans-serif; }
 .ksim-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ksim-badge { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--blue-light, #DDF4FF); border: 1.5px solid var(--blue, #1CB0F6); font-size: 19px; }
 .ksim-head > span:nth-child(2) { flex: 1; min-width: 0; }
