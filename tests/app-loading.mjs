@@ -83,3 +83,10 @@ test('January loading screens: Knox card (orange border, darker edge, no glow), 
     assert.match(html, new RegExp(`<div class="${P}-flakes" aria-hidden="true">(<i></i>){12}</div>\\s*<div class="${P}-content">`), f);
   }
 });
+
+test('Flashcards: edit boxes can’t be dragged bigger; they grow with the text instead', () => {
+  const css = readFileSync(new URL('../flashcards.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../flashcards.js', import.meta.url), 'utf8');
+  assert.match(css, /#flashcardsPanel \.fc-textarea \{ resize:none; field-sizing:content; min-height:92px; max-height:320px;/);
+  assert.doesNotMatch(css, /resize:\s*vertical/);
+  assert.match(js, /if\(!window\.CSS\?\.supports\?\.\('field-sizing','content'\)\)/);
+});
