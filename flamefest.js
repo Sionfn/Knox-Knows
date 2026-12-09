@@ -83,11 +83,16 @@
       throw error;
     }
   }
+  // The last Flames data for this account, kept on this device (user, Dec 9: "make it smooth
+  // every time"): after a reload the window still opens at once with it, then refreshes quietly.
+  const SAVE_KEY = 'knoxFlames.v1';
+  const savedFlames = () => { if (demo || testMode) return null; try { const c = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return c && c.uid === window.currentUser?.uid && c.host === location.hostname && c.state ? c.state : null; } catch (e) { return null; } };
+  const saveFlames = () => { if (demo || testMode || !state || !window.currentUser) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ uid: window.currentUser.uid, host: location.hostname, state })); } catch (e) {} };
   async function load() {
     if (demo) { state = state || demoState(); return; }
     const generation = accountGeneration, quiet = quietLoad; quietLoad = false;
     loading = true; error = ''; if (!quiet) render();
-    try { const saved = await api('GET'); if (generation === accountGeneration) state = saved; }
+    try { const saved = await api('GET'); if (generation === accountGeneration) { state = saved; saveFlames(); } }
     catch (e) { if (generation === accountGeneration && e.name !== 'AbortError') error = e.message; }
     if (generation === accountGeneration) loading = false;
   }  // A background refresh: no redraw while it loads (a redraw restarts the animated flames).
@@ -215,7 +220,7 @@
     if (!wrap) return;
     wrap.querySelector('.ff-card').classList.toggle('ff-card-loading', !state);
     wrap.querySelector('.ff-body').innerHTML = html();
-    if (state) applyFlameStyle(state.flameStyle);
+    if (state) { applyFlameStyle(state.flameStyle); saveFlames(); } // a claim or a new look is kept too
   }
   async function claim(id, btn) {
     btn.disabled = true; btn.textContent = 'Claiming…';
@@ -506,11 +511,14 @@
   let introTimer = 0;
   // A different account (or signing out) drops the last one's Flame Fest and
   // starts on the classic flame; the next streak read paints its own look.
-  addEventListener('knox-auth-changed', () => { accountGeneration++; state = null; error = ''; loading = false; styleSeq++; close(); applyFlameStyle('classic'); });
+  addEventListener('knox-auth-changed', () => { accountGeneration++; state = null; error = ''; loading = false; styleSeq++; close(); applyFlameStyle('classic'); state = window.currentUser ? savedFlames() : null; });
   addEventListener('knox-auth-changed', () => { clearTimeout(introTimer); introTimer = setTimeout(intro, 1500); });
-  // Load Flame Fest in the background after sign-in, so it opens instantly.
-  addEventListener('knox-auth-changed', () => { if (window.currentUser && active()) setTimeout(() => { if (window.currentUser && !state && !loading) loadQuietly().catch(() => {}); }, 3000); });
+  // Load it in the background after sign-in when this device has no copy yet, so even the
+  // first open is instant (any time of year, not just during the event; with a copy, opening
+  // refreshes it quietly instead).
+  addEventListener('knox-auth-changed', () => { if (window.currentUser && !state) setTimeout(() => { if (window.currentUser && !state && !loading) loadQuietly().catch(() => {}); }, 3000); });
   if (window.currentUser) introTimer = setTimeout(intro, 1500); // signed in before this script loaded
+  if (window.currentUser && !state) { state = savedFlames(); if (!state) setTimeout(() => { if (window.currentUser && !state && !loading) loadQuietly().catch(() => {}); }, 3000); }
 
   window.knoxFlameFest = { open, active, applyFlameStyle, close, studied, discordHint, previewIntro: () => intro(true), styles: () => (state && state.flameStyles) || ['classic'] }; // styles: the flame looks you have (wallpaper stickers)
   // The Discord card offers this month's Discord flame (Slime → Candy Cane on Dec 11).

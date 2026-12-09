@@ -4061,7 +4061,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
     const tier = planTier(window.userPlan);
     const isCompact = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-    // January: the study bar. Keep showing the last bar while the new one loads.
+    // January: the study bar. Keep showing the last bar while the new one loads; after a
+    // reload, the copy this device kept (Dec 9), so the bar is there at once.
+    if (window._knoxBar?.uid !== uid && window.userTier !== 'mega') { const kept = savedBar(uid); if (kept) window._knoxBar = kept; }
     const haveBar = window._knoxBar?.uid === uid;
     if (haveBar) paintBar();
 
@@ -4109,7 +4111,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const u = data.usage || {};
       // The study bar (Free, and Knox Plus with 5 times the bar). Mega has none.
       if (data.bar) { window._knoxBar = { ...data.bar, uid }; paintBar(); return; }
-      window._knoxBar = null;
+      window._knoxBar = null; forgetBar(); // no bar on this plan: don't show a kept one next time
       paintBarDots(null);
       usage.classList.remove('ub-on', 'ub-rush', 'ub-plus');
       // The plan can finish loading while this request is in flight. If the
@@ -4443,9 +4445,22 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     setUsageShort(pct + '%');
     usage.onclick = () => window.openAuthModal?.('signup'); // guests: the pill opens sign-up
   }
+  // The last study bar for this account, kept on this device (user, Dec 9: "make it smooth
+  // every time"). It only fills the moment before the server answers; a refill that came
+  // while away shows as a full bar.
+  function savedBar(uid) {
+    try {
+      const c = JSON.parse(localStorage.getItem('knoxBar.v1') || 'null'), b = c && c.host === location.hostname && c.bar?.uid === uid ? c.bar : null;
+      if (!b) return null;
+      if (b.resetsAt && b.resetsAt <= Date.now()) return { ...b, used: 0, left: b.cap, pct: 100, resetsAt: 0, canBoost: false };
+      return b;
+    } catch (e) { return null; }
+  }
+  function forgetBar() { try { localStorage.removeItem('knoxBar.v1'); } catch (e) {} }
   function paintBar() {
     const b = window._knoxBar, usage = document.getElementById('headerUsage'), text = document.getElementById('headerUsageText');
     if (!b || !usage || !text) { paintBarDots(null); return; }
+    try { if (b.uid) localStorage.setItem('knoxBar.v1', JSON.stringify({ host: location.hostname, bar: b })); } catch (e) {}
     const rush = b.rushUntil > Date.now(), plus = b.tier === 'plus';
     usage.style.display = 'inline-flex';
     usage.classList.remove('unlimited');

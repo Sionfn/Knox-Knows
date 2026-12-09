@@ -154,3 +154,16 @@ test('Under an answer: just Copy, thumbs up and thumbs down (the Mega worksheet 
   assert.doesNotMatch(html, /src="\/knox-make\.js|href="\/knox-make\.css/, 'the worksheet window is not loaded');
   assert.doesNotMatch(readFileSync(new URL('../updates.html', import.meta.url), 'utf8'), /printable worksheets|Mega Knox worksheets/);
 });
+
+test('Flames and the study bar open at once from a copy kept on this device (per account), then refresh quietly', () => {
+  const ff = readFileSync(new URL('../flamefest.js', import.meta.url), 'utf8');
+  assert.match(ff, /const savedFlames = \(\) => \{ if \(demo \|\| testMode\) return null;[^\n]*c\.uid === window\.currentUser\?\.uid && c\.host === location\.hostname/);
+  assert.match(ff, /state = saved; saveFlames\(\);/, 'saved after every load');
+  assert.match(ff, /if \(state\) \{ applyFlameStyle\(state\.flameStyle\); saveFlames\(\); \}/, 'and after a claim or a new look');
+  assert.match(ff, /applyFlameStyle\('classic'\); state = window\.currentUser \? savedFlames\(\) : null; \}\);/, 'a new sign-in starts from its own copy');
+  assert.match(ff, /addEventListener\('knox-auth-changed', \(\) => \{ if \(window\.currentUser && !state\) setTimeout/, 'no copy yet: loaded ahead, any time of year');
+  assert.match(ff, /if \(!state\) await load\(\); else if \(!demo\) \{ const was = JSON\.stringify\(state\); loadQuietly\(\)/, 'opening refreshes the copy quietly');
+  assert.match(html, /if \(window\._knoxBar\?\.uid !== uid && window\.userTier !== 'mega'\) \{ const kept = savedBar\(uid\); if \(kept\) window\._knoxBar = kept; \}/);
+  assert.match(html, /if \(b\.resetsAt && b\.resetsAt <= Date\.now\(\)\) return \{ \.\.\.b, used: 0, left: b\.cap, pct: 100, resetsAt: 0, canBoost: false \};/, 'a refill while away shows full');
+  assert.match(html, /window\._knoxBar = null; forgetBar\(\);/, 'no bar on this plan: nothing kept');
+});
