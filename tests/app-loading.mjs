@@ -90,3 +90,25 @@ test('Flashcards: edit boxes can’t be dragged bigger; they grow with the text 
   assert.doesNotMatch(css, /resize:\s*vertical/);
   assert.match(js, /if\(!window\.CSS\?\.supports\?\.\('field-sizing','content'\)\)/);
 });
+
+test('Snow while you chat: Winter snow keeps falling behind the conversation, with a switch in Appearance', () => {
+  const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../winter.css', import.meta.url), 'utf8');
+  assert.match(theme, /const CHAT_SNOW = 'knoxChatSnow';/);
+  assert.match(theme, /localStorage\.getItem\(CHAT_SNOW\) !== '0'/, 'on unless turned off');
+  assert.match(theme, /role="menuitemcheckbox" class="ktm-snow"/);
+  assert.match(theme, /snow\.hidden = !isWinter\(\)/, 'the switch only shows in the Winter looks');
+  assert.match(theme, /class="wn-chat-snow" aria-hidden="true"/);
+  // Behind the answers, never over the calculator (or its full screen graph), the Learn bar or the sign-up banner.
+  assert.match(css, /#chatColumn:has\(> #chatThread:not\(\.hidden\)\):not\(:has\(> #calcModal\.open\)\) > \.wn-chat-snow \{ display: block;[^}]*pointer-events: none;/);
+  assert.match(css, /> :is\(#chatThread, #learnModeBar, #guestCta\) \{ position: relative; \}/);
+  assert.match(css, /\.wn-chat-snow \.wn-flake \{ width: calc\(var\(--s\) \* 1\.7\)/, 'bigger flakes');
+  // Its own class: .ktm-sw is the Background swatches' (mode-bg.css).
+  assert.doesNotMatch(css, /\.ktm-sw\b/);
+});
+
+test('Ask Knox upload button shows a file, not a camera (it takes photos, PDFs, Word and PowerPoint)', () => {
+  const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  const btn = html.match(/aria-label="Upload a photo, PDF, Word or PowerPoint file">\s*(<svg[^]*?<\/svg>)/)[1];
+  assert.match(btn, /class="upload-file-ic"/);
+  assert.doesNotMatch(btn, /<circle/);
+});

@@ -2839,10 +2839,10 @@
     html.knox-reduce-motion .app-loading-spinner::after { animation: none; width: 100%; }
     .app-loading-flakes { display: none; } /* winter only (Jan–Feb), behind the card — never on it */
     html.knox-winter-season .app-loading-flakes { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    .app-loading-flakes i { position: absolute; top: -12px; width: 8px; height: 8px; border-radius: 50%; background: #CFE3F2; animation: app-loading-fall 7s linear infinite; }
+    .app-loading-flakes i { position: absolute; top: -18px; width: 12px; height: 12px; border-radius: 50%; background: #B7D8EE; animation: app-loading-fall 7s linear infinite; }
     html[data-theme="dark"] .app-loading-flakes i { background: #5B6B7A; }
-    .app-loading-flakes i:nth-child(3n) { width: 6px; height: 6px; animation-duration: 9s; }
-    .app-loading-flakes i:nth-child(4n) { width: 10px; height: 10px; animation-duration: 6s; }
+    .app-loading-flakes i:nth-child(3n) { width: 9px; height: 9px; animation-duration: 9s; }
+    .app-loading-flakes i:nth-child(4n) { width: 16px; height: 16px; animation-duration: 6s; }
     .app-loading-flakes i:nth-child(1) { left: 6%; animation-delay: -0s; } .app-loading-flakes i:nth-child(2) { left: 14%; animation-delay: -1.7s; } .app-loading-flakes i:nth-child(3) { left: 23%; animation-delay: -3.4s; } .app-loading-flakes i:nth-child(4) { left: 31%; animation-delay: -5.1s; } .app-loading-flakes i:nth-child(5) { left: 40%; animation-delay: -6.8s; } .app-loading-flakes i:nth-child(6) { left: 48%; animation-delay: -1.5s; } .app-loading-flakes i:nth-child(7) { left: 57%; animation-delay: -3.1999999999999993s; } .app-loading-flakes i:nth-child(8) { left: 65%; animation-delay: -4.9s; } .app-loading-flakes i:nth-child(9) { left: 73%; animation-delay: -6.6s; } .app-loading-flakes i:nth-child(10) { left: 81%; animation-delay: -1.299999999999999s; } .app-loading-flakes i:nth-child(11) { left: 89%; animation-delay: -3s; } .app-loading-flakes i:nth-child(12) { left: 95%; animation-delay: -4.699999999999999s; }
     @keyframes app-loading-fall { to { transform: translate(18px, 105vh); } }
     html.knox-reduce-motion .app-loading-flakes i { animation: none; top: auto; }
@@ -3425,7 +3425,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M9 7h6M9 12h.01M15 12h.01M9 17h.01M15 17h.01"/></svg>
               </button>
               <button class="input-icon-btn" onclick="document.getElementById('appFileInput').click()" title="Upload a photo, PDF, Word or PowerPoint" aria-label="Upload a photo, PDF, Word or PowerPoint file">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                <svg class="upload-file-ic" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
               </button>
               <button id="appSendBtn" onclick="appHandleAsk()" aria-label="Send">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>

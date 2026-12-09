@@ -383,10 +383,10 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     html.knox-reduce-motion .landing-loading-spinner::after { animation: none; width: 100%; }
     .landing-loading-flakes { display: none; } /* winter only (Jan–Feb), behind the card — never on it */
     html.knox-winter-season .landing-loading-flakes { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    .landing-loading-flakes i { position: absolute; top: -12px; width: 8px; height: 8px; border-radius: 50%; background: #CFE3F2; animation: landing-loading-fall 7s linear infinite; }
+    .landing-loading-flakes i { position: absolute; top: -18px; width: 12px; height: 12px; border-radius: 50%; background: #B7D8EE; animation: landing-loading-fall 7s linear infinite; }
     html[data-theme="dark"] .landing-loading-flakes i { background: #5B6B7A; }
-    .landing-loading-flakes i:nth-child(3n) { width: 6px; height: 6px; animation-duration: 9s; }
-    .landing-loading-flakes i:nth-child(4n) { width: 10px; height: 10px; animation-duration: 6s; }
+    .landing-loading-flakes i:nth-child(3n) { width: 9px; height: 9px; animation-duration: 9s; }
+    .landing-loading-flakes i:nth-child(4n) { width: 16px; height: 16px; animation-duration: 6s; }
     .landing-loading-flakes i:nth-child(1) { left: 6%; animation-delay: -0s; } .landing-loading-flakes i:nth-child(2) { left: 14%; animation-delay: -1.7s; } .landing-loading-flakes i:nth-child(3) { left: 23%; animation-delay: -3.4s; } .landing-loading-flakes i:nth-child(4) { left: 31%; animation-delay: -5.1s; } .landing-loading-flakes i:nth-child(5) { left: 40%; animation-delay: -6.8s; } .landing-loading-flakes i:nth-child(6) { left: 48%; animation-delay: -1.5s; } .landing-loading-flakes i:nth-child(7) { left: 57%; animation-delay: -3.1999999999999993s; } .landing-loading-flakes i:nth-child(8) { left: 65%; animation-delay: -4.9s; } .landing-loading-flakes i:nth-child(9) { left: 73%; animation-delay: -6.6s; } .landing-loading-flakes i:nth-child(10) { left: 81%; animation-delay: -1.299999999999999s; } .landing-loading-flakes i:nth-child(11) { left: 89%; animation-delay: -3s; } .landing-loading-flakes i:nth-child(12) { left: 95%; animation-delay: -4.699999999999999s; }
     @keyframes landing-loading-fall { to { transform: translate(18px, 105vh); } }
     html.knox-reduce-motion .landing-loading-flakes i { animation: none; top: auto; }

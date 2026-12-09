@@ -32,6 +32,13 @@
   // preview and local copies always offer it, and ?winter=demo shows it any time.
   const winterSeason = () => new Date().getMonth() <= 1 || /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
   if (!winterSeason()) MODES.splice(MODES.findIndex(m => m.id === 'winter'), 2); // Winter and Winter night
+  // "Snow while you chat" (January, an ambassador's idea): in the Winter looks the
+  // snow keeps falling behind your answers, not just on the welcome screen.
+  // On unless you turn it off in Appearance (saved on this device).
+  const CHAT_SNOW = 'knoxChatSnow';
+  const chatSnowOn = () => { try { return localStorage.getItem(CHAT_SNOW) !== '0'; } catch (e) { return true; } };
+  root.classList.toggle('knox-chat-snow', chatSnowOn());
+  const isWinter = () => root.classList.contains('knox-winter');
   window.knoxSetTheme = function (mode) {
     if (!MODES.some(m => m.id === mode)) mode = 'light';
     // Pause color transitions while the look changes (see .knox-theme-switching)
@@ -85,15 +92,23 @@
     menu.setAttribute('aria-label', 'Appearance');
     menu.hidden = true;
     menu.innerHTML = '<div class="ktm-title">Appearance</div>' + MODES.map(m =>
-      `<button type="button" role="menuitemradio" data-mode="${m.id}"><span class="ktm-icon" aria-hidden="true">${window.KI ? window.KI(m.ki) : m.icon}</span><span class="ktm-text">${m.name}<small>${m.note}</small></span><span class="ktm-check" aria-hidden="true">✓</span></button>`).join('');
+      `<button type="button" role="menuitemradio" data-mode="${m.id}"><span class="ktm-icon" aria-hidden="true">${window.KI ? window.KI(m.ki) : m.icon}</span><span class="ktm-text">${m.name}<small>${m.note}</small></span><span class="ktm-check" aria-hidden="true">✓</span></button>`).join('') +
+      (MODES.some(m => m.id === 'winter') ? `<button type="button" role="menuitemcheckbox" class="ktm-snow" aria-checked="false" hidden><span class="ktm-icon" aria-hidden="true">${window.KI ? window.KI('snowDay') : '❄️'}</span><span class="ktm-text">Snow while you chat<small>Keeps falling behind your answers</small></span><span class="ktm-switch" aria-hidden="true"></span></button>` : '');
     menu.addEventListener('click', e => {
+      if (e.target.closest('.ktm-snow')) { // a switch: the menu stays open
+        const on = !chatSnowOn();
+        try { localStorage.setItem(CHAT_SNOW, on ? '1' : '0'); } catch (err) { /* best effort */ }
+        root.classList.toggle('knox-chat-snow', on);
+        syncMenu();
+        return;
+      }
       const b = e.target.closest('[data-mode]');
       if (!b) return;
       window.knoxSetTheme(b.dataset.mode);
       closeMenu(true);
     });
     menu.addEventListener('keydown', e => {
-      const items = [...menu.querySelectorAll('[data-mode]')], i = items.indexOf(document.activeElement);
+      const items = [...menu.querySelectorAll('[data-mode], .ktm-snow:not([hidden])')], i = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
       if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
       if (e.key === 'Tab') closeMenu(false);
@@ -102,6 +117,8 @@
   }
   function syncMenu() {
     menu?.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === current())));
+    const snow = menu?.querySelector('.ktm-snow');
+    if (snow) { snow.hidden = !isWinter(); snow.setAttribute('aria-checked', String(chatSnowOn())); }
   }
   function place(keep) {
     if (!menu || menu.hidden || !anchor) return;
@@ -313,6 +330,8 @@
     if (host && !host.querySelector(':scope > .wn-deco')) {
       host.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 16 : 30)}</div>${W_CLOUDS}${W_CLOUDS_R}${W_GROUND}</div>`);
     }
+    const col = document.getElementById('chatColumn'); // behind the chat (winter.css shows it once you've asked something)
+    if (col && !col.querySelector(':scope > .wn-chat-snow')) col.insertAdjacentHTML('afterbegin', `<div class="wn-chat-snow" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 22)}</div></div>`);
     const fin = document.querySelector('.kl-final');
     if (fin && !fin.querySelector(':scope > .wn-deco')) fin.insertAdjacentHTML('afterbegin', `<div class="wn-deco" aria-hidden="true"><div class="wn-snow">${wSnow(FEW_LEAVES ? 12 : 24)}</div>${W_GROUND}</div>`);
     // Landing sections: snow in nearly every one (not Pricing or the FAQ, so the small print stays easy to read), and a snowy top edge.

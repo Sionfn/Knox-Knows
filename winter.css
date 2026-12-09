@@ -48,6 +48,27 @@ html.knox-winter #welcomeScreen > :not(.wn-deco), html.knox-winter #home > :not(
 @keyframes wnFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--drift), 52vh) rotate(160deg); } to { transform: translate(calc(var(--drift) * -.4), 106vh) rotate(320deg); } }
 html.knox-reduce-motion .wn-flake { animation: none; top: var(--rest); }
 
+/* Snow while you chat (January, an ambassador's idea): once you've asked
+   something, the snow keeps falling behind the conversation — behind the
+   answers, never on them. Appearance → "Snow while you chat" turns it off.
+   No new layers stacked over the app (the full screen graph must stay on top),
+   just the snow first and the conversation drawn after it. */
+.wn-chat-snow { display: none; }
+html.knox-winter.knox-chat-snow #chatColumn:has(> #chatThread:not(.hidden)):not(:has(> #calcModal.open)) { position: relative; }
+html.knox-winter.knox-chat-snow #chatColumn:has(> #chatThread:not(.hidden)):not(:has(> #calcModal.open)) > .wn-chat-snow { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+html.knox-winter.knox-chat-snow #chatColumn:has(> .wn-chat-snow) > :is(#chatThread, #learnModeBar, #guestCta) { position: relative; }
+html.knox-winter.knox-chat-snow #chatColumn:has(> .wn-chat-snow) > #chatThread { background: transparent; }
+/* Bigger and a little bolder than the welcome screen's, so you notice them behind the answers. */
+.wn-chat-snow .wn-flake { width: calc(var(--s) * 1.7); height: calc(var(--s) * 1.7); }
+html.knox-winter:not([data-theme="dark"]) .wn-chat-snow .wn-flake.is-flake svg g { stroke: #7FB6DD; }
+html.knox-winter:not([data-theme="dark"]) .wn-chat-snow .wn-flake:not(.is-flake) { border-color: #A9CFEA; }
+/* The switch in the Appearance menu. */
+.knox-theme-menu .ktm-snow { margin-top: 4px; border-top: 2px solid var(--border) !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+.knox-theme-menu .ktm-switch { position: relative; flex-shrink: 0; width: 40px; height: 24px; border-radius: 999px; background: var(--border); }
+.knox-theme-menu .ktm-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.knox-theme-menu .ktm-snow[aria-checked="true"] .ktm-switch { background: var(--orange); }
+.knox-theme-menu .ktm-snow[aria-checked="true"] .ktm-switch::after { transform: translateX(16px); }
+
 /* Top: snow clouds on both sides */
 .wn-clouds { position: absolute; top: 30px; left: 3%; width: 260px; }
 .wn-clouds-r { position: absolute; top: 34px; right: 4%; width: 250px; }
