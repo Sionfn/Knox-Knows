@@ -2932,6 +2932,35 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   #appHeader #headerUsage { padding-left: 6px; padding-right: 6px; font-size: 10px; }
   #appHeader #appGuestBtns .header-signup-btn { padding-left: 9px; padding-right: 9px; font-size: 10px; }
 }
+/* Phones (Dec 9 2026): pop-ups fit between Safari's bars and don't bounce.
+   Safari on iOS 26 tints its toolbar with whatever sits under it. The plan card
+   (tap your credits) was taller than the room between the bars, so its top and
+   ✕ slid under the address bar and its yellow Mega button sat on the toolbar,
+   turning the whole bottom yellow. Now every card stays inside its dark
+   backdrop with room above the toolbar, and scrolls inside without stretching. */
+@media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
+  .usage-info-overlay, .modal-backdrop, .ff-modal, .adv-wrap, .kb-wrap {
+    padding: 14px 14px calc(64px + env(safe-area-inset-bottom));
+    overscroll-behavior: none;
+  }
+  /* Flex backdrops: the card can never be taller than its backdrop. */
+  .usage-info-card, .auth-card, .settings-card, .ff-card { max-height: 100%; overscroll-behavior: none; }
+  /* Grid backdrops (Advent Calendar, blind bags) size rows to their content. */
+  .adv-card, .kb-card { max-height: calc(100dvh - 78px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
+  #appAccountDropdown { max-height: calc(100dvh - 68px - 64px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
+  #mobileHistoryDrawer .drawer-panel { overscroll-behavior: none; }
+  /* The Appearance menu (the sun or moon) and other menus under the top bar. */
+  .knox-theme-menu { max-height: calc(100dvh - 124px - env(safe-area-inset-bottom)); overscroll-behavior: none; }
+  /* The plan card, a little tighter so there's less to scroll on a phone. */
+  .ui-card { padding: 18px 16px 16px; border-radius: 22px; }
+  .ui-head { gap: 10px; margin-bottom: 10px; }
+  .ui-ic { width: 42px; height: 42px; border-radius: 12px; font-size: 21px; }
+  .ui-name { font-size: 19px; }
+  .ui-big b { font-size: 38px; }
+  .ui-card > p.ui-lead, .ui-card .ui-next { font-size: 13.5px; }
+  .ui-card ul.ui-list { gap: 7px; margin-bottom: 14px; }
+  .ui-card ul.ui-list li { font-size: 13px; line-height: 1.4; }
+}
 </style>
 </head>
 <body class="app-auth-pending">
@@ -4673,6 +4702,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // ── Auth state ──────────────────────────────────────────────
   let _firstAuth = true;
   let authLoadVersion = 0;
+  const ACCOUNT_WAIT_MS = 5000, RESTORE_WAIT_MS = 4000;
   let resolvedAuthUid;
   onAuthStateChanged(auth, async (user) => {
     const loadVersion = ++authLoadVersion;
@@ -4722,31 +4752,37 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // user got signed in.
       const gc = document.getElementById('guestCta'); if (gc) gc.style.display = 'none';
 
-      await fetchPlan(user.uid);
+      // The plan, chats and streak load together, and the loading screen waits
+      // for them for at most ACCOUNT_WAIT_MS (Dec 9 2026). They used to load one
+      // after another with no limit, so one slow read on a phone connection
+      // kept the loading screen up for a long time, or for good. Past the limit
+      // Knox opens anyway and each piece fills in as it arrives.
+      const account = Promise.all([fetchPlan(user.uid), loadSidebarHistory(), loadStreak(user.uid)]);
+      account.catch(e => console.warn('Knox: part of the account did not load', e));
+      const inTime = await Promise.race([account.then(() => true), new Promise(r => setTimeout(r, ACCOUNT_WAIT_MS, false))]);
       if (loadVersion !== authLoadVersion || window.currentUser?.uid !== user.uid) return;
-      await Promise.all([
-        loadSidebarHistory(),
-        loadStreak(user.uid),
-      ]);
-      if (loadVersion !== authLoadVersion || window.currentUser?.uid !== user.uid) return;
-      // A guest tapped Learn and was asked to sign up: open it now.
-      if (window._learnAfterSignIn) { window._learnAfterSignIn = false; window.openLearnMode?.(); }
-      // Track activity for the admin dashboard's DAU/WAU.
-      // Uses setDoc with merge so it doesn't clobber other user fields.
-      // firestore.rules permits writing lastActiveAt/firstSeenAt because
-      // they're not in the server-only field list.
-      trackActivity(user.uid).catch(() => {});
-      if (_firstAuth) {
-        _firstAuth = false;
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('payment') === 'success') {
-          showPaymentSuccessModal();
-          window.knoxSound?.play('plan');
-          // Poll for the webhook to finish writing the new plan
-          pollForPlanUpdate(user.uid, params.get('switched') || '');
-          try { history.replaceState({}, '', window.location.pathname); } catch (e) {}
+      const afterAccount = () => {
+        if (loadVersion !== authLoadVersion || window.currentUser?.uid !== user.uid) return;
+        // A guest tapped Learn and was asked to sign up: open it now.
+        if (window._learnAfterSignIn) { window._learnAfterSignIn = false; window.openLearnMode?.(); }
+        // Track activity for the admin dashboard's DAU/WAU.
+        // Uses setDoc with merge so it doesn't clobber other user fields.
+        // firestore.rules permits writing lastActiveAt/firstSeenAt because
+        // they're not in the server-only field list.
+        trackActivity(user.uid).catch(() => {});
+        if (_firstAuth) {
+          _firstAuth = false;
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('payment') === 'success') {
+            showPaymentSuccessModal();
+            window.knoxSound?.play('plan');
+            // Poll for the webhook to finish writing the new plan
+            pollForPlanUpdate(user.uid, params.get('switched') || '');
+            try { history.replaceState({}, '', window.location.pathname); } catch (e) {}
+          }
         }
-      }
+      };
+      if (inTime) afterAccount(); else account.then(afterAccount, () => {});
     } else {
       // Signing in from the app's link: wait for it rather than show "signed out" first.
       if (appHandoffDone && await appHandoffDone && loadVersion !== authLoadVersion) return;
@@ -4771,7 +4807,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       resolvedAuthUid = user?.uid || null;
       // Refreshed inside a section? Open it now, while the loading screen still
       // covers the page, so it appears already in place — just like Ask Knox.
-      await window.knoxRestoreSection?.();
+      await Promise.race([window.knoxRestoreSection?.(), new Promise(r => setTimeout(r, RESTORE_WAIT_MS))]);
+      if (loadVersion !== authLoadVersion) return;
       window.finishAppLoading();
       window.knoxAfterAccount?.(user);
     }

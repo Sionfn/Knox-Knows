@@ -20,7 +20,12 @@ test('first paint is covered until auth, plan, usage, history and streak resolve
   assert.match(html, /\.app-auth-pending #appShell\s*\{ visibility: hidden; \}/);
   assert.match(html, /<div id="appLoading" role="status" aria-live="polite">/);
   assert.match(html, /await updatePlanUI\(\)/);
-  assert.match(html, /await Promise\.all\(\[\s*loadSidebarHistory\(\),\s*loadStreak\(user\.uid\)/);
+  // Plan, chats and streak load together, and the loading screen waits at most ACCOUNT_WAIT_MS for them.
+  assert.match(html, /const account = Promise\.all\(\[fetchPlan\(user\.uid\), loadSidebarHistory\(\), loadStreak\(user\.uid\)\]\);/);
+  assert.match(html, /const ACCOUNT_WAIT_MS = 5000, RESTORE_WAIT_MS = 4000;/);
+  assert.match(html, /await Promise\.race\(\[account\.then\(\(\) => true\), new Promise\(r => setTimeout\(r, ACCOUNT_WAIT_MS, false\)\)\]\)/);
+  assert.match(html, /if \(inTime\) afterAccount\(\); else account\.then\(afterAccount, \(\) => \{\}\);/);
+  assert.match(html, /await Promise\.race\(\[window\.knoxRestoreSection\?\.\(\), new Promise\(r => setTimeout\(r, RESTORE_WAIT_MS\)\)\]\);/);
   assert.match(html, /if \(loadVersion === authLoadVersion\)\s*\{[\s\S]*?window\.finishAppLoading\(\)/);
 });
 
@@ -181,4 +186,19 @@ test('January notes and legal pages cover everything in the update', () => {
   assert.match(privacy, /<span class="highlight">Invites<\/span>/);
   assert.match(privacy, /Quick loading<\/span> — a copy of your study bar, your Flames and Board Game progress and your Learn review topics/);
   assert.doesNotMatch(privacy, /daily question count|seasonal one like Christmas|your Knox Plus perks/);
+});
+
+test('phones: pop-ups fit between Safari\'s bars, nothing stretches, and loading screens never wait forever', () => {
+  const block = html.slice(html.indexOf("/* Phones (Dec 9 2026): pop-ups fit between Safari's bars"));
+  assert.match(block, /\.usage-info-overlay, \.modal-backdrop, \.ff-modal, \.adv-wrap, \.kb-wrap \{\s*padding: 14px 14px calc\(64px \+ env\(safe-area-inset-bottom\)\);\s*overscroll-behavior: none;/);
+  assert.match(block, /\.usage-info-card, \.auth-card, \.settings-card, \.ff-card \{ max-height: 100%; overscroll-behavior: none; \}/);
+  assert.match(block, /\.adv-card, \.kb-card \{ max-height: calc\(100dvh - 78px - env\(safe-area-inset-bottom\)\); overscroll-behavior: none; \}/);
+  assert.match(block, /#mobileHistoryDrawer \.drawer-panel \{ overscroll-behavior: none; \}/);
+  // The block comes after every event stylesheet, so it wins.
+  assert.ok(html.indexOf("/* Phones (Dec 9 2026): pop-ups fit") > html.indexOf('<link rel="stylesheet" href="/bags.css">'));
+  assert.match(landing, /html, body \{ overscroll-behavior-y: none; \}/);
+  assert.match(landing, /await Promise\.race\(\[fetchAndSetPlan\(user\.uid\), new Promise\(r => setTimeout\(r, 5000\)\)\]\);/);
+  const ret = readFileSync(new URL('../landing-return.js', import.meta.url), 'utf8');
+  assert.match(ret, /window\.addEventListener\('load', done, \{ once: true \}\); setTimeout\(done, 1500\);/);
+  assert.match(landing, /landing\.js\?v=jan-bar-2/);
 });

@@ -5,15 +5,21 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../landing.js', import.meta.url), 'utf8');
 
-function setup({ reduced = false, block = false } = {}) {
+function setup({ reduced = false, block = false, phone = false } = {}) {
   const video = Object.assign(new EventTarget(), {
     style: {},
     attributes: new Map(),
     paused: true,
     attempts: 0,
     blocked: block,
-    getAttribute(name) { return name === 'poster' ? '/media/landing/web-ask.jpg' : name === 'src' ? '/media/landing/web-ask.mp4' : null; },
-    setAttribute(name, value) { this.attributes.set(name, value); },
+    srcAttr: '/media/landing/web-ask.mp4',
+    currentTime: 0,
+    readyState: 4,
+    loads: 0,
+    getAttribute(name) { return name === 'poster' ? '/media/landing/web-ask.jpg' : name === 'src' ? this.srcAttr : null; },
+    setAttribute(name, value) { if (name === 'src') this.srcAttr = value; else this.attributes.set(name, value); },
+    removeAttribute(name) { if (name === 'src') this.srcAttr = null; },
+    load() { this.loads++; this.readyState = 0; },
     play() {
       this.attempts++;
       if (this.blocked) return Promise.reject(new Error('Autoplay blocked'));
@@ -57,7 +63,7 @@ function setup({ reduced = false, block = false } = {}) {
     }
     observe(element) { assert.equal(element, video); }
   }
-  const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: true });
+  const window = Object.assign(new EventTarget(), { IntersectionObserver, matchMedia: phone ? () => ({ matches: true }) : true });
   const timers = new Map();
   let nextTimer = 1;
   runInNewContext(script, {
@@ -176,4 +182,29 @@ test('January: the study bar and Board Game sections have real recordings, the w
   // The 7-day money back chip has a green bottom edge; the footer links the iPhone app.
   assert.match(css, /#pricing \.mb-chip \{[^}]*box-shadow:0 4px 0 #A9DE84/);
   assert.match(markup, /<a href="#get-the-app" data-appstore aria-label="Get the Knox Knows iPhone app"[^>]*class="ft-social"/);
+});
+
+test('on phones a recording that leaves the screen lets go of its video and picks up where it was', () => {
+  const { video, warm } = setup({ phone: true });
+  warm(1);
+  assert.equal(video.paused, false);
+  video.currentTime = 4.2;
+  warm(0);
+  assert.equal(video.paused, true);
+  assert.equal(video.srcAttr, null, 'released while off screen');
+  assert.equal(video.loads, 1);
+  warm(1);
+  assert.equal(video.srcAttr, '/media/landing/web-ask.mp4', 'loaded again on the way back');
+  assert.equal(video.paused, false);
+  video.currentTime = 0;
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 4.2, 'same spot as before');
+});
+
+test('on computers recordings keep their video when they leave the screen', () => {
+  const { video, warm } = setup();
+  warm(1); warm(0);
+  assert.equal(video.paused, true);
+  assert.equal(video.srcAttr, '/media/landing/web-ask.mp4');
+  assert.equal(video.loads, 0);
 });

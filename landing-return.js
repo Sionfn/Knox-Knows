@@ -21,10 +21,14 @@
     finally { try { sessionStorage.removeItem(PENDING); } catch (_) {} }
   }
   // Restore only after layout has been built, before uncovering the page.
+  // "load" waits for every picture and Google's sign-in frame, which can take a
+  // long time on a phone connection, so the loading screen stayed up (Dec 9
+  // 2026). The layout is already built by now: wait for "load" at most 1.5s.
   window.finishLandingLoading = function () {
-    const done = () => requestAnimationFrame(() => requestAnimationFrame(() => { restore(); normalFinish(); }));
+    let finished = false;
+    const done = () => { if (finished) return; finished = true; requestAnimationFrame(() => requestAnimationFrame(() => { restore(); normalFinish(); })); };
     if (document.readyState === 'complete') done();
-    else window.addEventListener('load', done, { once: true });
+    else { window.addEventListener('load', done, { once: true }); setTimeout(done, 1500); }
   };
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href]');
