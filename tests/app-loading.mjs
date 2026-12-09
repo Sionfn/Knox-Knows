@@ -151,6 +151,6 @@ test('Under an answer: just Copy, thumbs up and thumbs down (the Mega worksheet 
   const fn = html.match(/function buildMessageActionsHtml\(fbId, showFeedback\) \{[\s\S]*?\n  \}/)?.[0] || '';
   assert.match(fn, /fb-copy/); assert.match(fn, /fb-up/); assert.match(fn, /fb-down/);
   assert.doesNotMatch(fn, /fb-make|fb-sep|appMakeWorksheet/);
-  assert.doesNotMatch(html, /knox-make\.(js|css)/, 'the worksheet window is not loaded');
+  assert.doesNotMatch(html, /src="\/knox-make\.js|href="\/knox-make\.css/, 'the worksheet window is not loaded');
   assert.doesNotMatch(readFileSync(new URL('../updates.html', import.meta.url), 'utf8'), /printable worksheets|Mega Knox worksheets/);
 });

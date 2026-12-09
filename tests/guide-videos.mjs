@@ -70,7 +70,7 @@ test('What’s new has the January update on top', () => {
   const jan = up.indexOf('January 1, 2027'), dec = up.indexOf('December 1, 2026');
   assert.ok(jan > 0 && jan < dec, 'January card comes before December');
   const card = up.slice(jan, dec);
-  for (const s of ['Your study bar', 'Boosts', 'Rush Hours', 'Knox’s Board Game', 'Invite friends', 'Winter looks', 'printable worksheets', 'Know before you send'])
+  for (const s of ['Your study bar', 'Boosts', 'Rush Hours', 'Knox’s Board Game', 'Invite friends', 'Winter looks', 'Know before you send'])
     assert.ok(card.includes(s), s);
   assert.match(card, /2 new Boosts every Monday, and you can save up to 4/);
   assert.match(card, /for up to 5 friends a month/);
