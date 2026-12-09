@@ -68,3 +68,18 @@ test('entry routing opens the app and preserves logo visits and existing deep li
     assert.equal(destination, expected, path);
   }
 });
+
+test('January loading screens: Knox card (orange border, darker edge, no glow), a flat loading bar, winter flakes behind the card only', () => {
+  for (const [f, P] of [['app.html', 'app-loading'], ['index.html', 'landing-loading']]) {
+    const html = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.match(html, new RegExp(`\\.${P}-content \\{ position: relative; min-width: 230px; border-color: var\\(--orange\\) !important; box-shadow: 0 6px 0 var\\(--orange-dark\\) !important; \\}`), f);
+    assert.match(html, new RegExp(`\\.${P}-spinner::after \\{[^}]*background: var\\(--orange\\); animation: ${P}-bar`), f);
+    assert.match(html, new RegExp(`html\\.knox-reduce-motion \\.${P}-spinner::after \\{ animation: none; width: 100%; \\}`), f);
+    // Snow only in winter, only in the background — nothing on the card (user, Dec 2026).
+    assert.match(html, new RegExp(`\\.${P}-flakes \\{ display: none; \\}`), f);
+    assert.match(html, new RegExp(`html\\.knox-winter-season \\.${P}-flakes \\{ display: block;`), f);
+    assert.match(html, /if \(winterOn\) document\.documentElement\.classList\.add\('knox-winter-season'\);/, f);
+    assert.doesNotMatch(html, new RegExp(`${P}-snow`), f);
+    assert.match(html, new RegExp(`<div class="${P}-flakes" aria-hidden="true">(<i></i>){12}</div>\\s*<div class="${P}-content">`), f);
+  }
+});

@@ -27,6 +27,7 @@
         // Winter night = the same look made dark (winter.css). A saved Christmas
         // look moves to the matching Winter look. After February: Light / Dark.
         var winterOn = mo <= 1 || /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname) || /[?&]winter=demo/.test(location.search);
+        if (winterOn) document.documentElement.classList.add('knox-winter-season'); // a little snow on the loading screen (Jan–Feb)
         if (winterOn && (t === 'christmas' || t === 'christmas-night')) t = t === 'christmas' ? 'winter' : 'winter-night';
         if (t === 'winter' || t === 'winter-night') {
           if (!winterOn) { if (t === 'winter-night') document.documentElement.setAttribute('data-theme', 'dark'); }
@@ -2830,6 +2831,22 @@
     #appLoadingRetry { display: none; border: 2px solid var(--orange); border-radius: 10px; background: var(--surface); color: var(--text); padding: 8px 16px; font-weight: 800; }
     .app-loading-slow #appLoadingRetry { display: inline-block; }
     /* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .app-loading-spinner { animation: none; border-color: var(--orange); }
+    /* January look (Knox style: solid border, darker edge, flat colors, no glow). */
+    .app-loading-content { position: relative; min-width: 230px; border-color: var(--orange) !important; box-shadow: 0 6px 0 var(--orange-dark) !important; }
+    .app-loading-spinner { width: 120px; height: 12px; border: 0 !important; border-radius: 99px; background: var(--border); overflow: hidden; position: relative; animation: none !important; }
+    .app-loading-spinner::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 42%; border-radius: inherit; background: var(--orange); animation: app-loading-bar 1.1s ease-in-out infinite; }
+    @keyframes app-loading-bar { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
+    html.knox-reduce-motion .app-loading-spinner::after { animation: none; width: 100%; }
+    .app-loading-flakes { display: none; } /* winter only (Jan–Feb), behind the card — never on it */
+    html.knox-winter-season .app-loading-flakes { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .app-loading-flakes i { position: absolute; top: -12px; width: 8px; height: 8px; border-radius: 50%; background: #CFE3F2; animation: app-loading-fall 7s linear infinite; }
+    html[data-theme="dark"] .app-loading-flakes i { background: #5B6B7A; }
+    .app-loading-flakes i:nth-child(3n) { width: 6px; height: 6px; animation-duration: 9s; }
+    .app-loading-flakes i:nth-child(4n) { width: 10px; height: 10px; animation-duration: 6s; }
+    .app-loading-flakes i:nth-child(1) { left: 6%; animation-delay: -0s; } .app-loading-flakes i:nth-child(2) { left: 14%; animation-delay: -1.7s; } .app-loading-flakes i:nth-child(3) { left: 23%; animation-delay: -3.4s; } .app-loading-flakes i:nth-child(4) { left: 31%; animation-delay: -5.1s; } .app-loading-flakes i:nth-child(5) { left: 40%; animation-delay: -6.8s; } .app-loading-flakes i:nth-child(6) { left: 48%; animation-delay: -1.5s; } .app-loading-flakes i:nth-child(7) { left: 57%; animation-delay: -3.1999999999999993s; } .app-loading-flakes i:nth-child(8) { left: 65%; animation-delay: -4.9s; } .app-loading-flakes i:nth-child(9) { left: 73%; animation-delay: -6.6s; } .app-loading-flakes i:nth-child(10) { left: 81%; animation-delay: -1.299999999999999s; } .app-loading-flakes i:nth-child(11) { left: 89%; animation-delay: -3s; } .app-loading-flakes i:nth-child(12) { left: 95%; animation-delay: -4.699999999999999s; }
+    @keyframes app-loading-fall { to { transform: translate(18px, 105vh); } }
+    html.knox-reduce-motion .app-loading-flakes i { animation: none; top: auto; }
+    html.knox-reduce-motion .app-loading-flakes i:nth-child(1) { top: 12%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(2) { top: 70%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(3) { top: 30%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(4) { top: 85%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(5) { top: 45%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(6) { top: 20%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(7) { top: 60%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(8) { top: 8%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(9) { top: 92%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(10) { top: 38%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(11) { top: 76%; } html.knox-reduce-motion .app-loading-flakes i:nth-child(12) { top: 52%; }
 
 .knox-response-body { overflow-wrap: anywhere; }
 .knox-response-body p { margin: 8px 0 14px; line-height: 1.65; }
@@ -2934,6 +2951,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 </noscript>
 
   <div id="appLoading" role="status" aria-live="polite">
+    <div class="app-loading-flakes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="app-loading-content">
       <img class="app-loading-logo" src="/knox-logo-square.jpg" alt="" aria-hidden="true">
       <div class="app-loading-title">Knox Knows</div>
