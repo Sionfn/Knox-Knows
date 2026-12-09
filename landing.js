@@ -63,6 +63,31 @@
 
     var nearby = false, visible = false, attempt = 0;
     var preview = null, stopChapters = null, stallTimer = 0;
+    // Phones (Dec 9 2026): a recording that leaves the screen lets go of its
+    // video, so the page doesn't hold nine of them at once. On iPhones that
+    // much memory made Safari reload the page (or flash white) during the tour.
+    var src = video.getAttribute('src'), unloaded = false, keptTime = 0, pendingTime = null;
+    var phone = !!(typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px), (hover: none) and (pointer: coarse)').matches);
+    function unload() {
+      if (!phone || unloaded || !video.getAttribute('src')) return;
+      keptTime = video.currentTime || 0;
+      unloaded = true;
+      video.removeAttribute('src');
+      video.load();
+    }
+    function reload() {
+      if (!unloaded) return;
+      unloaded = false;
+      pendingTime = keptTime || null; // picks up where it was once it loads
+      video.setAttribute('src', src);
+      video.load();
+    }
+    // A jump asked for before the video has loaded lands once it has.
+    video.addEventListener('loadedmetadata', function () {
+      if (pendingTime === null) return;
+      var t = pendingTime; pendingTime = null;
+      try { video.currentTime = t; } catch (e) {}
+    });
 
     function active() { return (visible || nearby) && !document.hidden; }
     function hidePreview() {
@@ -104,8 +129,10 @@
       }, 6000);
     }
     function play(start) {
+      reload();
       if (start !== undefined) {
         hidePreview();
+        if (video.readyState === 0) pendingTime = start;
         video.currentTime = start;
       }
       if (!video.paused) return;
@@ -122,6 +149,7 @@
         attempt++;
         video.pause();
         hidePreview();
+        unload();
       }
     }
 

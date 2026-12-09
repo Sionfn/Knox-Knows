@@ -332,6 +332,11 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       overscroll-behavior-x:none;
       -webkit-overflow-scrolling:touch;
     }
+    /* Phones (Dec 9 2026): the page doesn't stretch past its top and bottom,
+       and pulling down while watching the tour no longer reloads the page. */
+    @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse) {
+      html, body { overscroll-behavior-y: none; }
+    }
     *, *::before, *::after { box-sizing:border-box; }
     button { font-family:inherit; cursor:pointer; }
     section, header, footer, nav { max-width:calc(100vw / var(--kz, 1)); overflow-x:hidden; }
@@ -3621,7 +3626,10 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     window.currentUser = user || null;
     window.dispatchEvent(new Event('knox-landing-auth')); // only private-gate.js (the private version) listens
     if (user) {
-      await fetchAndSetPlan(user.uid);
+      // At most 5s on the loading screen for the plan (Dec 9 2026): a stalled
+      // read on a phone connection used to keep it up for good. The plan still
+      // fills in when it arrives.
+      await Promise.race([fetchAndSetPlan(user.uid), new Promise(r => setTimeout(r, 5000))]);
       if (loadVersion !== landingAuthVersion || window.currentUser?.uid !== user.uid) return;
       // Dispatch event for Knox Knows Chrome extension content script
       try {
@@ -6040,7 +6048,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 
 <!-- Floating back-to-app button -->
 <a id="appFab" href="/app" aria-label="Open Knox app">Open Knox<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-<script src="./landing.js?v=recordings-4" defer></script>
+<script src="./landing.js?v=recordings-5" defer></script>
 <script>
 // The Discord flame (/link): Slime through Thu Dec 10, then the Candy Cane (api/_discord-flame.js).
 (function () {
