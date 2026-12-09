@@ -354,8 +354,26 @@
     host.insertAdjacentHTML('afterbegin', `<div class="xmas-deco" aria-hidden="true">${XMAS_NIGHT_SKY}<div class="xmas-snow-local">${snow(FEW_LEAVES ? 16 : 30)}</div>${XMAS_WREATH}${XMAS_BAUBLES}${XMAS_STOCKING}<div class="xmas-ground">${XMAS_HILLS}${XMAS_PINES}${XMAS_TREE}${XMAS_CANES}${XMAS_SNOWMAN}${XMAS_GIFTS}</div></div>`);
     addLights(host.querySelector(':scope > .xmas-deco'), false);
   };
+  // When the welcome screen is taller than the window (a short phone, or Learn's
+  // review panel), the Christmas scene covers the whole scrolling page with the
+  // snowy ground at the very bottom. It used to stay window-sized, so scrolling
+  // lifted the ground off the bottom and left a strip with no snow (Dec 9 2026).
+  function fitXmasScene() {
+    const ws = document.getElementById('welcomeScreen'); if (!ws) return;
+    ws.style.removeProperty('--xm-page-h');
+    if (!root.classList.contains('knox-christmas')) return;
+    const h = ws.scrollHeight; // measured with the scene back at the window's height
+    if (h > ws.clientHeight + 1) ws.style.setProperty('--xm-page-h', h + 'px');
+  }
+  const xmasFitRO = 'ResizeObserver' in window ? new ResizeObserver(() => fitXmasScene()) : null;
   function christmasDecorate() {
     const host = document.getElementById('welcomeScreen') || document.getElementById('home');
+    if (host?.id === 'welcomeScreen' && xmasFitRO && !host.dataset.xmFit) {
+      host.dataset.xmFit = '1';
+      xmasFitRO.observe(host);
+      for (const el of host.children) if (!el.classList.contains('xmas-deco')) xmasFitRO.observe(el);
+    }
+    fitXmasScene();
     if (host && !host.querySelector(':scope > .xmas-deco')) {
       // Snow falls inside this space and scrolls with the page: behind the
       // app's welcome screen (never over a chat) and the landing hero.

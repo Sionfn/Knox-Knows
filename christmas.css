@@ -45,6 +45,8 @@ html.knox-christmas .season-only { display: none; }
 .xmas-deco { display: none; }
 html.knox-christmas .xmas-deco { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 html.knox-christmas #welcomeScreen > .xmas-deco, html.knox-christmas #home > .xmas-deco { position: absolute !important; inset: 0 !important; z-index: 0 !important; margin: 0 !important; width: auto !important; height: auto !important; }
+/* A welcome screen taller than the window: the scene covers all of it (theme.js sets --xm-page-h). */
+html.knox-christmas #welcomeScreen > .xmas-deco { bottom: auto !important; height: var(--xm-page-h, 100%) !important; }
 html.knox-christmas #welcomeScreen > :not(.xmas-deco),
 html.knox-christmas #home > :not(.xmas-deco) { position: relative; z-index: 1; }
 
