@@ -2639,32 +2639,30 @@ test('Knox makes: a worksheet Knox won’t write gives the day’s use back', as
   assert.equal(store.get('users/u1/usage/make').worksheet, 0);
 });
 
-test('Mega Knox fair use: 500 questions every 3 hours and 1,000 in a day', async () => {
+test('Mega Knox fair use: 300 questions in any 24 hours', async () => {
   const { db, store } = memoryDb();
   const handler = await load('api/ask.js', { db, fetch: askFetch() });
   store.set('users/u1', { plan: 'max' });
   const now = Date.now(), H = 3600000;
   const ask = async () => { const res = response(); await handler(askRequest({ question: 'Solve 2x = 8' }), res); return res; };
 
-  // 499 in the last 3 hours: one more goes through, the next one waits.
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 499 }, (_, i) => now - 2 * H + i) });
+  // 299 earlier today: the 300th question is fine, the 301st waits.
+  store.set('users/u1/usage/rolling', { log: Array.from({ length: 299 }, (_, i) => now - 2 * H + i) });
   assert.equal((await ask()).code, 200);
+  assert.equal(store.get('users/u1/usage/rolling').log.length, 300, 'Mega keeps a day of questions');
   let res = await ask();
   assert.equal(res.code, 429);
   assert.equal(res.body.limitReached, true);
+  assert.match(res.body.message, /all caught up for now/, 'a friendly message, never an upgrade pitch');
 
-  // 500 earlier today plus 499 in the last 3 hours: the 1,000th question is fine, the 1,001st waits.
-  const early = Array.from({ length: 500 }, (_, i) => now - 20 * H + i);
-  store.set('users/u1/usage/rolling', { log: [...early, ...Array.from({ length: 499 }, (_, i) => now - 2 * H + i)] });
-  assert.equal((await ask()).code, 200);
-  assert.equal(store.get('users/u1/usage/rolling').log.length, 1000, 'Mega keeps a day of questions');
-  store.set('users/u1/usage/rolling', { log: [...early, ...Array.from({ length: 450 }, (_, i) => now - 2 * H + i), ...Array.from({ length: 50 }, (_, i) => now - 10 * H + i)] });
+  // Room opens when the oldest question is a day old.
+  store.set('users/u1/usage/rolling', { log: [...Array.from({ length: 50 }, (_, i) => now - 20 * H + i), ...Array.from({ length: 250 }, (_, i) => now - 2 * H + i)] });
   res = await ask();
-  assert.equal(res.code, 429, 'over 1,000 in 24 hours');
+  assert.equal(res.code, 429, 'over 300 in 24 hours');
   assert.match(res.body.message, /about 4 hours/, 'room opens when the oldest question is a day old');
 
   // Questions older than a day don't count.
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 1000 }, (_, i) => now - 25 * H + i) });
+  store.set('users/u1/usage/rolling', { log: Array.from({ length: 300 }, (_, i) => now - 25 * H + i) });
   assert.equal((await ask()).code, 200);
   assert.equal(store.get('users/u1/usage/rolling').log.length, 1);
 
