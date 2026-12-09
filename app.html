@@ -2008,9 +2008,7 @@
     .fb-up.fb-on { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
     .fb-down.fb-on { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
     .fb-up.fb-on svg, .fb-down.fb-on svg { fill: currentColor; fill-opacity: .25; }
-    .feedback-bar.fb-rated .fb-btn:not(.fb-copy):not(.fb-on):not(.fb-make) { opacity: .35; pointer-events: none; }
-    .fb-sep { width: 1.5px; height: 16px; margin: 0 5px; border-radius: 1px; background: var(--border); }
-    .fb-make:hover { color: var(--purple-dark); background: color-mix(in srgb, var(--purple) 16%, transparent); }
+    .feedback-bar.fb-rated .fb-btn:not(.fb-copy):not(.fb-on) { opacity: .35; pointer-events: none; }
     .fb-thanks { margin-left: 6px; font-size: 12px; font-weight: 800; color: var(--text-light); opacity: 0; transition: opacity .25s; }
     .fb-thanks.show { opacity: 1; }
     @media (hover: none) { .fb-btn { width: 36px; height: 36px; } }
@@ -2897,8 +2895,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/tour.js?v=jan-guide-8" defer></script>
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
-<link rel="stylesheet" href="/knox-make.css?v=2">
-<script src="/knox-make.js?v=2" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
@@ -5855,10 +5851,10 @@ window.appCopyAnswer = function(fbId, btn) {
 
   // The small row of icons right under a Knox answer (like ChatGPT/Claude):
   // Copy for everyone; 👍/👎 for signed-in users — on new answers and on
-  // chats reopened from history alike.
+  // chats reopened from history alike. (The Mega worksheet button came off on
+  // Dec 9 to keep it simple; knox-make.js and api/_make.js aren't loaded or reached.)
   const THUMB_UP_ICON   = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
   const THUMB_DOWN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
-  const WORKSHEET_ICON  = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
   function buildMessageActionsHtml(fbId, showFeedback) {
     let html = '<div class="feedback-bar">' +
       '<button class="fb-btn fb-copy" onclick="appCopyAnswer(\'' + fbId + '\', this)" aria-label="Copy answer" title="Copy">' + COPY_ICON + '</button>';
@@ -5866,9 +5862,6 @@ window.appCopyAnswer = function(fbId, btn) {
       html +=
         '<button class="fb-btn fb-up" onclick="appHandleFeedback(\'' + fbId + '\',1,this)" aria-label="Good answer" title="Good answer">' + THUMB_UP_ICON + '</button>' +
         '<button class="fb-btn fb-down" onclick="appHandleFeedback(\'' + fbId + '\',-1,this)" aria-label="Bad answer" title="Bad answer">' + THUMB_DOWN_ICON + '</button>' +
-        // Mega Knox (knox-make.js): a printable worksheet on this answer.
-        '<span class="fb-sep" aria-hidden="true"></span>' +
-        '<button class="fb-btn fb-make" onclick="appMakeWorksheet(\'' + fbId + '\')" aria-label="Make a worksheet on this" title="Make a worksheet (Mega Knox)">' + WORKSHEET_ICON + '</button>' +
         '<span class="fb-thanks" aria-live="polite"></span>';
     }
     html += '</div>';

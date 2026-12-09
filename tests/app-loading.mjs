@@ -146,3 +146,11 @@ test('Tour "where it lives" chips use Knox\'s pin icon, not the system pin emoji
   assert.match(icons, /pin: '<path d="M20 10c0 5\.5-8 12-8 12s-8-6\.5-8-12a8 8 0 0 1 16 0Z"\/><circle cx="12" cy="10" r="3"\/>'/);
   assert.match(icons, /'📍': 'pin', '📌': 'pin'/, 'any pin emoji elsewhere swaps to the Knox pin too');
 });
+
+test('Under an answer: just Copy, thumbs up and thumbs down (the Mega worksheet button came off)', () => {
+  const fn = html.match(/function buildMessageActionsHtml\(fbId, showFeedback\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.match(fn, /fb-copy/); assert.match(fn, /fb-up/); assert.match(fn, /fb-down/);
+  assert.doesNotMatch(fn, /fb-make|fb-sep|appMakeWorksheet/);
+  assert.doesNotMatch(html, /knox-make\.(js|css)/, 'the worksheet window is not loaded');
+  assert.doesNotMatch(readFileSync(new URL('../updates.html', import.meta.url), 'utf8'), /printable worksheets|Mega Knox worksheets/);
+});
