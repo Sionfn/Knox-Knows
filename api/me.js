@@ -7,7 +7,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import crypto from "crypto";
-import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, plusLegacyUntil } from "./_plans.js";
+import { tierOf, MEGA_PLAN, BANKS, plusUsesCredits, plusLegacyUntil, FAIR_USE } from "./_plans.js";
 import { resolvePlusRollover } from "./_plus-rollover.js";
 import discordLink from "./_discord-link.js";
 import testerPlan from "./_tester-plan.js";
@@ -49,8 +49,6 @@ const db = getFirestore();
 const FREE_DAILY_REGEN      = 20;
 const FREE_MAX_BALANCE      = 100;
 const FREE_STARTING_BALANCE = 50;
-const PLUS_LIMIT            = 500;              // effectively unlimited; abuse-only ceiling
-const PLUS_WINDOW_MS        = 3 * 60 * 60 * 1000; // 3 hours
 const oneDayMs = () => 24 * 60 * 60 * 1000;
 
 // Guests: must match api/ask.js (GUEST_QUESTION_LIMIT per day in
@@ -185,13 +183,15 @@ export default async function handler(req, res) {
     } else if (tier === "paid" && !plusCredits) {
       const usageSnap = await userRef.collection("usage").doc("rolling").get();
       const log    = usageSnap.exists ? (usageSnap.data().log || []) : [];
-      const recent = log.filter(ts => now - ts < PLUS_WINDOW_MS);
+      // Fair use (FAIR_USE in api/_plans.js): the app shows these plans as unlimited; the
+      // numbers here are only the 10-minute burst count (the day line stays hidden).
+      const breakUntil = usageSnap.exists ? Number(usageSnap.data().breakUntil) || 0 : 0;
+      const recent = log.filter(ts => now - ts < FAIR_USE.burstWindowMs);
       used      = recent.length;
-      limit     = planTierName === "mega" ? LIMITS.mega.askPer3h : PLUS_LIMIT;
-      remaining = Math.max(0, limit - used);
-      resetInMs = recent.length > 0
-        ? Math.max(0, PLUS_WINDOW_MS - (now - Math.min(...recent)))
-        : 0;
+      limit     = FAIR_USE.burst;
+      remaining = breakUntil > now ? 0 : Math.max(0, limit - used);
+      resetInMs = breakUntil > now ? breakUntil - now
+        : recent.length > 0 ? Math.max(0, FAIR_USE.burstWindowMs - (now - Math.min(...recent))) : 0;
     } else {
       // Free — read the daily bank. If it doesn't exist yet (the user
       // hasn't asked a real question via ask.js, which is what normally

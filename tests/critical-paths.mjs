@@ -2640,56 +2640,85 @@ test('Knox makes: a worksheet Knox won’t write gives the day’s use back', as
   assert.equal(store.get('users/u1/usage/make').worksheet, 0);
 });
 
-test('Mega Knox and Knox Plus fair use: 300 questions a day, starting over at the student\'s own midnight', async () => {
+test('Mega Knox and Knox Plus fair use: 300 a day, then one question every 5 minutes until the student\'s midnight; a burst means a 10-minute break', async () => {
   const { db, store } = memoryDb();
-  const handler = await load('api/ask.js', { db, fetch: askFetch() });
+  const fetches = { n: 0, fail: false };
+  const ok = askFetch();
+  const handler = await load('api/ask.js', { db, fetch: async (...a) => { fetches.n++; if (fetches.fail) throw new Error('provider down'); return ok(...a); } });
   store.set('users/u1', { plan: 'max' });
-  const now = Date.now(), H = 3600000, DAY = 86400000, today = new Date(now).toISOString().slice(0, 10);
+  const now = Date.now(), M = 60000, DAY = 86400000, today = new Date(now).toISOString().slice(0, 10);
   const dayKey = off => new Date(Date.parse(today) + off * DAY).toISOString().slice(0, 10);
   const ask = async (localDay = today) => { const res = response(); await handler(askRequest({ question: 'Solve 2x = 8', localDay }), res); return res; };
   const saved = () => store.get('users/u1/usage/rolling');
 
-  // 299 so far today: the 300th question is fine, the 301st waits until tomorrow.
+  // 299 so far today: the 300th question is a normal one.
   store.set('users/u1/usage/rolling', { log: [], days: { [today]: 299 } });
   assert.equal((await ask()).code, 200);
   assert.equal(saved().days[today], 300);
+  assert.equal(saved().slowAt, undefined);
+  // Past 300 the day isn't over: the slow lane lets one through, then 5 minutes between questions.
   let res = await ask();
+  assert.equal(res.code, 200, 'never cut off for the day');
+  assert.equal(saved().days[today], 301);
+  assert.ok(Math.abs(saved().slowAt - Date.now()) < 5000);
+  res = await ask();
   assert.equal(res.code, 429);
   assert.equal(res.body.limitReached, true);
-  assert.match(res.body.message, /all caught up for today\. More opens back up tomorrow!/, 'friendly, never an upgrade pitch');
+  assert.match(res.body.message, /You've asked a ton today! For the rest of today, Knox takes one question every 5 minutes\. Your next one is ready in about 5 minutes\./, 'friendly, never an upgrade pitch');
+  assert.equal(saved().days[today], 301, 'a turned-away question is not counted');
+  // 5 minutes later the next one goes through.
+  store.set('users/u1/usage/rolling', { ...saved(), log: [], slowAt: now - 5 * M - 1000 });
+  assert.equal((await ask()).code, 200);
+  // A slow-lane answer that fails gives the turn back: no 5-minute wait for nothing.
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 400 }, slowAt: now - 6 * M });
+  fetches.fail = true; res = await ask(); fetches.fail = false;
+  assert.notEqual(res.code, 200);
+  assert.equal(saved().slowAt, 0);
+  assert.equal(saved().days[today], 400);
+  assert.equal((await ask()).code, 200);
 
   // A new day on the student's own calendar starts over; yesterday keeps its own count.
-  store.set('users/u1/usage/rolling', { log: [], days: { [dayKey(-1)]: 300 } });
+  store.set('users/u1/usage/rolling', { log: [], days: { [dayKey(-1)]: 300 }, slowAt: Date.now() });
   assert.equal((await ask(today)).code, 200);
   assert.equal(JSON.stringify(saved().days), JSON.stringify({ [dayKey(-1)]: 300, [today]: 1 }));
-  // Switching the date back can't reset it: each date keeps its own count.
-  assert.equal((await ask(dayKey(-1))).code, 429, 'yesterday is still full');
+  // Switching the date back can't reset it: each date keeps its own count (and its slow lane).
+  store.set('users/u1/usage/rolling', { ...saved(), slowAt: Date.now() });
+  assert.equal((await ask(dayKey(-1))).code, 429, 'yesterday is still in the slow lane');
   // A date far from real time isn't believed (the server's own date counts instead).
-  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 } });
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 }, slowAt: Date.now() });
   assert.equal((await ask(dayKey(-5))).code, 429);
-  // Old dates drop out of the saved counts.
-  store.set('users/u1/usage/rolling', { log: [], days: { [dayKey(-9)]: 300 } });
+  // Old dates drop out of the saved counts, and the log only keeps the last 10 minutes.
+  store.set('users/u1/usage/rolling', { log: [now - 11 * M, now - 2 * M], days: { [dayKey(-9)]: 300 } });
   assert.equal((await ask()).code, 200);
   assert.deepEqual(Object.keys(saved().days), [today]);
-  assert.equal(saved().log.length, 1, 'the log only keeps the last 3 hours');
+  assert.equal(saved().log.length, 2, 'the log only keeps the last 10 minutes');
 
-  // The 3-hour line still catches a burst (300 before midnight + 300 after).
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 500 }, (_, i) => now - H + i), days: {} });
+  // A burst: 40 questions inside 10 minutes means a 10-minute break (no one reads that fast).
+  store.set('users/u1/usage/rolling', { log: Array.from({ length: 39 }, (_, i) => now - 9 * M + i), days: {} });
+  assert.equal((await ask()).code, 200, 'the 40th is fine');
+  const before = fetches.n;
   res = await ask();
   assert.equal(res.code, 429);
-  assert.match(res.body.message, /all caught up for now — more opens back up in about/);
+  assert.match(res.body.message, /That's a lot of questions in a few minutes! Take a quick break\. Knox is ready again in about 10 minutes\./);
+  assert.ok(saved().breakUntil > Date.now() + 9 * M);
+  assert.equal(fetches.n, before, 'no AI call during a break');
+  // The break lasts the full 10 minutes, even once the burst has aged out of the log.
+  store.set('users/u1/usage/rolling', { ...saved(), log: [] });
+  assert.equal((await ask()).code, 429);
+  store.set('users/u1/usage/rolling', { ...saved(), breakUntil: Date.now() - 1 });
+  assert.equal((await ask()).code, 200);
 
-  // Knox Plus on the fair-use path (bought before Dec 1, in January) has the same day line.
+  // Knox Plus on the fair-use path (bought before Dec 1, in January) has the same lines.
   store.set('users/u1', { plan: 'super', comped: true });
-  store.set('users/u1/usage/rolling', { log: Array.from({ length: 1200 }, (_, i) => now - 20 * H + i) });
+  store.set('users/u1/usage/rolling', { log: Array.from({ length: 1200 }, (_, i) => now - 20 * 60 * M + i) });
   res = await ask();
   assert.equal(res.code, 200, 'yesterday\'s questions don\'t count');
-  assert.equal(store.get('users/u1/usage/rolling').log.length, 1);
+  assert.equal(saved().log.length, 1);
   assert.equal(saved().days[today], 1);
-  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 } });
+  store.set('users/u1/usage/rolling', { log: [], days: { [today]: 300 }, slowAt: Date.now() - M });
   res = await ask();
   assert.equal(res.code, 429);
-  assert.match(res.body.message, /all caught up for today\. More opens back up tomorrow!/);
+  assert.match(res.body.message, /Your next one is ready in about 4 minutes\./);
 });
 
 // ── Discord bot: a linked member uses the same Knox credits as the website ──

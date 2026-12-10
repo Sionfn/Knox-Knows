@@ -4,7 +4,7 @@ import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { advanceStudyStreak, countQuestionForBags, studyDay } from "./_streak.js";
 import { countQuestionForBoard } from "./_board.js";
-import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits } from "./_plans.js";
+import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, FAIR_USE } from "./_plans.js";
 import { resolvePlusRollover } from "./_plus-rollover.js";
 import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLearnLesson, correctedLessonState } from "./_learn-progress.js";
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
@@ -50,14 +50,11 @@ const db        = getFirestore();
 // balance on the priciest request type. checkAndIncrementUsage's `cost`
 // parameter is what applies this — see there.
 //
-// PLUS: no meaningful cap. PLUS_LIMIT is a very high safety ceiling that
-// exists ONLY to stop a compromised/scripted account from running up real
-// API cost — no genuine student will ever come close to it (it's one
-// question every ~2 minutes non-stop for 3 hours straight). Marketed and
-// treated everywhere as "Unlimited" since no real user will ever feel it.
-// Paid users are NOT cost-weighted by photo vs text — the ceiling is high
-// enough that it doesn't matter, and there's no need to add that
-// complexity where it isn't protecting anything.
+// MEGA KNOX (and Knox Plus without the study bar): unlimited, with the hidden
+// fair use in FAIR_USE (api/_plans.js): 300 a day then a slow lane, and a short
+// break after a burst. It exists ONLY to stop a shared or scripted account from
+// running up real AI cost; no one studying will feel it. Paid questions are NOT
+// cost-weighted by photo vs text.
 const FREE_DAILY_REGEN      = 20;
 const FREE_MAX_BALANCE      = 100;
 const FREE_STARTING_BALANCE = 50;
@@ -65,8 +62,6 @@ const PHOTO_CREDIT_COST     = 2;   // a photo or a PDF/Word file costs 2 credits
 // PDF/Word uploads arrive as text read in the browser (doc-extract.js).
 const DOC_TEXT_LIMIT        = 30000; // characters — matches doc-extract.js
 const DOC_NAME_LIMIT        = 200;
-const PLUS_LIMIT            = 500;             // effectively unlimited; abuse-only ceiling
-const PLUS_WINDOW_MS        = 3 * 60 * 60 * 1000; // 3 hours, unchanged
 const oneDayMs = () => 24 * 60 * 60 * 1000;
 
 function planTier(plan) {
@@ -80,7 +75,7 @@ function planTier(plan) {
 // Checks and (if allowed) records one use. Paid users still use the old
 // rolling-window log (they never come close to the ceiling, no need to
 // change their mechanism, and no need to cost-weight it either — see the
-// comment above PLUS_LIMIT). Free users use the daily-bank system: balance
+// FAIR_USE in api/_plans.js). Free users use the daily-bank system: balance
 // regenerates by FREE_DAILY_REGEN once per real calendar day since their
 // last regen, capped at FREE_MAX_BALANCE, and each use spends `cost`
 // credits — 1 for a text question, PHOTO_CREDIT_COST for a photo — from
@@ -100,10 +95,8 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null, loca
       else half = pass.half;
     } catch (e) { console.warn('Advent pass check failed:', e.message); }
   }
-  // Mega Knox gets the higher abuse-only ceiling (see api/_plans.js).
-  const PAID_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPer3h : PLUS_LIMIT;
-  // Both paid plans also have a day line (Dec 9: 300 a day). It starts over at the student's
-  // own midnight: the app sends its date, and the server takes it only within a day of real
+  // Fair use (FAIR_USE in api/_plans.js). The day line starts over at the student's own
+  // midnight: the app sends its date, and the server takes it only within a day of real
   // time (studyDay). Counted per date, so switching dates back and forth can't reset it.
   const DAY_LIMIT = plan === MEGA_PLAN ? LIMITS.mega.askPerDay : tier === 'paid' ? LIMITS.plus.askPerDay : 0;
   const usageRef = db.collection("users").doc(uid).collection("usage").doc("rolling");
@@ -114,20 +107,28 @@ async function checkAndIncrementUsage(uid, plan, cost = 1, bankName = null, loca
       const result = await db.runTransaction(async (tx) => {
         const snap = await tx.get(usageRef);
         const saved = snap.exists ? snap.data() : {};
-        const recent = (saved.log || []).filter(ts => now - ts < PLUS_WINDOW_MS);
-        if (recent.length >= PAID_LIMIT) {
-          const oldest = Math.min(...recent);
-          return { allowed: false, remaining: 0, limit: PAID_LIMIT, retryAfterMs: PLUS_WINDOW_MS - (now - oldest) };
+        // A burst: FAIR_USE.burst questions inside 10 minutes means a 10-minute break.
+        if (saved.breakUntil > now) return { allowed: false, remaining: 0, burst: true, retryAfterMs: saved.breakUntil - now };
+        const recent = (saved.log || []).filter(ts => now - ts < FAIR_USE.burstWindowMs);
+        if (recent.length >= FAIR_USE.burst) {
+          tx.set(usageRef, { log: recent, breakUntil: now + FAIR_USE.breakMs, updatedAt: new Date().toISOString() }, { merge: true });
+          return { allowed: false, remaining: 0, burst: true, retryAfterMs: FAIR_USE.breakMs };
         }
         const day = DAY_LIMIT ? studyDay(localDay) : null, days = {};
+        let slow = false;
         if (day) {
           for (const [d, n] of Object.entries(saved.days || {})) if (Math.abs(Date.parse(d) - Date.parse(day)) <= 2 * 86400000) days[d] = n;
-          if ((days[day] || 0) >= DAY_LIMIT) return { allowed: false, remaining: 0, limit: DAY_LIMIT, dayLimit: true };
+          if ((days[day] || 0) >= DAY_LIMIT) {
+            // Past the day line: the slow lane, one question every 5 minutes until midnight.
+            const wait = (Number(saved.slowAt) || 0) + FAIR_USE.slowGapMs - now;
+            if (wait > 0) return { allowed: false, remaining: 0, slowLane: true, retryAfterMs: wait };
+            slow = true;
+          }
           days[day] = (days[day] || 0) + 1;
         }
         recent.push(now);
-        tx.set(usageRef, { log: recent, ...(day ? { days } : {}), updatedAt: new Date().toISOString() });
-        return { allowed: true, remaining: PAID_LIMIT - recent.length, limit: PAID_LIMIT, charge: { kind: 'paid', timestamp: now, ...(day ? { day } : {}) } };
+        tx.set(usageRef, { log: recent, ...(day ? { days } : {}), ...(slow ? { slowAt: now } : {}), updatedAt: new Date().toISOString() });
+        return { allowed: true, remaining: Math.max(0, FAIR_USE.burst - recent.length), limit: FAIR_USE.burst, charge: { kind: 'paid', timestamp: now, ...(day ? { day } : {}), ...(slow ? { slow: true } : {}) } };
       });
       return result;
     } catch (err) {
@@ -192,6 +193,8 @@ async function refundUsage(uid, charge) {
       const index = log.indexOf(charge.timestamp);
       if (index !== -1) { log.splice(index, 1); update.log = log; }
       if (charge.day && saved.days?.[charge.day] > 0) update.days = { ...saved.days, [charge.day]: saved.days[charge.day] - 1 };
+      // A slow-lane question that failed doesn't make the student wait 5 minutes.
+      if (charge.slow && saved.slowAt === charge.timestamp) update.slowAt = 0;
       if (Object.keys(update).length) tx.update(usageRef, update);
     } else {
       tx.update(usageRef, { balance: (snap.data().balance || 0) + charge.cost }); // exactly what was taken
@@ -490,7 +493,7 @@ Reply with exactly one word: CASUAL or SUBSTANTIVE.`,
 }
 
 // Same input/output sizing and model for every plan — quality no longer
-// varies by plan, only volume does (Knox Plus gets a rolling PLUS_LIMIT ceiling,
+// varies by plan, only volume does (Mega Knox gets the FAIR_USE line in api/_plans.js,
 // free runs on the daily bank in FREE_DAILY_REGEN / FREE_MAX_BALANCE above).
 // (The hard input-length guard is the 8000-char check earlier in the
 // handler; there's no separate truncation constant anymore — see the note
@@ -1410,8 +1413,10 @@ export default async function handler(req, res) {
           message = `A ${doc ? 'file' : 'photo'} costs ${PHOTO_CREDIT_COST} credits and you've only got ${usage.remaining} left — more opens up in ${waitMsg}. Knox Plus gets unlimited typed questions and 50 photo credits a day.`;
         } else if (usage.isDailyBank) {
           message = `You're out of free credits for now — you'll get ${FREE_DAILY_REGEN} more in ${waitMsg}. Knox Plus gets unlimited typed questions.`;
-        } else if (usage.dayLimit) {
-          message = "You're all caught up for today. More opens back up tomorrow!";
+        } else if (usage.slowLane) {
+          message = `You've asked a ton today! For the rest of today, Knox takes one question every 5 minutes. Your next one is ready in ${waitMsg}.`;
+        } else if (usage.burst) {
+          message = `That's a lot of questions in a few minutes! Take a quick break. Knox is ready again in ${waitMsg}.`;
         } else {
           message = `You're all caught up for now — more opens back up in ${waitMsg}.`;
         }

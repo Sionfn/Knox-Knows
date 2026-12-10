@@ -233,7 +233,7 @@ test('January notes and legal pages cover everything in the update', () => {
   assert.match(terms, /Last updated: January 2027/);
   assert.match(terms, /Flame Fest, the Knox Advent Calendar or Knox's Board Game \(for example, a week of Mega Knox, or 3 days of Mega Knox for beating Rook\)/);
   assert.match(terms, /multiple accounts \(including inviting your own accounts\)/);
-  assert.match(terms, /A hidden safety limit applies on Knox Plus and Mega Knox and during a Rush Hour to stop bots and abuse; normal studying never reaches it\./, 'Plus and Mega fair use');
+  assert.match(terms, /A hidden safety limit applies on Knox Plus and Mega Knox and during a Rush Hour to stop bots and abuse; normal studying never reaches it, and an account that does is slowed down or asked to take a short break rather than cut off\./, 'Plus and Mega fair use');
   assert.match(privacy, /Voice typing &amp; camera \(optional\)<\/span> — the microphone button in the Ask Knox bar uses your browser's own dictation[^<]*Knox never receives or stores your voice, only the text you choose to send/);
   assert.match(privacy, /Last updated: January 2027/);
   assert.match(privacy, /<span class="highlight">Invites<\/span>/);

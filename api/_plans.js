@@ -50,19 +50,23 @@ export const isPaidTier = tier => tier === "plus" || tier === "mega";
 
 // What each plan gets where the plans differ (questions are unlimited on both
 // paid plans; same AI for everyone).
+// Hidden fair use on Mega Knox and on Knox Plus without the study bar (user, Dec 9 2026).
+// - perDay: 300 questions a day, starting over at the student's own midnight. The heaviest
+//   real student asks about 40 a day, so nobody studying notices. Past it, the day isn't over:
+//   the slow lane allows one question every 5 minutes until midnight, so "unlimited" stays
+//   true and a student cramming late can keep going, while a shared or scripted account
+//   gets very little more (worst case about 300 + 12 an hour).
+// - burst: 40 questions inside 10 minutes (no one reads answers that fast) means a 10-minute
+//   break, so a script is stopped in minutes instead of spending the whole day's 300.
+// Small talk and Learn replies don't count.
+export const FAIR_USE = { perDay: 300, slowGapMs: 5 * 60 * 1000, burst: 40, burstWindowMs: 10 * 60 * 1000, breakMs: 10 * 60 * 1000 };
+
 export const LIMITS = {
-  free: { deckCards: 10, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 0,    learnTurns: 20 },
-  // Knox Plus gets the same hidden 300-a-day line (user, Dec 9 2026). In January it only
-  // reaches Plus from before Dec 1 (until it renews; yearly plans can run most of 2027) —
-  // newer Plus uses the study bar instead. Without it, a shared or scripted account could
-  // ask 500 every 3 hours, around the clock.
-  plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPer3h: 500,  askPerDay: 300, learnTurns: 30 },
-  // Mega Knox's hidden fair-use line: 300 questions a day, starting over at the student's
-  // own midnight (user, Dec 9 2026; was 1,000 in any 24 hours from Dec 7). The heaviest real
-  // student asks about 50 a day, so nobody studying notices; a shared or scripted account
-  // can't cost more than about $22 a month. Small talk and Learn replies don't count. The
-  // 3-hour line (500) only matters right around midnight (300 before + 300 after).
-  mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPer3h: 500, askPerDay: 300, learnTurns: 50 },
+  free: { deckCards: 10, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, learnTurns: 20 },
+  // In January the fair-use path only reaches Plus from before Dec 1 (until it renews; yearly
+  // plans can run most of 2027); newer Plus uses the study bar instead.
+  plus: { deckCards: 15, deckPhotos: 5,  decksPerDay: 40,  docChars: 30000, askPerDay: FAIR_USE.perDay, learnTurns: 30 },
+  mega: { deckCards: 40, deckPhotos: 10, decksPerDay: 100, docChars: 60000, askPerDay: FAIR_USE.perDay, learnTurns: 50 },
 };
 
 // Daily credit banks. Free and Knox Plus earn credits every 24 hours and save
