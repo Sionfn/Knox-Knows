@@ -322,10 +322,18 @@ test('January: emails, guest messages and Knox Support describe the study bar fr
     assert.doesNotMatch(s, /10 free questions|10 questions to start|5 free questions a day/, name);
 });
 
-test('"Knox is working it out…" scrolls into view above the Ask box, unless you scrolled up', () => {
-  const at = html.indexOf("const slowNotes = [[10000, '🦊 Knox is working it out…']");
-  const code = html.slice(at, at + 1400);
+test('the slow-answer note says what Knox is doing (with a Knox icon, never emoji) and scrolls into view unless you scrolled up', () => {
+  const at = html.indexOf('const waitNotes = (() => {');
+  const code = html.slice(at, at + 2600);
   assert.ok(at > 0);
+  for (const [icon, text] of [['doc', 'Reading your file…'], ['camera', 'Reading your photo…'], ['math', 'Working through the math…'], ['pencil', 'Reading your writing…'], ['fox', 'Knox is working it out…']])
+    assert.ok(code.includes(`'${icon}', `) && code.includes(text), text);
+  assert.doesNotMatch(code, /🦊|searching the web/i, 'no emoji; web search is the AI\'s choice, never claimed');
+  assert.match(code, /window\.KI\(icon, \{ tint: false \}\)/);
   assert.match(code, /atEnd = t && t\.scrollHeight - t\.scrollTop - t\.clientHeight < 140;/);
   assert.match(code, /if \(atEnd\) t\.scrollTo\(\{ top: t\.scrollHeight, behavior: matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches \? 'auto' : 'smooth' \}\);/);
+  // What counts as math.
+  const MATHY = new Function(html.match(/const MATHY = (\/.+\/i);/)[0].replace('const MATHY = ', 'return '))();
+  for (const q of ['What is 7 times 8?', 'solve 2x + 3 = 11', 'x^2 - 4', 'find the area of a circle', '3/4 + 1/2']) assert.ok(MATHY.test(q), q);
+  for (const q of ['Who won World War 1?', 'What is photosynthesis?', 'Write a thesis about Hamlet']) assert.ok(!MATHY.test(q), q);
 });

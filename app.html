@@ -1976,6 +1976,7 @@
     }
     /* Shown beside the dots if a reply is slow (see the ask timers). */
     .thinking-note { display: inline-flex; align-items: center; gap: calc(5px * var(--kz, 1)); white-space: nowrap; font-size: calc(13px * var(--kz, 1)); font-weight: 800; color: var(--orange-dark); background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border: 2px solid color-mix(in srgb, var(--orange) 35%, var(--border)); border-radius: 999px; padding: calc(3px * var(--kz, 1)) calc(11px * var(--kz, 1)); margin-left: calc(4px * var(--kz, 1)); animation: thinkingNoteIn .25s ease-out; }
+    .thinking-note .kk-ic { width: 1.15em; height: 1.15em; flex: none; }
     .learn-thinking .thinking-note { color: var(--purple-dark); background: color-mix(in srgb, var(--purple) 10%, var(--surface)); border-color: color-mix(in srgb, var(--purple) 35%, var(--border)); }
     html[data-theme="dark"]:not(.knox-seasonal) .thinking-note { color: #FF9A4D; }
     html[data-theme="dark"]:not(.knox-seasonal) .learn-thinking .thinking-note { color: var(--purple-on-tint); }
@@ -6668,6 +6669,9 @@ document.querySelectorAll('[data-mobile-nav]').forEach(button => {
   if (source && placeholder) placeholder.replaceWith(source.cloneNode(true));
 });
 
+// A question that looks like math (numbers with operators, or math words): the slow-answer
+// note says "Working through the math…".
+const MATHY = /\d\s*[-+*\/×÷^=<>]\s*[\d(a-z]|\d\s*(?:times|plus|minus|divided by|over)\s*\d|\b[a-z]\s*[\^=]\s*-?\d|[√π∫]|\b(?:solve|simplify|factor|evaluate|equations?|derivative|integral|slope|fractions?|percent(?:age)?|area|perimeter|volume|probability|intercept)\b/i;
 function scrollChat() {
   const t = $('chatThread');
   if (t) setTimeout(() => { t.scrollTop = t.scrollHeight; }, 50);
@@ -7786,22 +7790,35 @@ window.appHandleAsk = async function() {
   const requestTimeout = setTimeout(() => requestController.abort(), 65000);
   const thinkIdFor = 'think_' + Date.now();
   // If a reply is slow, say so under the thinking dots instead of leaving
-  // them bouncing with no sign anything is happening.
-  const slowNotes = [[10000, '🦊 Knox is working it out…'], [25000, '🦊 Big one! Almost there…']].map(([ms, text]) =>
+  // them bouncing with no sign anything is happening, and say what Knox is doing
+  // when the app knows it (user, Dec 10): reading photos or a file, working through
+  // math, reading a long piece of writing. Web search is the AI's own choice mid-answer,
+  // so it's never claimed here. Knox's own icons, not emoji.
+  const waitNotes = (() => {
+    const doc = window._appDoc, files = doc ? (doc.files || [doc]).length : 0;
+    const photos = window._appImage?.dataUrl ? 1 + (window._appPages || []).length : 0;
+    if (files) return [['doc', files > 1 ? 'Reading your files…' : 'Reading your file…'], ['doc', 'Lots to read! Almost there…']];
+    if (photos) return [['camera', photos > 1 ? 'Reading your photos…' : 'Reading your photo…'], ['camera', 'Lots to read! Almost there…']];
+    if (MATHY.test(q)) return [['math', 'Working through the math…'], ['math', 'Big one! Almost there…']];
+    if (q.length > 600) return [['pencil', 'Reading your writing…'], ['pencil', 'Lots to read! Almost there…']];
+    return [['fox', 'Knox is working it out…'], ['fox', 'Big one! Almost there…']];
+  })();
+  const slowNotes = waitNotes.map(([icon, text], n) =>
     setTimeout(() => {
       const row = document.querySelector('#' + thinkIdFor + ' .thinking-row');
       if (!row) return;
       let note = row.querySelector('.thinking-note');
+      const paint = () => { note.innerHTML = (window.KI ? window.KI(icon, { tint: false }) : '') + '<span>' + escHtml(text) + '</span>'; };
       if (!note) {
         // The note wraps under the dots and makes the bubble taller: scroll down so it shows above
         // the Ask box (user, Dec 10), unless you'd scrolled up to read something else.
         const t = $('chatThread'), atEnd = t && t.scrollHeight - t.scrollTop - t.clientHeight < 140;
         note = document.createElement('span'); note.className = 'thinking-note'; note.setAttribute('role', 'status'); row.append(note);
-        note.textContent = text;
+        paint();
         if (atEnd) t.scrollTo({ top: t.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
-      note.textContent = text;
-    }, ms));
+      paint();
+    }, n ? 25000 : 10000));
   const requestUser = window.currentUser;
   const requestUid = requestUser?.uid || null;
   const requestView = window._appViewVersion;
