@@ -2858,6 +2858,8 @@
 /* A quote in Knox's reply ("> …", renderAnswerHtml): suggested wording in a soft box with an orange edge. */
 .knox-response-body .knox-quote { margin: 10px 0 16px; padding: 10px 16px; border: 2px solid var(--border); border-left: 5px solid var(--orange); border-radius: 12px; background: color-mix(in srgb, var(--orange) 5%, var(--surface)); }
 .knox-response-body .knox-quote p { margin: 0 0 8px; } .knox-response-body .knox-quote p:last-child { margin-bottom: 0; }
+/* In Learn (purple), like Learn's bullet titles. */
+.msg-knox-bubble:has(> .knox-response-heading.learn) .knox-response-body .knox-quote { border-left-color: var(--purple); background: color-mix(in srgb, var(--purple) 5%, var(--surface)); }
 .knox-response-body li { margin: 10px 0; line-height: 1.65; }
 .knox-response-body ol, .knox-response-body ul { padding-left: 24px; }
 .knox-response-body code { font-family: monospace; }

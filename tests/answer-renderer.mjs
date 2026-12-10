@@ -271,4 +271,7 @@ test('a "> " quote in an answer is a quote box, not a stray ">" (user, Dec 10)',
  assert.doesNotMatch(html, /&gt;/);
  assert.match(context.renderAnswerHtml('x < y and 5 > 3'), /5 &gt; 3/, 'a ">" inside a sentence is just text');
  assert.match(source, /\.knox-response-body \.knox-quote \{[^}]*border-left: 5px solid var\(--orange\);/);
+ // Learn replies are purple: the quote follows (orange in Ask Knox).
+ assert.match(source, /\.msg-knox-bubble:has\(> \.knox-response-heading\.learn\) \.knox-response-body \.knox-quote \{ border-left-color: var\(--purple\); background: color-mix\(in srgb, var\(--purple\) 5%, var\(--surface\)\); \}/);
+ assert.match(context.renderAnswerHtml('Try this thesis:\n\n> Plants need light.\n\nYour turn: What else?','learn'), /knox-response-heading learn[\s\S]*<blockquote class="knox-quote">/);
 });
