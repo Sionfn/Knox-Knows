@@ -124,8 +124,13 @@ test('Knox look: flat pop-ups and tokens, plan-colored usage scrollbar, no blue 
   }
   assert.match(read('study-bar.css'), /\.usage-info-card\.ub-card \{ --sbc: var\(--p, var\(--orange\)\); \}/);
   // Quiz Me: Next question scrolls into view with its bottom edge showing, not flush with the window.
-  assert.match(read('flashcards.css'), /#fcQuizAfter \{ scroll-margin-bottom:28px; \}/);
-  assert.match(read('flashcards.js'), /panel\.querySelector\('#fcQuizAfter'\)\.scrollIntoView\(\{block:'nearest'/);
+  assert.match(read('flashcards.css'), /#fcQuizAfter, #fcQuizAfter \+ \.fc-tip \{ scroll-margin-bottom:20px; \}/);
+  assert.match(read('flashcards.js'), /hint=after\.nextElementSibling\?\.classList\.contains\('fc-tip'\)\?after\.nextElementSibling:after;\n  hint\.scrollIntoView\(\{block:'nearest'/);
+  // "The answer is 3:15." but never "…NADH.." for a full-sentence answer.
+  const answerLine = new Function('esc', read('flashcards.js').match(/const answerLine=(a=>\{[^\n]+\};)/)[1].replace(/;$/, '').replace(/^/, 'return '))(x => x);
+  assert.equal(answerLine('3:15'), 'The answer is <b>3:15</b>.');
+  assert.equal(answerLine('Per glucose, this makes 2 NADH.'), 'The answer: <b>Per glucose, this makes 2 NADH.</b>');
+  assert.equal(answerLine('Is it "yes?"'), 'The answer: <b>Is it "yes?"</b>');
   // One frame for every picture: photo, math drawing or icon tile.
   for (const sel of ['.fc-card-img', '.fc-quiz-img']) assert.match(rule('flashcards.css', sel), /aspect-ratio:16\/9;.*background:#fff;.*border:2px solid var\(--border\)/, sel);
   assert.match(read('deck.html'), /\.item img, \.item \.draw \{[^}]*aspect-ratio:16\/9;[^}]*border:2px solid var\(--border\)/);

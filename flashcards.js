@@ -599,6 +599,9 @@ function quizQuestion(){
     <div class="fc-quiz-after" id="fcQuizAfter" aria-live="polite"></div>
     <p class="fc-tip">Press 1–${it.options.length} to answer, Enter for the next question.</p>`,true);
 }
+// "The answer is 3:15." — but a full-sentence answer reads "The answer: In the matrix, …" with
+// no second period (it showed "…2 NADH.." and "The answer is In the…", user, Dec 10).
+const answerLine=a=>{const t=String(a).trim();return /[.!?…]["”')\]]*$/.test(t)?`The answer: <b>${esc(t)}</b>`:`The answer is <b>${esc(t)}</b>.`;};
 function quizPick(k){
   const it=quiz.items[quiz.at];if(it.picked!==null)return;
   it.picked=k;const ok=it.options[k]===it.right;if(ok)quiz.right++;
@@ -607,9 +610,11 @@ function quizPick(k){
   const c=quizDeck()?.cards[it.i],last=quiz.at===quiz.items.length-1;
   const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:c?drawHtml(c,'fc-quiz-img'):'';
   const why=c&&!ok&&shortAnswer(c)!==String(c.back).trim()?`<p class="fc-fill-why">${esc(c.back)}</p>`:'';
-  panel.querySelector('#fcQuizAfter').innerHTML=`<div class="fc-quiz-feedback ${ok?'ok':'no'}"><b>${ok?pick(['✓ Nice!','✓ You got it!','✓ Correct!']):'✗ Not quite'}</b>${ok?'':`<span>The answer is <b>${esc(it.right)}</b>.</span>`}${why}${pic}</div>${btn(last?'See my score':'Next question','quiz-next',{cls:'primary fc-reveal'})}`;
+  panel.querySelector('#fcQuizAfter').innerHTML=`<div class="fc-quiz-feedback ${ok?'ok':'no'}"><b>${ok?pick(['✓ Nice!','✓ You got it!','✓ Correct!']):'✗ Not quite'}</b>${ok?'':`<span>${answerLine(it.right)}</span>`}${why}${pic}</div>${btn(last?'See my score':'Next question','quiz-next',{cls:'primary fc-reveal'})}`;
   panel.querySelector('[data-action="quiz-next"]')?.focus({preventScroll:true});
-  panel.querySelector('#fcQuizAfter').scrollIntoView({block:'nearest',behavior:document.documentElement.classList.contains('knox-reduce-motion')?'auto':'smooth'});
+  // Down to the "Press 1–4" hint under the button, so the button and the hint both show (user, Dec 10).
+  const after=panel.querySelector('#fcQuizAfter'),hint=after.nextElementSibling?.classList.contains('fc-tip')?after.nextElementSibling:after;
+  hint.scrollIntoView({block:'nearest',behavior:document.documentElement.classList.contains('knox-reduce-motion')?'auto':'smooth'});
 }
 function quizNext(){
   if(quiz.items[quiz.at].picked===null)return;
