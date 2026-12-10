@@ -354,13 +354,14 @@
         text(250, 102, `vertex (${fmt(Math.round(xv * 100) / 100)}, ${fmt(Math.round(yv * 100) / 100)})`, 13, { fill: K.orangeD, w: 800 });
     },
     icon(d) {
-      const [hue, body] = ICONS[d.icon], fill = K[hue + "L"], edge = K[hue], dark = K[hue + "D"];
+      // No box of its own: the icon and its words sit in the same white frame as
+      // a photo or a math drawing. The icon keeps its color, like knox-icons.js.
+      const [hue, body] = ICONS[d.icon], dark = K[hue + "D"];
       let lines = [d.text];
       if (d.text.length > 24) { const cut = d.text.lastIndexOf(" ", Math.ceil(d.text.length / 2) + 4); if (cut > 0) lines = [d.text.slice(0, cut), d.text.slice(cut + 1)]; }
-      const size = lines.length > 1 ? 16 : 19;
-      return box(12, 14, 296, 150, edge, edge, { rx: 18 }) + box(12, 10, 296, 150, fill, edge, { rx: 18 }) +
-        `<svg x="122" y="${lines.length > 1 ? 18 : 24}" width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="${dark}" color="${dark}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` +
-        lines.map((l, i) => text(160, (lines.length > 1 ? 120 : 134) + i * 21, l, size)).join("");
+      const two = lines.length > 1;
+      return `<svg x="116" y="${two ? 12 : 20}" width="88" height="88" viewBox="0 0 24 24" fill="none" stroke="${dark}" color="${dark}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` +
+        lines.map((l, i) => text(160, (two ? 130 : 142) + i * 22, l, two ? 17 : 20)).join("");
     },
   };
   // y = ax² + bx + c, written the way a student would.

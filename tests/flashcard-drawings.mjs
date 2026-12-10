@@ -123,6 +123,10 @@ test('Knox look: flat pop-ups and tokens, plan-colored usage scrollbar, no blue 
     assert.doesNotMatch(rule(file, sel), /gradient/, `${sel}: flat color`);
   }
   assert.match(read('study-bar.css'), /\.usage-info-card\.ub-card \{ --sbc: var\(--p, var\(--orange\)\); \}/);
+  // One frame for every picture: photo, math drawing or icon tile.
+  for (const sel of ['.fc-card-img', '.fc-quiz-img']) assert.match(rule('flashcards.css', sel), /aspect-ratio:16\/9;.*background:#fff;.*border:2px solid var\(--border\)/, sel);
+  assert.match(read('deck.html'), /\.item img, \.item \.draw \{[^}]*aspect-ratio:16\/9;[^}]*border:2px solid var\(--border\)/);
+  assert.doesNotMatch(svg({ type: 'icon', icon: 'leaf', text: 'plants make food' }), /<rect/, 'an icon tile has no colored box of its own');
   assert.match(read('flashcards.css'), /#flashcardsPanel \.fc-grade:focus-visible \{ outline:none;/);
   assert.match(read('flashcards.js'), /const guest=\(\)=>!window\.currentUser, onBar=\(\)=>!!window\._knoxBar\|\|guest\(\)/, 'signed-out visitors see study-bar wording, not credits');
 });
