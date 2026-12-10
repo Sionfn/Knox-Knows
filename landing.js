@@ -59,6 +59,13 @@
     prefetched[url] = true;
     try { fetch(url, { priority: 'low' }).catch(function () {}); } catch (e) {}
   }
+  // iPhones and iPads (Dec 9 2026): the recordings play as moving pictures
+  // (the same clip, shown as an image) instead of as a video. Low Power Mode
+  // can't stop them, a tap never freezes them, nothing flashes black, and
+  // leaving Safari and coming back keeps your place. Other phones and
+  // computers keep the video.
+  var nav = typeof navigator === 'object' && navigator ? navigator : {}, ua = nav.userAgent || '';
+  var appleTouch = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);
   function setupRecording(video, showChapters, lead) {
     var frame = video.parentElement;
     var poster = video.getAttribute('poster');
@@ -81,6 +88,13 @@
     // Counts as close until the browser says otherwise, so the first check on
     // page load never throws away a video that's just below the screen.
     var far = phone;
+    var clipsOnly = phone && appleTouch;
+    if (clipsOnly) {
+      // The video is never used here, so it doesn't download either.
+      video.removeAttribute('autoplay');
+      video.preload = 'none';
+      if (video.getAttribute('src')) { video.removeAttribute('src'); try { video.load(); } catch (e) {} }
+    }
     function unload() {
       if (!phone || unloaded || !video.getAttribute('src')) return;
       keptTime = video.currentTime || 0;
@@ -138,7 +152,7 @@
         source.srcset = mp4;
         image.src = avif;
       }
-      if (showChapters) stopChapters = showChapters(image, selectClip);
+      if (showChapters) stopChapters = showChapters(image, selectClip, clipsOnly);
       else selectClip(src, previewUrl('avif'));
       var shown = image.onload;
       image.onload = function () {
@@ -157,6 +171,11 @@
       }, 6000);
     }
     function play(start) {
+      if (clipsOnly) {
+        if (start !== undefined && stopChapters && stopChapters.jump) stopChapters.jump(start);
+        else showPreview();
+        return;
+      }
       reload();
       if (start !== undefined) {
         hidePreview();
@@ -173,6 +192,15 @@
       });
     }
     function sync() {
+      if (clipsOnly) {
+        // In the background it's left exactly as it is, so coming back shows
+        // the same step (no jump back to step 1, no black frame). Off screen
+        // Safari stops the clip by itself; far away it's let go of.
+        if (document.hidden) return;
+        if (active()) showPreview();
+        else if (!far) hidePreview();
+        return;
+      }
       if (active()) play();
       else {
         attempt++;
@@ -182,20 +210,24 @@
       }
     }
 
-    video.addEventListener('playing', hidePreview);
-    video.addEventListener('waiting', watchForStall);
-    video.addEventListener('pause', function () { if (video.paused) showPreview(); });
-    video.addEventListener('error', showPreview);
+    if (!clipsOnly) {
+      video.addEventListener('playing', hidePreview);
+      video.addEventListener('waiting', watchForStall);
+      video.addEventListener('pause', function () { if (video.paused) showPreview(); });
+      video.addEventListener('error', showPreview);
+    }
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
     // The loading screen hides the page; iPhones can refuse to start a video
     // that isn't showing yet. Try again the moment the page appears.
     window.addEventListener('knox-landing-shown', sync);
     if ('IntersectionObserver' in window) {
+      // Clips start just before they show (they're already downloaded), so
+      // the tour always starts at step 1 when you reach it.
       new IntersectionObserver(function (entries) {
         nearby = entries[entries.length - 1].isIntersecting;
         sync();
-      }, { rootMargin: lead || '96px 0px' }).observe(video);
+      }, { rootMargin: (clipsOnly ? '' : lead) || '96px 0px' }).observe(video);
       // Retry at the first visible pixel if the browser deferred the early attempt.
       new IntersectionObserver(function (entries) {
         visible = entries[entries.length - 1].isIntersecting;
@@ -205,13 +237,15 @@
       // autoplay is blocked its preview downloads before it scrolls into view.
       if (phone) new IntersectionObserver(function (entries) {
         far = entries[entries.length - 1].isIntersecting;
-        if (far && autoplayBlocked && previewKind && !showChapters) prefetch(previewUrl(previewKind));
+        if (far && clipsOnly && !showChapters) prefetch(src);
+        else if (far && autoplayBlocked && previewKind && !showChapters) prefetch(previewUrl(previewKind));
         sync();
       }, { rootMargin: '150% 0px' }).observe(video);
     } else {
       visible = true;
       sync();
     }
+    play.clipsOnly = clipsOnly;
     return play;
   }
 
@@ -240,34 +274,56 @@
       var k = stepAt(t); mark(k);
       steps[k].style.setProperty('--p', Math.max(0, Math.min(1, (t - starts[k]) / Math.max(0.1, endOf(k) - starts[k]))));
     };
-    var playTour = setupRecording(tv, function (image, selectClip) {
-      var timer = 0;
-      var chapter = stepAt(tv.currentTime || 0);
+    var clipStep = 0; // the step whose clip is showing (iPhones play the steps as clips)
+    var playTour = setupRecording(tv, function (image, selectClip, clipsOnly) {
+      var timer = 0, began = 0, length = 0, away = 0;
+      var chapter = clipsOnly ? clipStep : stepAt(tv.currentTime || 0);
       function loadChapter() {
+        clearTimeout(timer); began = 0; away = 0;
+        clipStep = chapter;
         mark(chapter);
         var clip = '/media/landing/previews/tour-' + chapter;
-        selectClip(clip + '.mp4', clip + '.avif');
+        selectClip(clip + '.mp4', clip + '.avif'); // same picture, new clip: the last frame stays until it's ready
+      }
+      function advance() {
+        if (!began || away) return;
+        var elapsed = (performance.now() - began) / 1000;
+        if (elapsed >= length) {
+          chapter = (chapter + 1) % starts.length;
+          loadChapter();
+        } else {
+          paintProgress(starts[chapter] + elapsed);
+          timer = setTimeout(advance, 125);
+        }
       }
       image.onload = function () {
-        var began = performance.now();
-        var length = endOf(chapter) - starts[chapter];
+        began = performance.now();
+        length = endOf(chapter) - starts[chapter];
         // The next step's clip downloads now, so the switch is instant.
         if (previewKind) prefetch('/media/landing/previews/tour-' + ((chapter + 1) % starts.length) + '.' + previewKind);
-        function advance() {
-          var elapsed = (performance.now() - began) / 1000;
-          if (elapsed >= length) {
-            chapter = (chapter + 1) % starts.length;
-            loadChapter();
-          } else {
-            paintProgress(starts[chapter] + elapsed);
-            timer = setTimeout(advance, 125);
-          }
-        }
+        if (document.hidden) away = began;
         advance();
       };
+      // Another app or the lock screen pauses the step; coming back carries on
+      // from the same spot instead of skipping ahead.
+      function onVisibility() {
+        if (!began) return;
+        if (document.hidden) { if (!away) { away = performance.now(); clearTimeout(timer); } }
+        else if (away) { began += performance.now() - away; away = 0; advance(); }
+      }
+      document.addEventListener('visibilitychange', onVisibility);
       loadChapter();
-      return function () { image.onload = null; clearTimeout(timer); };
+      var stop = function () { image.onload = null; clearTimeout(timer); began = 0; document.removeEventListener('visibilitychange', onVisibility); };
+      // A tapped step (or Next step) swaps the clip in the same picture.
+      stop.jump = function (t) {
+        var k = stepAt(t);
+        if (k === chapter) return;
+        chapter = k;
+        loadChapter();
+      };
+      return stop;
     }, '100% 0px'); // On phones the tour sits just below the first screen: it starts a screen early, so it's already playing when you reach it.
+    if (playTour.clipsOnly) prefetch('/media/landing/previews/tour-0.mp4'); // step 1 is ready before you reach it
     var tick = function () {
       paintProgress(tv.currentTime || 0);
       raf = !tv.paused ? requestAnimationFrame(tick) : 0;
@@ -276,8 +332,10 @@
     tv.addEventListener('seeked', function () { if (!raf) tick(); });
     var go = function (k) {
       k = (k + starts.length) % starts.length;
+      clipStep = k;
       playTour(starts[k] + 0.02);
-      mark(k); if (!raf) tick();
+      mark(k);
+      if (!playTour.clipsOnly && !raf) tick();
     };
     // It starts playing a screen early, so it's ready; the moment it comes into
     // view it goes back to step 1 (already downloaded), so you see it from the

@@ -195,7 +195,7 @@ test('phones: pop-ups fit between Safari\'s bars, nothing stretches, and loading
   assert.match(block, /\.usage-info-overlay, \.modal-backdrop, \.ff-modal, \.adv-wrap, \.kb-wrap \{\s*padding: 14px 14px calc\(64px \+ env\(safe-area-inset-bottom\)\);\s*overscroll-behavior: none;/);
   assert.match(block, /\.usage-info-card, \.auth-card, \.settings-card, \.ff-card \{ max-height: 100%; overscroll-behavior: none; \}/);
   assert.match(block, /\.adv-card, \.kb-card \{ max-height: calc\(100dvh - 78px - env\(safe-area-inset-bottom\)\); overscroll-behavior: none; \}/);
-  assert.match(block, /#mobileHistoryDrawer \.drawer-panel \{ overscroll-behavior: contain; \}/);
+  assert.match(block, /#mobileHistoryDrawer \.drawer-panel \{ overscroll-behavior: none; \}/);
   assert.match(block, /#mobileHistoryDrawer \.xmas-lights \.xb \{ animation: none; \}/);
   assert.match(block, /html:has\(#mobileHistoryDrawer\.open\) #welcomeScreen :is\(\.xmas-deco, \.wn-deco\) \* \{ animation-play-state: paused !important; \}/);
   assert.match(block, /#welcomeScreen \{ overscroll-behavior: none; \}/);
@@ -210,7 +210,7 @@ test('phones: pop-ups fit between Safari\'s bars, nothing stretches, and loading
   assert.match(landing, /await Promise\.race\(\[fetchAndSetPlan\(user\.uid\), new Promise\(r => setTimeout\(r, 5000\)\)\]\);/);
   const ret = readFileSync(new URL('../landing-return.js', import.meta.url), 'utf8');
   assert.match(ret, /window\.addEventListener\('load', done, \{ once: true \}\); setTimeout\(done, 1500\);/);
-  assert.match(landing, /landing\.js\?v=jan-bar-3/);
+  assert.match(landing, /landing\.js\?v=jan-rec-1/);
 });
 
 test('phones: the landing top bar has Open Knox, and its Log in card fits between Safari\'s bars', () => {
@@ -223,4 +223,32 @@ test('phones: the landing top bar has Open Knox, and its Log in card fits betwee
   // Both come after the older phone rules, so they win.
   assert.ok(landing.indexOf('/* Phones: "Open Knox" in the top bar') > landing.indexOf('.header-open-knox { display:none; }'));
   assert.match(landing, /id="proBadge" aria-label="Upgrade"/);
+});
+
+// Dec 9 2026 (phone screenshots): the landing menu's header scrolled away, it had no
+// Flashcards, and the app menu's Christmas lights covered "Your tools".
+test('phones: both menus keep their header pinned, list the same tools (January has no Christmas lights)', () => {
+  const landingMenu = landing.slice(landing.indexOf('<div class="ln-nav">'), landing.indexOf('<div class="ln-section">On this page</div>'));
+  const tools = [...landingMenu.matchAll(/<span>([^<]+)<\/span>\s*<\/a>/g)].map(m => m[1]);
+  assert.deepEqual(tools, ['Ask Knox', 'Learn', 'Calculator', 'Flashcards']);
+  assert.match(landingMenu, /href="\/app\?open=flashcards"/);
+  assert.match(landing, /#mobileNav \.ln-top \{[^}]*position:sticky; top:0; z-index:2; background:var\(--surface\);/);
+  assert.match(landing, /overflow-y:auto; overscroll-behavior:none;/);
+  assert.doesNotMatch(landing + html, /knox-christmas[^{]*(ln-nav|sidebar-quicknav) \{ padding-top/);
+  assert.match(html, /#mobileHistoryDrawer \.sidebar-top \{ height: 68px; position: sticky; top: 0; z-index: 3; background: var\(--surface\); \}/);
+  // A finger that starts a scroll on a row leaves it "hovered" on phones; only the open page may stay colored.
+  assert.match(landing, /@media \(hover: none\) \{ #mobileNav \.ln-link:not\(\.ln-active\):hover \{ background:transparent; color:var\(--text-light\); \} \}/);
+  assert.match(html, /@media \(hover: none\) \{\s*#mobileHistoryDrawer \.sidebar-quicknav-link:not\(\.sidebar-nav-active\):hover \{ background: transparent; color: var\(--text-light\); \}/);
+});
+
+test('phones: the landing footer never runs off the right edge (402px iPhones had the support email cut off)', () => {
+  const phone = landing.slice(landing.indexOf('@media (max-width:640px) {'), landing.indexOf('/* Small phones */'));
+  assert.match(phone, /\.rg-footer \{ grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\) !important; gap:20px; \}/);
+  assert.match(phone, /\.rg-footer > :first-child, \.rg-footer > :last-child \{ grid-column:1 \/ -1; \}/);
+  assert.match(phone, /\.rg-footer a\[href\^="mailto:"\] \{ overflow-wrap:anywhere; \}/);
+  // Brand first and Connect (with the email) last, so those two get the full width.
+  const footer = landing.slice(landing.indexOf('<div class="rg-footer">'), landing.indexOf('</footer>'));
+  const order = [...footer.matchAll(/<!-- (Brand|Product|Legal|Connect) -->/g)].map(m => m[1]);
+  assert.deepEqual(order, ['Brand', 'Product', 'Legal', 'Connect']);
+  assert.match(footer.slice(footer.indexOf('<!-- Connect -->')), /mailto:support@knoxknowsapp\.com/);
 });

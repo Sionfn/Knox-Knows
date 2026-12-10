@@ -1164,3 +1164,7 @@ html[data-theme="dark"] #study-bar.kl-section::before { background: rgba(226, 61
   #pricing.kl-pricing .pt-free { width:calc(100% - 36px); }
   #pricing.kl-pricing .pt-plus { width:calc(100% - 16px); }
 }
+
+/* Phones (Dec 9 2026): a tapped tour step kept a "hover" square behind it after you
+   tapped another one (iPhones keep hover on the last thing touched). */
+@media (hover: none) { .kl-step:hover { background: transparent; } }
