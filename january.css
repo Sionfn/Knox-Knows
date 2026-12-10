@@ -26,7 +26,10 @@
 .kn-card[data-side="bottom"]::before { top: -8px; left: calc(var(--kn-arrow, 50%) - 7px); border-bottom: 0; border-right: 0; }
 .kn-card.kn-free::before { display: none; }
 .kn-x { position: absolute; top: 7px; right: 7px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--text-light); font: inherit; font-size: 20px; font-weight: 900; line-height: 1; cursor: pointer; }
-.kn-x:hover { background: var(--cream-warm); }
+/* The X takes the pop-up's own color (orange, pink, yellow, red), not the look's: Winter's
+   light blue showed on the orange "bar running low" card (user, Dec 10). */
+.kn-x:hover { background: var(--kn-light); color: var(--kn-dark); }
+html[data-theme="dark"] .kn-x:hover { background: color-mix(in srgb, var(--kn) 18%, var(--surface)); color: var(--kn); }
 .kn-head { display: flex; gap: 11px; align-items: flex-start; padding-right: 22px; }
 .kn-ic { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--kn-light); border: 1.5px solid var(--kn); box-shadow: 0 2px 0 var(--kn-dark); }
 .kn-ic .kk-ic { width: 22px; height: 22px; }

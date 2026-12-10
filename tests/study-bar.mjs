@@ -254,3 +254,9 @@ test('the sidebar boxes share one look, the small bar matches the popup, and rol
   assert.match(css, /#brdPill \.brd-pill-n:empty \{ display: none; \}/);
   assert.match(board, /pill\.querySelector\('\.brd-pill-n'\)\.textContent = ready \? \(s\.rolls > 9 \? '9\+' : String\(s\.rolls\)\) : '';/);
 });
+
+test('a January pop-up\'s X takes the pop-up\'s own color, never the look\'s (Winter showed light blue)', () => {
+  const css = readFileSync(new URL('../january.css', import.meta.url), 'utf8');
+  assert.match(css, /\.kn-x:hover \{ background: var\(--kn-light\); color: var\(--kn-dark\); \}/);
+  assert.doesNotMatch(css, /\.kn-x:hover \{ background: var\(--cream-warm\)/);
+});
