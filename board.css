@@ -188,13 +188,14 @@ html[data-theme="dark"] .brd-rookwon { background: color-mix(in srgb, #8A9099 16
   .brd-pips i { width: 9px; height: 9px; }
 }
 
-/* "You earned a dice roll!" — tap it to open the board. It sits just above the
-   Ask Knox box (board.js sets --brd-above), never over it. */
+/* "You earned a dice roll!" — tap it to open the board. It drops in at the top
+   center of the page area (board.js sets --brd-x to the middle of #mainColumn),
+   so it never covers the answer or the Ask Knox box. */
 .brd-earned {
-  position: fixed; left: 50%; bottom: var(--brd-above, 22px); z-index: 10030; display: flex; align-items: center; gap: 10px;
+  position: fixed; left: var(--brd-x, 50%); top: var(--brd-top, 16px); z-index: 10030; display: flex; align-items: center; gap: 10px;
   padding: 10px 16px 10px 12px; border-radius: 18px; cursor: pointer; text-align: left;
   background: #7C3AED; color: #fff; border: 2px solid #5B21B6; box-shadow: 0 4px 0 #4C1D95;
-  font: inherit; opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: opacity .3s, transform .3s;
+  font: inherit; opacity: 0; transform: translate(-50%, -20px); pointer-events: none; transition: opacity .3s, transform .3s;
 }
 .brd-earned.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .brd-earned .kk-ic { width: 30px; height: 30px; }

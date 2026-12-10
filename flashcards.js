@@ -153,7 +153,10 @@ const DECK_COST=2, FREE_MAX=10;
 // January: with the study bar a deck uses 10% of the Free bar (12% from photos
 // or notes) — about 2% of Knox Plus's bar, which is 5 times bigger.
 // Signed-out visitors see study-bar wording too, like the rest of the January app.
-const guest=()=>!window.currentUser, onBar=()=>!!window._knoxBar||guest(), barCost=()=>window._knoxBar?.tier==='plus'?'about 2% of your bar':'10% of your bar';
+// A deck is 10% of the Free bar whatever its size, 12% from photos or notes (api/_bar.js); Plus has 5 bars' worth.
+const guest=()=>!window.currentUser, onBar=()=>!!window._knoxBar||guest(), barCost=(notes=false)=>window._knoxBar?.tier==='plus'?'about 2% of your bar':notes?'12% of your bar':'10% of your bar';
+// Knox's Board Game (January): a deck or a quiz counts as studying, like a question (board.js earned()).
+const studyDay=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`, boardRoll=d=>{if(d?.boardRoll)window.knoxBoard?.earned?.(d);};
 // Plan limits for decks Knox makes (match api/_plans.js): free 10 cards,
 // Knox Plus 15, Mega Knox 40 plus difficulty and two more card styles.
 const tierNow=()=>window.userTier||(isPlus()?'plus':'free');
@@ -184,7 +187,7 @@ function makeView(){
       </div>
       <label class="fc-switch"><input type="checkbox" id="fcAutoPics"${autoPictures()?' checked':''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>Add pictures automatically</b><small>Every card gets a picture: a real photo or diagram, a drawing Knox makes for math, or one of Knox’s icons. You can always change or remove a picture.</small></span></label>
       ${makeOpts.upgrade?`<div class="fc-upsell">${mega?'⚡':'💎'} <span>${tier==='plus'?'<b>Mega Knox</b> makes decks up to 40 cards, with difficulty, more card styles and up to 10 photos.':'Make more and bigger decks with <b>Knox Plus</b> (40 a day, up to 15 cards each) or <b>Mega Knox</b> (100 a day, up to 40 cards, fully customizable).'}</span>${btn('See the plans','upgrade',{cls:'small'})}</div>`:''}
-      <div class="fc-toolbar" style="margin-top:20px">${btn(onBar()&&!mega?`✨ Make my deck · ${barCost()}`:plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
+      <div class="fc-toolbar" style="margin-top:20px">${btn(onBar()&&!mega?`✨ Make my deck · ${barCost(makeOpts.files.length>0)}`:plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
       <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':onBar()?(plus?'⚡ Knox Plus — up to 15 cards each. A deck uses about 2% of your study bar.':`Uses 10% of your study bar (12% from photos or notes) · up to ${FREE_MAX} cards · <b>Mega Knox</b> has no bar — try it free for 3 days.`):plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
       <p class="fc-note" style="margin-top:14px">Knox can make mistakes — read the cards over before you study them.</p>
     </div>`,true);
@@ -198,7 +201,7 @@ async function sampleDeck(){
   const user=window.currentUser;
   if(!user?.getIdToken){message('Sign in to try a sample deck.');window.openAuthModal?.();return;}
   const owner=key(),version=++generationVersion;
-  const options={request:pick(SAMPLE_TOPICS),count:pick([10,15,20]),style:pick(['qa','term']),pictures:Math.random()<0.5};
+  const options={request:pick(SAMPLE_TOPICS),count:pick([10,15,20]),style:pick(['qa','term']),pictures:Math.random()<0.5,localDay:studyDay()};
   nextWay='make';frame(null,`<div class="fc-loading"><img src="${FOX}" alt=""><h2>Knox is picking a surprise deck…</h2><p class="fc-sub">A random topic, ${options.count} cards${options.pictures?', with pictures':''}. This takes a few seconds.</p><div class="fc-dots"><span></span><span></span><span></span></div><div class="fc-toolbar" style="margin-top:18px">${btn('Cancel','back',{cls:'ghost small'})}</div></div>`,true);
   let data={},ok=false;
   try{
@@ -215,7 +218,7 @@ async function sampleDeck(){
     const valid=validateDeck({title:data.title||'Sample deck',cards});
     deck={id:crypto.randomUUID(),title:valid.title,cards:valid.cards.map((c,i)=>({...c,...(cards[i].imageTopic?{imageTopic:cards[i].imageTopic}:{})}))};
   }catch{home();message('Knox couldn’t make a sample deck. Please try again.');return;}
-  window.updateUsageIndicator?.();
+  window.updateUsageIndicator?.();boardRoll(data);
   if(save([...decks,deck])){home();message(`Sample deck added: ${deck.title} · ${deck.cards.length} cards. Try Review due!`,'ok');}
 }
 async function makeDeck(){
@@ -228,7 +231,7 @@ async function makeDeck(){
   const owner=key(), version=++generationVersion;
   const texts=makeOpts.files.filter(f=>f.kind==='text'),photos=makeOpts.files.filter(f=>f.kind==='photo');
   if(photos.length>PHOTO_LIMIT[tierNow()]){message(`Your current plan allows ${PHOTO_LIMIT[tierNow()]} photos. Remove some photos before making this deck.`);return;}
-  const options={request,count:makeOpts.count,style:makeOpts.style,difficulty:makeOpts.difficulty,pictures:autoPictures(),
+  const options={request,count:makeOpts.count,style:makeOpts.style,difficulty:makeOpts.difficulty,pictures:autoPictures(),localDay:studyDay(),
     ...(texts.length?{document:{name:texts.map(f=>f.name).join(', ').slice(0,200),text:(texts.length===1?texts[0].text:texts.map(f=>`— ${f.name} —\n${f.text}`).join('\n\n')).slice(0,DOC_CHARS[tierNow()])}}:{}),
     ...(photos.length?{images:photos.map(({type,data})=>({type,data}))}:{})};
   nextWay='make';frame(null,`<div class="fc-loading"><img src="${FOX}" alt=""><h2>Knox is writing your cards…</h2><p class="fc-sub">${photos.length||texts.length?'Reading your notes — this can take up to a minute.':'This usually takes 10–30 seconds.'}</p><div class="fc-dots"><span></span><span></span><span></span></div><div class="fc-toolbar" style="margin-top:18px">${btn('Cancel','make-cancel',{cls:'ghost small'})}</div></div>`,true);
@@ -242,6 +245,7 @@ async function makeDeck(){
   if(version!==generationVersion||owner!==key())return;
   if(!ok||!Array.isArray(data.cards)){makeOpts.upgrade=!!data.upgrade;makeView();message(data.error||'Knox couldn’t make that deck. Please try again.');return;}
   window.updateUsageIndicator?.(); // the sidebar's credits reflect the deck
+  boardRoll(data);
   editing={id:crypto.randomUUID(),title:data.title||'My Knox deck',cards:data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(cleanImage(c).image?{}:cleanDrawField(c)),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}))};
   renderEditor();dirty=true;makeOpts.request='';makeOpts.files=[];
   const left=data.bar?` Your study bar is at ${data.bar.pct}%.`:typeof data.creditsLeft==='number'?` You have ${data.creditsLeft} credit${data.creditsLeft===1?'':'s'} left.`:'';
@@ -552,10 +556,10 @@ async function quizChoicesFor(d,idx){
     try{
       const token=await user.getIdToken();
       const chunks=[];for(let k=0;k<need.length;k+=QUIZ_CHUNK)chunks.push(need.slice(k,k+QUIZ_CHUNK));
-      await Promise.all(chunks.map(async part=>{
+      await Promise.all(chunks.map(async(part,n)=>{
         const r=await fetch('/api/generate-flashcards',{method:'POST',signal:AbortSignal.timeout(50000),headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-          body:JSON.stringify({quiz:{title:d.title,cards:part.map(i=>({front:d.cards[i].front,back:shortAnswer(d.cards[i])}))}})});
-        const j=await r.json().catch(()=>({}));
+          body:JSON.stringify({localDay:studyDay(),quiz:{title:d.title,board:n===0,cards:part.map(i=>({front:d.cards[i].front,back:shortAnswer(d.cards[i])}))}})});
+        const j=await r.json().catch(()=>({}));boardRoll(j);
         if(!r.ok||!Array.isArray(j.choices)){note=j.error||note;return;}
         part.forEach((i,k)=>{const w=j.choices[k];if(Array.isArray(w)&&w.length>=3)got.set(i,w.slice(0,3).map(String));});
       }));

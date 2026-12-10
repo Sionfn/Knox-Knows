@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   SPACES, SLEDS, ICE, GIFT_SPACES, BOARD_START, boardStart, boardOpen, boardEarning, rookPos, skippedDays, boardOf,
   countQuestion, nextRollIn, moveBy, giftFor, beatRookPrize, boardStatus, rookWinDue, rookTakes, catchUpFor, startBoard,
+  boardRollFields,
 } from '../api/_board.js';
 
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -165,12 +166,56 @@ test('the board opens instantly: the last board is saved per account and shown w
   assert.match(board, /won \? p\.label\.replace\(\/\^A \/, 'a '\) : p\.label/);
 });
 
-test('How to play is a real button, and the roll notice sits above the Ask Knox box (never over it)', () => {
+test('How to play is a real button, and the roll notice drops in at the top center of the page area (never over the answer or the Ask box)', () => {
   const board = src('board.js'), css = src('board.css');
   assert.match(board, /<button type="button" class="brd-rules-btn" data-rules>\$\{ic\('book'\)\} How to play<\/button>/);
   assert.match(css, /\.brd-rules-btn \{[^}]*background: var\(--brd\); border: 2px solid var\(--brd-d\); box-shadow: 0 3px 0 var\(--brd-d\); color: #fff;/);
-  assert.match(board, /el\.style\.setProperty\('--brd-above', box && box\.height \? Math\.round\(\(innerHeight - box\.top\) \/ z \+ 12\) \+ 'px' : '22px'\)/);
-  assert.match(css, /\.brd-earned \{\s*position: fixed; left: 50%; bottom: var\(--brd-above, 22px\);/);
+  // Centered on #mainColumn (the page beside the sidebar), not the whole window (user, Dec 10).
+  assert.match(board, /const col = document\.getElementById\('mainColumn'\)\?\.getBoundingClientRect\(\);/);
+  assert.match(board, /el\.style\.setProperty\('--brd-x', col && col\.width \? Math\.round\(\(col\.left \+ col\.width \/ 2\) \/ z\) \+ 'px' : '50%'\)/);
+  assert.match(css, /\.brd-earned \{\s*position: fixed; left: var\(--brd-x, 50%\); top: var\(--brd-top, 16px\);/);
+  assert.match(board, /el\.style\.setProperty\('--brd-top', tip \? Math\.round\(tip\.bottom \/ z \+ 10\) \+ 'px' : '16px'\)/);
+  assert.doesNotMatch(board + css, /--brd-above/);
   // The notice says what kind of rolls these are.
   assert.match(board, /Welcome to the race! \+\$\{n\} rolls/); assert.match(board, /Welcome back! \+\$\{n\} rolls/);
+});
+
+// User, Dec 10: "anything that takes credit" should earn rolls, not only Ask Knox.
+test('a deck, Quiz Me and a sim Knox builds earn rolls like a question (once per action), and the app shows the notice', async () => {
+  const fc = src('api/generate-flashcards.js'), sim = src('api/_sim-build.js'), app = src('flashcards.js'), lab = src('simlab.js');
+  assert.match(fc, /import \{ boardRollFields \} from "\.\/_board\.js";/);
+  assert.match(fc, /\.\.\.await boardRollFields\(db, uid, body\.localDay\) \}\);/);                       // a deck
+  assert.match(fc, /\.\.\.\(quiz\.board === false \? \{\} : await boardRollFields\(db, uid, localDay\)\)/); // a quiz, once
+  assert.equal((sim.match(/boardRollFields\(db, uid, req\.body\?\.localDay\)/g) || []).length, 2);          // both kinds of sim
+  assert.match(app, /board:n===0/);                                     // a quiz sent in parts counts once
+  assert.equal((app.match(/localDay:studyDay\(\)/g) || []).length, 3); // sample deck, a deck, a quiz
+  assert.equal((app.match(/boardRoll\((data|j)\)/g) || []).length, 3);
+  assert.match(lab, /localDay: dayKey\(\)/);
+  assert.match(lab, /if \(r\.ok && j\.boardRoll\) window\.knoxBoard\?\.earned\?\.\(j\);/);
+  // The rules everywhere say so.
+  assert.match(src('board.js'), /Anything you do with Knox’s AI counts: a question, a deck, Quiz Me or a sim Knox builds\./);
+  assert.match(src('updates.html'), /a question, a deck, Quiz Me or a sim Knox builds/);
+  assert.match(src('index.html'), /Questions, decks, quizzes and sims all count/);
+
+  // The same counting as a question: the first action of a day earns a roll; a failure never breaks the deck.
+  const docs = new Map();
+  const db = { collection: () => ({ doc: id => ({ id }) }), runTransaction: async fn => fn({
+    get: async ref => ({ exists: docs.has(ref.id), data: () => docs.get(ref.id) }),
+    set: (ref, v) => docs.set(ref.id, { ...(docs.get(ref.id) || {}), ...v }) }) };
+  const env = process.env.KNOX_BOARD; process.env.KNOX_BOARD = '1'; // the preview's board (open now)
+  try {
+    const first = await boardRollFields(db, 'maya');
+    assert.equal(first.boardRoll, true); assert.ok(first.boardRolls >= 1);
+    assert.deepEqual(await boardRollFields(db, 'maya'), {}, 'the second action of the day is counted, not rewarded');
+    assert.deepEqual(await boardRollFields({ collection: () => ({ doc: () => ({}) }), runTransaction: async () => { throw new Error('down'); } }, 'maya'), {});
+  } finally { if (env === undefined) delete process.env.KNOX_BOARD; else process.env.KNOX_BOARD = env; }
+});
+
+test('the deck button says what a deck really costs: 10% of the Free bar, 12% from photos or notes, about 2% on Plus', () => {
+  const app = src('flashcards.js');
+  assert.match(app, /barCost=\(notes=false\)=>window\._knoxBar\?\.tier==='plus'\?'about 2% of your bar':notes\?'12% of your bar':'10% of your bar'/);
+  assert.match(app, /Make my deck · \$\{barCost\(makeOpts\.files\.length>0\)\}/);
+  const bar = src('api/_bar.js');
+  assert.match(bar, /deck:\s+\{ min: 10, max: 10, reserve: 10 \}/);       // the same whatever the deck's size
+  assert.match(bar, /deckNotes: \{ min: 12, max: 12, reserve: 12 \}/);
 });

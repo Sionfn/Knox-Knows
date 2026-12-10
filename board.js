@@ -2,8 +2,8 @@
 //
 // Knox races Rook the raccoon to space 50. The rules live in api/_board.js
 // (Dec 9: somewhat hard, but anyone can join any time with the same chance):
-// studying earns rolls (the first question of a day, then 10 more for a
-// second); Rook moves 2½ a day from when you start, faster if you join late
+// studying earns rolls (the first question, deck, quiz or sim Knox builds of a
+// day, then 10 more for a second); Rook moves 2½ a day from when you start, faster if you join late
 // (he finishes by Feb 7) and then you start with catch-up rolls; back after
 // missed days = a bonus roll; sleds slide you ahead, thin ice
 // slides you back; Rook grabs gifts he reaches first; land exactly on 50; if
@@ -12,7 +12,7 @@
 //
 //   window.knoxBoard.open()    — open the board (sidebar card, the roll notice)
 //   window.knoxBoard.active()  — true while the event is on
-//   window.knoxBoard.earned()  — ask.js said a question earned a roll
+//   window.knoxBoard.earned()  — a question, deck, quiz or sim earned a roll (the server says so)
 //   ?board=demo                — a pretend board to try it (nothing is saved)
 (function () {
   const START = '2027-01-01', PLAY_UNTIL = '2027-02-07';
@@ -134,7 +134,8 @@
   function rollHelp(s) {
     if (!s.earning) return 'The event is over: use any rolls you saved before February 7.';
     if (s.nextRollIn === 0) return `You've earned today's ${s.perDay} rolls. More tomorrow!`;
-    return s.nextRollIn === 1 && s.rolls === 0 ? 'Ask Knox a question to earn a roll.' : `Ask ${s.nextRollIn} more question${s.nextRollIn === 1 ? '' : 's'} today for another roll.`;
+    // Anything that uses Knox's AI counts (user, Dec 10): questions, decks, Quiz Me, sims Knox builds.
+    return s.nextRollIn === 1 && s.rolls === 0 ? 'Ask Knox a question or make a deck to earn a roll.' : `Study ${s.nextRollIn} more time${s.nextRollIn === 1 ? '' : 's'} today for another roll: a question, a deck, a quiz or a sim.`;
   }
   const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const dieFace = n => `<span class="brd-pips">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[n].includes(k + 1) ? ' class="on"' : ''}></i>`).join('')}</span>`;
@@ -144,7 +145,7 @@
   // The rules (api/_board.js has the same ones).
   function rulesList(s) {
     const rules = [
-      ['die', `<b>Study to earn rolls.</b> Your first question each day earns one, and ${s.moreForSecond} more that day earn a second.`],
+      ['die', `<b>Study to earn rolls.</b> Anything you do with Knox’s AI counts: a question, a deck, Quiz Me or a sim Knox builds. The first each day earns a roll, and ${s.moreForSecond} more that day earn a second.`],
       ['rook', `<b>Rook starts when you do,</b> so it's never too late to join. He moves ${speedText(s.rookPerDay)} spaces a day.`],
       ['clock', `<b>Joining late?</b> Rook has to finish by February 7, so he hurries, but you start with catch-up rolls to keep up.${s.started ? '' : s.catchUpNow ? ` Start today: +${s.catchUpNow}.` : ''} Missed a few days? Your first question back earns a bonus roll.`],
       ['sled', `<b>Sleds slide you ahead.</b> Thin ice ${ic('snowflake')} slides you back.`],
@@ -331,10 +332,14 @@
     const head = late ? `Welcome to the race! +${n} rolls` : d.boardComeback ? `Welcome back! +${n} rolls` : n > 1 ? `You earned ${n} dice rolls!` : 'You earned a dice roll!';
     const sub = late ? `Including ${late} catch-up roll${late === 1 ? '' : 's'} for joining late` : d.boardComeback ? 'A bonus roll for coming back' : 'Tap to roll on the board';
     el.innerHTML = `${ic('die')}<span><b>${esc(head)}</b><small>${esc(sub)}</small></span>`;
-    // Just above the Ask Knox box (the question was asked there), so it never covers typing or Send.
-    const box = document.getElementById('inputOuter')?.getBoundingClientRect();
+    // Top center of the page area beside the sidebar (user, Dec 10: it sat at the bottom, off
+    // center, over the end of the answer). The same spot after a question, a deck, a quiz or a sim.
+    const col = document.getElementById('mainColumn')?.getBoundingClientRect();
     const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    el.style.setProperty('--brd-above', box && box.height ? Math.round((innerHeight - box.top) / z + 12) + 'px' : '22px');
+    el.style.setProperty('--brd-x', col && col.width ? Math.round((col.left + col.width / 2) / z) + 'px' : '50%');
+    // Below the Winter tip at the top of the home screen when it shows, never over it.
+    const tip = [...document.querySelectorAll('.fall-tip')].map(t => t.getBoundingClientRect()).find(t => t.height && t.bottom > 0);
+    el.style.setProperty('--brd-top', tip ? Math.round(tip.bottom / z + 10) + 'px' : '16px');
     requestAnimationFrame(() => el.classList.add('show'));
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 7000);
   }

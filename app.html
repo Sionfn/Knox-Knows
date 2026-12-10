@@ -2855,6 +2855,9 @@
 .knox-response-body p { margin: 8px 0 14px; line-height: 1.65; }
 .knox-response-body h3 { margin: 24px 0 12px; color: var(--orange); font-size: 1.1em; }
 .knox-response-body h3:first-child { margin-top: 0; }
+/* A quote in Knox's reply ("> …", renderAnswerHtml): suggested wording in a soft box with an orange edge. */
+.knox-response-body .knox-quote { margin: 10px 0 16px; padding: 10px 16px; border: 2px solid var(--border); border-left: 5px solid var(--orange); border-radius: 12px; background: color-mix(in srgb, var(--orange) 5%, var(--surface)); }
+.knox-response-body .knox-quote p { margin: 0 0 8px; } .knox-response-body .knox-quote p:last-child { margin-bottom: 0; }
 .knox-response-body li { margin: 10px 0; line-height: 1.65; }
 .knox-response-body ol, .knox-response-body ul { padding-left: 24px; }
 .knox-response-body code { font-family: monospace; }
@@ -7787,7 +7790,14 @@ window.appHandleAsk = async function() {
       const row = document.querySelector('#' + thinkIdFor + ' .thinking-row');
       if (!row) return;
       let note = row.querySelector('.thinking-note');
-      if (!note) { note = document.createElement('span'); note.className = 'thinking-note'; note.setAttribute('role', 'status'); row.append(note); }
+      if (!note) {
+        // The note wraps under the dots and makes the bubble taller: scroll down so it shows above
+        // the Ask box (user, Dec 10), unless you'd scrolled up to read something else.
+        const t = $('chatThread'), atEnd = t && t.scrollHeight - t.scrollTop - t.clientHeight < 140;
+        note = document.createElement('span'); note.className = 'thinking-note'; note.setAttribute('role', 'status'); row.append(note);
+        note.textContent = text;
+        if (atEnd) t.scrollTo({ top: t.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
       note.textContent = text;
     }, ms));
   const requestUser = window.currentUser;
@@ -8529,6 +8539,17 @@ function renderAnswerHtml(text, kind = 'answer') {
       closeList();
       if (!html && i === 0 && lines.length > 1) firstAnswer = result[1];
       else html += answerBox(result[1]);
+      continue;
+    }
+    // A quote ("> …"): wording Knox suggests (a rewritten summary, a thesis to try) shows in a
+    // quote box, not as a stray ">" (user, Dec 10). Lines in a row are one quote; ">" alone splits paragraphs.
+    if (line.startsWith('>')) {
+      closeList();
+      const quote = [];
+      for (; i < lines.length && lines[i].trim().startsWith('>'); i++) quote.push(lines[i].trim().replace(/^>\s?/, ''));
+      i--;
+      const paras = quote.join('\n').split(/\n\s*\n/).map(p => p.split('\n').map(l => l.trim()).filter(Boolean).map(formatInline).join('<br>')).filter(Boolean);
+      if (paras.length) html += '<blockquote class="knox-quote">' + paras.map(p => '<p>' + p + '</p>').join('') + '</blockquote>';
       continue;
     }
     const heading = /^#{1,6}\s+(.+)$/.exec(line);

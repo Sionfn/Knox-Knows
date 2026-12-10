@@ -321,3 +321,11 @@ test('January: emails, guest messages and Knox Support describe the study bar fr
   for (const [name, s] of [['welcome', welcome], ['webhook', hook], ['ask', ask]])
     assert.doesNotMatch(s, /10 free questions|10 questions to start|5 free questions a day/, name);
 });
+
+test('"Knox is working it out…" scrolls into view above the Ask box, unless you scrolled up', () => {
+  const at = html.indexOf("const slowNotes = [[10000, '🦊 Knox is working it out…']");
+  const code = html.slice(at, at + 1400);
+  assert.ok(at > 0);
+  assert.match(code, /atEnd = t && t\.scrollHeight - t\.scrollTop - t\.clientHeight < 140;/);
+  assert.match(code, /if \(atEnd\) t\.scrollTo\(\{ top: t\.scrollHeight, behavior: matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches \? 'auto' : 'smooth' \}\);/);
+});

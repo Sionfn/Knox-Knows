@@ -264,3 +264,11 @@ test('web search answers: quiet citation chips, a sources card, safe links; othe
   assert.doesNotMatch(unsafe, /href="javascript|onmouseover=1"|knox-web-sources/);
   assert.doesNotMatch(context.renderAnswerHtml('### Sources\n- one'), /knox-web-sources/);
 });
+
+test('a "> " quote in an answer is a quote box, not a stray ">" (user, Dec 10)', () => {
+ const html = context.renderAnswerHtml('A more focused summary might read:\n\n> Logistics worker with **4 years** in shipping.\n> Seeking an inventory role.\n>\n> Second paragraph.\n\nOverall, it is a good start.');
+ assert.match(html, /<p>A more focused summary might read:<\/p><blockquote class="knox-quote"><p>Logistics worker with <strong>4 years<\/strong> in shipping\.<br>Seeking an inventory role\.<\/p><p>Second paragraph\.<\/p><\/blockquote><p>Overall, it is a good start\.<\/p>/);
+ assert.doesNotMatch(html, /&gt;/);
+ assert.match(context.renderAnswerHtml('x < y and 5 > 3'), /5 &gt; 3/, 'a ">" inside a sentence is just text');
+ assert.match(source, /\.knox-response-body \.knox-quote \{[^}]*border-left: 5px solid var\(--orange\);/);
+});

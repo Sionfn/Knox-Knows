@@ -22,6 +22,7 @@
 import { tierOf, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
 import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
+import { boardRollFields } from "./_board.js";
 
 const BUILD_COST = 2;
 const PER_DAY = { plus: 20, mega: 100 };
@@ -148,7 +149,7 @@ Use the numbers from the student's request. Leave out settings you don't need. I
       if (json.length > 12000) throw new Error("scene too big");
       const scene = JSON.parse(json.replace(/[<>]/g, ""));
       scene.title = clean(out.title).slice(0, 40);
-      return res.status(200).json({ sim: { type: "custom", scene, title: scene.title, explain: clean(out.explain), ...stepsOf(out) }, ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) });
+      return res.status(200).json({ sim: { type: "custom", scene, title: scene.title, explain: clean(out.explain), ...stepsOf(out) }, ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) , ...await boardRollFields(db, uid, req.body?.localDay) });
     }
     if (!allowed.some(s => s[0] === type)) throw new Error("bad type");
     const valuesOf = obj => {
@@ -168,6 +169,7 @@ Use the numbers from the student's request. Leave out settings you don't need. I
         ...(compare && Object.keys(compare).length ? { compare, compareLabel: clean(out.compareLabel).slice(0, 40) || "the second setup" } : {}) },
       ...(charge.kind === "free" ? { creditsLeft: charge.remaining } : {}),
       ...(charge.kind === "bar" ? { bar: charge.bar } : {}),
+      ...await boardRollFields(db, uid, req.body?.localDay), // Knox's Board Game: a sim Knox builds counts as studying
     });
   } catch (e) {
     console.error("sim-build:", e.message);

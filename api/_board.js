@@ -5,8 +5,10 @@
 // you have to be at from day 1 to the end. A month played by 7 kinds of student
 // on the Dec 2 rules: school-day students won 1-10%, late joiners almost never):
 //
-//   1. Studying earns dice rolls: the first question of a day earns one, and
-//      10 more that day earn a second (2 a day). Your first roll is free.
+//   1. Studying earns dice rolls: the first thing you do with Knox's AI each
+//      day (a question, a deck, Quiz Me, a sim Knox builds) earns one, and 10
+//      more that day earn a second (2 a day). Your first roll is free.
+//      (Dec 10, user: not just Ask Knox — anything that uses the study bar.)
 //   2. Rook starts when you do and moves 2½ spaces a day (5 every 2 days).
 //      He has to finish by Feb 7, so if you join late he hurries — and you
 //      start with catch-up rolls to match (about 4 for every 5 days short of
@@ -222,4 +224,15 @@ export async function countQuestionForBoard(db, uid, clientDay) {
     tx.set(ref, { [boardField()]: { ...rawBoard(snap.exists ? snap.data() : {}), ...board } }, { merge: true });
     return earned || catchUp ? { rolls: earned + catchUp, catchUp, comeback } : false;
   });
+}
+
+// Every study action that uses Knox's AI — a question (api/ask.js), a deck or
+// Quiz Me (api/generate-flashcards.js), a sim Knox builds (api/_sim-build.js) —
+// counts the same toward rolls. Returns the fields board.js earned() reads ({} if
+// nothing was earned). Never fails the action it rides on.
+export async function boardRollFields(db, uid, clientDay) {
+  try {
+    const r = await countQuestionForBoard(db, uid, clientDay);
+    return r ? { boardRoll: true, boardRolls: r.rolls, ...(r.catchUp ? { boardCatchUp: r.catchUp } : {}), ...(r.comeback ? { boardComeback: true } : {}) } : {};
+  } catch (err) { console.error("Board game count failed:", err?.message); return {}; }
 }
