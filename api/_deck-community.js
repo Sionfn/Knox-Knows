@@ -112,7 +112,7 @@ export default async function deckCommunity(req, res, { db, auth }) {
     deck.cards.forEach(c => { if (c.image && !/^https:\/\/((upload|thumb)\.wikimedia\.org\/|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/$)/.test(c.image)) { delete c.image; delete c.imageCredit; } });
     if (deck.cards.length < 3) return res.status(400).json({ error: "Add at least 3 cards before publishing." });
     const subject = SUBJECTS.includes(body.subject) ? body.subject : "Other", grade = GRADES.includes(body.grade) ? body.grade : "Any", desc = clean(body.desc, 200);
-    const texts = [deck.title, desc, ...deck.cards.flatMap(c => [c.front, c.back])];
+    const texts = [deck.title, desc, ...deck.cards.flatMap(c => [c.front, c.back, c.draw?.text].filter(Boolean))];
     if (texts.some(t => CONTACT.test(t))) return res.status(400).json({ error: "Take out links, emails, phone numbers and @names — the Community is just for studying." });
     try { if (await anyFlagged(texts)) return res.status(400).json({ error: "Some words in this deck aren't allowed in the Community. Change them and try again." }); }
     catch (e) { console.error("deck-community moderation:", e.message); return res.status(503).json({ error: "Publishing is busy right now. Please try again in a minute." }); }

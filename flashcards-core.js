@@ -1,3 +1,4 @@
+import './card-draw.js'; // sets globalThis.KnoxDraw
 export const DAY = 86400000;
 // Card pictures: freely licensed Wikimedia or Openverse (museums, NASA,
 // libraries) images added by Make with Knox, or the student's own photo,
@@ -11,12 +12,19 @@ export function cleanImage(card) {
   const credit = typeof card.imageCredit === 'string' ? card.imageCredit.trim().slice(0, 200) : '';
   return credit ? { image: url, imageCredit: credit } : { image: url };
 }
+// Knox's own drawing for a card (January): a math picture or an icon tile,
+// stored as a few numbers. Only used when the card has no photo.
+export function cleanDrawField(card) {
+  const draw = globalThis.KnoxDraw?.clean(card?.draw);
+  return draw ? { draw } : {};
+}
 export function validateDeck(value) {
   if (!value || typeof value.title !== 'string' || !value.title.trim() || value.title.length > 100) throw Error('Use a deck title of 1–100 characters.');
   if (!Array.isArray(value.cards) || !value.cards.length || value.cards.length > 300) throw Error('A deck needs 1–300 cards.');
   return { title:value.title.trim(), cards:value.cards.map(c => {
     if (!c || typeof c.front !== 'string' || typeof c.back !== 'string' || !c.front.trim() || !c.back.trim() || c.front.length > 2000 || c.back.length > 4000) throw Error('Each card needs a question (up to 2,000 characters) and answer (up to 4,000).');
-    return {front:c.front.trim(),back:c.back.trim(),...cleanImage(c),due:0,interval:0,reviews:0};
+    const img=cleanImage(c);
+    return {front:c.front.trim(),back:c.back.trim(),...img,...(img.image?{}:cleanDrawField(c)),due:0,interval:0,reviews:0};
   }) };
 }
 export function parseLines(text) {

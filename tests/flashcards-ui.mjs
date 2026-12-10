@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage} from '../flashcards-core.js';
+import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage,cleanDrawField} from '../flashcards-core.js';
 const source=readFileSync(new URL('../flashcards.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/,'');
 
 function harness(){
@@ -14,7 +14,7 @@ function harness(){
   const controls={innerHTML:''};
   function element(){return {hidden:false,className:'',innerHTML:'',dataset:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},append(){},addEventListener(n,fn){handlers[n]=fn;},querySelector(s){return s==='#fcMakeReq'?topic:s==='.fc-card'?card:s==='#fcControls'?controls:null;},querySelectorAll(){return [];}};}
   const window={currentUser:{uid:'a',getIdToken:async()=> 'token-a'},userPlan:'super',addEventListener(n,fn){listeners[n]=fn;}};
-  const context=vm.createContext({window,document:{createElement:element,querySelector:element,querySelectorAll:()=>[],addEventListener(){},body:{classList:{add(){},remove(){},contains(){return showMake;}}}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:()=>{requests++;return new Promise(r=>resolveFetch=r);},AbortSignal,validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'deck'},structuredClone,console,Blob,URL});
+  const context=vm.createContext({window,document:{createElement:element,querySelector:element,querySelectorAll:()=>[],addEventListener(){},body:{classList:{add(){},remove(){},contains(){return showMake;}}}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},fetch:()=>{requests++;return new Promise(r=>resolveFetch=r);},AbortSignal,validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage, cleanDrawField,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'deck'},structuredClone,console,Blob,URL});
   vm.runInContext(source+'\nwindow.testAPI={makeView:()=>{panel.hidden=false;makeView();},rendered:()=>view.innerHTML,state:()=>({identity,editing,request:makeOpts.request,files:makeOpts.files,reading:makeOpts.reading}),takeFiles,makeDeck,close,home,flip,setupStudy:()=>{decks=[{id:"d",cards:[{front:"Question",back:"Secret answer"}]}];session={id:"d",queue:[0],flipped:false};}};',context);
   return {window,listeners,handlers,topic,front,back,api:window.testAPI,showMake:()=>{showMake=true;},requests:()=>requests,resolve:()=>resolveFetch({ok:true,json:async()=>({title:'Private deck',cards:[{front:'Question',back:'Secret answer'}]})})};
 }
@@ -64,7 +64,7 @@ test('decks sync with the account: newer copy wins, deletions travel, local pict
     knoxDeckStore: { list: async () => [...remote].map(([id, v]) => ({ id, ...v })), put: async (uid, id, v) => { remote.set(id, structuredClone(v)); } } };
   const el = () => ({ hidden: true, className: '', innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, append() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] });
   const ctx = vm.createContext({ window, document: { createElement: el, querySelector: el, querySelectorAll: () => [], addEventListener() {}, body: { classList: { add() {}, remove() {}, contains: () => false } } },
-    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) }, validateDeck, schedule, studyQueue, parseTable, rowsToCards, parseList, parsePasted, toCsv, toTabText, cleanImage,
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) }, validateDeck, schedule, studyQueue, parseTable, rowsToCards, parseList, parsePasted, toCsv, toTabText, cleanImage, cleanDrawField,
     setTimeout: () => 0, clearTimeout() {}, crypto: { randomUUID: () => 'x' }, structuredClone, console, Blob, URL, Date });
   vm.runInContext(source + '\nwindow.t={load,save,pullDecks,pushDecks,decks:()=>decks};', ctx);
   const t = window.t; t.load();

@@ -10,6 +10,7 @@
 //   POST { action: 'unshare', deckId }                     (signed in) → { ok: true }
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { cleanDraw } from "./_draw.js";
 import crypto from "crypto";
 
 const SITE = "https://www.knoxknowsapp.com";
@@ -47,6 +48,9 @@ export function cleanDeck(title, cards, { includePhotos = true } = {}) {
       card.image = img;
       const credit = text(c.imageCredit, 200);
       if (credit) card.imageCredit = credit;
+    } else {
+      const draw = cleanDraw(c.draw); // Knox's own drawing (January): a few numbers
+      if (draw) card.draw = draw;
     }
     return card;
   }).filter(Boolean);

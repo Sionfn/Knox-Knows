@@ -1,4 +1,9 @@
-import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage,LIBRARY_IMAGE} from './flashcards-core.js';
+import {validateDeck,schedule,studyQueue,parseTable,rowsToCards,parseList,parsePasted,toCsv,toTabText,cleanImage,cleanDrawField,LIBRARY_IMAGE} from './flashcards-core.js';
+// Knox's own drawing (a math picture or an icon tile), shown when a card has no photo.
+const drawSvg=c=>cleanImage(c).image?'':(globalThis.KnoxDraw?.svg(c?.draw)||'');
+const drawHtml=(c,cls)=>{const svg=drawSvg(c);return svg?`<div class="${cls} fc-draw">${svg}</div>`:'';};
+// A math drawing shows the card's numbers: change them and the drawing goes.
+const numbersIn=c=>[c?.front,c?.back].join(' ').match(/\d+(\.\d+)?/g)?.join(',')||'';
 const panel=document.createElement('section'); panel.id='flashcardsPanel'; panel.hidden=true;
 panel.setAttribute('aria-label','Flashcards'); document.querySelector('#chatAndInput').append(panel);
 // Backdrop layer (stays put; draws the Knox circles in CSS) + scrolling
@@ -147,7 +152,8 @@ const EVERYONE=true; // launched Nov 1: everyone can use Flashcards
 const DECK_COST=2, FREE_MAX=10;
 // January: with the study bar a deck uses 10% of the Free bar (12% from photos
 // or notes) — about 2% of Knox Plus's bar, which is 5 times bigger.
-const onBar=()=>!!window._knoxBar, barCost=()=>window._knoxBar?.tier==='plus'?'about 2% of your bar':'10% of your bar';
+// Signed-out visitors see study-bar wording too, like the rest of the January app.
+const guest=()=>!window.currentUser, onBar=()=>!!window._knoxBar||guest(), barCost=()=>window._knoxBar?.tier==='plus'?'about 2% of your bar':'10% of your bar';
 // Plan limits for decks Knox makes (match api/_plans.js): free 10 cards,
 // Knox Plus 15, Mega Knox 40 plus difficulty and two more card styles.
 const tierNow=()=>window.userTier||(isPlus()?'plus':'free');
@@ -176,7 +182,7 @@ function makeView(){
         <div><span class="fc-field-label">Card style</span><div class="fc-chips">${chip('Question → answer','make-style',makeOpts.style==='qa','data-style="qa"')}${chip('Term → definition','make-style',makeOpts.style==='term','data-style="term"')}${[['fill','Fill in the blank'],['tf','True or false']].map(([id,label])=>mega?chip(label,'make-style',makeOpts.style===id,`data-style="${id}"`):chip(`${label} ${tierTag('mega')}`,'upgrade',false,'title="Mega Knox: more card styles"')).join('')}</div></div>
         <div><span class="fc-field-label">Difficulty</span><div class="fc-chips">${[['mixed','Mixed'],['easy','Easy'],['medium','Medium'],['hard','Hard']].map(([id,label])=>mega||id==='mixed'?chip(label,'make-difficulty',makeOpts.difficulty===id,`data-difficulty="${id}"`):chip(`${label} ${tierTag('mega')}`,'upgrade',false,'title="Mega Knox: choose the difficulty"')).join('')}</div></div>
       </div>
-      <label class="fc-switch"><input type="checkbox" id="fcAutoPics"${autoPictures()?' checked':''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>Add pictures automatically</b><small>Knox adds a free picture to cards where one helps (a body part, a place, an artwork). You can always add or change pictures yourself.</small></span></label>
+      <label class="fc-switch"><input type="checkbox" id="fcAutoPics"${autoPictures()?' checked':''}><span class="fc-switch-track" aria-hidden="true"></span><span><b>Add pictures automatically</b><small>Every card gets a picture: a real photo or diagram, a drawing Knox makes for math, or one of Knox’s icons. You can always change or remove a picture.</small></span></label>
       ${makeOpts.upgrade?`<div class="fc-upsell">${mega?'⚡':'💎'} <span>${tier==='plus'?'<b>Mega Knox</b> makes decks up to 40 cards, with difficulty, more card styles and up to 10 photos.':'Make more and bigger decks with <b>Knox Plus</b> (40 a day, up to 15 cards each) or <b>Mega Knox</b> (100 a day, up to 40 cards, fully customizable).'}</span>${btn('See the plans','upgrade',{cls:'small'})}</div>`:''}
       <div class="fc-toolbar" style="margin-top:20px">${btn(onBar()&&!mega?`✨ Make my deck · ${barCost()}`:plus?'✨ Make my deck':`✨ Make my deck · ${DECK_COST} credits`,'make-go',{cls:'primary'})}</div>
       <p class="fc-cost">${mega?'💎 Mega Knox — up to 100 AI decks a day, up to 40 cards each, any style and difficulty.':onBar()?(plus?'⚡ Knox Plus — up to 15 cards each. A deck uses about 2% of your study bar.':`Uses 10% of your study bar (12% from photos or notes) · up to ${FREE_MAX} cards · <b>Mega Knox</b> has no bar — try it free for 3 days.`):plus?'⚡ Knox Plus — up to 40 AI decks a day, up to 15 cards each.':`Uses ${DECK_COST} of your daily credits · up to ${FREE_MAX} cards · <b>Knox Plus</b> makes up to 40 decks a day.`}</p>
@@ -205,7 +211,7 @@ async function sampleDeck(){
   if(!ok||!Array.isArray(data.cards)){home();message(data.error||'Knox couldn’t make a sample deck. Please try again.');return;}
   let deck;
   try{
-    const cards=data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}));
+    const cards=data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(cleanImage(c).image?{}:cleanDrawField(c)),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}));
     const valid=validateDeck({title:data.title||'Sample deck',cards});
     deck={id:crypto.randomUUID(),title:valid.title,cards:valid.cards.map((c,i)=>({...c,...(cards[i].imageTopic?{imageTopic:cards[i].imageTopic}:{})}))};
   }catch{home();message('Knox couldn’t make a sample deck. Please try again.');return;}
@@ -236,7 +242,7 @@ async function makeDeck(){
   if(version!==generationVersion||owner!==key())return;
   if(!ok||!Array.isArray(data.cards)){makeOpts.upgrade=!!data.upgrade;makeView();message(data.error||'Knox couldn’t make that deck. Please try again.');return;}
   window.updateUsageIndicator?.(); // the sidebar's credits reflect the deck
-  editing={id:crypto.randomUUID(),title:data.title||'My Knox deck',cards:data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}))};
+  editing={id:crypto.randomUUID(),title:data.title||'My Knox deck',cards:data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(cleanImage(c).image?{}:cleanDrawField(c)),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}))};
   renderEditor();dirty=true;makeOpts.request='';makeOpts.files=[];
   const left=data.bar?` Your study bar is at ${data.bar.pct}%.`:typeof data.creditsLeft==='number'?` You have ${data.creditsLeft} credit${data.creditsLeft===1?'':'s'} left.`:'';
   message(`Knox made ${editing.cards.length} card${editing.cards.length===1?'':'s'}. Read them over, change anything you like, then save!${left}`,'ok');
@@ -253,7 +259,7 @@ function home(query=''){
       ${way('create','green','✏️','Create your own','Type your own cards, add pictures, or paste a list.')}
       ${way('import','blue','📥','Import cards','Bring in cards you’ve already made — from Excel, Google Sheets, another study app or a Knox backup.')}
     </div>
-    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(isPlus()&&!onBar()||tierNow()==='mega'?'Try a sample deck':onBar()?`Try a sample deck · ${barCost()}`:`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
+    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(isPlus()&&!onBar()||tierNow()==='mega'||guest()?'Try a sample deck':onBar()?`Try a sample deck · ${barCost()}`:`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
     <p class="fc-sync-note">${window.currentUser?'☁️ Your decks save to your account, so they follow you to any device.':'Sign in to keep your decks on every device.'}</p>
     ${decks.length?`<div class="fc-search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="fc-search" id="fcSearch" type="search" aria-label="Find a deck" placeholder="Find a deck…" value="${esc(query)}"></div>`:'<div style="height:14px"></div>'}
     <div class="fc-grid" id="fcDecks"></div>
@@ -286,17 +292,21 @@ function renderDecks(query){
 function editor(deck){generationVersion++;stopQuiz();importNote=null;editing=deck?structuredClone(deck):{id:crypto.randomUUID(),title:'',cards:[{front:'',back:''}]};dirty=false;renderEditor();}
 // One card row. Only the first card shows example text — repeating it on every
 // blank card made new cards look like copies of card 1.
-function cardRow(c,i){
-  const ex=i===0, pic=cleanImage(c).image;
-  const tile=pic
+function imageTile(c,i){
+  const pic=cleanImage(c).image, drawn=!pic&&drawSvg(c);
+  return pic
     ?`<div class="fc-img-tile has-pic" title="${esc(c.imageCredit||'Your picture')}"><button type="button" class="fc-img-open" data-action="pic-open" data-index="${i}" aria-label="Change the picture on card ${i+1}"><img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"></button><button type="button" class="fc-img-del" data-action="pic-remove" data-index="${i}" aria-label="Remove the picture from card ${i+1}">🗑</button></div>`
+    :drawn?`<div class="fc-img-tile has-pic" title="Drawn by Knox"><button type="button" class="fc-img-open" data-action="pic-open" data-index="${i}" aria-label="Change the picture on card ${i+1}">${drawHtml(c,'fc-tile-draw')}</button><button type="button" class="fc-img-del" data-action="pic-remove" data-index="${i}" aria-label="Remove the picture from card ${i+1}">🗑</button></div>`
     :`<button type="button" class="fc-img-tile" data-action="pic-open" data-index="${i}" aria-label="Add a picture to card ${i+1}"><span aria-hidden="true">🖼️</span>Image</button>`;
+}
+function cardRow(c,i){
+  const ex=i===0, tile=imageTile(c,i), pic=cleanImage(c).image;
   return `<div class="fc-row">
       <div class="fc-row-head"><span class="fc-num">${i+1}</span>${btn('Remove','remove',{cls:'ghost small danger',attrs:`data-index="${i}" aria-label="Remove card ${i+1}"`})}</div>
       <div class="fc-row-body">${tile}
       <div class="fc-fields"><div><label class="fc-field-label" for="fcFront${i}">Question / term</label><textarea class="fc-textarea" id="fcFront${i}" data-field="front" data-index="${i}" maxlength="2000"${ex?' placeholder="What is photosynthesis?"':''}>${esc(c.front)}</textarea></div>
       <div><label class="fc-field-label" for="fcBack${i}">Answer / definition</label><textarea class="fc-textarea" id="fcBack${i}" data-field="back" data-index="${i}" maxlength="4000"${ex?' placeholder="How plants turn light, water and CO₂ into sugar and oxygen."':''}>${esc(c.back)}</textarea></div></div></div>
-      ${pic?`<p class="fc-pic-credit">${c.imageCredit?esc(c.imageCredit):'Your picture'} · shows with the answer</p>`:''}
+      ${pic?`<p class="fc-pic-credit">${c.imageCredit?esc(c.imageCredit):'Your picture'} · shows with the answer</p>`:drawSvg(c)?`<p class="fc-pic-credit">Drawn by Knox · shows with the answer</p>`:''}
       ${picker&&picker.index===i?pickerHtml():''}
     </div>`;
 }
@@ -454,7 +464,7 @@ function study(){
     <div class="fc-progress"><div class="fc-progress-text"><span>${s.reviewed} reviewed</span><span>${s.queue.length} to go</span></div><div class="fc-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div></div>
     <div class="fc-stage"><button type="button" class="fc-card${s.flipped?' is-flipped':''}" data-action="flip" aria-label="${s.flipped?'Show question':'Reveal answer'}" aria-describedby="${s.flipped?'fcAnswerText':'fcQuestionText'}"><div class="fc-card-inner">
       <div class="fc-face front" aria-hidden="${s.flipped}"><span class="fc-face-label${retry?' retry':''}">${retry?'↻ Try again':'Question'}</span><p class="fc-face-text" id="fcQuestionText">${esc(c.front)}</p><span class="fc-face-hint">Think of the answer, then tap to flip · Space</span></div>
-      <div class="fc-face back" aria-hidden="${!s.flipped}"><span class="fc-face-label">Answer</span>${fillBack(c)}${cleanImage(c).image?`<img class="fc-card-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.retried){this.nextElementSibling?.remove();this.remove()}else{this.dataset.retried=1;const u=this.src;setTimeout(()=>{this.src=u+(u.includes('?')?'&':'?')+'retry=1'},1500)}">${c.imageCredit?`<span class="fc-img-credit">${esc(c.imageCredit)}</span>`:''}`:''}<span class="fc-face-hint">How did you do? Tap to see the question again</span></div>
+      <div class="fc-face back" aria-hidden="${!s.flipped}"><span class="fc-face-label">Answer</span>${fillBack(c)}${cleanImage(c).image?`<img class="fc-card-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.retried){this.nextElementSibling?.remove();this.remove()}else{this.dataset.retried=1;const u=this.src;setTimeout(()=>{this.src=u+(u.includes('?')?'&':'?')+'retry=1'},1500)}">${c.imageCredit?`<span class="fc-img-credit">${esc(c.imageCredit)}</span>`:''}`:drawHtml(c,'fc-card-img')}<span class="fc-face-hint">How did you do? Tap to see the question again</span></div>
     </div></button></div>
     <div class="fc-controls" id="fcControls">${controls()}</div>
     <p class="fc-tip">Again brings the card back in a few cards. Good and Easy schedule it for another day.</p>`,true);
@@ -470,7 +480,7 @@ function evenCards(d){
     const box=document.createElement('div');
     box.setAttribute('aria-hidden','true');
     box.style.cssText='position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:'+w+'px';
-    box.innerHTML=d.cards.map(c=>`<div class="fc-face"><span class="fc-face-label">↻ Try again</span><p class="fc-face-text">${esc(c.front)}</p><span class="fc-face-hint">Think of the answer, then tap to flip · Space</span></div><div class="fc-face"><span class="fc-face-label">Answer</span>${fillBack(c).replace(' id="fcAnswerText"','')}${cleanImage(c).image?`<span class="fc-card-img" style="display:block"></span>${c.imageCredit?`<span class="fc-img-credit">${esc(c.imageCredit)}</span>`:''}`:''}<span class="fc-face-hint">How did you do? Tap to see the question again</span></div>`).join('');
+    box.innerHTML=d.cards.map(c=>`<div class="fc-face"><span class="fc-face-label">↻ Try again</span><p class="fc-face-text">${esc(c.front)}</p><span class="fc-face-hint">Think of the answer, then tap to flip · Space</span></div><div class="fc-face"><span class="fc-face-label">Answer</span>${fillBack(c).replace(' id="fcAnswerText"','')}${cleanImage(c).image||drawSvg(c)?`<span class="fc-card-img${cleanImage(c).image?'':' fc-draw'}" style="display:block"></span>${c.imageCredit?`<span class="fc-img-credit">${esc(c.imageCredit)}</span>`:''}`:''}<span class="fc-face-hint">How did you do? Tap to see the question again</span></div>`).join('');
     card.parentElement.append(box);
     s.evenHeight=Math.max(0,...[...box.children].map(f=>f.offsetHeight));s.evenWidth=w;
     box.remove();
@@ -591,7 +601,7 @@ function quizPick(k){
   const tally=panel.querySelector('.fc-progress-text span:last-child');if(tally)tally.textContent=quiz.right+' right'; // the count goes up right away
   panel.querySelectorAll('.fc-opt').forEach((b,j)=>{b.disabled=true;b.classList.toggle('right',it.options[j]===it.right);b.classList.toggle('wrong',j===k&&!ok);});
   const c=quizDeck()?.cards[it.i],last=quiz.at===quiz.items.length-1;
-  const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+  const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:c?drawHtml(c,'fc-quiz-img'):'';
   const why=c&&!ok&&shortAnswer(c)!==String(c.back).trim()?`<p class="fc-fill-why">${esc(c.back)}</p>`:'';
   panel.querySelector('#fcQuizAfter').innerHTML=`<div class="fc-quiz-feedback ${ok?'ok':'no'}"><b>${ok?pick(['✓ Nice!','✓ You got it!','✓ Correct!']):'✗ Not quite'}</b>${ok?'':`<span>The answer is <b>${esc(it.right)}</b>.</span>`}${why}${pic}</div>${btn(last?'See my score':'Next question','quiz-next',{cls:'primary fc-reveal'})}`;
   panel.querySelector('[data-action="quiz-next"]')?.focus({preventScroll:true});
@@ -930,7 +940,7 @@ async function shrinkPicture(file){
 panel.addEventListener('keydown',e=>{if(e.target.id==='fcPicSearch'&&e.key==='Enter'){e.preventDefault();searchPictures(e.target.value);}if(e.target.id==='fcPicSearch'&&e.key==='Escape'){picker=null;renderRows();}});
 function useOwnPicture(f,i){
   const deck=editing;if(!f||!deck?.cards[i])return;
-  shrinkPicture(f).then(data=>{if(editing!==deck||!deck.cards[i])return;deck.cards[i].image=data;delete deck.cards[i].imageCredit;dirty=true;picker=null;renderRows();}).catch(err=>message(err.message||'Knox couldn’t use that picture.'));
+  shrinkPicture(f).then(data=>{if(editing!==deck||!deck.cards[i])return;deck.cards[i].image=data;delete deck.cards[i].imageCredit;delete deck.cards[i].draw;dirty=true;picker=null;renderRows();}).catch(err=>message(err.message||'Knox couldn’t use that picture.'));
 }
 panel.addEventListener('change',e=>{if(e.target.id==='fcPicInput'){const f=e.target.files[0],i=+e.target.dataset.index;e.target.value='';useOwnPicture(f,i);return;}
   if(e.target.id==='fcAutoPics'){setAutoPictures(e.target.checked);return;}
@@ -955,7 +965,7 @@ window.flashcardsTakeDrop=files=>{
 };
 window.addEventListener('knox-auth-changed',()=>{generationVersion++;documentReadVersion++;Object.assign(makeOpts,{request:'',count:10,style:'qa',difficulty:'mixed',upgrade:false,files:[],reading:false});load();if(!panel.hidden)home();});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-panel.addEventListener('input',e=>{if(e.target.id==='fcSearch'){renderDecks(e.target.value);return;}if(e.target.id==='fcMakeReq'){makeOpts.request=e.target.value;return;}if(!editing)return;dirty=true;if(e.target.id==='fcTitle')editing.title=e.target.value;else if(e.target.dataset.field){const c=editing.cards[+e.target.dataset.index];c[e.target.dataset.field]=e.target.value;c.due=0;c.interval=0;delete c.wrong;if(e.target.dataset.field==='front')delete c.imageTopic;}});
+panel.addEventListener('input',e=>{if(e.target.id==='fcSearch'){renderDecks(e.target.value);return;}if(e.target.id==='fcMakeReq'){makeOpts.request=e.target.value;return;}if(!editing)return;dirty=true;if(e.target.id==='fcTitle')editing.title=e.target.value;else if(e.target.dataset.field){const c=editing.cards[+e.target.dataset.index],was=numbersIn(c);c[e.target.dataset.field]=e.target.value;if(c.draw&&c.draw.type!=='icon'&&numbersIn(c)!==was){delete c.draw;const tile=panel.querySelector(`.fc-img-tile[data-index="${e.target.dataset.index}"], .fc-img-tile:has([data-index="${e.target.dataset.index}"])`);if(tile)tile.outerHTML=imageTile(c,+e.target.dataset.index);}c.due=0;c.interval=0;delete c.wrong;if(e.target.dataset.field==='front')delete c.imageTopic;}});
 // ── Community decks (api/_deck-community.js): decks students publish for everyone.
 // Authors are never shown; every deck is checked for school-friendly words, and
 // Knox looks for wrong cards before it goes public ("Checked by Knox").
@@ -1097,11 +1107,11 @@ panel.addEventListener('click',async e=>{
  if(action==='edit')editor(decks.find(d=>d.id===id));
  if(action==='add'){if(editing.cards.length>=300)throw Error('Maximum 300 cards per deck.');editing.cards.push({front:'',back:''});dirty=true;const i=editing.cards.length-1;renderRows();const row=panel.querySelector('#fcRows').lastElementChild;row.classList.add('fc-row-new');row.scrollIntoView({behavior:document.documentElement.classList.contains('knox-reduce-motion')?'auto':'smooth',block:'center'});panel.querySelector(`#fcFront${i}`)?.focus({preventScroll:true});}
  if(action==='pic-add'){const input=panel.querySelector('#fcPicInput');input.dataset.index=b.dataset.index;input.click();}
- if(action==='pic-remove'){const c=editing.cards[+b.dataset.index];delete c.image;delete c.imageCredit;dirty=true;if(picker?.index===+b.dataset.index)picker=null;renderRows();}
+ if(action==='pic-remove'){const c=editing.cards[+b.dataset.index];delete c.image;delete c.imageCredit;delete c.draw;dirty=true;if(picker?.index===+b.dataset.index)picker=null;renderRows();}
  if(action==='pic-open'){const i=+b.dataset.index,c=editing.cards[i];picker={index:i,query:'',results:[]};renderRows();panel.querySelector('#fcPicSearch')?.focus();if((c.front||c.back||'').trim())searchPictures(null);}
  if(action==='pic-search')searchPictures(panel.querySelector('#fcPicSearch')?.value||'');
  if(action==='pic-close'){picker=null;renderRows();}
- if(action==='pic-pick'&&picker){const r=picker.results[+b.dataset.k],c=editing.cards[picker.index];if(r&&c){c.image=r.thumb;c.imageCredit=r.credit.slice(0,200);dirty=true;}picker=null;renderRows();}
+ if(action==='pic-pick'&&picker){const r=picker.results[+b.dataset.k],c=editing.cards[picker.index];if(r&&c){c.image=r.thumb;c.imageCredit=r.credit.slice(0,200);delete c.draw;dirty=true;}picker=null;renderRows();}
  if(action==='remove'){picker=null;editing.cards.splice(+b.dataset.index,1);if(!editing.cards.length)editing.cards.push({front:'',back:''});dirty=true;renderRows();}
  if(action==='bulk'){const cards=parsePasted(panel.querySelector('#fcBulk').value);const existing=editing.cards.filter(c=>c.front.trim()||c.back.trim());validateDeck({title:editing.title||'Draft',cards:[...existing,...cards]});editing.cards=[...existing,...cards];dirty=true;renderEditor();message(`Added ${cards.length} card${cards.length===1?'':'s'}.`,'ok');}
  if(action==='save'){const before=editing.cards.length;editing.cards=editing.cards.filter(c=>c.front.trim()||c.back.trim());if(editing.cards.length&&editing.cards.length!==before)renderEditor();if(!editing.cards.length){editing.cards=[{front:'',back:''}];renderEditor();throw Error('Add at least one card with a question and an answer.');}const valid=validateDeck(editing);const next={...editing,title:valid.title,cards:editing.cards.map((c,i)=>({...valid.cards[i],...c,front:valid.cards[i].front,back:valid.cards[i].back}))};const exists=decks.some(d=>d.id===next.id);if(save(exists?decks.map(d=>d.id===next.id?next:d):[...decks,next])){home();message('Deck saved. Ready when you are!','ok');}}

@@ -24,6 +24,7 @@ import { tierOf, LIMITS, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
 import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
 import { make } from "./_make.js";
+import { cleanDraw, isMathDraw, guessDraw, iconDraw, ICONS } from "./_draw.js";
 import { privateGate } from "./_private.js";
 
 if (!getApps().length) {
@@ -86,8 +87,14 @@ ${pictures ? `
 
 ${pictures ? '- Add "imageAlternatives": one or two DIFFERENT, closely related Wikipedia article titles as backups for each card. Think of a useful diagram or a concrete example for an abstract idea, instead of leaving its picture suggestion empty. Prefer a diagram explaining the tested mechanism, not merely a stock photo of something named in the question. Match the application and scale: a question about weight near Earth should use "Weight" or "Gravitational acceleration", not a broad "Gravity" article that may show galaxies. Each backup must directly illustrate this card, not just the broad course or a scientist\'s portrait. For example: "Osteocyte" can use "Bone tissue" or "Osteon"; an opportunity-cost card can use "Production–possibility frontier". Do not invent titles or change a card\'s educational content just to add a picture.' : ''}
 
+${pictures ? `
+- Math drawings: Knox draws some math itself, exactly, instead of a photo. When a card is about one of these, add "draw" with the card's own numbers (whole numbers unless noted):
+  {"type":"add","a":3,"b":4} (0–20 each) · {"type":"subtract","a":9,"b":4} (a up to 20) · {"type":"multiply","a":7,"b":8} (1–12 each) · {"type":"divide","a":56,"b":8} (a up to 100, b up to 10) · {"type":"fraction","n":3,"d":4} (d up to 12; add "n2" and "d2" to compare two fractions) · {"type":"percent","p":25} · {"type":"numberline","from":0,"to":10,"points":[3],"jump":[3,7]} (points and jump optional) · {"type":"place","value":345} (place value, 1–999) · {"type":"clock","h":3,"m":15} · {"type":"rect","w":4,"h":3,"show":"area"} (or "perimeter") · {"type":"right-triangle","a":"3","b":"4","c":"5"} (side labels, c is the hypotenuse) · {"type":"triangle","A":"60°","B":"60°","C":"60°"} (angle labels) · {"type":"circle","r":"5 cm","show":"radius"} (or "diameter", "area", "circumference") · {"type":"angle","deg":45} (1–180) · {"type":"line","m":2,"b":1} (y = mx + b) · {"type":"parabola","a":1,"b":-4,"c":3} (y = ax² + bx + c).
+  Only add "draw" when the drawing shows exactly what the card tests, never for a word problem it can't show.
+- Also give every card an "icon": {"icon": "<the name from this list that best fits the card>", "text": "<2–5 plain words that sum up the answer>"}. Names: ${ICONS.join(", ")}. Examples: a simile card {"icon": "speech", "text": "compares using like or as"}; a photosynthesis card {"icon": "leaf", "text": "plants turn light into food"}. It's only shown when no real picture fits.` : ""}
+
 Respond with JSON only, exactly this shape:
-{"title": "<short deck title, max 60 characters>", "cards": [{"front": "...", "back": "..."${pictures ? ', "image": "<Wikipedia article title>", "imageAlternatives": ["<related visual article>"]' : ""}}]}`;
+{"title": "<short deck title, max 60 characters>", "cards": [{"front": "...", "back": "..."${pictures ? ', "image": "<Wikipedia article title>", "imageAlternatives": ["<related visual article>"], "draw": {…only for math Knox can draw…}, "icon": {"icon": "…", "text": "…"}' : ""}}]}`;
 }
 
 // ── Card pictures ───────────────────────────────────────────────────────────
@@ -319,7 +326,7 @@ async function safeToShow(src, by) {
   } catch { return false; }
 }
 async function morePictures(cards, used, common, deadline) {
-  const missing = cards.filter(c => !c.image).slice(0, MAX_PICTURES);
+  const missing = cards.filter(c => !c.image && !isMathDraw(c.draw)).slice(0, MAX_PICTURES);
   if (!missing.length || Date.now() >= deadline) return;
   let openverseLeft = MAX_OPENVERSE;
   const options = await pictureMap(missing, async card => {
@@ -348,7 +355,7 @@ async function morePictures(cards, used, common, deadline) {
 async function addPictures(cards, deadline = Date.now() + 12000) {
   try {
     for (const c of cards) if (!c.imageTitle && c.imageAlternatives?.length) c.imageTitle = c.imageAlternatives[0];
-    const wanted = cards.filter(c => c.imageTitle).slice(0, MAX_PICTURES);
+    const wanted = cards.filter(c => c.imageTitle && !isMathDraw(c.draw)).slice(0, MAX_PICTURES);
     const titles = [...new Set(wanted.map(c => c.imageTitle))];
     const cache = new Map();
     const lookup = title => {
@@ -410,6 +417,19 @@ async function addPictures(cards, deadline = Date.now() + 12000) {
     console.error("Card pictures skipped:", err?.message);
   } finally {
     for (const c of cards) { delete c.imageTitle; delete c.imageAlternatives; }
+  }
+}
+
+// Every card leaves with a picture (January): a real photo or diagram, Knox's
+// own math drawing, or else a tile with one of Knox's icons. A card never has
+// both a photo and a drawing.
+const mathDraw = d => { const c = cleanDraw(d); return isMathDraw(c) ? c : null; };
+function finishPictures(cards) {
+  for (const c of cards) {
+    if (c.image) delete c.draw;
+    else if (!c.draw) c.draw = iconDraw(c.icon, c);
+    if (!c.draw) delete c.draw;
+    delete c.icon;
   }
 }
 
@@ -653,7 +673,7 @@ export default async function handler(req, res) {
   // (Picture suggestions are kept as Wikipedia titles until looked up below.)
   const seen = new Set();
   const cards = (Array.isArray(parsed?.cards) ? parsed.cards : [])
-    .map(c => ({ front: clean(c?.front, MAX_FRONT), back: clean(c?.back, MAX_BACK), imageTitle: clean(c?.image, 120), imageAlternatives: Array.isArray(c?.imageAlternatives) ? [...new Set(c.imageAlternatives.filter(t=>typeof t==='string').map(t=>clean(t,120)).filter(Boolean))].slice(0,2) : [] }))
+    .map(c => ({ front: clean(c?.front, MAX_FRONT), back: clean(c?.back, MAX_BACK), imageTitle: clean(c?.image, 120), imageAlternatives: Array.isArray(c?.imageAlternatives) ? [...new Set(c.imageAlternatives.filter(t=>typeof t==='string').map(t=>clean(t,120)).filter(Boolean))].slice(0,2) : [], draw: mathDraw(c?.draw) || guessDraw(clean(c?.front, MAX_FRONT)), icon: c?.icon }))
     .filter(c => c.front && c.back && !seen.has(c.front.toLowerCase()) && seen.add(c.front.toLowerCase()))
     .slice(0, count);
   if (cards.length < Math.min(3, count)) {
@@ -662,7 +682,7 @@ export default async function handler(req, res) {
   }
 
   const title = clean(parsed.title, MAX_TITLE) || clean(request.split(/[.\n]/)[0], 60) || "My Knox deck";
-  if (pictures) await addPictures(cards, Math.min(Date.now()+12000, startedAt+52000)); // + up to 2.5s of picture checks
-  else for (const c of cards) { if (c.imageTitle) c.imageTopic = c.imageTitle; delete c.imageTitle; delete c.imageAlternatives; }
+  if (pictures) { await addPictures(cards, Math.min(Date.now()+12000, startedAt+52000)); finishPictures(cards); } // + up to 2.5s of picture checks
+  else for (const c of cards) { if (c.imageTitle) c.imageTopic = c.imageTitle; delete c.imageTitle; delete c.imageAlternatives; delete c.draw; delete c.icon; }
   return res.status(200).json({ title, cards, ...(charge.kind === "free" ? { creditsLeft: charge.remaining, creditCost: DECK_CREDIT_COST } : {}), ...(charge.kind === "bar" ? { bar: charge.bar } : {}) });
 }

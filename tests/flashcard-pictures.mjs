@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import * as draw from '../api/_draw.js';
 const source=readFileSync(new URL('../api/generate-flashcards.js',import.meta.url),'utf8');
 const helper=source.slice(source.indexOf('const WIKI_HEADERS'),source.indexOf('export default async function handler'));
 const file=(name,src,main=false)=>({name,src,main,credit:'Wikimedia Commons · Artist · CC BY 4.0'});
@@ -9,7 +10,7 @@ const file=(name,src,main=false)=>({name,src,main,credit:'Wikimedia Commons · A
 // unsafe: picture srcs moderation flags; moderation 'down' answers nothing.
 function harness(articles={},{commons={},openverse={},unsafe=[],moderation='up'}={}){
  const calls=[],checked=[];let active=0,peak=0;
- const ctx={console,AbortSignal,LIMITS:{mega:{deckCards:40}},process:{env:{OPENAI_API_KEY:'test'}},fetch:async(raw,options={})=>{
+ const ctx={console,AbortSignal,...draw,LIMITS:{mega:{deckCards:40}},process:{env:{OPENAI_API_KEY:'test'}},fetch:async(raw,options={})=>{
   const u=new URL(raw);calls.push(u);peak=Math.max(peak,++active);await Promise.resolve();active--;
   if(u.hostname==='api.openai.com'){
    const src=JSON.parse(options.body).input[0].image_url.url;checked.push(src);

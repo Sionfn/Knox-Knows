@@ -90,7 +90,7 @@
 .ff-style.on { border-color: var(--orange); color: var(--orange); }
 .ff-fine { margin: 12px 0 0; font-size: 11.5px; font-weight: 700; color: var(--text-light); line-height: 1.5; text-align: center; }
 
-.ff-toast { position: sticky; bottom: 0; margin: 10px auto 0; width: fit-content; max-width: 100%; padding: 9px 16px; border-radius: 14px; background: linear-gradient(135deg, #FF6B00, #FF9500); color: #fff; font-size: 13.5px; font-weight: 900; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.ff-toast { position: sticky; bottom: 0; margin: 10px auto 0; width: fit-content; max-width: 100%; padding: 9px 16px; border-radius: 14px; background: #FF6B00; border: 2px solid #CC5500; box-shadow: 0 3px 0 #CC5500; color: #fff; font-size: 13.5px; font-weight: 900; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
 .ff-toast.show { opacity: 1; transform: none; }
 .ff-burst { position: absolute; left: 50%; top: 40%; width: 0; height: 0; pointer-events: none; }
 .ff-burst span { position: absolute; font-size: 22px; animation: ffBurst 1.1s ease-out forwards; }
@@ -177,7 +177,7 @@ html .sidebar-promo-rotator > .sidebar-flame-card:hover, html .sidebar-promo-rot
 .ff-pop-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .ff-pop-actions .ff-claim { padding: 11px 16px; font-size: 15px; animation: none; }
 .ff-pop-later { padding: 8px; border: none; background: transparent; color: var(--text-light); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
-.ff-float { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -16px); z-index: 10060; padding: 11px 20px; border-radius: 16px; background: linear-gradient(135deg, #FF6B00, #FF9500); color: #fff; font-size: 14px; font-weight: 900; box-shadow: 0 8px 24px rgba(255,107,0,.4); opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+.ff-float { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -16px); z-index: 10060; padding: 11px 20px; border-radius: 16px; background: #FF6B00; border: 2px solid #CC5500; box-shadow: 0 3px 0 #CC5500; color: #fff; font-size: 14px; font-weight: 900; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
 .ff-float.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* Tester mode (admin only, ?flamefest=test) */
