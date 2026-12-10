@@ -24,7 +24,7 @@ function harness(articles={},{commons={},openverse={},unsafe=[],moderation='up'}
    return {ok:true,json:async()=>({query:{pages}})};
   }
   const title=u.searchParams.get('titles');const a=articles[title]||{pictures:[]};
-  const pages=Object.fromEntries(a.pictures.map((p,i)=>[i,{title:p.name,imagerepository:'shared',imageinfo:[{width:600,thumburl:p.src,extmetadata:{Artist:{value:'Artist'},LicenseShortName:{value:'CC BY 4.0'}}}]}]));
+  const pages=Object.fromEntries(a.pictures.map((p,i)=>[i,{title:p.name,imagerepository:'shared',imageinfo:[{width:600,thumburl:p.src,extmetadata:{Artist:{value:'Artist'},LicenseShortName:{value:'CC BY 4.0'},...(p.tags?{Categories:{value:p.tags}}:{})}}]}]));
   return {ok:true,json:async()=>u.searchParams.has('list')?{query:{search:[]}}:u.searchParams.get('prop')==='pageimages'?{query:{pages:{1:{title,pageimage:a.pictures.find(p=>p.main)?.name.replace(/^File:/,'').replace(/ /g,'_')}}}}:{query:{pages}}};
  }};
  runInNewContext(helper,ctx);return {ctx,calls,checked,peak:()=>peak};
@@ -158,4 +158,15 @@ test('decks, share links, Community and the deck page accept Openverse pictures 
  for(const p of ['api/_share-deck.js','api/_deck-community.js','deck.html'])assert.match(read(p),/api\\.openverse\\.org\\\/v1\\\/images\\\/\[0-9a-f-\]\{36\}\\\/thumb\\\//,p);
  assert.match(read('flashcards.js'),/LIBRARY_IMAGE\.test\(c\.image\)/);
  assert.match(read('privacy.html'),/Openverse/);
+});
+test('record labels, logos and pop stars are skipped, even as the article’s main picture, unless the card is about music',async()=>{
+ const single={...file('File:Madonna-like-a-virgin-sire-6.jpg','https://upload.wikimedia.org/single.jpg',true),tags:'Text logos|Like a Virgin (song)|Music in 1984|With trademark|Vinyl singles'};
+ const diagram=file('File:Simile comparison diagram.png','https://upload.wikimedia.org/simile.png');
+ const h=harness({Simile:{pictures:[single,diagram]}});
+ const cards=[{front:'What is a simile?',back:'A comparison using like or as.',imageTitle:'Simile'}];
+ await h.ctx.addPictures(cards);
+ assert.equal(cards[0].image,'https://upload.wikimedia.org/simile.png');
+ const music=[{front:'Which 1984 song did Madonna sing?',back:'Like a Virgin.',imageTitle:'Simile'}];
+ await harness({Simile:{pictures:[single]}}).ctx.addPictures(music);
+ assert.equal(music[0].image,'https://upload.wikimedia.org/single.jpg','fine on a card about music');
 });

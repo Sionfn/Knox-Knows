@@ -117,6 +117,13 @@ const cleanArtist = s => String(s || "").replace(/^\s*file:.*?\.(?:jpe?g|png|svg
 // picture is an insect leg).
 const ANIMALS = /\b(insects?|bugs?|beetles?|ants?|bees?|spiders?|crabs?|lobsters?|shrimps?|mammoths?|elephants?|dinosaurs?|dogs?|cats?|horses?|cows?|cattle|pigs?|sheep|goats?|birds?|chickens?|ducks?|fish|sharks?|whales?|dolphins?|frogs?|toads?|snakes?|lizards?|turtles?|monkeys?|apes?|gorillas?|chimpanzees?|mice|mouse|rats?|rabbits?|bats?|deer|bears?|lions?|tigers?|wolf|wolves|octopus|squid|worms?|snails?|krill|fly|flies|hawks?|eagles?|owls?|bison|mantis|shrimp)\b/;
 const DEEP_SPACE = /\b(galax(?:y|ies)|nebulae?|ugc|ngc|hubble|andromeda|supernovae?)\b/;
+// Wikimedia's own tags say what a file really is. A record label, a logo, a
+// film poster or a pop star only shares a word with a school card (the Simile
+// article leads with Madonna's "Like a Virgin" single), so it's skipped unless
+// the card is about music, film, sport or brands.
+const SHOWBIZ = /\b(text logos?|logos?|with trademark|trademarks?|wordmarks?|advertisements?|(vinyl )?singles|albums?|album covers|record labels?|music videos?|concerts?|singers?|rappers?|pop musicians|rock musicians|musical groups|film posters?|movie posters?|film stills|television (series|shows|programs)|actors|actresses|celebrities|(association )?football(ers| players)|basketball players|baseball players|sports teams|video games?|toys|merchandise)\b/i;
+const SHOWBIZ_CARD = /\b(music|musical|musicians?|songs?|sings?|sang|singers?|singing|albums?|records?|bands?|rock|pop|jazz|hip[- ]hop|rap|films?|movies?|cinema|hollywood|television|tv|actors?|actress(es)?|sports?|football|soccer|basketball|baseball|athletes?|games?|toys?|advertis\w*|brands?|marketing|logos?|trademarks?)\b/i;
+const showbiz = (card, p) => !!p.tags && SHOWBIZ.test(p.tags + " " + (p.about || "")) && !SHOWBIZ_CARD.test([card.front, card.back, card.imageTitle].join(" "));
 const stem = w => w.length > 4 ? w.replace(/(ing|es|ed|s)$/, "") : w; // focuses/focusing → focus
 const FILLER = new Set("the and for with from that this what which who whom how why when where are was were did does has have had its into about than then their there these those your you can could would should will not but all any each other some such only also more most very just one two three four five six seven eight nine ten first second third part parts type types kind main called name known used use make made give gives between during after before over under view english version file".split(" "));
 const words = t => [...new Set(String(t || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !FILLER.has(w)))];
@@ -140,6 +147,7 @@ function pictureFor(card, pictures, used, common = new Set()) {
     if (animal && !text.includes(animal[1].replace(/s$/, ""))) continue;
     // A broad Gravity article can lead with a galaxy photo; that does not
     // illustrate a school question about weight near Earth's surface.
+    if (showbiz(card, p)) continue;
     if (DEEP_SPACE.test(name.join(' ')) && !DEEP_SPACE.test([card.front,card.back].join(' ').toLowerCase())) continue;
     // A long caption-like name ("Locomotora de vapor Kitson-Meyer, año 1909, del
     // Museo Ferroviario de Santiago de Chile") is mostly about something else, so
@@ -193,7 +201,8 @@ async function articlePictures(title, deadline) {
 function commonsPicture(p, main = false) {
   const meta = p.imageinfo[0].extmetadata || {};
   const credit = [cleanArtist(stripTags(meta.Artist?.value)), stripTags(meta.LicenseShortName?.value).slice(0, 40)].filter(Boolean).join(" · ");
-  return { name: p.title, main, src: p.imageinfo[0].thumburl.replace(/\?.*$/, ""), credit: ("Wikimedia Commons" + (credit ? " · " + credit : "")).slice(0, 200) };
+  return { name: p.title, main, src: p.imageinfo[0].thumburl.replace(/\?.*$/, ""), credit: ("Wikimedia Commons" + (credit ? " · " + credit : "")).slice(0, 200),
+    tags: stripTags(meta.Categories?.value).replace(/\|/g, " · ").slice(0, 600), about: stripTags(meta.ImageDescription?.value).slice(0, 800) };
 }
 async function pictureMap(items, run) {
   let next = 0;
@@ -280,7 +289,7 @@ async function commonsSearch(query, deadline) {
   const found = await wiki(`${COMMONS_API}&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=${encodeURIComponent(query + " filetype:bitmap|drawing")}&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize&iiurlwidth=640`, deadline);
   return Object.values(found.query?.pages || {})
     .filter(p => !NOT_A_PICTURE.test(p.title) && !/\.(stl|webm|ogv|mid)$/i.test(p.title) && (p.imageinfo?.[0]?.width || 0) >= 150 && isWikimediaImage(p.imageinfo?.[0]?.thumburl))
-    .map(p => ({ ...commonsPicture(p), rank: p.index || 99, about: stripTags(p.imageinfo[0].extmetadata?.ImageDescription?.value).slice(0, 800) }));
+    .map(p => ({ ...commonsPicture(p), rank: p.index || 99 }));
 }
 const licenseName = x => {
   const l = String(x.license || "").toLowerCase();
@@ -331,7 +340,7 @@ async function morePictures(cards, used, common, deadline) {
   let openverseLeft = MAX_OPENVERSE;
   const options = await pictureMap(missing, async card => {
     const searches = pictureSearches(card, common);
-    const fits = list => list.map(p => ({ ...p, score: searchScore(card, p.name, p.rank, common, p.about) })).filter(p => p.score > 0 && !used.has(p.src));
+    const fits = list => list.map(p => ({ ...p, score: searchScore(card, p.name, p.rank, common, p.about) })).filter(p => p.score > 0 && !used.has(p.src) && !showbiz(card, p));
     let found = fits((await Promise.all(searches.map(q => commonsSearch(q, deadline)))).flat());
     if (!found.length && searches.length && openverseLeft > 0 && Date.now() < deadline) {
       openverseLeft--;
