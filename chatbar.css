@@ -1,0 +1,67 @@
+/* chatbar.css — the Ask Knox bar (chatbar.js): + menu and voice typing.
+   Knox look: flat colors, a border and a darker bottom edge, no glows. */
+.input-box { position: relative; padding-left: 8px; }
+
+/* + : a round button like the iPhone app's. Turns into × while the menu is open. */
+.cb-plus {
+  flex: 0 0 36px; width: 36px; height: 36px; padding: 0;
+  border-radius: 50%; border: 2px solid var(--border); background: var(--surface);
+  color: var(--text-light); box-shadow: 0 2px 0 var(--border);
+  display: grid; place-items: center; cursor: pointer;
+  transition: color .15s, border-color .15s, box-shadow .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cb-plus svg { width: 18px; height: 18px; transition: transform .2s; }
+.cb-plus:hover, .cb-plus[aria-expanded="true"] { color: var(--orange); border-color: var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+.cb-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
+body.knox-learn-mode .cb-plus:hover, body.knox-learn-mode .cb-plus[aria-expanded="true"] { color: var(--purple); border-color: var(--purple); box-shadow: 0 2px 0 var(--purple-dark); }
+
+/* The menu opens above the bar, lined up with +. */
+.cb-menu {
+  position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 30;
+  width: 272px; max-width: calc(100vw - 28px); padding: 6px;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
+  box-shadow: 0 5px 0 var(--border), 0 14px 30px rgba(0, 0, 0, .14);
+}
+.cb-menu[hidden], .cb-item[hidden] { display: none; }
+.cb-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px;
+  border: 0; border-radius: 11px; background: transparent;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cb-item + .cb-item { margin-top: 2px; }
+.cb-item:hover, .cb-item:focus-visible, .cb-item:active { background: color-mix(in srgb, var(--text-light) 11%, transparent); outline: none; }
+.cb-ic { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 11px; border: 1.5px solid; display: grid; place-items: center; }
+.cb-ic svg { width: 19px; height: 19px; }
+.cb-orange { color: var(--orange); background: var(--orange-light); border-color: var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+/* File is gold (the Simulations yellow), so it never looks like the orange camera. */
+.cb-gold { color: #B98500; background: #FFF4CC; border-color: #F2B705; box-shadow: 0 2px 0 var(--yellow-dark); }
+.cb-blue { color: var(--blue); background: var(--blue-light); border-color: var(--blue); box-shadow: 0 2px 0 var(--blue-dark); }
+html[data-theme="dark"] .cb-orange { background: color-mix(in srgb, var(--orange) 16%, var(--surface)); }
+html[data-theme="dark"] .cb-gold { color: #FFD45C; background: rgba(242, 183, 5, .16); }
+html[data-theme="dark"] .cb-blue { background: color-mix(in srgb, var(--blue) 16%, var(--surface)); }
+.cb-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.cb-txt b { font-size: 14px; font-weight: 800; }
+.cb-txt small { font-size: 12px; font-weight: 700; color: var(--text-light); }
+
+/* Mic: grey like the other icons; solid red while it's listening. */
+.cb-mic[hidden] { display: none; }
+.cb-mic.is-on, .cb-mic.is-on:hover {
+  color: #fff; background: var(--red); border-radius: 50%;
+  box-shadow: 0 3px 0 #C93636; transform: none;
+  animation: cb-listen 1.3s ease-in-out infinite;
+}
+@keyframes cb-listen { 50% { transform: scale(1.07); } }
+html.knox-reduce-motion .cb-mic.is-on { animation: none; }
+.input-box.cb-listening { border-color: var(--red); }
+#appVoiceNote { margin: 0 4px 8px; }
+
+/* Phones keep "hover" on the last thing touched: only the open menu stays colored. */
+@media (hover: none) {
+  .cb-plus:not([aria-expanded="true"]):hover { color: var(--text-light); border-color: var(--border); box-shadow: 0 2px 0 var(--border); }
+  .cb-item:hover:not(:active) { background: transparent; }
+}
+@media (max-width: 480px) {
+  .input-box { gap: 6px; }
+}

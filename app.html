@@ -2387,8 +2387,6 @@
       transition: all 0.15s;
     }
     .input-icon-btn:hover { color: var(--orange); transform: translateY(-1px); }
-    /* Calculator: grey like the photo button, blue (its tab color) on hover. */
-    .input-icon-btn.calc-btn:hover, .input-icon-btn.calc-btn:focus-visible { color: var(--blue); }
 
     #appSendBtn {
       width: 42px; height: 42px;
@@ -2876,6 +2874,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/winter.css?v=9">
 <link rel="stylesheet" href="/mode-bg.css?v=flat-dark-1">
 <link rel="stylesheet" href="/sidebar-tools.css">
+<link rel="stylesheet" href="/chatbar.css?v=2">
 <script>
   // Flame Fest (Nov 1 – Dec 7, 2026, local time): used by the sidebar cards.
   window.knoxFlameFestWindow = function() {
@@ -2890,6 +2889,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/theme.js?v=winter-9" defer></script>
 <script src="/mode-bg.js" defer></script>
 <script src="/sidebar-tools.js" defer></script>
+<script src="/chatbar.js?v=1" defer></script>
 <script src="/pumpkin-patch.js" defer></script>
 <link rel="stylesheet" href="/flamefest.css">
 <link rel="stylesheet" href="/board.css">
@@ -3456,6 +3456,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           </div>
 
           <div class="input-box" id="inputBox">
+            <!-- One bar everywhere, like the iPhone app: + (photo, file, calculator) · text · mic · send. chatbar.js -->
+            <button type="button" id="appPlusBtn" class="cb-plus" aria-label="Add a photo or file, or open the calculator" aria-haspopup="menu" aria-expanded="false" aria-controls="appPlusMenu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <div id="appPlusMenu" class="cb-menu" role="menu" aria-label="Add to your question" hidden>
+              <button type="button" role="menuitem" class="cb-item" data-cb="camera"><span class="cb-ic cb-orange"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="cb-txt"><b>Take a photo</b><small>Snap your homework</small></span></button>
+              <button type="button" role="menuitem" class="cb-item" data-cb="file" aria-label="Upload a photo, PDF, Word or PowerPoint file"><span class="cb-ic cb-gold"><svg class="upload-file-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="cb-txt"><b>Photo or file</b><small>Pictures, PDF, Word, PowerPoint</small></span></button>
+              <button type="button" role="menuitem" class="cb-item" data-cb="calc"><span class="cb-ic cb-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg></span><span class="cb-txt"><b>Calculator</b><small>Work it out, then send it to Knox</small></span></button>
+            </div>
             <textarea id="appChatInput"
               placeholder="Ask Knox anything..."
               rows="1"
@@ -3463,12 +3470,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
             <div class="input-tools">
               <input type="file" id="appFileInput" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,text/plain,.txt,.md" style="display:none;">
-              <button class="input-icon-btn calc-btn" onclick="openCalc()" title="Calculator" aria-label="Open calculator">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M9 7h6M9 12h.01M15 12h.01M9 17h.01M15 17h.01"/></svg>
-              </button>
-              <button class="input-icon-btn" onclick="document.getElementById('appFileInput').click()" title="Upload a photo, PDF, Word or PowerPoint" aria-label="Upload a photo, PDF, Word or PowerPoint file">
-                <svg class="upload-file-ic" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
-              </button>
+              <input type="file" id="appCameraInput" accept="image/*" capture="environment" style="display:none;" tabindex="-1" aria-hidden="true">
+              <button type="button" id="appMicBtn" class="input-icon-btn cb-mic" aria-label="Talk instead of typing" aria-pressed="false" hidden><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg></button>
               <button id="appSendBtn" onclick="appHandleAsk()" aria-label="Send">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
               </button>
@@ -7217,14 +7220,14 @@ async function addMoreDoc(file) {
   paintDocPill();
 }
 
-const _fi = $('appFileInput');
-if (_fi) {
-  _fi.addEventListener('change', async (e) => {
+// The + menu's "Photo or file" (appFileInput) and "Take a photo" (appCameraInput, phones) attach the same way.
+['appFileInput', 'appCameraInput'].forEach(id => {
+  $(id)?.addEventListener('change', async (e) => {
     const files = [...e.target.files];
     e.target.value = '';
     await handleAttachments(files); // several photos or files: all of them, in order
   });
-}
+});
 
 // ── Drag-and-drop ─────────────────────────────────────────────
 // Dropping an image ANYWHERE in the app — sidebar, header, chat thread, or

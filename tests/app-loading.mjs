@@ -111,11 +111,61 @@ test('Snow while you chat: Winter snow keeps falling behind the conversation, wi
   assert.doesNotMatch(css, /\.ktm-sw\b/);
 });
 
-test('Ask Knox upload button shows a file, not a camera (it takes photos, PDFs, Word and PowerPoint)', () => {
+test('Ask Knox "Photo or file" shows a file, not a camera (it takes photos, PDFs, Word and PowerPoint)', () => {
   const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-  const btn = html.match(/aria-label="Upload a photo, PDF, Word or PowerPoint file">\s*(<svg[^]*?<\/svg>)/)[1];
+  const btn = html.match(/aria-label="Upload a photo, PDF, Word or PowerPoint file"><span class="cb-ic cb-gold">(<svg[^]*?<\/svg>)/)[1];
   assert.match(btn, /class="upload-file-ic"/);
   assert.doesNotMatch(btn, /<circle/);
+});
+
+test('Ask Knox bar matches the iPhone app: + · text · mic · send, and + holds photo, file and calculator', () => {
+  const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  const bar = html.slice(html.indexOf('<div class="input-box" id="inputBox">'), html.indexOf('<p class="input-disclaimer">'));
+  const order = ['id="appPlusBtn"', 'id="appChatInput"', 'id="appMicBtn"', 'id="appSendBtn"'].map(s => bar.indexOf(s));
+  assert.ok(order.every(i => i > 0) && order.every((v, i) => !i || v > order[i - 1]), 'left to right: + · text · mic · send');
+  assert.match(bar, /id="appPlusBtn"[^>]*aria-haspopup="menu" aria-expanded="false" aria-controls="appPlusMenu"/);
+  const menu = bar.slice(bar.indexOf('id="appPlusMenu"'), bar.indexOf('<textarea'));
+  assert.deepEqual([...menu.matchAll(/data-cb="(\w+)"/g)].map(m => m[1]), ['camera', 'file', 'calc']);
+  assert.deepEqual([...menu.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Take a photo', 'Photo or file', 'Calculator']);
+  // Each row its own color: camera orange, file gold, calculator blue.
+  assert.deepEqual([...menu.matchAll(/class="cb-ic (cb-\w+)"/g)].map(m => m[1]), ['cb-orange', 'cb-gold', 'cb-blue']);
+  // No loose icons left beside the text: the old calculator and upload buttons are gone.
+  assert.doesNotMatch(bar, /calc-btn|onclick="openCalc\(\)"|onclick="document\.getElementById\('appFileInput'\)\.click\(\)"/);
+  // The mic starts hidden; chatbar.js shows it only where dictation works.
+  assert.match(bar, /id="appMicBtn" class="input-icon-btn cb-mic" aria-label="Talk instead of typing" aria-pressed="false" hidden>/);
+  // "Take a photo" opens the camera, and both pickers attach the same way.
+  assert.match(bar, /<input type="file" id="appCameraInput" accept="image\/\*" capture="environment"/);
+  assert.match(html, /\['appFileInput', 'appCameraInput'\]\.forEach\(id => \{\s*\$\(id\)\?\.addEventListener\('change'/);
+  assert.match(html, /<link rel="stylesheet" href="\/chatbar\.css\?v=2">/);
+  assert.match(html, /<script src="\/chatbar\.js\?v=1" defer><\/script>/);
+});
+
+test('Ask Knox bar script: menu works by tap and keyboard, mic only where it works and never keeps listening', () => {
+  const js = readFileSync(new URL('../chatbar.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../chatbar.css', import.meta.url), 'utf8');
+  // Camera only on phones and tablets; computers would just open the file picker twice.
+  assert.match(js, /matchMedia\('\(hover: none\) and \(pointer: coarse\)'\)/);
+  assert.match(js, /cam\.hidden = !touch\.matches/);
+  // Picks run inside the tap so the browser allows the picker; calculator uses the app's own opener.
+  assert.match(js, /if \(it\.dataset\.cb === 'camera'\) \$\('appCameraInput'\)\?\.click\(\);\s*else if \(it\.dataset\.cb === 'file'\) \$\('appFileInput'\)\?\.click\(\);\s*else if \(it\.dataset\.cb === 'calc'\) window\.openCalc\?\.\(\);/);
+  for (const key of ['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab']) assert.match(js, new RegExp(`e\\.key === '${key}'`));
+  assert.match(js, /document\.addEventListener\('pointerdown', e => \{\s*if \(!menu\.hidden && !menu\.contains\(e\.target\) && !plus\.contains\(e\.target\)\) closeMenu\(\);/);
+  // Mic: the browser's own dictation (no AI cost), hidden in Firefox and Brave.
+  assert.match(js, /const SR = window\.SpeechRecognition \|\| window\.webkitSpeechRecognition;/);
+  assert.match(js, /const works = !!SR && !navigator\.brave;/);
+  assert.match(js, /if \(mic && works\) mic\.hidden = false;/);
+  // Stops on its own after 7 quiet seconds, when you leave the tab, and before a question is sent.
+  assert.match(js, /quiet = setTimeout\(\(\) => stopVoice\(false\), 7000\)/);
+  assert.match(js, /visibilitychange', \(\) => \{ if \(document\.hidden\) stopVoice\(false\); \}/);
+  assert.match(js, /e\.target\.closest\?\.\('#appSendBtn'\)\) stopVoice\(true\)/);
+  assert.match(js, /if \(drop\) \{ r\.onresult = null; finish\(\); \}/);
+  // A browser that can't do it stops offering the mic.
+  assert.match(js, /err === 'service-not-allowed' \|\| err === 'language-not-supported'\) \{\s*if \(mic\) mic\.hidden = true;/);
+  // Knox look: flat red while listening, no motion with Knox's Reduce motion on, no sticky hover on phones.
+  assert.match(css, /\.cb-mic\.is-on, \.cb-mic\.is-on:hover \{[^}]*background: var\(--red\);/);
+  assert.match(css, /html\.knox-reduce-motion \.cb-mic\.is-on \{ animation: none; \}/);
+  assert.match(css, /@media \(hover: none\) \{\s*\.cb-plus:not\(\[aria-expanded="true"\]\):hover/);
+  assert.doesNotMatch(css, /0 0 \d+px[^;]*(orange|purple|red|blue)/, 'no colored glows');
 });
 
 test('Candy Cane Flame 3D peek: still stripes (no tearing), no sway, a plain red edge behind, no stacked haze', () => {
