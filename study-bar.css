@@ -63,8 +63,14 @@ body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
   box-shadow: 0 2px 0 color-mix(in srgb, #7C3AED 55%, transparent); font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
 }
 #brdPill .kk-ic { width: 18px; height: 18px; }
-#brdPill.ready { background: #7C3AED; color: #fff; border-color: #5B21B6; box-shadow: 0 2px 0 #4C1D95; }
-html[data-theme="dark"] #brdPill:not(.ready) { color: #C4B5FD; }
+/* Rolls waiting = a red count on the corner, like December's blind bags; the box itself
+   never darkens (user, Dec 10). */
+#brdPill { position: relative; overflow: visible !important; }
+#brdPill .brd-pill-n:empty { display: none; }
+#brdPill .brd-pill-n { position: absolute; top: -8px; right: -9px; z-index: 3; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #E5383B; color: #fff; border: 2px solid var(--surface); font-size: 11px; font-weight: 900; line-height: 1; animation: brdCountIn .35s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes brdCountIn { from { transform: scale(0); } to { transform: scale(1); } }
+html.knox-reduce-motion #brdPill .brd-pill-n { animation: none; }
+html[data-theme="dark"] #brdPill { color: #C4B5FD; }
 #brdPill:active { transform: translateY(1px); }
 #sidebarControlsSlot .account-status-row #brdPill { order: 0; height: 36px; }
 body.app-sidebar-collapsed #sidebarControlsSlot #brdPill { width: 46px; height: 30px; padding: 0 4px; gap: 2px; font-size: 11px; }
@@ -244,3 +250,36 @@ body.app-sidebar-collapsed #sidebarControlsSlot #streakPill.dim > * { opacity: .
     .usage-info-card.ub-card { padding-right: 26px; }
   }
 }
+
+/* ── One look for the three boxes under the sidebar (user, Dec 10) ──
+   Each is a light tint of its own color with a colored border and a darker bottom
+   edge, like the dice box (#brdPill). Something to do shows as a signal, not a darker
+   box: rolls waiting = a red count on the dice box's corner, the bar almost out (10% or
+   less) = red. Study bar = blue on Free, green on Knox Plus, gold on Mega; flame = orange.
+   Rush Hour keeps its gold look. The small bar inside is the popup's bar made small. */
+#sidebarControlsSlot #headerUsage.ub-on { --bx: #1CB0F6; --bxd: #0A85C2; }
+#sidebarControlsSlot #headerUsage.ub-on.ub-plus { --bx: #58CC02; --bxd: #46A302; }
+#sidebarControlsSlot #headerUsage.ub-on.danger { --bx: #FF4B4B; --bxd: #D93A3A; }
+#sidebarControlsSlot #headerUsage.unlimited { --bx: #F2B705; --bxd: #C99600; }
+#sidebarControlsSlot #streakPill { --bx: #FF6B00; --bxd: #CC5500; }
+#sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-rush), #headerUsage.unlimited, #streakPill),
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-rush), #headerUsage.unlimited, #streakPill) {
+  border: 1.5px solid var(--bx) !important;
+  background: color-mix(in srgb, var(--bx) 12%, var(--surface)) !important;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--bx) 55%, transparent) !important;
+}
+#sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-rush), #headerUsage.unlimited, #streakPill):hover,
+body.app-sidebar-collapsed #sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-rush), #headerUsage.unlimited, #streakPill):hover {
+  background: color-mix(in srgb, var(--bx) 20%, var(--surface)) !important;
+}
+/* A day you haven't studied yet: the flame and number fade, never the box. */
+#sidebarControlsSlot #streakPill.dim { opacity: 1; }
+#sidebarControlsSlot #streakPill.dim > * { opacity: .6; }
+/* The small bar = the popup's bar (.ub-track): tinted track, colored border, darker edge. */
+#sidebarControlsSlot #headerUsage.ub-on .ub-meter {
+  height: 10px; background: color-mix(in srgb, var(--bx) 22%, var(--surface));
+  border: 1.5px solid var(--bx); box-shadow: 0 1.5px 0 var(--bxd);
+}
+#sidebarControlsSlot #headerUsage.ub-on .ub-meter i { background: var(--bx); }
+/* The popup's bar turns red too when it's almost out, like the small one. */
+.ub-track.low { --p: #FF4B4B; --pl: color-mix(in srgb, #FF4B4B 14%, var(--surface)); --pd: #D93A3A; }

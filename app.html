@@ -4554,7 +4554,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     return `
       <div class="ui-head"><span class="ui-ic" aria-hidden="true">${kic(plus ? 'bolt' : 'coin')}</span><div><span class="ui-name">${plus ? 'Knox Plus' : 'Free plan'}</span><span class="ui-tag">${plus ? '5 times the Free study bar' : 'Your study bar refills every 5 hours'}</span></div></div>
       ${rush ? `<div class="bst-on rh"><div class="bst-ring" id="usageCountdownClock">${barLeft(b.rushUntil)}</div><b>Rush Hour is on!</b><span>Nothing uses your bar until ${barTime(b.rushUntil)}</span></div>` : ''}
-      <div class="ub-big"><div class="ub-track" role="img" aria-label="${b.pct}% of your study bar left"><i style="width:${b.pct}%"></i></div><div class="ub-num"><b>${b.pct}%</b> left</div></div>
+      <div class="ub-big"><div class="ub-track${!rush && b.pct <= 10 ? ' low' : ''}" role="img" aria-label="${b.pct}% of your study bar left"><i style="width:${b.pct}%"></i></div><div class="ub-num"><b>${b.pct}%</b> left</div></div>
       <p class="usage-info-next ui-next">${b.resetsAt ? `Full again in <strong${rush ? '' : ' id="usageCountdownClock"'}>${barLeft(b.resetsAt)}</strong> (at ${barTime(b.resetsAt)})` : 'Your bar is full. The 5 hours start with your next question.'}</p>
       ${note ? `<p class="ub-note" role="status">${note}</p>` : ''}
       <div class="bst-box">

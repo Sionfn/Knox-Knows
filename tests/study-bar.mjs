@@ -232,3 +232,25 @@ test('guests see a study bar their one free question uses up, not a "1 free ques
   assert.doesNotMatch(app, /'1 free question'|'Sign up for more'/);
   assert.match(app, /id="guestCta">\s*<p>You've used your free question! <strong>Sign up free<\/strong> for your own study bar/);
 });
+
+// User, Dec 10: "the usage bars look different, it should have 1 look", the flame and bar
+// boxes light orange / light blue like the dice box, and "don't darken the dice, show a
+// notification like the blind bags".
+test('the sidebar boxes share one look, the small bar matches the popup, and rolls show as a red count', () => {
+  const css = readFileSync(new URL('../study-bar.css', import.meta.url), 'utf8');
+  const board = readFileSync(new URL('../board.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on \{ --bx: #1CB0F6; --bxd: #0A85C2; \}/);
+  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on\.ub-plus \{ --bx: #58CC02;/);
+  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on\.danger \{ --bx: #FF4B4B;/);
+  assert.match(css, /#sidebarControlsSlot #streakPill \{ --bx: #FF6B00; --bxd: #CC5500; \}/);
+  assert.match(css, /border: 1\.5px solid var\(--bx\) !important;\s+background: color-mix\(in srgb, var\(--bx\) 12%, var\(--surface\)\) !important;/);
+  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on \.ub-meter \{\s+height: 10px; background: color-mix\(in srgb, var\(--bx\) 22%, var\(--surface\)\);\s+border: 1\.5px solid var\(--bx\); box-shadow: 0 1\.5px 0 var\(--bxd\);/);
+  assert.match(css, /\.ub-track\.low \{ --p: #FF4B4B;/);
+  assert.match(app, /<div class="ub-track\$\{!rush && b\.pct <= 10 \? ' low' : ''\}"/);
+  // The dice box never darkens: a red count on its corner instead.
+  assert.doesNotMatch(css, /#brdPill\.ready \{/);
+  assert.match(css, /#brdPill \.brd-pill-n \{ position: absolute; top: -8px; right: -9px;[^}]*background: #E5383B; color: #fff;/);
+  assert.match(css, /#brdPill \.brd-pill-n:empty \{ display: none; \}/);
+  assert.match(board, /pill\.querySelector\('\.brd-pill-n'\)\.textContent = ready \? \(s\.rolls > 9 \? '9\+' : String\(s\.rolls\)\) : '';/);
+});

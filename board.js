@@ -100,7 +100,9 @@
     pill.hidden = !show; if (!show) return;
     const ready = s.rolls > 0 && !s.finished;
     pill.querySelector('.brd-pill-ic').innerHTML = ic('die');
-    pill.querySelector('.brd-pill-n').textContent = s.finished ? '' : String(s.rolls);
+    // Rolls waiting: a red count on the corner, like December's blind bags (user, Dec 10: "don't
+    // darken the dice"). The box stays light purple; no rolls (or finished) = no badge.
+    pill.querySelector('.brd-pill-n').textContent = ready ? (s.rolls > 9 ? '9+' : String(s.rolls)) : '';
     pill.classList.toggle('ready', ready);
     pill.title = s.finished ? "Knox's Board Game — you finished!" : `Knox's Board Game — ${s.rolls} roll${s.rolls === 1 ? '' : 's'} ready`;
     pill.setAttribute('aria-label', pill.title);
