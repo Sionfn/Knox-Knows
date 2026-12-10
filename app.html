@@ -4047,9 +4047,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // unused days build up room for a heavy one instead of resetting to zero.
   // A photo costs PHOTO_CREDIT_COST credits from this same pool, a text
   // question costs 1 — there's no separate daily photo cap.
-  const FREE_DAILY_REGEN      = 5;
-  const FREE_MAX_BALANCE      = 20;
-  const FREE_STARTING_BALANCE = 10;
+  const FREE_DAILY_REGEN      = 20;
+  const FREE_MAX_BALANCE      = 100;
+  const FREE_STARTING_BALANCE = 50;
   const PHOTO_CREDIT_COST     = 2;
   const oneDayMs = () => 24 * 60 * 60 * 1000;
 
@@ -4231,7 +4231,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   }
   window.updateUsageIndicator = updateUsageIndicator;
   // Free saves up to 30 in December (api/_december.js), 20 otherwise.
-  window.knoxFreeCap = () => { const t = Date.now(); return t >= Date.parse('2026-12-01T08:00:00Z') && t < Date.parse('2027-01-01T08:00:00Z') ? 30 : 20; };
+  window.knoxFreeCap = () => 100;
   // ── Advent pass clock: "23h" / "45m" left, the end time, and a once-a-minute repaint ──
   function passLeftShort(until) { const ms = until - Date.now(); if (ms <= 0) return ''; const h = Math.floor(ms / 3600000); return h >= 1 ? h + 'h left' : Math.max(1, Math.ceil(ms / 60000)) + 'm left'; }
   function passLeftLong(until) { const ms = Math.max(0, until - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return h ? `${h}h ${m}m` : `${Math.max(1, m)}m`; }

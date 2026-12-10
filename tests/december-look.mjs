@@ -211,8 +211,8 @@ test('Dec 2 phone audit: profile menus scroll to Sign out, phone pair centered, 
   assert.match(app, /\(display-mode: browser\) \{\n      html, body \{ background: var\(--surface\) !important; \}/);
   assert.match(l, /#home\.kl-hero \{ position:relative; overflow:hidden; background:var\(--surface\);/);
   assert.match(index, /\(display-mode: browser\) \{\n      html, body \{ background: var\(--surface\) !important; \}/);
-  // Free saves 30 in December on the landing page too (same dates as the app and api/_december.js).
-  assert.match(index, /window\.knoxFreeCap = function \(\) \{ var t = Date\.now\(\); return t >= Date\.parse\('2026-12-01T08:00:00Z'\) && t < Date\.parse\('2027-01-01T08:00:00Z'\) \? 30 : 20; \};/);
+  // Free saves up to 100 credits until the study bar starts (same as the live site).
+  assert.match(index, /window\.knoxFreeCap = \(\) => 100;/);
   assert.equal((index.match(/<span data-free-cap>/g) || []).length, 0); // January: no more credit caps on the landing
   assert.match(index, /tag: 'Study bar, refills every 5 hours' }/); // January: the plan card shows the study bar
 });

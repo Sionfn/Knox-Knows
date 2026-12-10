@@ -69,7 +69,7 @@ export const LIMITS = {
 // unused ones for up to 4 days' worth; Mega Knox is unlimited (fair-use only).
 // A typed question costs 1, a photo or file 2; replies inside a Learn lesson are free.
 export const BANKS = {
-  free: { regen: 5,  max: 20,  start: 10, doc: "bank" },
+  free: { regen: 20, max: 100, start: 50, doc: "bank" },
   plus: { regen: 50, max: 200, start: 50, doc: "plusBank" },
 };
 // Keep the remaining pre-cutoff paid period or gift time. These can overlap,

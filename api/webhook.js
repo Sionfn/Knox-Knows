@@ -12,6 +12,7 @@ import { GIFTS, newGiftCode, formatCode, giftEmail } from "./_gifts.js";
 import { MEGA_PLAN, PLUS_PLAN, compedPlan, megaPrices, familyPrices, isFamilyPrice } from "./_plans.js";
 import { syncFamily, familyUntilOf } from "./_family.js";
 import { privateGate } from './_private.js';
+import { barOn } from './_bar.js';
 
 if (!getApps().length) {
   initializeApp({
@@ -71,7 +72,7 @@ async function getRawBody(req) {
 // into one paid tier — existing subscribers keep their old price IDs but
 // see the unified brand name in every email going forward.
 const PLAN_NAMES = {
-  super: { name: "Knox Plus", perks: "unlimited typed questions, 50 photo and file credits a day (saving up to 200), and faster support" },
+  super: { name: "Knox Plus", get perks() { return barOn() ? "a study bar 5 times the size of Free's, up to 2 photos per message, bigger flashcard decks and faster support" : "unlimited typed questions, 50 photo and file credits a day (saving up to 200), and faster support"; } },
   family: { name: "Knox Family plan", perks: "Knox Plus for you and up to 3 more students. Invite them from Account & Plan on knoxknowsapp.com" },
   max:   { name: "Mega Knox", perks: "unlimited questions, the biggest flashcard decks you can customize, early access to new features, the highest limits everywhere, and a direct line to me on Discord" },
 };
@@ -160,6 +161,9 @@ Knox Knows`;
   return sendEmail(email, `Your ${p.name} subscription is active`, textBody, htmlBody, "Purchase");
 }
 
+// What Free gives you, for the goodbye emails: the study bar from Jan 1.
+const freeLine = () => barOn() ? "its study bar, which fills back up 5 hours after you start" : "20 credits a day (save up to 100)";
+
 // ── Refund / cancellation email ─────────────────────────────────────────────
 // Sent when a subscription ends (cancelled by the user, or refunded). Tone is
 // warm and no-hard-feelings — we want them to feel fine about coming back.
@@ -170,7 +174,7 @@ async function sendRefundEmail(email, plan) {
 
 Your ${p.name} subscription has been cancelled and you won't be charged again.
 
-Your account is still here — you're back on the free plan with 5 free questions a day (save up to 20), so you can keep using Knox anytime.
+Your account is still here — you're back on the free plan with ${freeLine()}, so you can keep using Knox anytime.
 
 If this was a mistake, or there was something about Knox that didn't work for you, just reply to this email and let me know. I read every message personally, and I'd genuinely like to hear what happened.
 
@@ -182,7 +186,7 @@ Knox Knows`;
   const htmlBody = knoxEmailShell(`
     <p style="margin:0 0 16px;">Hey,</p>
     <p style="margin:0 0 16px;">Your <strong>${p.name}</strong> subscription has been cancelled and you won't be charged again.</p>
-    <p style="margin:0 0 16px;">Your account is still here — you're back on the free plan with 5 free questions a day (save up to 20), so you can keep using Knox anytime.</p>
+    <p style="margin:0 0 16px;">Your account is still here — you're back on the free plan with ${freeLine()}, so you can keep using Knox anytime.</p>
     <p style="margin:0 0 16px;">If this was a mistake, or there was something about Knox that didn't work for you, just reply to this email and let me know. I read every message personally, and I'd genuinely like to hear what happened.</p>
     <p style="margin:0 0 16px;">Thanks for giving Knox Knows a try.</p>
     <p style="margin:0 0 2px;">— Sion</p>
@@ -212,7 +216,7 @@ async function sendCancelScheduledEmail(email, plan, { trial, endsAt }) {
 
 You've cancelled your ${what}. ${charge}
 
-${keep}, you'll be back on the free plan with 5 free questions a day (save up to 20), so you can keep using Knox anytime.
+${keep}, you'll be back on the free plan with ${freeLine()}, so you can keep using Knox anytime.
 
 Changed your mind? Open the account menu on knoxknowsapp.com and choose Manage Billing to keep your plan.
 
@@ -224,7 +228,7 @@ Knox Knows`;
   const htmlBody = knoxEmailShell(`
     <p style="margin:0 0 16px;">Hey,</p>
     <p style="margin:0 0 16px;">You've cancelled your <strong>${what}</strong>. ${charge}</p>
-    <p style="margin:0 0 16px;">${keep}, you'll be back on the free plan with 5 free questions a day (save up to 20), so you can keep using Knox anytime.</p>
+    <p style="margin:0 0 16px;">${keep}, you'll be back on the free plan with ${freeLine()}, so you can keep using Knox anytime.</p>
     <p style="margin:0 0 16px;">Changed your mind? Open the account menu on <a href="https://knoxknowsapp.com" style="color:#FF6B00;font-weight:600;">knoxknowsapp.com</a> and choose <strong>Manage Billing</strong> to keep your plan.</p>
     <p style="margin:0 0 16px;">If something about Knox didn't work for you, just reply to this email — I read every message personally.</p>
     <p style="margin:0 0 2px;">— Sion</p>

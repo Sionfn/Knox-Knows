@@ -13,6 +13,10 @@ import { SIM_CATALOG } from './_sim-build.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
+// What a guest gets for signing up: the study bar from Jan 1, credits before.
+const signupPitch = () => barOn()
+  ? "Sign up free for your own study bar. It fills back up 5 hours after you start, no card needed."
+  : "Sign up free for 50 credits to start, then 20 more each day — no card needed.";
 import { rewardInvite } from "./_invite.js";
 import { privateGate } from './_private.js';
 
@@ -54,9 +58,9 @@ const db        = getFirestore();
 // Paid users are NOT cost-weighted by photo vs text — the ceiling is high
 // enough that it doesn't matter, and there's no need to add that
 // complexity where it isn't protecting anything.
-const FREE_DAILY_REGEN      = 5;
-const FREE_MAX_BALANCE      = 20;
-const FREE_STARTING_BALANCE = 10;
+const FREE_DAILY_REGEN      = 20;
+const FREE_MAX_BALANCE      = 100;
+const FREE_STARTING_BALANCE = 50;
 const PHOTO_CREDIT_COST     = 2;   // a photo or a PDF/Word file costs 2 credits; a text question costs 1
 // PDF/Word uploads arrive as text read in the browser (doc-extract.js).
 const DOC_TEXT_LIMIT        = 30000; // characters — matches doc-extract.js
@@ -1143,7 +1147,7 @@ export default async function handler(req, res) {
   const ipCheck  = checkIpRateLimit(isBot ? 'bot' : uid ? `user:${uid}` : `guest:${ip}`, ipLimit);
   if (!ipCheck.allowed) {
     const msg = isGuest
-      ? "You've hit the guest limit. Sign up free for 10 questions to start, then 5 more each day — same AI quality, no card needed."
+      ? "You've hit the guest limit. " + signupPitch()
       : "Too many requests. Please slow down and try again in an hour.";
     return res.status(429).json({ error: msg, limitReached: true });
   }
@@ -1223,7 +1227,7 @@ export default async function handler(req, res) {
     if (!await reserveRequestBudget(budgetKey, ipLimit)) {
       return res.status(429).json({ error: uid
         ? 'Too many requests. Please try again in an hour. Free conversation does not use question credits, but request limits still apply.'
-        : "You've used your free guest messages for now. Sign up free for 10 questions to start, then 5 more each day — no card needed.", limitReached: true });
+        : "You've used your free guest messages for now. " + signupPitch(), limitReached: true });
     }
   } catch (err) {
     console.error('Request budget unavailable:', err);
@@ -1290,7 +1294,7 @@ export default async function handler(req, res) {
       const hours = Math.max(1, Math.ceil((guestUsage.retryAfterMs || 0) / 3600000));
       return res.status(429).json({
         error: "Usage limit reached",
-        message: `You've hit the guest limit of ${guestUsage.limit} questions per day — resets in about ${hours} hour${hours === 1 ? '' : 's'}. Sign up free for 10 questions to start, then 5 more each day, no card needed.`,
+        message: `You've hit the guest limit of ${guestUsage.limit} questions per day — resets in about ${hours} hour${hours === 1 ? '' : 's'}. ${signupPitch()}`,
         limitReached: true,
       });
     }

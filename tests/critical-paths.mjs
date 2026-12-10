@@ -355,12 +355,12 @@ test('Learn history alone cannot bypass credits; a saved session can continue', 
   const first = response();
   await handler(askRequest(body), first);
   assert.equal(first.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 9);
+  assert.equal(store.get('users/u1/usage/bank').balance, 49);
   assert.equal(store.get(`users/u1/learnSessions/${sessionId}`).turns, 1);
   const second = response();
   await handler(askRequest({ ...body, question: 'What next?' }), second);
   assert.equal(second.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 9);
+  assert.equal(store.get('users/u1/usage/bank').balance, 49);
   assert.equal(store.get(`users/u1/learnSessions/${sessionId}`).turns, 2);
 });
 
@@ -370,7 +370,7 @@ test('Failed AI request returns the free credit', async () => {
   const res = response();
   await handler(askRequest({ question: 'Explain algebra', history: [] }), res);
   assert.equal(res.code, 500);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
 test('Ask preserves code, currency, decimals and full follow-up context', async () => {
@@ -396,7 +396,7 @@ test('Ask refunds nonempty but truncated output', async () => {
   const res = response();
   await handler(askRequest({question:'Solve this problem'}), res);
   assert.equal(res.code, 502);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
 test('Legacy model flags never disclose provider errors', async () => {
@@ -628,8 +628,9 @@ test('Account usage initializes the bank through a transaction', async () => {
   const res = response();
   await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
   assert.equal(res.code, 200);
-  assert.equal(res.body.usage.remaining, 10);
-  assert.equal(store.get('users/u1/usage/bank').balance, 10);
+  assert.equal(res.body.usage.regen, 20);
+  assert.equal(res.body.usage.remaining, 50);
+  assert.equal(store.get('users/u1/usage/bank').balance, 50);
 });
 
 test('Comped Plus: admin grants and revokes free Plus; paid Plus survives a revoke', async () => {
@@ -1478,10 +1479,10 @@ test('Flame Fest Plus week counts as Plus; bonus questions survive the daily ref
   assert.equal(store.get('users/u1/usage/bank').balance, 3, 'Plus week: free questions not used');
 
   store.set('users/u1', { plan: 'free', plusUntil: Date.now() - 1000 });
-  store.set('users/u1/usage/bank', { balance: 30, lastRegenAt: Date.now() - 2 * 86400000 });
+  store.set('users/u1/usage/bank', { balance: 130, lastRegenAt: Date.now() - 2 * 86400000 });
   res = response(); await handler(askRequest({ question: 'Solve 2x = 8' }), res);
   assert.equal(res.code, 200);
-  assert.equal(store.get('users/u1/usage/bank').balance, 29, 'a refill never trims bonus questions down to 20');
+  assert.equal(store.get('users/u1/usage/bank').balance, 129, 'a refill preserves bonus credits above the cap');
 });
 
 test('Flame Fest for paid members: each plan has its own prizes — Plus wins two Mega Knox weeks; Mega gets more shields, the Diamond Flame and a week to gift', async () => {
@@ -2703,11 +2704,11 @@ test('Discord: a linked member\'s questions use their own Knox credits and tell 
   const handler = await load('api/ask.js', { db, fetch: askFetch(), env: { KNOX_BOT_KEY: BOT_KEY } });
   let r = response(); await handler(botRequest({ question: 'What is 6 times 7?', learnMode: false }), r);
   assert.equal(r.code, 200);
-  assert.deepEqual(plain(r.body.discord), { linked: true, tier: 'free', creditsLeft: 9 });
-  assert.equal(store.get('users/u1/usage/bank').balance, 9, 'a new free account starts with the website\'s credits (until the study bar is on)');
+  assert.deepEqual(plain(r.body.discord), { linked: true, tier: 'free', creditsLeft: 49 });
+  assert.equal(store.get('users/u1/usage/bank').balance, 49, 'a new free account starts with the website\'s credits (until the study bar is on)');
   // An Ask Knox follow-up is a new question: another credit.
   r = response(); await handler(botRequest({ question: 'Why 42?', learnMode: false, history: [{ role: 'user', content: 'What is 6 times 7?' }, { role: 'assistant', content: 'The answer is 42.' }] }), r);
-  assert.equal(r.body.discord.creditsLeft, 8);
+  assert.equal(r.body.discord.creditsLeft, 48);
   assert.equal(store.get('users/u1').streakLastDay !== undefined, true, 'Discord questions keep the study streak, like the website');
 });
 

@@ -228,12 +228,13 @@ test('Flames and the study bar open at once from a copy kept on this device (per
 test('January notes and legal pages cover everything in the update', () => {
   const up = readFileSync(new URL('../updates.html', import.meta.url), 'utf8'), terms = readFileSync(new URL('../terms.html', import.meta.url), 'utf8'), privacy = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
   const jan = up.slice(up.indexOf('January 1, 2027'), up.indexOf('December 1, 2026'));
-  for (const s of ['Your free question shows as a bar too', 'your flames and study bar show up right away', 'flashcard edit boxes grow as you type', 'the upload button shows a file icon', 'Snow while you chat', '3 new simulations', 'Full screen graphing', 'through February 7'])
+  for (const s of ['Your free question shows as a bar too', 'your flames and study bar show up right away', 'flashcard edit boxes grow as you type', 'A new Ask Knox bar', 'Knox only gets the words, never your voice', 'Snow while you chat', '3 new simulations', 'Full screen graphing', 'through February 7'])
     assert.ok(jan.includes(s), s);
   assert.match(terms, /Last updated: January 2027/);
   assert.match(terms, /Flame Fest, the Knox Advent Calendar or Knox's Board Game \(for example, a week of Mega Knox, or 3 days of Mega Knox for beating Rook\)/);
   assert.match(terms, /multiple accounts \(including inviting your own accounts\)/);
-  assert.match(terms, /A hidden safety limit applies during a Rush Hour and on Mega Knox/, 'Mega fair use');
+  assert.match(terms, /A hidden safety limit applies on Knox Plus and Mega Knox and during a Rush Hour to stop bots and abuse; normal studying never reaches it\./, 'Plus and Mega fair use');
+  assert.match(privacy, /Voice typing &amp; camera \(optional\)<\/span> — the microphone button in the Ask Knox bar uses your browser's own dictation[^<]*Knox never receives or stores your voice, only the text you choose to send/);
   assert.match(privacy, /Last updated: January 2027/);
   assert.match(privacy, /<span class="highlight">Invites<\/span>/);
   assert.match(privacy, /Quick loading<\/span> — a copy of your study bar, your Flames and Board Game progress and your Learn review topics/);
@@ -301,4 +302,22 @@ test('phones: the landing footer never runs off the right edge (402px iPhones ha
   const order = [...footer.matchAll(/<!-- (Brand|Product|Legal|Connect) -->/g)].map(m => m[1]);
   assert.deepEqual(order, ['Brand', 'Product', 'Legal', 'Connect']);
   assert.match(footer.slice(footer.indexOf('<!-- Connect -->')), /mailto:support@knoxknowsapp\.com/);
+});
+
+test('January: emails, guest messages and Knox Support describe the study bar from Jan 1 and the live Free credits before it', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const welcome = read('api/send-welcome-email.js'), hook = read('api/webhook.js'), ask = read('api/ask.js'), plans = read('api/_plans.js'), support = read('api/_support.js');
+  assert.match(welcome, /import \{ barOn \} from '\.\/_bar\.js';/);
+  assert.match(welcome, /You get a free study bar that fills back up 5 hours after you start, plus 2 Boosts every Monday/);
+  assert.match(hook, /const freeLine = \(\) => barOn\(\) \? "its study bar, which fills back up 5 hours after you start" : "20 credits a day \(save up to 100\)";/);
+  assert.equal((hook.match(/the free plan with \$\{freeLine\(\)\}/g) || []).length, 4);
+  assert.match(hook, /get perks\(\) \{ return barOn\(\) \? "a study bar 5 times the size of Free's/);
+  assert.match(ask, /const signupPitch = \(\) => barOn\(\)\n  \? "Sign up free for your own study bar\./);
+  assert.equal((ask.match(/signupPitch\(\)/g) || []).length, 3);
+  // Before the bar starts, January gives Free the same credits as the live site.
+  assert.match(plans, /free: \{ regen: 20, max: 100, start: 50, doc: "bank" \}/);
+  assert.match(support, /^- Free plan: starts with 50 credits, 20 more come back each day \(save up to 100\)/m);
+  assert.match(support, /- The Ask Knox bar: tap \+ to add a photo/);
+  for (const [name, s] of [['welcome', welcome], ['webhook', hook], ['ask', ask]])
+    assert.doesNotMatch(s, /10 free questions|10 questions to start|5 free questions a day/, name);
 });

@@ -173,7 +173,7 @@
           {
             "@type": "Question",
             "name": "Can I upload a photo of my homework?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes — Knox can read photos of handwritten or printed homework, and PDF, Word and PowerPoint files too. Tap the upload button in the app (or drag a file in) and Knox reads it just like a typed question." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes — Knox can read photos of handwritten or printed homework, and PDF, Word and PowerPoint files too. Tap + in the Ask Knox bar and pick Take a photo or Photo or file (or drag a file in) and Knox reads it just like a typed question." }
           },
           {
             "@type": "Question",
@@ -2365,7 +2365,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 <script>
   // Free saves up to 30 credits all December (api/_december.js), 20 otherwise,
   // same as the app. Numbers marked data-free-cap follow it.
-  window.knoxFreeCap = function () { var t = Date.now(); return t >= Date.parse('2026-12-01T08:00:00Z') && t < Date.parse('2027-01-01T08:00:00Z') ? 30 : 20; };
+  window.knoxFreeCap = () => 100;
   document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('[data-free-cap]').forEach(function (s) { s.textContent = window.knoxFreeCap(); }); });
 </script>
 </head>
@@ -3173,7 +3173,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
           <span class="knox-faq-icon" aria-hidden="true">+</span>
         </summary>
         <div class="knox-faq-body">
-          Yes — Knox can read photos of handwritten or printed homework, and PDF, Word and PowerPoint files too. Tap the upload button in the app (or drag a file in) and Knox reads it just like a typed question. Photos and files use a bit more of your study bar than a typed question (a photo is about 6–9%). Knox Plus has 5 times the Free bar, and Mega Knox is unlimited. You can send several photos in one message: 1 on Free, 2 on Knox Plus and 5 on Mega Knox.
+          Yes — Knox can read photos of handwritten or printed homework, and PDF, Word and PowerPoint files too. Tap + in the Ask Knox bar and pick Take a photo or Photo or file (or drag a file in) and Knox reads it just like a typed question. Photos and files use a bit more of your study bar than a typed question (a photo is about 6–9%). Knox Plus has 5 times the Free bar, and Mega Knox is unlimited. You can send several photos in one message: 1 on Free, 2 on Knox Plus and 5 on Mega Knox.
         </div>
       </details>
 
