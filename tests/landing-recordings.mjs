@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../landing.js', import.meta.url), 'utf8');
 
-function setup({ reduced = false, block = false, phone = false, fetched = null } = {}) {
+function setup({ reduced = false, block = false, phone = false, iphone = false, fetched = null } = {}) {
   const video = Object.assign(new EventTarget(), {
     style: {},
     attributes: new Map(),
@@ -73,6 +73,7 @@ function setup({ reduced = false, block = false, phone = false, fetched = null }
     document, window, IntersectionObserver, matchMedia: () => ({ matches: reduced }),
   };
   if (fetched) context.fetch = url => { fetched.push(url); return Promise.resolve(); };
+  if (iphone) context.navigator = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', maxTouchPoints: 5 };
   runInNewContext(script, context);
   return { video, frame, document, window, intersect, warm, near, timers };
 }
@@ -248,5 +249,60 @@ test('on phones the first check on page load keeps a video that is just below th
 
 test('the hero tour starts a screen early (on phones it sits just below the first screen)', () => {
   assert.match(script, /\}, '100% 0px'\); \/\/ On phones the tour sits just below the first screen/);
-  assert.match(script, /rootMargin: lead \|\| '96px 0px'/);
+  assert.match(script, /rootMargin: \(clipsOnly \? '' : lead\) \|\| '96px 0px'/);
+});
+
+// iPhones (Dec 9 2026): Low Power Mode blocks video, a tap on a tour step froze
+// it, and leaving Safari and coming back jumped to step 1 or flashed black.
+// There the recordings always play as clips in a picture, never as a video.
+test('on iPhones recordings play as clips, never as a video, and never download the video', () => {
+  const fetched = [];
+  const { video, frame, warm, near, intersect } = setup({ phone: true, iphone: true, fetched });
+  assert.equal(video.srcAttr, null);
+  assert.equal(video.preload, 'none');
+  near(1);
+  assert.deepEqual(fetched, ['/media/landing/web-ask.mp4']); // ready before it shows
+  warm(1); intersect(1);
+  assert.equal(video.attempts, 0);
+  assert.equal(frame.preview.source.srcset, '/media/landing/web-ask.mp4');
+  assert.equal(frame.preview.img.src, '/media/landing/previews/web-ask.avif');
+});
+
+test('on iPhones leaving Safari and coming back keeps the clip exactly where it was', () => {
+  const { frame, document, warm } = setup({ phone: true, iphone: true });
+  warm(1);
+  const shown = frame.preview;
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frame.preview, shown);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frame.preview, shown);
+});
+
+test('on iPhones a clip just off screen stays, and far away it is let go of', () => {
+  const { frame, warm, near } = setup({ phone: true, iphone: true });
+  near(1); warm(1);
+  const shown = frame.preview;
+  warm(0);
+  assert.equal(frame.preview, shown);
+  near(0);
+  assert.equal(frame.preview, null);
+  near(1); warm(1);
+  assert.ok(frame.preview);
+});
+
+test('Android phones and computers keep the video', () => {
+  assert.equal(setup({ phone: true }).video.srcAttr, '/media/landing/web-ask.mp4');
+  const { video, warm } = setup({ iphone: true });
+  warm(1);
+  assert.equal(video.paused, false);
+});
+
+test('on iPhones a tapped tour step swaps the clip in place, with no jump back to step 1', () => {
+  assert.match(script, /stop\.jump = function \(t\) \{\s*var k = stepAt\(t\);/);
+  assert.match(script, /var chapter = clipsOnly \? clipStep : stepAt\(tv\.currentTime \|\| 0\);/);
+  assert.match(script, /clipStep = k;\s*playTour\(starts\[k\] \+ 0\.02\);\s*mark\(k\);\s*if \(!playTour\.clipsOnly && !raf\) tick\(\);/);
+  // Another app or the lock screen pauses the step instead of skipping ahead.
+  assert.match(script, /if \(document\.hidden\) \{ if \(!away\) \{ away = performance\.now\(\); clearTimeout\(timer\); \} \}/);
 });

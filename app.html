@@ -1267,7 +1267,10 @@
     }
     @keyframes slideRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
     /* Drawer reuses the desktop sidebar classes; these only adapt them. */
-    #mobileHistoryDrawer .sidebar-top { height: 68px; }
+    /* The logo and × stay at the top while the rest scrolls (Dec 9 2026). */
+    #mobileHistoryDrawer .sidebar-top { height: 68px; position: sticky; top: 0; z-index: 3; background: var(--surface); }
+    /* Christmas: room under the lights so they never cover "Your tools". */
+    html.knox-christmas #mobileHistoryDrawer .sidebar-quicknav { padding-top: 36px; }
     #mobileHistoryDrawer .drawer-close { width: 34px; height: 34px; }
     #mobileHistoryDrawer .sidebar-quicknav-link { font-size: 14px; padding: 10px 12px; }
     #mobileHistoryDrawer .sidebar-quicknav-link[data-mobile-nav="chat"]:hover,
@@ -1276,6 +1279,11 @@
     #mobileHistoryDrawer .sidebar-quicknav-link[data-mobile-nav="calculator"].sidebar-nav-active { background: color-mix(in srgb, var(--blue) var(--nav-hl), transparent); color: var(--blue); }
     #mobileHistoryDrawer .sidebar-quicknav-link[data-mobile-nav="learn"]:hover,
     #mobileHistoryDrawer .sidebar-quicknav-link[data-mobile-nav="learn"].sidebar-nav-active { background: color-mix(in srgb, var(--purple) var(--nav-hl), transparent); color: var(--purple); }
+    /* Phones keep "hover" on the last row a finger touched (even just to scroll),
+       so two rows looked picked. On touch screens only the open tool is colored. */
+    @media (hover: none) {
+      #mobileHistoryDrawer .sidebar-quicknav-link:not(.sidebar-nav-active):hover { background: transparent; color: var(--text-light); }
+    }
     #mobileHistoryDrawer .drawer-body {
       flex: 1 0 auto; padding: 4px 9px 8px;
       background: var(--surface);
@@ -2908,7 +2916,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
      the page behind it along. Its Christmas lights stay on instead of
      blinking, and the snow behind the menu rests while it's open, so the
      phone only has the list to draw while you scroll. */
-  #mobileHistoryDrawer .drawer-panel { overscroll-behavior: contain; }
+  #mobileHistoryDrawer .drawer-panel { overscroll-behavior: none; }
   #mobileHistoryDrawer .xmas-lights .xb { animation: none; }
   html:has(#mobileHistoryDrawer.open) #welcomeScreen .xmas-deco * { animation-play-state: paused !important; }
   /* The welcome screen (the big topic cards) doesn't bounce when you drag it:

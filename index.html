@@ -527,7 +527,11 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       .rg-3col   { grid-template-columns:1fr !important; }
       .rg-4col   { grid-template-columns:1fr 1fr !important; }
       .rg-pricing{ grid-template-columns:1fr !important; }
-      .rg-footer { grid-template-columns:1fr 1fr !important; gap:20px; }
+      .rg-footer { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:20px; }
+      /* Brand and Connect get the full width; Product | Legal share a row.
+         Half a 402px phone was too narrow for the support email, which pushed off screen. */
+      .rg-footer > :first-child, .rg-footer > :last-child { grid-column:1 / -1; }
+      .rg-footer a[href^="mailto:"] { overflow-wrap:anywhere; }
       .section   { padding:40px 16px !important; }
     }
 
@@ -551,14 +555,19 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     #mobileNav .ln-panel {
       position:absolute; top:0; left:0; bottom:0; width:85%; max-width:300px;
       background:var(--surface); display:flex; flex-direction:column;
-      overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+      overflow-x:hidden; overflow-y:auto; overscroll-behavior:none; -webkit-overflow-scrolling:touch;
       box-shadow:8px 0 32px rgba(0,0,0,0.15); animation:lnSlide .25s ease;
     }
     @keyframes lnSlide { from { transform:translateX(-100%); } to { transform:translateX(0); } }
+    /* The logo and × stay at the top while the rest scrolls (Dec 9 2026). */
     #mobileNav .ln-top {
       display:flex; align-items:center; justify-content:space-between; height:68px; padding:0 16px;
       border-bottom:1px solid var(--border); flex-shrink:0;
+      position:sticky; top:0; z-index:2; background:var(--surface);
     }
+    /* Christmas: the same string of lights as the app's menu, with room so it never covers a row. */
+    html.knox-christmas #mobileNav .ln-top > .xmas-lights-mini { display:block; position:absolute; left:0; right:0; top:calc(100% - 4px); pointer-events:none; }
+    html.knox-christmas #mobileNav .ln-nav { padding-top:36px; }
     #mobileNav .ln-logo { display:flex; align-items:center; gap:9px; text-decoration:none; min-width:0; }
     #mobileNav .ln-logo img { width:34px; height:34px; border-radius:50%; object-fit:cover; border:2px solid var(--orange); box-shadow:0 2px 0 var(--orange-dark); flex-shrink:0; }
     #mobileNav .ln-logo span { font-size:16px; font-weight:900; color:var(--text); white-space:nowrap; }
@@ -587,6 +596,11 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     #mobileNav .ln-nav { display:flex; flex-direction:column; gap:3px; }
     #mobileNav .ln-link-calc:hover  { background:var(--blue-light); color:var(--blue); }
     #mobileNav .ln-link-learn:hover { background:var(--purple-light); color:var(--purple); }
+    #mobileNav .ln-link-cards:hover { background:var(--green-light); color:var(--green); }
+    /* Phones keep "hover" on the last row a finger touched (even just to scroll),
+       so two rows looked picked. On touch screens only the current page is colored. */
+    @media (hover: none) { #mobileNav .ln-link:not(.ln-active):hover { background:transparent; color:var(--text-light); } }
+    #mobileNav .ln-cards { color:var(--green);  background:var(--green-light);  box-shadow:0 3px 0 var(--green-dark); }
     #mobileNav .ln-calc  { color:var(--blue);   background:var(--blue-light);   box-shadow:0 3px 0 var(--blue-dark); }
     #mobileNav .ln-learn { color:var(--purple); background:var(--purple-light); box-shadow:0 3px 0 var(--purple-dark); }
     #mobileNav .ln-ask   { color:var(--orange); background:var(--orange-light); box-shadow:0 3px 0 var(--orange-dark); }
@@ -2326,7 +2340,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
   <link rel="stylesheet" href="/harvest.css">
   <link rel="stylesheet" href="/pumpkin-patch.css">
 <link rel="stylesheet" href="/hover-steady.css">
-  <link rel="stylesheet" href="./landing.css?v=recordings-5">
+  <link rel="stylesheet" href="./landing.css?v=recordings-6">
 <script>
   window.knoxFreeCap = () => 100;
   document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('[data-free-cap]').forEach(function (s) { s.textContent = window.knoxFreeCap(); }); });
@@ -2476,11 +2490,14 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
       <a class="ln-link ln-active" href="/app">
         <span class="ln-icon ln-ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg></span><span>Ask Knox</span>
       </a>
+      <a class="ln-link ln-link-learn" href="/app?open=learn">
+        <span class="ln-icon ln-learn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg></span><span>Learn</span>
+      </a>
       <a class="ln-link ln-link-calc" href="/app?open=calculator">
         <span class="ln-icon ln-calc" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="4"/><path d="M9 7h6M9 12h.01M15 12h.01M9 17h.01M15 17h.01"/></svg></span><span>Calculator</span>
       </a>
-      <a class="ln-link ln-link-learn" href="/app?open=learn">
-        <span class="ln-icon ln-learn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg></span><span>Learn</span>
+      <a class="ln-link ln-link-cards" href="/app?open=flashcards">
+        <span class="ln-icon ln-cards" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="13" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11"/><path d="M7 12h6M7 16h4"/></svg></span><span>Flashcards</span>
       </a>
     </div>
 
@@ -6084,7 +6101,7 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
 
 <!-- Floating back-to-app button -->
 <a id="appFab" href="/app" aria-label="Open Knox app">Open Knox<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-<script src="./landing.js?v=recordings-6" defer></script>
+<script src="./landing.js?v=recordings-7" defer></script>
 <script>
 // The Discord flame (/link): Slime through Thu Dec 10, then the Candy Cane (api/_discord-flame.js).
 (function () {

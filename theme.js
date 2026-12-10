@@ -396,7 +396,7 @@
     // Landing sections: a snowy edge along the top of each one.
     document.querySelectorAll('section.kl-section:not(#home)').forEach(sec => { if (!sec.querySelector(':scope > .xmas-edge')) sec.insertAdjacentHTML('afterbegin', '<div class="xmas-edge" aria-hidden="true"></div>'); });
     // Shorter lights under the sidebar logo and the landing header.
-    document.querySelectorAll('.sidebar-top').forEach(el => addLights(el, true)); // the drooping string under the logo bar
+    document.querySelectorAll('.sidebar-top, #mobileNav .ln-top').forEach(el => addLights(el, true)); // the drooping string under the logo bar (app sidebar, both phone menus)
   }
   // "Christmas mode is here" tip (app welcome screen, December, dismissible).
   function christmasTip() {
