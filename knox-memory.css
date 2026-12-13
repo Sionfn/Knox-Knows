@@ -1,15 +1,24 @@
 /* knox-memory.css — Knox remembers you (knox-memory.js). Knox look: flat colors,
    2px borders with a darker edge underneath, no glows. */
 
-/* "Hey Maya!" over the usual question on the home screen. */
+/* Home (Jan 2027, user): no topic cards. On a computer the greeting and the ask box sit
+   together a little above the middle, like ChatGPT and Claude; the first message sends
+   the box gliding down to the bottom (body.knox-home, set by knox-memory.js). */
+@media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
+  body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 20px; }
+  #inputOuter { transition: margin-bottom .42s cubic-bezier(.2,.8,.2,1), border-top-color .3s; }
+  body.knox-home #inputOuter { margin-bottom: calc(17vh / var(--kz, 1)); border-top-color: transparent; }
+  html.knox-reduce-motion #inputOuter { transition: none; }
+}
+#welcomeScreen .welcome-sub { margin-bottom: 18px; }
+
+/* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }
 
 /* Welcome back: Knox's message, drawn like its answers (avatar, KNOX label, outlined
-   bubble with a ledge), with the newest chat to pick up. While it's up the topic
-   buttons step aside; "Something new" brings them back. */
+   bubble with a ledge), with the newest chat to pick up. "Something new" slides it away. */
 .kmem-hello { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 580px; margin: 4px auto 8px; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
-#welcomeScreen.kmem-hello-on .suggestion-grid, #welcomeScreen.kmem-hello-on .welcome-sub { display: none; } /* "Pick a topic below" comes back with the topics */
 .kmem-avatar { width: 40px; height: 40px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
 .kmem-hello-body { flex: 1; min-width: 0; }
 .kmem-hello-label { margin-bottom: 7px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
@@ -36,10 +45,9 @@
 .kmem-hello:not(.typing) .kmem-dots { display: none; }
 .kmem-hello.typing .kmem-hello-bubble > :not(.kmem-dots) { display: none; }
 .kmem-hello.kmem-leaving { animation: kmemOut .22s ease forwards; }
-#welcomeScreen .suggestion-grid.kmem-back { animation: kmemIn .3s cubic-bezier(.2,.8,.2,1); }
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes kmemOut { to { opacity: 0; transform: translateY(-8px); } }
-html.knox-reduce-motion .kmem-hello, html.knox-reduce-motion #welcomeScreen .suggestion-grid.kmem-back { animation: none; }
+html.knox-reduce-motion .kmem-hello { animation: none; }
 @media (max-width: 480px) { .kmem-avatar { width: 34px; height: 34px; } .kmem-hello-bubble { padding: 12px 13px; } }
 
 /* "Knox will remember: …" under an answer. */

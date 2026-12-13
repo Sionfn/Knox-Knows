@@ -57,16 +57,107 @@
     return /^[\p{L}\p{M}][\p{L}\p{M}'.-]{0,23}$/u.test(first) ? first : '';
   }
 
-  // The home screen's headline: "Hey Maya!" over the usual question.
-  function greet() {
-    const title = document.querySelector('#welcomeScreen .welcome-title');
-    if (!title) return;
-    const n = name(), learn = !!window._learnModeActive;
-    title.classList.toggle('kmem-hey', !!n);
-    title.innerHTML = n
-      ? 'Hey ' + esc(n) + '!<br><span class="welcome-accent">' + (learn ? 'What do you want to learn?' : 'What are we tackling today?') + '</span>'
-      : learn ? 'What do you want<br><span class="welcome-accent">to learn today?</span>' : 'What are we<br><span class="welcome-accent">tackling today?</span>';
+  // ── The home screen's greeting: the time, the day and the person (user, Dec 13:
+  // "like Claude: Good afternoon… fully customized for the day, the time and the person").
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  // The soonest test, quiz or exam in Knox's notes that hasn't happened yet (within a week):
+  // { what: 'chemistry test', days: 0 (today) | 1 (tomorrow) | …, day: 'Friday' }.
+  function upcomingTest(now) {
+    const m = mine();
+    if (!m || m.off) return null;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let best = null;
+    for (const n of m.notes) {
+      const kind = /\b(test|exam|quiz|final|midterm)s?\b/i.exec(n.text);
+      const d = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:,? (\d{4}))?/i.exec(n.text);
+      if (!kind || !d) continue;
+      const said = new Date(n.at || now), month = MONTHS.indexOf(d[1].toLowerCase());
+      let date = new Date(d[3] ? +d[3] : said.getFullYear(), month, +d[2]);
+      if (!d[3] && date < new Date(said.getFullYear(), said.getMonth(), said.getDate())) date = new Date(said.getFullYear() + 1, month, +d[2]); // "Jan 5", said in December
+      const days = Math.round((date - today) / 864e5);
+      if (days < 0 || days > 6 || (best && best.days <= days)) continue;
+      const before = /(\w+)\s+(?:test|exam|quiz|final|midterm)s?\b/i.exec(n.text);
+      const subject = before && !/^(a|an|the|big|has|have|my|next|unit|chapter|on|for)$/i.test(before[1]) ? before[1] + ' ' : '';
+      best = { what: subject + kind[1].toLowerCase(), days, day: DAYS[date.getDay()] };
+    }
+    return best;
   }
+  const streak = () => Number(document.getElementById('streakCount')?.textContent) || 0;
+  // One of a few ways to say it, the same all through this part of the day (not a new one on every click).
+  const pick = (list, now) => list[(now.getDate() * 7 + Math.floor(now.getHours() / 6)) % list.length];
+
+  function greeting(now = new Date()) {
+    const n = name(), learn = !!window._learnModeActive, signedIn = !!window.currentUser;
+    const h = now.getHours(), dow = now.getDay(), you = n ? ', ' + n : '';
+    const weekend = dow === 0 || dow === 6;
+    const test = signedIn ? upcomingTest(now) : null;
+    let title, accent;
+    if (now.getMonth() === 0 && now.getDate() === 1) { title = 'Happy New Year' + you + '!'; accent = learn ? 'Learn something new?' : 'Fresh year, fresh start.'; }
+    else if (h >= 22 || h < 5) { title = 'Up late' + you + '?'; accent = learn ? pick(['One quick lesson?', 'Let’s learn it fast.'], now) : pick(['Let’s knock it out.', 'Let’s get it done.'], now); }
+    else if (h < 12) {
+      title = (dow === 5 ? 'Happy Friday' : weekend ? 'Happy ' + DAYS[dow] : 'Good morning') + you;
+      accent = dow === 1 ? 'New week, fresh start.' : weekend ? 'Weekend study session?' : dow === 5 ? 'Let’s finish the week strong.'
+        : learn ? 'What should we learn first?' : pick(['What’s first today?', 'What are we tackling today?'], now);
+    } else if (h < 17) {
+      title = (weekend ? 'Happy ' + DAYS[dow] : 'Good afternoon') + you;
+      accent = weekend ? 'Weekend study session?' : dow === 5 ? 'Happy Friday! What’s up?'
+        : learn ? 'What do you want to learn?' : pick(['Homework time?', 'What are we tackling today?'], now);
+    } else {
+      title = 'Good evening' + you;
+      accent = dow === 0 ? 'Ready for Monday?' : dow === 5 || dow === 6 ? 'Studying tonight? Respect.'
+        : learn ? 'What do you want to learn?' : pick(['What’s on tonight?', 'What are we tackling tonight?'], now);
+    }
+    if (test && test.days === 0) accent = 'Test day. You’ve got this!';
+    else if (test && test.days === 1) accent = 'Big test tomorrow?';
+    // The line under it: the person first (a test coming up, a streak, how they learn).
+    let sub = '';
+    if (signedIn) {
+      const how = mine()?.about.learn || [];
+      if (test) sub = test.days === 0 ? `Good luck on your ${test.what} today! Want a quick review first?`
+        : test.days === 1 ? `Your ${test.what} is tomorrow. Want to review together?`
+        : `Your ${test.what} is on ${test.day}. A little review each day really helps.`;
+      else if (streak() >= 2) sub = `You’re on a ${streak()}-day streak. Keep it going!`;
+      else if (how.includes('visual')) sub = 'I’ll keep it visual, with diagrams, graphs and pictures.';
+      else if (how.includes('steps')) sub = 'Step by step, just how you like it.';
+      else if (how.includes('examples')) sub = 'With real-life examples, just how you like it.';
+      else if (how.includes('short')) sub = 'Short and simple, just how you like it.';
+    }
+    return { title, accent, sub };
+  }
+
+  function greet() {
+    const title = document.querySelector('#welcomeScreen .welcome-title'), subEl = document.querySelector('#welcomeScreen .welcome-sub');
+    if (!title) return;
+    const g = greeting();
+    title.classList.add('kmem-hey');
+    title.innerHTML = esc(g.title) + '<br><span class="welcome-accent">' + esc(g.accent) + '</span>';
+    if (subEl && window.currentUser) subEl.textContent = g.sub || (window._learnModeActive
+      ? 'I’ll guide you to the answer instead of just handing it over. Ask about anything you want to actually understand.'
+      : 'Ask anything, snap a photo of your homework, or upload a file.');
+  }
+  // A new part of the day while the page stays open: the greeting follows.
+  setInterval(() => { if (document.visibilityState === 'visible') greet(); }, 5 * 60000);
+
+  // ── Home layout: on the home screen the greeting and the ask box sit together
+  // (knox-memory.css); after the first message the box glides down to the bottom.
+  function syncHome() {
+    const ws = document.getElementById('welcomeScreen');
+    const home = !!ws && ws.style.display !== 'none' && ws.offsetParent !== null;
+    document.body.classList.toggle('knox-home', home);
+  }
+  let homeQueued = false;
+  const queueHome = () => { if (homeQueued) return; homeQueued = true; requestAnimationFrame(() => { homeQueued = false; syncHome(); }); };
+  function watchHome() {
+    const ws = document.getElementById('welcomeScreen');
+    if (!ws) return;
+    const mo = new MutationObserver(queueHome);
+    [ws, document.getElementById('chatThread'), document.getElementById('chatAndInput'), document.getElementById('appLayout'), document.getElementById('chatColumn'), document.body]
+      .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] }));
+    addEventListener('resize', queueHome);
+    syncHome();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
 
   const ago = ms => {
     const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -80,16 +171,23 @@
   const chatTitle = t => (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled';
 
   // Welcome back: Knox "types" for a moment, then says hello in an answer bubble with the
-  // newest chat from the last week. While it's up, the 4 topic buttons step aside;
-  // "Something new" slides it away and they come back. Once per visit for each of
-  // Ask Knox and Learn (user, Dec 13: a message that asks you to continue, then back
-  // to the home screen), so pressing New chat later doesn't bring it back.
+  // newest chat from the last week; "Something new" slides it away. Once per visit for
+  // each of Ask Knox and Learn (user, Dec 13: a message that asks you to continue, then
+  // back to the home screen), so pressing New chat later doesn't bring it back.
   let shown = null; // { uid, mode } of the hello on screen
   const motion = () => !document.documentElement.classList.contains('knox-reduce-motion');
   const seenKey = (uid, mode) => 'knoxHello:' + uid + ':' + mode;
   const wasSeen = key => { try { return sessionStorage.getItem(key) === '1'; } catch (_) { return false; } };
   const markSeen = key => { try { sessionStorage.setItem(key, '1'); } catch (_) {} };
 
+  // "Welcome back, Maya! Want to keep going on this from earlier?" — when you were last here.
+  function helloLine(n, at) {
+    const now = new Date(), d = new Date(at), hi = n ? 'Welcome back, ' + esc(n) + '!' : 'Welcome back!';
+    const sameDay = d.toDateString() === now.toDateString(), yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString() === d.toDateString();
+    if (sameDay) return (now.getHours() >= 22 || now.getHours() < 5 ? 'Still going' + (n ? ', ' + esc(n) : '') + '?' : hi) + ' Want to keep going on this from earlier?';
+    if (yesterday) return hi + ' Want to pick up where you left off yesterday?';
+    return hi + ' Want to pick up where you left off on ' + DAYS[d.getDay()] + '?';
+  }
   function hideHello() {
     const box = document.getElementById('kmemContinue');
     shown = null;
@@ -117,7 +215,7 @@
     box.innerHTML = '<img class="kmem-avatar" src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.visibility=\'hidden\'">' +
       '<div class="kmem-hello-body"><div class="kmem-hello-label">Knox</div><div class="kmem-hello-bubble">' +
         '<div class="thinking-row kmem-dots" aria-hidden="true"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>' +
-        '<p class="kmem-hello-text">' + (n ? 'Welcome back, ' + esc(n) + '!' : 'Welcome back!') + ' Want to pick up where you left off?</p>' +
+        '<p class="kmem-hello-text">' + helloLine(n, pick.at) + '</p>' +
         '<p class="kmem-hello-chat"><b></b><i>' + (learn ? 'Learn' : 'Ask Knox') + ' · ' + ago(pick.at) + '</i></p>' +
         '<div class="kmem-hello-actions"><button type="button" class="kmem-go">Let’s continue' + ARROW + '</button>' +
           '<button type="button" class="kmem-new">Something new</button></div>' +
@@ -125,12 +223,7 @@
     box.querySelector('.kmem-hello-chat b').textContent = chatTitle(pick.title);
     box.querySelector('.kmem-go').onclick = () => { hideHello(); window.openConversation?.(pick.id); };
     box.querySelector('.kmem-new').onclick = () => {
-      const back = () => {
-        hideHello();
-        const grid = ws.querySelector('.suggestion-grid');
-        if (grid && motion()) { grid.classList.remove('kmem-back'); void grid.offsetWidth; grid.classList.add('kmem-back'); }
-        document.getElementById('appChatInput')?.focus();
-      };
+      const back = () => { hideHello(); document.getElementById('appChatInput')?.focus(); };
       if (!motion()) return back();
       box.classList.add('kmem-leaving');
       setTimeout(back, 220);
@@ -298,6 +391,6 @@
     if (window.currentUser) load();
   });
 
-  window.knoxMemory = { load, name, greet, home, recent, remembered, section, get: mine };
+  window.knoxMemory = { load, name, greet, greeting, home, recent, remembered, section, get: mine };
   if (window.currentUser) load(); else home();
 })();

@@ -2,7 +2,7 @@
 // prompt and "Knox will remember" in api/ask.js, and the app's hooks.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SourceTextModule, SyntheticModule, createContext } from 'node:vm';
+import { SourceTextModule, SyntheticModule, createContext, runInNewContext } from 'node:vm';
 import crypto from 'node:crypto';
 import test from 'node:test';
 import { cleanNote, cleanName, memoryOf, memoryPrompt, mightShare, MAX_NOTES } from '../api/_memory.js';
@@ -182,11 +182,11 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(app, /el\.appendChild\(window\.knoxMemory\.section\(\)\)/);
   assert.match(app, /meta\.className = 'shi-meta'/);
   assert.match(app, /\.sidebar-history-item \{ padding: 9px 10px; gap: 10px; font-size: 14px; \}/);
-  assert.match(js, /'Hey ' \+ esc\(n\) \+ '!/);
   assert.match(js, /Date\.now\(\) - c\.at < WEEK/);
   assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = chatTitle/, 'chat titles go in as text, never HTML');
   assert.match(js, /markSeen\(seenKey\(u\.uid, mode\)\)/, 'once per visit for Ask Knox and for Learn');
-  assert.match(readFileSync('knox-memory.css', 'utf8'), /#welcomeScreen\.kmem-hello-on \.suggestion-grid, #welcomeScreen\.kmem-hello-on \.welcome-sub \{ display: none; \}/);
+  assert.match(readFileSync('knox-memory.css', 'utf8'), /body\.knox-home #inputOuter \{ margin-bottom: calc\(17vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/);
+  assert.doesNotMatch(app, /class="suggestion-chip"/, 'the 4 topic cards are gone (Jan 2027)');
   assert.match(readFileSync('privacy.html', 'utf8'), /<span class="highlight">Knox memory<\/span>/);
 });
 
@@ -264,3 +264,57 @@ function response() {
 function askRequest(body, ip = '192.0.2.1') {
   return { method: 'POST', headers: { authorization: 'Bearer test', 'x-forwarded-for': ip }, body };
 }
+
+// knox-memory.js in a pretend browser: the greeting at a given moment.
+async function greeter({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken: async () => 't' }, memory = null, learn = false, streak = 0 } = {}) {
+  const el = () => null;
+  const win = { currentUser: user, _learnModeActive: learn, KI: null, addEventListener() {}, dispatchEvent() {}, setInterval() {}, requestAnimationFrame: f => f(),
+    sessionStorage: { getItem: () => null, setItem() {} }, CustomEvent: class {}, MutationObserver: class { observe() {} },
+    fetch: async () => ({ ok: true, json: async () => ({ memory: memory || { about: { name: '', grade: '', learn: [] }, notes: [], off: false } }) }) };
+  win.document = { readyState: 'complete', getElementById: id => id === 'streakCount' ? { textContent: String(streak) } : null, querySelector: el,
+    addEventListener() {}, body: { classList: { toggle() {}, contains: () => false } }, documentElement: { classList: { contains: () => false } } };
+  win.window = win;
+  runInNewContext(readFileSync('knox-memory.js', 'utf8'), win);
+  if (user) await win.knoxMemory.load();
+  return win.knoxMemory.greeting;
+}
+const at = (y, m, d, h) => new Date(y, m - 1, d, h, 0);
+
+test('the home greeting follows the time, the day and the person', async () => {
+  const g = await greeter();
+  assert.equal(g(at(2027, 1, 13, 9)).title, 'Good morning, Maya');        // Wednesday
+  assert.equal(g(at(2027, 1, 13, 14)).title, 'Good afternoon, Maya');
+  assert.equal(g(at(2027, 1, 13, 19)).title, 'Good evening, Maya');
+  assert.equal(g(at(2027, 1, 13, 23)).title, 'Up late, Maya?');
+  assert.equal(g(at(2027, 1, 15, 9)).title, 'Happy Friday, Maya');
+  assert.equal(g(at(2027, 1, 16, 11)).accent, 'Weekend study session?');  // Saturday
+  assert.equal(g(at(2027, 1, 17, 19)).accent, 'Ready for Monday?');       // Sunday evening
+  assert.equal(g(at(2027, 1, 18, 8)).accent, 'New week, fresh start.');   // Monday morning
+  assert.equal(g(at(2027, 1, 1, 12)).title, 'Happy New Year, Maya!');
+  const same = g(at(2027, 1, 13, 14)), again = g(at(2027, 1, 13, 15));
+  assert.equal(same.accent, again.accent, 'the same line all through this part of the day');
+  const guest = await greeter({ user: null });
+  assert.equal(guest(at(2027, 1, 13, 14)).title, 'Good afternoon');
+  assert.equal(guest(at(2027, 1, 13, 14)).sub, '');
+  const learn = await greeter({ learn: true });
+  assert.equal(learn(at(2027, 1, 13, 23)).title, 'Up late, Maya?');
+  assert.match(learn(at(2027, 1, 13, 23)).accent, /lesson|learn/i);
+});
+
+test('the greeting uses what Knox remembers: a test coming up, the streak, how they learn, their chosen name', async () => {
+  const notes = [{ id: 'aaaaaaaaaaaa', text: 'Has a chemistry test on Fri, Jan 15, 2027', at: at(2027, 1, 11, 12).getTime() }];
+  const g = await greeter({ memory: { about: { name: 'Mai', grade: '9', learn: ['visual'] }, notes, off: false }, streak: 6 });
+  assert.equal(g(at(2027, 1, 13, 14)).title, 'Good afternoon, Mai', 'About me name first');
+  assert.equal(g(at(2027, 1, 13, 14)).sub, 'Your chemistry test is on Friday. A little review each day really helps.');
+  assert.equal(g(at(2027, 1, 14, 18)).accent, 'Big test tomorrow?');
+  assert.equal(g(at(2027, 1, 14, 18)).sub, 'Your chemistry test is tomorrow. Want to review together?');
+  assert.equal(g(at(2027, 1, 15, 7)).accent, 'Test day. You’ve got this!');
+  assert.match(g(at(2027, 1, 15, 7)).sub, /Good luck on your chemistry test today/);
+  assert.equal(g(at(2027, 1, 16, 10)).sub, 'You’re on a 6-day streak. Keep it going!', 'after the test: the streak');
+  const visual = await greeter({ memory: { about: { name: '', grade: '', learn: ['visual'] }, notes: [], off: false } });
+  assert.match(visual(at(2027, 1, 13, 14)).sub, /keep it visual/);
+  const off = await greeter({ memory: { about: { name: '', grade: '', learn: [] }, notes, off: true } });
+  assert.doesNotMatch(off(at(2027, 1, 13, 14)).sub, /chemistry/, 'memory off: no notes in the greeting either');
+  const december = await greeter({ memory: { about: { name: '', grade: '', learn: [] }, notes: [{ id: 'bbbbbbbbbbbb', text: 'Has a Biology exam on Jan 2', at: at(2026, 12, 30, 12).getTime() }], off: false } });
+  assert.match(december(at(2026, 12, 31, 12)).sub, /Biology exam is on Saturday/, 'a January date said in December is next year');
+});
