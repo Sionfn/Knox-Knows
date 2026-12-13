@@ -3196,3 +3196,22 @@ test('Several graphs (Jan): the website gets up to 3 graph cards in one Ask answ
   assert.match(sys, /exactly ONE extra line/); assert.doesNotMatch(sys, /eq3/);
   for (const simCards of [9, 0, '3', 1.5]) { r = response(); await handler(askRequest({ question, simulations: true, simCards }), r); assert.equal(r.code, 400, String(simCards)); }
 });
+
+test('January board prize and move persist together on the ordinary website', async () => {
+  const { db, store, setFail } = memoryDb();
+  const date = fakeDate('2027-01-05T18:00:00Z');
+  const ff = await load('api/flame-fest.js', { db, date });
+  store.set('users/u1', { plan: 'free', board: { pos: 4, rolls: 1 } });
+  const roll = async () => {
+    const res = response();
+    await ff(ffReq('POST', { board: 'roll', localDay: '2027-01-05' }), res);
+    return res;
+  };
+  setFail(true);
+  assert.notEqual((await roll()).code, 200);
+  assert.equal(store.get('users/u1').board.pos, 4);
+  setFail(false);
+  assert.equal((await roll()).code, 200);
+  assert.ok(store.get('users/u1').board.got[5]);
+  assert.equal(store.get('users/u1/usage/studyBar').boosts, 3);
+});

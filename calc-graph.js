@@ -397,28 +397,35 @@
     // The how-to line goes away once you've used the graph (and stays gone).
     const used = () => { const h = host.querySelector('.kg-hint'); if (h && !h.hidden) { h.hidden = true; try { localStorage.setItem('knoxGraphHint', '1'); } catch {} } };
     canvas.addEventListener('pointerdown', used); canvas.addEventListener('wheel', used, { passive: true });
+    function canvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { px: (e.clientX - rect.left) * canvas.clientWidth / (rect.width || 1),
+        py: (e.clientY - rect.top) * canvas.clientHeight / (rect.height || 1) };
+    }
     canvas.addEventListener('pointerdown', e => {
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      const { px, py } = canvasPoint(e);
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, { x: px, y: py });
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; tracing = null; start = null; return; }
-      const h = hit(e.offsetX, e.offsetY);
-      start = { x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy, moved: false, h };
+      const h = hit(px, py);
+      start = { x: px, y: py, cx: view.cx, cy: view.cy, moved: false, h };
       if (h && !h.point) { tracing = h.row; active = h.row; pin = { x: h.x, y: h.y, row: h.row, kind: '' }; host.querySelectorAll('.kg-row').forEach((r, j) => r.classList.toggle('on', j === h.row)); redraw(); }
     });
     canvas.addEventListener('pointermove', e => {
       if (!ptrs.has(e.pointerId)) return;
-      ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      const { px, py } = canvasPoint(e);
+      ptrs.set(e.pointerId, { x: px, y: py });
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 0) zoomAt((pinch.k * d / pinch.d) / view.k, (a.x + b.x) / 2, (a.y + b.y) / 2); return; }
       if (!start) return;
-      if (Math.hypot(e.offsetX - start.x, e.offsetY - start.y) > 4) start.moved = true;
+      if (Math.hypot(px - start.x, py - start.y) > 4) start.moved = true;
       if (tracing != null) { // slide along the curve
         const fn = fnOf(tracing); if (!fn || fn.kind !== 'y') return;
-        const x = view.cx + (e.offsetX - geom().W / 2) / view.k, y = fn.f(x);
+        const x = view.cx + (px - geom().W / 2) / view.k, y = fn.f(x);
         const snap = tracing === active && (host._pts || []).find(p => Math.abs((p.x - x) * view.k) <= 8);
         if (snap) { pin = { ...snap, row: tracing }; redraw(); }
         else if (Number.isFinite(y)) { pin = { x, y, row: tracing, kind: '' }; redraw(); }
         return;
       }
-      if (start.moved) { view.cx = start.cx - (e.offsetX - start.x) / view.k; view.cy = start.cy + (e.offsetY - start.y) / view.k; redraw(); }
+      if (start.moved) { view.cx = start.cx - (px - start.x) / view.k; view.cy = start.cy + (py - start.y) / view.k; redraw(); }
     });
     const end = e => {
       ptrs.delete(e.pointerId);
@@ -427,7 +434,7 @@
       if (!ptrs.size) { start = null; tracing = null; }
     };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), e.offsetX, e.offsetY); }, { passive: false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); const { px, py } = canvasPoint(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), px, py); }, { passive: false });
   }
   function addRow() {
     if (st.rows.length >= MAX_ROWS) return;

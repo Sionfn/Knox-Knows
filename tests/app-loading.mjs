@@ -156,7 +156,7 @@ test('Ask Knox bar script: menu works by tap and keyboard, mic only where it wor
   assert.match(js, /if \(mic && works\) mic\.hidden = false;/);
   // Stops on its own after 7 quiet seconds, when you leave the tab, and before a question is sent.
   assert.match(js, /quiet = setTimeout\(\(\) => stopVoice\(false\), 7000\)/);
-  assert.match(js, /visibilitychange', \(\) => \{ if \(document\.hidden\) stopVoice\(false\); \}/);
+  assert.match(js, /visibilitychange', \(\) => \{ if \(document\.hidden\) stopVoice\(true\); \}/);
   assert.match(js, /e\.target\.closest\?\.\('#appSendBtn'\)\) stopVoice\(true\)/);
   assert.match(js, /if \(drop\) \{ r\.onresult = null; finish\(\); \}/);
   // A browser that can't do it stops offering the mic.

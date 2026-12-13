@@ -260,3 +260,10 @@ test('a January pop-up\'s X takes the pop-up\'s own color, never the look\'s (Wi
   assert.match(css, /\.kn-x:hover \{ background: var\(--kn-light\); color: var\(--kn-dark\); \}/);
   assert.doesNotMatch(css, /\.kn-x:hover \{ background: var\(--cream-warm\)/);
 });
+
+test('missed Mondays accumulate to four and a nonempty Plus bar stays visibly positive', () => {
+  const saved = { boostWeek: weekKey(T0), boosts: 0 };
+  assert.equal(barState(saved, T0 + 21 * 86400000).boosts, 4);
+  assert.equal(barState({ ...saved, boosts: 6 }, T0 + 21 * 86400000).boosts, 6);
+  assert.equal(barReport({ ...barState(null, T0), used: 499 }, 'plus', T0).pct, 0.2);
+});

@@ -4479,11 +4479,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   }
   // Counts a "64%" up or down to its new number (instantly with Reduce motion).
   function countPct(el, to, end) {
-    const from = parseInt(el.textContent, 10);
+    const from = parseFloat(el.textContent);
     cancelAnimationFrame(el._knoxCount);
     if (isNaN(from) || from === to || document.documentElement.classList.contains('knox-reduce-motion')) { el.textContent = to + end; return; }
     const t0 = performance.now(), ms = 750;
-    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e) + end; if (k < 1) el._knoxCount = requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (k === 1 ? to : Math.round(from + (to - from) * e)) + end; if (k < 1) el._knoxCount = requestAnimationFrame(step); };
     el._knoxCount = requestAnimationFrame(step);
   }
   // Guests (January): the same study bar members have, instead of a "1 free

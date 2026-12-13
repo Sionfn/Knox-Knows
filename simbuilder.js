@@ -322,15 +322,20 @@
       }
       return null;
     }
+    function canvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { px: (e.clientX - rect.left) * canvas.clientWidth / (rect.width || 1),
+        py: (e.clientY - rect.top) * canvas.clientHeight / (rect.height || 1) };
+    }
     canvas.addEventListener('pointerdown', e => {
       if (playing || t > 0) { restart(); }
-      const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, h = hit(px, py);
+      const { px, py } = canvasPoint(e), h = hit(px, py);
       if (!h) { sel = null; renderSide(); draw(); return; }
       sel = h.o.id; drag = { ...h, ox: h.o.x, oy: h.o.y, sx: px, sy: py }; canvas.setPointerCapture(e.pointerId); renderSide(); draw();
     });
     canvas.addEventListener('pointermove', e => {
       if (!drag) return;
-      const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, v = view(), o = drag.o;
+      const { px, py } = canvasPoint(e), v = view(), o = drag.o;
       if (drag.mode === 'aim') { const dx = px - v.X(o.x), dy = -(py - v.Y(o.y)); o.dir = Math.round(Math.atan2(dy, dx) * 180 / Math.PI); o.speed = clamp(Math.round((Math.hypot(dx, dy) - 14) / 3 * 2) / 2, 0, 60); }
       else { o.x = Math.round(clamp(drag.ox + (px - drag.sx) / v.k, 0, sc.world.width) * 10) / 10; o.y = Math.round(clamp(drag.oy - (py - drag.sy) / v.k, 0, 200) * 10) / 10; }
       dirty(); draw();

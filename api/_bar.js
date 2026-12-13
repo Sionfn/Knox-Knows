@@ -111,7 +111,10 @@ export function barState(saved, now = Date.now()) {
   if (!s.used) s.windowStart = 0;
   const wk = weekKey(now);
   if (s.boostWeek !== wk) {
-    if (s.boostWeek) s.boosts = Math.max(s.boosts, Math.min(BOOSTS_MAX, s.boosts + BOOSTS_PER_WEEK)); // a brand-new bar starts with 2; prizes above 4 are kept
+    if (s.boostWeek) {
+      const weeks = Math.floor((Date.parse(wk) - Date.parse(s.boostWeek)) / (7 * 86400000));
+      if (weeks > 0) s.boosts = Math.max(s.boosts, Math.min(BOOSTS_MAX, s.boosts + weeks * BOOSTS_PER_WEEK));
+    } // a brand-new bar starts with 2; prizes above 4 are kept
     s.boostWeek = wk;
   }
   s.boosts = clamp(s.boosts, 0, holdMax());
@@ -124,7 +127,7 @@ export const rushOn = (s, now = Date.now()) => s.rushUntil > now;
 export function barReport(s, tier, now = Date.now()) {
   const cap = CAPACITY[tier] || CAPACITY.free, left = Math.max(0, cap - s.used);
   return {
-    on: true, tier, cap, used: Math.min(cap, s.used), left, pct: Math.round(100 * left / cap),
+    on: true, tier, cap, used: Math.min(cap, s.used), left, pct: left > 0 && left * 100 < cap ? Math.round(1000 * left / cap) / 10 : Math.round(100 * left / cap),
     resetsAt: s.used > 0 && s.windowStart ? s.windowStart + WINDOW_MS : 0,
     estimate: { questions: Math.floor(left / 5), photos: Math.floor(left / 7.5) },
     boosts: s.boosts, boostsMax: BOOSTS_MAX, canBoost: s.boosts > 0 && s.used > 0,
@@ -205,6 +208,16 @@ export async function barAction(db, uid, tier, action, now = Date.now()) {
     save(tx, ref, s);
     return { ok: true, bar: barReport(s, tier, now) };
   });
+}
+
+// Include the bar balance in the same transaction as the event that earned it.
+export function savePrize(tx, ref, snapshot, boosts, rush, now) {
+  const s = barState(snapshot.data(), now);
+  const before = s.rush + s.boosts;
+  s.boosts = Math.max(s.boosts, Math.min(HOLD_MAX, s.boosts + boosts));
+  s.rush = Math.max(s.rush, Math.min(HOLD_MAX, s.rush + rush));
+  save(tx, ref, s);
+  return s.rush + s.boosts > before;
 }
 
 // Earned Rush Hours (a 7-day streak, events…), up to RUSH_MAX saved (board prizes: HOLD_MAX).

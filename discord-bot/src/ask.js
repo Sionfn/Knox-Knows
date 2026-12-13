@@ -82,6 +82,9 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
   function usageLine({ tier, linked }, slot, info, mode) {
     const plan = info?.linked ? info.tier : tier;
     if (typeof info?.barPct === 'number') return `Study bar ${info.barPct}% left · ${mode === 'learn' ? 'Replies to this lesson are free' : 'Follow-ups use a little'}`;
+    if (info?.studyBarEra && info.linked) {
+      return [PLAN_NAME[plan] || 'Knox Free', mode === 'learn' ? 'Replies to this lesson are free' : 'See usage in your Knox account'].join(' · ');
+    }
     const after = mode === 'learn' ? 'Replies to this lesson are free' : 'Follow-ups use a credit';
     if (plan === 'plus' || plan === 'mega') return `${PLAN_NAME[plan]} · unlimited questions`;
     if (info ? info.linked : linked) {

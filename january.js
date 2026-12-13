@@ -31,7 +31,7 @@
   const uid = () => window.currentUser?.uid || 'guest';
   const get = k => { try { return localStorage.getItem(k + '.' + uid()); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k + '.' + uid(), String(v)); } catch (e) {} };
-  const KEYS = ['knoxJanLow', 'knoxJanEmpty', 'knoxJanBoostWeek', 'knoxJanRush', 'knoxJanRushEnd', 'knoxJanInvTotal', 'knoxWhatsNewJan2027'];
+  const KEYS = ['knoxJanLow', 'knoxJanEmpty', 'knoxJanBoostWeek', 'knoxJanRush', 'knoxJanRushEnd', 'knoxJanInvAwarded', 'knoxWhatsNewJan2027'];
   const myBar = () => { const b = window._knoxBar; return b && b.uid === window.currentUser?.uid ? b : null; };
   const time = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const left = ms => { const m = Math.max(1, Math.round((ms - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; };
@@ -147,7 +147,7 @@
       buttons: btns.slice(0, 3), now: !!test };
   }
   function boostNote(b, test) {
-    return { id: 'boosts', color: 'pink', icon: ki('boost'), title: 'Your 2 new Boosts are here!', sound: 'reward',
+    return { id: 'boosts', color: 'pink', icon: ki('boost'), title: 'Your weekly Boosts are ready!', sound: 'reward',
       text: `It’s a new week. You have <b>${b.boosts} Boost${b.boosts === 1 ? '' : 's'}</b> saved (up to ${b.boostsMax || 4}). Use one any time to fill your whole bar.`,
       buttons: [{ label: 'See my bar', main: true, run: test ? null : openBar }, { label: 'Nice!' }], now: !!test };
   }
@@ -248,10 +248,22 @@
     if (!r.ok) throw Object.assign(new Error(d.error || 'That didn’t go through. Try again.'), d, { status: r.status });
     return d;
   }
-  function invite(make) {
-    if (invWho !== uid()) { invInfo = null; invWho = uid(); }
-    if (invInfo && (invInfo.code || !make)) return Promise.resolve(invInfo);
-    return invLoading ||= invApi('GET', null, make).then(d => { invInfo = d; paintInvite(); return d; }).finally(() => { invLoading = null; });
+  async function invite(make, refresh = false) {
+    const who = uid();
+    if (invWho !== who) { invInfo = null; invLoading = null; invWho = who; }
+    if (!refresh && invInfo && (invInfo.code || !make)) return invInfo;
+    if (invLoading) {
+      const data = await invLoading;
+      if (who !== uid()) throw new Error('Account changed.');
+      if (!make || data.code) return data;
+    }
+    const pending = invApi('GET', null, make);
+    invLoading = pending;
+    try {
+      const d = await pending;
+      if (who !== uid()) throw new Error('Account changed.');
+      invInfo = d; paintInvite(); return d;
+    } finally { if (invLoading === pending) invLoading = null; }
   }
   function toast(msg) {
     let el = document.getElementById('ubToast');
@@ -263,7 +275,9 @@
     const old = btn?.innerHTML;
     try {
       if (btn) btn.disabled = true;
-      const d = await invite(true), url = `${location.origin}/?invite=${d.code}`;
+      const owner = uid(), d = await invite(true);
+      if (uid() !== owner || !/^[A-Za-z0-9]{8}$/.test(d.code || '')) throw new Error('Couldn’t get an invite link. Try again.');
+      const url = `${location.origin}/?invite=${d.code}`;
       const text = 'I use Knox Knows for homework help. Join with my link and you get a free Boost!';
       if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'Knox Knows', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
       await navigator.clipboard.writeText(url);
@@ -285,30 +299,32 @@
   }
   function invitedNote(test) {
     return { id: 'invited', color: 'pink', icon: ki('gift'), sound: 'reward', now: !!test, title: 'You joined with a friend’s invite! 🎁',
-      text: 'Ask Knox your first question and you get a <b>free Boost</b>, and your friend gets a Rush Hour.', buttons: [{ label: 'Nice!', main: true }] };
+      text: 'Ask Knox your first question and you get a <b>free Boost</b>, and your friend can earn a Rush Hour (up to five friends a month).', buttons: [{ label: 'Nice!', main: true }] };
   }
   function welcomeBonusNote(test) {
     return { id: 'bonus', color: 'pink', icon: ki('boost'), sound: 'reward', now: !!test, title: 'Your welcome Boost is here! 🚀',
-      text: 'Thanks for joining with a friend’s invite. A Boost fills your whole study bar any time. Your friend got a Rush Hour too.', buttons: [{ label: 'See my bar', main: true, run: test ? null : openBar }, { label: 'Nice!' }] };
+      text: 'Thanks for joining with a friend’s invite. A Boost fills your whole study bar any time.', buttons: [{ label: 'See my bar', main: true, run: test ? null : openBar }, { label: 'Nice!' }] };
   }
   async function claimInvite() {
     let code = null; try { code = localStorage.getItem(INV); } catch (e) {}
     if (!code || !window.currentUser || !live()) return;
+    const claimant = uid();
     try {
       const d = await invApi('POST', { code });
-      try { localStorage.removeItem(INV); } catch (e) {}
+      if (claimant !== uid()) return;
+      try { if (localStorage.getItem(INV) === code) localStorage.removeItem(INV); } catch (e) {}
       if (d.ok && !d.already) notify(invitedNote());
-    } catch (e) { if (e.status) try { localStorage.removeItem(INV); } catch (x) {} } // an answer (not a network blip): done with it
+    } catch (e) { if (claimant === uid() && [400, 404, 409].includes(e.status)) try { if (localStorage.getItem(INV) === code) localStorage.removeItem(INV); } catch (x) {} } // an answer (not a network blip): done with it
   }
   async function checkFriends() {
     if (!window.currentUser || !live() || !myBar()) return;
     try {
-      const d = await invite(false), seen = get('knoxJanInvTotal');
-      if (seen !== null && d.total > +seen) {
+      const d = await invite(false, true), seen = get('knoxJanInvAwarded');
+      if (seen !== null && d.awarded > +seen) {
         queue = queue.filter(q => q.id !== 'rush'); if (showing?.id === 'rush') close('replaced');
-        notify(friendJoinedNote(d.total - +seen));
+        notify(friendJoinedNote(d.awarded - +seen));
       }
-      put('knoxJanInvTotal', d.total);
+      put('knoxJanInvAwarded', d.awarded);
     } catch (e) {}
   }
   addEventListener('knox-auth-changed', () => setTimeout(() => { claimInvite(); checkFriends(); }, 1200));

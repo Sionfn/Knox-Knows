@@ -21,7 +21,7 @@
 
   const items = () => [...menu.querySelectorAll('.cb-item')].filter(b => !b.hidden);
   function openMenu(focusFirst) {
-    stopVoice(false);
+    stopVoice(true);
     menu.hidden = false;
     plus.setAttribute('aria-expanded', 'true');
     if (focusFirst) items()[0]?.focus();
@@ -128,6 +128,7 @@
       bump();
     };
     r.onerror = e => {
+      if (rec !== r) return;
       const err = e && e.error;
       if (err === 'not-allowed') note('Knox needs your microphone to hear you. Allow it for this site in your browser settings, then tap the mic again.');
       else if (err === 'audio-capture') note('No microphone found. You can still type your question.');
@@ -152,6 +153,15 @@
   }
 
   if (mic && works) {
+    input.addEventListener('beforeinput', () => stopVoice(true));
+    document.addEventListener('pointerdown', e => {
+      if (rec && !box?.contains(e.target)) stopVoice(true);
+    }, true);
+    document.addEventListener('focusin', e => {
+      if (rec && !box?.contains(e.target)) stopVoice(true);
+    });
+    window.addEventListener('popstate', () => stopVoice(true));
+    window.addEventListener('knox-auth-changed', () => stopVoice(true));
     mic.addEventListener('click', () => { if (rec) stopVoice(false); else startVoice(); });
     // Sending (the button or Enter) ends listening first, before the box is cleared.
     document.addEventListener('click', e => { if (rec && e.target.closest?.('#appSendBtn')) stopVoice(true); }, true);
@@ -159,6 +169,6 @@
       if (rec && e.target === input && e.key === 'Enter' && !e.shiftKey && !e.isComposing) stopVoice(true);
     }, true);
     // Leaving the tab or app turns the mic off.
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(false); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(true); });
   }
 })();

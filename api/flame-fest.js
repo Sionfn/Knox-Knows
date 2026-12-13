@@ -32,7 +32,7 @@ import { newGiftCode } from "./_gifts.js";
 import { MEGA_PLAN, BANKS, privateTestTier } from "./_plans.js";
 import { passesOf, freeBankNow } from "./_december.js";
 import { boardOf, boardStatus, boardOpen, moveBy, giftFor, beatRookPrize, rookPos, rookWinDue, rookTakes, startBoard, SPACES, boardField, rawBoard } from "./_board.js";
-import { barTierFor, barGrantBoost, barGrantRush, barState, barDoc, HOLD_MAX } from "./_bar.js";
+import { barTierFor, savePrize, barState, barDoc } from "./_bar.js";
 import { isPrivateBuild } from "./_private-flag.js";
 import { advanceStudyStreak, studyDay, FLAME_FEST_START, FLAME_FEST_END, ADVENT_START, ADVENT_END, BAGS_START, BAGS_END } from "./_streak.js";
 import { discordFlames } from "./_discord-flame.js";
@@ -424,8 +424,12 @@ export default async function handler(req, res) {
         if (real && grant.shields) update.flameShields = st.shields + grant.shields;
         if (real && grant.style) { update.flameStyles = [...new Set([...st.flameStyles.filter(s => s !== "classic"), grant.style])]; update.flameStyle = grant.style; }
         if (real && grant.megaDays) update.megaUntil = Math.max(Date.now(), st.megaUntil) + grant.megaDays * DAY_MS;
+        if (grant.boost || grant.rush) {
+          const ref = userRef.collection("usage").doc(barDoc());
+          savePrize(tx, ref, await tx.get(ref), grant.boost, grant.rush, Date.now());
+        }
         tx.set(userRef, update, { merge: true });
-        return { data: { ...data, ...update }, tier, hasBar, grant, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat, ...(catchUp ? { catchUpGiven: catchUp } : {}) } };
+        return { data: { ...data, ...update }, tier, hasBar, result: { dice, from: move.from, to: move.to, path: move.path, sled: move.sled, iceRide: move.ice, bounce: move.bounce, prizes, grabbed, finishedNow: move.finished, beatRookNow: beat, ...(catchUp ? { catchUpGiven: catchUp } : {}) } };
       });
       // Rook reached 50 before this roll: settle that first (he takes back the
       // board gifts), then show the board — the student can still roll to finish.
@@ -434,9 +438,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ ...boardStatus(d, day, boardTier(d), !!barTierFor(d)), rookWonNow: true });
       }
       if (out.error) return res.status(out.code).json({ error: out.error });
-      // Boosts and Rush Hours live on the study bar (their own record).
-      try { if (out.grant.boost) await barGrantBoost(db, uid, out.grant.boost, Date.now(), HOLD_MAX); if (out.grant.rush) await barGrantRush(db, uid, out.grant.rush, Date.now(), HOLD_MAX); }
-      catch (err) { console.error("Board game bar prize failed:", err?.message); }
       return res.status(200).json({ ...boardStatus(out.data, day, out.tier, out.hasBar), ...out.result, ...(tester ? { tester: true, rolls: 99 } : {}) });
     }
 

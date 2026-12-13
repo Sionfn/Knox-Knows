@@ -263,7 +263,7 @@ function home(query=''){
       ${way('create','green','✏️','Create your own','Type your own cards, add pictures, or paste a list.')}
       ${way('import','blue','📥','Import cards','Bring in cards you’ve already made — from Excel, Google Sheets, another study app or a Knox backup.')}
     </div>
-    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(isPlus()&&!onBar()||tierNow()==='mega'||guest()?'Try a sample deck':onBar()?`Try a sample deck · ${barCost()}`:`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
+    <div class="fc-toolbar fc-toolbar-quiet">${btn('🌍 Community decks','cm-home',{cls:'small primary fc-cm-entry'})}${btn(guest()?'Sign in to try a sample deck':isPlus()&&!onBar()||tierNow()==='mega'?'Try a sample deck':onBar()?`Try a sample deck · ${barCost()}`:`Try a sample deck · ${DECK_COST} credits`,'sample',{cls:'ghost small'})}${btn('Export all','export-all',{cls:'ghost small',attrs:decks.length?'':'disabled'})}</div>
     <p class="fc-sync-note">${window.currentUser?'☁️ Your decks save to your account, so they follow you to any device.':'Sign in to keep your decks on every device.'}</p>
     ${decks.length?`<div class="fc-search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="fc-search" id="fcSearch" type="search" aria-label="Find a deck" placeholder="Find a deck…" value="${esc(query)}"></div>`:'<div style="height:14px"></div>'}
     <div class="fc-grid" id="fcDecks"></div>
@@ -608,7 +608,7 @@ function quizPick(k){
   const tally=panel.querySelector('.fc-progress-text span:last-child');if(tally)tally.textContent=quiz.right+' right'; // the count goes up right away
   panel.querySelectorAll('.fc-opt').forEach((b,j)=>{b.disabled=true;b.classList.toggle('right',it.options[j]===it.right);b.classList.toggle('wrong',j===k&&!ok);});
   const c=quizDeck()?.cards[it.i],last=quiz.at===quiz.items.length-1;
-  const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:c?drawHtml(c,'fc-quiz-img'):'';
+  const pic=c&&cleanImage(c).image?`<img class="fc-quiz-img" src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.nextElementSibling)this.nextElementSibling.hidden=false;this.remove()"><span hidden>${drawHtml({...c,image:'',draw:c.draw||{type:'icon',icon:'bulb',text:'Review this card'}},'fc-quiz-img')}</span>`:c?drawHtml(c,'fc-quiz-img'):'';
   const why=c&&!ok&&shortAnswer(c)!==String(c.back).trim()?`<p class="fc-fill-why">${esc(c.back)}</p>`:'';
   panel.querySelector('#fcQuizAfter').innerHTML=`<div class="fc-quiz-feedback ${ok?'ok':'no'}"><b>${ok?pick(['✓ Nice!','✓ You got it!','✓ Correct!']):'✗ Not quite'}</b>${ok?'':`<span>${answerLine(it.right)}</span>`}${why}${pic}</div>${btn(last?'See my score':'Next question','quiz-next',{cls:'primary fc-reveal'})}`;
   panel.querySelector('[data-action="quiz-next"]')?.focus({preventScroll:true});

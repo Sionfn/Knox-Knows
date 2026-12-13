@@ -39,7 +39,7 @@ test('a friend\'s first real answer gives them a Boost and the inviter a Rush Ho
   const won = await rewardInvite(db, 'friend', T0);
   assert.deepEqual(won, { owner: 'owner', ownerGets: true });
   assert.equal(db.docs.get('users/friend').inviteRewarded, true);
-  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-01', count: 1, total: 1 });
+  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-01', count: 1, total: 1, awarded: 1 });
   assert.ok(bar(db, 'friend').boosts >= 1);
   assert.ok(bar(db, 'owner').rush >= 1);
   const rushBefore = bar(db, 'owner').rush, boostsBefore = bar(db, 'friend').boosts;
@@ -63,13 +63,13 @@ test('the inviter earns up to 5 Rush Hours a month; friends still get their Boos
     assert.ok(bar(db, `f${i}`).boosts >= 1, 'every friend gets a Boost');
   }
   assert.equal(INVITES_PER_MONTH, 5);
-  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-01', count: 5, total: 7 });
+  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-01', count: 5, total: 7, awarded: 5 });
   assert.ok(bar(db, 'owner').rush <= HOLD_MAX);
   // A new month starts the count again.
   db.docs.set('users/feb', { invitedBy: 'owner', inviteRewarded: false });
   const won = await rewardInvite(db, 'feb', Date.parse('2027-02-03T18:00:00Z'));
   assert.equal(won.ownerGets, true);
-  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-02', count: 1, total: 8 });
+  assert.deepEqual(db.docs.get('users/owner').invites, { month: '2027-02', count: 1, total: 8, awarded: 6 });
 });
 
 test('the invite link is made once, only when asked for', async () => {
@@ -159,4 +159,22 @@ test('preview and private version show the January guide, never December\'s', ()
   const tour = src('tour.js');
   assert.match(tour, /const news = older && !onPreview && today\(\) >= '2026-12-01'/);
   assert.match(tour, /const jan = older && \(\(today\(\) >= '2027-01-01' && today\(\) <= '2027-01-31'\) \|\| onPreview\)/);
+});
+
+test('a failed bar read leaves an invite claim pending and the next answer grants both rewards once', async () => {
+  const db = fakeDb();
+  db.docs.set('users/f', { invitedBy: 'owner', inviteRewarded: false });
+  const run = db.runTransaction;
+  db.runTransaction = fn => run(tx => fn({ ...tx, get: ref => {
+    if (ref.path === 'users/owner/usage/studyBar') throw Error('temporarily offline');
+    return tx.get(ref);
+  }}));
+  await assert.rejects(rewardInvite(db, 'f', T0), /offline/);
+  assert.equal(db.docs.get('users/f').inviteRewarded, false);
+  assert.equal(db.docs.size, 1);
+  db.runTransaction = run;
+  assert.ok(await rewardInvite(db, 'f', T0));
+  assert.equal(await rewardInvite(db, 'f', T0), null);
+  assert.equal(bar(db, 'f').boosts, 3);
+  assert.equal(bar(db, 'owner').rush, 1);
 });

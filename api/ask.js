@@ -1766,7 +1766,7 @@ export default async function handler(req, res) {
       } catch (err) { console.error('Study bar settle failed:', err?.message); }
     }
     return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
-      ...(isBot ? { discord: { linked: !!uid, tier, ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
+      ...(isBot ? { discord: { linked: !!uid, tier, ...(barOn() ? { studyBarEra: true } : {}), ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
       webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true, boardRolls: boardRoll.rolls, ...(boardRoll.catchUp ? { boardCatchUp: boardRoll.catchUp } : {}), ...(boardRoll.comeback ? { boardComeback: true } : {}) } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 
   } catch (err) {

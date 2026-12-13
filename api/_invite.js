@@ -17,7 +17,7 @@
 // GET  /api/me?route=invite          → { code, count, max, total } (code "" until made)
 // GET  /api/me?route=invite&make=1   → the same, making this student's link the first time
 // POST /api/me?route=invite { code } → a new account claims a friend's invite
-import { barGrantRush, barGrantBoost, HOLD_MAX } from "./_bar.js";
+import { barRef, savePrize } from "./_bar.js";
 
 export const INVITES_PER_MONTH = 5;
 const NEW_ACCOUNT_MS = 3 * 864e5;
@@ -28,20 +28,21 @@ const monthOf = now => new Date(now - 8 * 3600e3).toISOString().slice(0, 7); // 
 // After a friend's first real answer (api/ask.js): give out the rewards, once.
 export async function rewardInvite(db, friendUid, now = Date.now()) {
   const users = db.collection("users"), fref = users.doc(friendUid), month = monthOf(now);
-  const won = await db.runTransaction(async tx => {
+  return db.runTransaction(async tx => {
     const f = (await tx.get(fref)).data() || {};
     if (!f.invitedBy || f.inviteRewarded !== false) return null;
     const oref = users.doc(f.invitedBy), o = (await tx.get(oref)).data() || {};
     const inv = o.invites?.month === month ? o.invites : { month, count: 0, total: Number(o.invites?.total) || 0 };
-    const ownerGets = (Number(inv.count) || 0) < INVITES_PER_MONTH;
+    const eligible = (Number(inv.count) || 0) < INVITES_PER_MONTH;
+    const friendBar = barRef(db, friendUid), ownerBar = barRef(db, f.invitedBy);
+    const [friendState, ownerState] = await Promise.all([tx.get(friendBar), eligible ? tx.get(ownerBar) : null]);
+    savePrize(tx, friendBar, friendState, 1, 0, now);
+    const ownerGets = eligible && savePrize(tx, ownerBar, ownerState, 0, 1, now);
     tx.set(fref, { inviteRewarded: true, inviteRewardedAt: new Date(now).toISOString() }, { merge: true });
-    tx.set(oref, { invites: { month, count: (Number(inv.count) || 0) + (ownerGets ? 1 : 0), total: (Number(inv.total) || 0) + 1 } }, { merge: true });
+    tx.set(oref, { invites: { month, count: (Number(inv.count) || 0) + (ownerGets ? 1 : 0), total: (Number(inv.total) || 0) + 1, awarded: (Number(o.invites?.awarded) || 0) + Number(ownerGets) } }, { merge: true });
     return { owner: f.invitedBy, ownerGets };
   });
-  if (!won) return null;
-  await barGrantBoost(db, friendUid, 1, now, HOLD_MAX);
-  if (won.ownerGets) await barGrantRush(db, won.owner, 1, now, HOLD_MAX);
-  return won;
+
 }
 
 export default async function invite(req, res, { db, auth }) {
@@ -59,25 +60,26 @@ export default async function invite(req, res, { db, auth }) {
       if (!code && req.query?.make === "1") { // first time: make this student's link
         for (let i = 0; i < 4 && !code; i++) {
           const c = newCode();
-          const made = await db.runTransaction(async tx => {
-            if ((await tx.get(codes.doc(c))).exists) return false;
+          code = await db.runTransaction(async tx => {
+            const current = (await tx.get(ref)).data()?.inviteCode;
+            if (CODE.test(current || "")) return current;
+            if ((await tx.get(codes.doc(c))).exists) return "";
             tx.set(codes.doc(c), { owner: me, createdAt: new Date(now).toISOString() });
             tx.set(ref, { inviteCode: c }, { merge: true });
-            return true;
+            return c;
           });
-          if (made) code = c;
         }
         if (!code) return res.status(503).json({ error: "Couldn't make your invite link. Try again." });
       }
       const inv = d.invites?.month === monthOf(now) ? d.invites : { count: 0, total: Number(d.invites?.total) || 0 };
-      return res.status(200).json({ code, count: Number(inv.count) || 0, max: INVITES_PER_MONTH, total: Number(inv.total) || 0 });
+      return res.status(200).json({ code, awarded: Number(d.invites?.awarded) || 0, count: Number(inv.count) || 0, max: INVITES_PER_MONTH, total: Number(inv.total) || 0 });
     }
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
     const code = String(req.body?.code || "");
     if (!CODE.test(code)) return res.status(400).json({ error: "That invite link isn't right." });
-    let made = 0;
-    try { made = Date.parse((await auth.getUser(me)).metadata?.creationTime || "") || 0; } catch {}
-    if (!made || now - made > NEW_ACCOUNT_MS) return res.status(409).json({ error: "Invites are for new accounts.", old: true });
+    const made = Date.parse((await auth.getUser(me)).metadata?.creationTime || "");
+    if (!Number.isFinite(made)) return res.status(503).json({ error: "Couldn't confirm the account age. Try again." });
+    if (now - made > NEW_ACCOUNT_MS) return res.status(409).json({ error: "Invites are for new accounts.", old: true });
     const out = await db.runTransaction(async tx => {
       const inv = await tx.get(codes.doc(code));
       if (!inv.exists) return { status: 404, error: "That invite link isn't right." };
