@@ -27,6 +27,9 @@
   var REF_WIDTH = 1000; // narrow computer windows are laid out as if this wide
   var DESK = '(min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine)';
   var narrowOK = !!(document.currentScript && document.currentScript.getAttribute('data-narrow') === 'desktop');
+  // Legal pages (<script data-loader-only="1">): the page itself is never zoomed; only the
+  // loading card is sized like the landing page's (below).
+  var loaderOnly = !!(document.currentScript && document.currentScript.getAttribute('data-loader-only') === '1');
   // true = the desktop layout (sidebar etc.); app code uses this instead of innerWidth > 900.
   window.knoxDeskLayout = function () { return narrowOK && window.matchMedia ? matchMedia(DESK).matches : innerWidth > 900; };
   // Never shrink below this, so text stays comfortably readable on every
@@ -35,6 +38,13 @@
   var MIN_ZOOM = 0.8;
   var root = document.documentElement;
   function fit() {
+    // The loading card is the same size on every page (user, Dec 13: it changed size going
+    // from a legal page or the app to the landing page). It always shows at the landing
+    // page's scale: --kz-loader undoes whatever extra zoom this page has.
+    var s = 1;
+    if (innerWidth > 900 && innerHeight < REF_HEIGHT) s = Math.max(MIN_ZOOM, innerHeight / REF_HEIGHT);
+    s = Math.round(s * 1000) / 1000;
+    if (loaderOnly) { window.knoxZoom = 1; root.style.setProperty('--kz-loader', String(s)); return; }
     var z = 1, desk = window.knoxDeskLayout(), short = false;
     if (desk && innerHeight < REF_HEIGHT) {
       z = Math.max(MIN_ZOOM, innerHeight / REF_HEIGHT);
@@ -48,6 +58,7 @@
     root.style.setProperty('--kz', String(z));
     // Undoes the zoom for things that must draw at 1x (the thinking dots).
     root.style.setProperty('--kz-inv', String(Math.round(1000 / z) / 1000));
+    root.style.setProperty('--kz-loader', String(Math.round(s / z * 1000) / 1000));
     // Any scaled (short) desktop window: let pages tighten spacing so the
     // primary call-to-action stays on screen, in light mode too (the light
     // the Fall-mode tip adds height). Spacing only — never logo/text size.

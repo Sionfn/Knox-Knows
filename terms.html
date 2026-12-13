@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
   <script>
     // Same theme as the landing page and app (localStorage 'knoxTheme'), set
     // before first paint so dark-mode users don't get a white flash.
     (function(){try{if(localStorage.getItem('knoxReduceMotion')==='1')document.documentElement.classList.add('knox-reduce-motion')}catch(e){}})(); // Knox's own "Reduce motion" setting (Account & Plan)
-    (function(){try{var t=localStorage.getItem('knoxTheme'),mo=new Date().getMonth();if(t==='seasonal')t='light';if(t==='dark'||t==='seasonal')document.documentElement.setAttribute('data-theme','dark');if(t==='seasonal')document.documentElement.classList.add('knox-seasonal');if(t==='christmas-night'||t==='winter-night'){t='dark';document.documentElement.setAttribute('data-theme','dark');}document.documentElement.style.backgroundColor=t==='dark'?'#120E17':'#FFF9F1';}catch(e){}})();
+    (function(){try{var r=document.documentElement,t=localStorage.getItem('knoxTheme'),mo=new Date().getMonth();if(t==='seasonal')t='light';var w=mo<=1||/preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname)||/[?&]winter=demo/.test(location.search);if(w){r.classList.add('knox-winter-season');if(t==='christmas'||t==='christmas-night')t=t==='christmas'?'winter':'winter-night';if(t==='winter'||t==='winter-night')r.classList.add('knox-winter');}if(t==='dark'||t==='christmas-night'||t==='winter-night'){t='dark';r.setAttribute('data-theme','dark');}r.style.backgroundColor=t==='dark'?'#120E17':'#FFF9F1';}catch(e){}})(); // the landing page's look classes (Winter too), so leaving for it never flashes a different loading screen (Dec 13)
   </script>
+  <!-- Only sizes the loading card like the landing page's (this page itself is never zoomed). -->
+  <script src="/desktop-fit.js" data-loader-only="1"></script>
 
-  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F4F4F5">
   <title>Terms of Service — Knox Knows</title>
@@ -66,6 +68,7 @@
 <body>
 <noscript><style>body.page-loading > * { visibility:visible !important; } #pageLoading { display:none !important; } body.page-loading { overflow:auto; }</style></noscript>
 <div id="pageLoading" role="status" aria-live="polite">
+  <div class="page-loading-flakes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="page-loading-content">
     <img class="page-loading-logo" src="/knox-logo-square.jpg" alt="" aria-hidden="true">
     <div class="page-loading-title">Knox Knows</div>

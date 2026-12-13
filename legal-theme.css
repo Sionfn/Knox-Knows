@@ -124,13 +124,31 @@ body.page-loading #pageLoading { display:flex; }
 
 /* Match the LANDING loader exactly, not the legal article's darker palette.
    Explicit site theme only: a dark OS must never recolor a light/fall return. */
-#pageLoading { --loader-page:#FFF8F0; --loader-card:#FFFFFF; --loader-border:#E5E5E5; --loader-text:#3C3C3C; --loader-muted:#777; background:var(--loader-page); color:var(--loader-text); }
-html[data-theme="dark"] #pageLoading { --loader-page:#101013; --loader-card:#29292E; --loader-border:#34343D; --loader-text:#EDEDED; --loader-muted:#9B9BA3; }
+/* Dec 13: this had drifted (gray card, round spinner, no Winter), so leaving a legal page
+   flashed a different loading screen before the landing page's. Now the same card, bar,
+   snow, colors (measured from the landing page and app in every look) and size. */
+#pageLoading { --loader-page:#FFF8F0; --loader-card:#FFFFFF; --loader-border:#E5E5E5; --loader-text:#3C3C3C; --loader-muted:#777; --loader-flake:#B7D8EE; background:var(--loader-page); color:var(--loader-text); }
+html[data-theme="dark"] #pageLoading { --loader-page:#120E17; --loader-card:#261E2E; --loader-border:#3E3249; --loader-text:#F5EEF7; --loader-muted:#B6A8BD; --loader-flake:#5B6B7A; }
+html.knox-winter #pageLoading { --loader-page:#F3F8FC; --loader-border:#DCE7F0; }
+html.knox-winter[data-theme="dark"] #pageLoading { --loader-page:#0F1419; --loader-border:#3E3249; }
 html.knox-seasonal[data-theme="dark"] #pageLoading { --loader-page:#FBF3E5; --loader-card:#FFF9EF; --loader-border:#D7BE99; --loader-text:#38291F; --loader-muted:#78604B; }
-#pageLoading .page-loading-content { background:var(--loader-card); border-color:var(--loader-border); box-shadow:0 6px 0 var(--loader-border),0 0 40px rgba(255,107,0,.08); }
+#pageLoading .page-loading-content { position:relative; min-width:230px; background:var(--loader-card); border-color:#FF6B00; box-shadow:0 6px 0 #CC5500; zoom:var(--kz-loader, 1); }
+#pageLoading .page-loading-logo { background:#1AB1F6; } /* the logo's own blue while the picture arrives */
 #pageLoading .page-loading-status { color:var(--loader-muted); }
-#pageLoading .page-loading-spinner { border-color:var(--loader-border); border-top-color:#FF6B00; }
-/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #pageLoading .page-loading-spinner { border-color:#FF6B00; }
+#pageLoading .page-loading-spinner { width:120px; height:12px; border:0; border-radius:99px; background:var(--loader-border); overflow:hidden; position:relative; animation:none; }
+#pageLoading .page-loading-spinner::after { content:''; position:absolute; top:0; bottom:0; left:0; width:42%; border-radius:inherit; background:#FF6B00; animation:pageLoadingBar 1.1s ease-in-out infinite; }
+@keyframes pageLoadingBar { from { transform:translateX(-100%); } to { transform:translateX(240%); } }
+/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion #pageLoading .page-loading-spinner::after { animation:none; width:100%; }
+/* Winter (Jan–Feb, like the landing page): a little snow behind the card. */
+.page-loading-flakes { display:none; }
+html.knox-winter-season .page-loading-flakes { display:block; position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.page-loading-flakes i { position:absolute; top:-18px; width:12px; height:12px; border-radius:50%; background:var(--loader-flake); animation:pageLoadingFall 7s linear infinite; }
+.page-loading-flakes i:nth-child(3n) { width:9px; height:9px; animation-duration:9s; }
+.page-loading-flakes i:nth-child(4n) { width:16px; height:16px; animation-duration:6s; }
+@keyframes pageLoadingFall { to { transform:translate(18px, 105vh); } }
+.page-loading-flakes i:nth-child(1) { left: 6%; animation-delay: -0s; } .page-loading-flakes i:nth-child(2) { left: 14%; animation-delay: -1.7s; } .page-loading-flakes i:nth-child(3) { left: 23%; animation-delay: -3.4s; } .page-loading-flakes i:nth-child(4) { left: 31%; animation-delay: -5.1s; } .page-loading-flakes i:nth-child(5) { left: 40%; animation-delay: -6.8s; } .page-loading-flakes i:nth-child(6) { left: 48%; animation-delay: -1.5s; } .page-loading-flakes i:nth-child(7) { left: 57%; animation-delay: -3.1999999999999993s; } .page-loading-flakes i:nth-child(8) { left: 65%; animation-delay: -4.9s; } .page-loading-flakes i:nth-child(9) { left: 73%; animation-delay: -6.6s; } .page-loading-flakes i:nth-child(10) { left: 81%; animation-delay: -1.299999999999999s; } .page-loading-flakes i:nth-child(11) { left: 89%; animation-delay: -3s; } .page-loading-flakes i:nth-child(12) { left: 95%; animation-delay: -4.699999999999999s; }
+html.knox-reduce-motion .page-loading-flakes i { animation:none; top:auto; }
+html.knox-reduce-motion .page-loading-flakes i:nth-child(1) { top: 12%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(2) { top: 70%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(3) { top: 30%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(4) { top: 85%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(5) { top: 45%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(6) { top: 20%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(7) { top: 60%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(8) { top: 8%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(9) { top: 92%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(10) { top: 38%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(11) { top: 76%; } html.knox-reduce-motion .page-loading-flakes i:nth-child(12) { top: 52%; }
 
 /* ── Top bar (Dec 2026): the light Knox bar, like the website and the app
    (not the old solid orange). Dark looks use the page's dark card color. ── */
