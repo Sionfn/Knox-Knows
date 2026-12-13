@@ -6,6 +6,7 @@
   width: min(620px, 100%); border-color: var(--brd); box-shadow: 0 7px 0 var(--brd-d), 0 24px 60px rgba(0,0,0,.35);
   overflow-x: hidden; touch-action: pan-y;
 }
+.brd-card .ff-x { --x: var(--brd); } /* the board's X is purple, not Flame Fest's orange (user, Dec 13) */
 html[data-theme="dark"] .brd-card { --brd-l: color-mix(in srgb, #7C3AED 22%, var(--surface)); }
 .brd-card .kk-ic { width: 1.15em; height: 1.15em; }
 

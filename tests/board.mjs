@@ -219,3 +219,13 @@ test('the deck button says what a deck really costs: 10% of the Free bar, 12% fr
   assert.match(bar, /deck:\s+\{ min: 10, max: 10, reserve: 10 \}/);       // the same whatever the deck's size
   assert.match(bar, /deckNotes: \{ min: 12, max: 12, reserve: 12 \}/);
 });
+
+// User, Dec 13: the board's X was Flame Fest orange, and the study bar pop-up used a different X.
+test('the big pop-ups share one X, and its hover color is the card\'s own', () => {
+  const ff = src('flamefest.css'), css = src('board.css'), app = src('app.html');
+  assert.match(ff, /\.ff-x:hover \{[^}]*color: var\(--x, var\(--orange\)\); \}/);
+  assert.match(css, /\.brd-card \.ff-x \{ --x: var\(--brd\); \}/);
+  assert.match(app, /\.usage-info-close \{\s+position: absolute; top: 14px; right: 14px;\s+width: 38px; height: 38px; border-radius: 12px;\s+border: 2px solid var\(--border\); background: var\(--surface\); box-shadow: 0 3px 0 var\(--border\);/);
+  assert.match(app, /\.ui-card \.usage-info-close:hover \{ color: var\(--p\); \}/);
+  assert.doesNotMatch(app, /class="usage-info-close"[^>]*>✕<\/button>/);
+});

@@ -2096,15 +2096,18 @@
       max-height: calc(85vh / var(--kz, 1));
       overflow-y: auto;
     }
+    /* The same X as the Board Game and Flame Fest (.ff-x, user Dec 13): a rounded square with
+       the Knox edge; on hover the × takes the card's own color (the plan's color here). */
     .usage-info-close {
       position: absolute; top: 14px; right: 14px;
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 2px solid var(--border); background: var(--surface);
-      color: var(--text-light); font-size: 15px; font-weight: 900;
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 2px solid var(--border); background: var(--surface); box-shadow: 0 3px 0 var(--border);
+      color: var(--text-light); font-size: 20px; font-weight: 900; line-height: 1;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: background 0.15s, color 0.15s, transform 0.15s;
+      transition: transform .12s, box-shadow .12s, color .12s;
     }
-    .usage-info-close:hover { background: var(--orange-cream); color: var(--orange); transform: translateY(-1px); }
+    .usage-info-close:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--border); color: var(--orange); }
+    .usage-info-close:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
     .usage-info-icon {
       width: 72px; height: 72px;
       border-radius: 50%;
@@ -2172,7 +2175,7 @@
     .ui-card.ui-plus { --p:#58CC02; --pd:#46A302; --pl:#E5F8D6; --pt:#2D6A00; }
     .ui-card.ui-mega { --p:#F2B705; --pd:#B98500; --pl:#FFF4CC; --pt:#8A5A00; }
     html[data-theme="dark"] .ui-card { --pl: color-mix(in srgb, var(--p) 16%, var(--surface)); --pt: var(--p); }
-    .ui-card .usage-info-close:hover { background: var(--pl); color: var(--pt); }
+    .ui-card .usage-info-close:hover { color: var(--p); }
     .ui-head { display: flex; align-items: center; gap: 12px; margin: 2px 36px 12px 0; }
     .ui-ic { width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; background: var(--pl); border: 2px solid var(--p); box-shadow: 0 3px 0 var(--pd); font-size: 24px; }
     .ui-ic .kk-ic { width: 28px; height: 28px; }
@@ -4394,7 +4397,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     // The plan card in the landing page's pricing style: gold Mega, green Plus, blue Free.
     const planCls = mega ? 'ui-mega' : tier === 'paid' ? 'ui-plus' : 'ui-free';
     modal.innerHTML = `<div class="usage-info-card ui-card ${planCls}">
-      <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">✕</button>
+      <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">×</button>
       ${window.KI?.fill ? window.KI.fill(html) : html}
     </div>`;
     modal.classList.add('open');
@@ -4598,7 +4601,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     const html = barPanelHtml(b, note);
     const was = modal.classList.contains('open') ? modal.querySelector('.ub-track i')?.style.width : '';
     modal.innerHTML = `<div class="usage-info-card ui-card ${b.tier === 'plus' ? 'ui-plus' : 'ui-free'} ub-card">
-      <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">✕</button>
+      <button class="usage-info-close" onclick="closeUsageInfo()" aria-label="Close">×</button>
       ${html}
     </div>`;
     // Open already (a Boost just filled it): the big bar slides from where it was.
