@@ -138,3 +138,17 @@ test('Knox look: flat pop-ups and tokens, plan-colored usage scrollbar, no blue 
   assert.match(read('flashcards.css'), /#flashcardsPanel \.fc-grade:focus-visible \{ outline:none;/);
   assert.match(read('flashcards.js'), /const guest=\(\)=>!window\.currentUser, onBar=\(\)=>!!window\._knoxBar\|\|guest\(\)/, 'signed-out visitors see study-bar wording, not credits');
 });
+
+// User, Dec 13: "ppl dont know if quiz me was already made or need to make it".
+test('Quiz me says whether the quiz is made, and what making it costs', () => {
+  const js = readFileSync(new URL('../flashcards.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../flashcards.css', import.meta.url), 'utf8');
+  assert.match(js, /const quizNeed=d=>d\.cards\.filter\(c=>!isTF\(c\)&&!\(Array\.isArray\(c\.wrong\)&&c\.wrong\.length>=3\)\)\.length;/);
+  assert.match(js, /'❓ Quiz me'\+\(quizReady\(d\)\?'<span class="fc-ready-tag">Ready<\/span>':''\)/);
+  assert.match(js, /✓ Ready: free to play/);
+  assert.match(js, /Not made yet: Knox makes it once \(\$\{cost\}\)/);
+  assert.match(js, /Made for \$\{total-need\} of \$\{total\} cards: new ones use \$\{cost\}/);
+  assert.match(js, /b\.tier==='plus'\?'under 1% of your bar':`about \$\{3\*Math\.ceil\(Math\.min\(need,quizCount\)\/QUIZ_CHUNK\)\}% of your bar`/);
+  assert.match(js, /if\(st\)st\.outerHTML=quizStatus\(quizDeck\(\)\);/); // the cost follows the question count
+  assert.match(css, /\.fc-quiz-status\.ready \{/);
+});

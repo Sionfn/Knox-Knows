@@ -288,7 +288,7 @@ function renderDecks(query){
       <div class="fc-deck-top"><div class="fc-deck-icon" aria-hidden="true">${ICONS[i%4]}</div>
         <div style="min-width:0"><h2 class="fc-deck-name">${esc(d.title)}</h2>
         <div class="fc-pills"><span class="fc-pill">${d.cards.length} card${d.cards.length===1?'':'s'}</span>${due?`<span class="fc-pill due">${due} due</span>`:'<span class="fc-pill done">✓ Caught up</span>'}</div></div></div>
-      <div class="fc-deck-actions">${btn('Review due','due',{cls:'primary small',attrs:`data-id="${esc(d.id)}" ${due?'':'disabled'}`})}${btn('Practice all','practice',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}${btn('❓ Quiz me','quiz',{cls:'small fc-quiz-btn',attrs:`data-id="${esc(d.id)}"`})}</div>
+      <div class="fc-deck-actions">${btn('Review due','due',{cls:'primary small',attrs:`data-id="${esc(d.id)}" ${due?'':'disabled'}`})}${btn('Practice all','practice',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}${btn('❓ Quiz me'+(quizReady(d)?'<span class="fc-ready-tag">Ready</span>':''),'quiz',{cls:'small fc-quiz-btn',attrs:`data-id="${esc(d.id)}"${quizReady(d)?' aria-label="Quiz me, ready"':''}`})}</div>
       <div class="fc-deck-more">${btn('Edit','edit',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Share','share',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Export','export',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Delete','delete',{cls:'ghost small danger',attrs:`data-id="${esc(d.id)}"`})}</div>
     </article>`;}).join('');
 }
@@ -516,6 +516,18 @@ function flip(){
 let quiz=null, quizFor=null, quizCount=10, quizTimer=0;
 const MATCH_PAIRS=6, QUIZ_CHUNK=25;
 const isTF=c=>/^\s*(true|false)\s*(?:[.!,:;—–-]|$)/i.test(c.back||''); // a True/False card (not "True north…")
+// Is this deck's multiple-choice quiz made yet? (user, Dec 13: people couldn't tell.) Knox writes
+// the wrong answers once per card and keeps them on the card, so a made quiz is instant and free.
+const quizNeed=d=>d.cards.filter(c=>!isTF(c)&&!(Array.isArray(c.wrong)&&c.wrong.length>=3)).length;
+const quizReady=d=>!!window.currentUser&&d.cards.length>0&&quizNeed(d)===0;
+function quizStatus(d){
+  if(!window.currentUser||!d)return '';
+  const need=quizNeed(d),total=d.cards.filter(c=>!isTF(c)).length;
+  if(!need)return '<i class="fc-quiz-status ready">✓ Ready: free to play</i>';
+  const b=window._knoxBar,cost=!b?'free':b.tier==='plus'?'under 1% of your bar':`about ${3*Math.ceil(Math.min(need,quizCount)/QUIZ_CHUNK)}% of your bar`;
+  return need===total?`<i class="fc-quiz-status new">Not made yet: Knox makes it once (${cost})</i>`
+    :`<i class="fc-quiz-status new">Made for ${total-need} of ${total} cards: new ones use ${cost}</i>`;
+}
 // The answer as a choice: True/False, the word that fills the blank, or the whole back.
 function shortAnswer(c){
   if(isTF(c))return /^\s*true/i.test(c.back)?'True':'False';
@@ -533,12 +545,12 @@ function quizMenu(id){
   generationVersion++;stopQuiz();session=null;editing=null;dirty=false;quizFor=id;
   const d=quizDeck();if(!d){home();return;}
   const canMc=d.cards.length>=4||!!window.currentUser, canMatch=matchable(d).length>=3, n=d.cards.length;
-  const choice=(action,flavor,icon,title,text,ok,why)=>`<button type="button" class="fc-way" data-action="${action}" data-flavor="${flavor}"${ok?'':' disabled'}><span class="fc-way-icon" aria-hidden="true">${icon}</span><b>${title}</b><span>${ok?text:why}</span></button>`;
+  const choice=(action,flavor,icon,title,text,ok,why,status='')=>`<button type="button" class="fc-way" data-action="${action}" data-flavor="${flavor}"${ok?'':' disabled'}><span class="fc-way-icon" aria-hidden="true">${icon}</span><b>${title}</b>${ok?status:''}<span>${ok?text:why}</span></button>`;
   frame({badge:'<span class="fc-badge">❓ Quiz me</span>',title:`Quiz me on <span class="accent">${esc(d.title)}</span>`,
     sub:'Pick a game. Quizzes are just for practice: your Review due schedule stays the same.'},
    `<div class="fc-topbar">${btn('← Decks','back',{cls:'ghost'})}</div>
     <div class="fc-ways fc-quiz-ways">
-      ${choice('quiz-mc','orange','🔤','Multiple choice','Pick the right answer out of four. Knox writes believable wrong answers, so you really have to know it.',canMc,'Add at least 4 cards, or sign in so Knox can write the choices.')}
+      ${choice('quiz-mc','orange','🔤','Multiple choice','Pick the right answer out of four. Knox writes believable wrong answers, so you really have to know it.',canMc,'Add at least 4 cards, or sign in so Knox can write the choices.',quizStatus(d))}
       ${choice('quiz-match','blue','🧩','Match','Match each question to its answer as fast as you can. Beat your best time!',canMatch,'Match needs at least 3 cards with different answers.')}
     </div>
     ${canMc&&n>5?`<div class="fc-quiz-count"><span class="fc-field-label">Multiple choice questions</span><div class="fc-chips">${[5,10,20].filter(k=>k<n).map(k=>chip(String(k),'quiz-count',quizCount===k,`data-count="${k}"`)).join('')}${chip(`All ${n}`,'quiz-count',quizCount>=n,`data-count="${n}"`)}</div></div>`:''}`,true);
@@ -1165,7 +1177,7 @@ panel.addEventListener('click',async e=>{
  if(action==='import')importView();
  if(action==='quiz')quizMenu(id);
  if(action==='quiz-menu'&&quizFor){quizMenu(quizFor);}
- if(action==='quiz-count'){quizCount=+b.dataset.count;b.parentElement.querySelectorAll('.fc-chip').forEach(c=>c.classList.toggle('on',c===b));}
+ if(action==='quiz-count'){quizCount=+b.dataset.count;b.parentElement.querySelectorAll('.fc-chip').forEach(c=>c.classList.toggle('on',c===b));const st=panel.querySelector('.fc-quiz-status');if(st)st.outerHTML=quizStatus(quizDeck());}
  if(action==='quiz-mc'&&quizFor){b.disabled=true;try{await quizStart(quizFor);}finally{b.disabled=false;}}
  if(action==='quiz-match'&&quizFor)matchStart(quizFor);
  if(action==='quiz-pick'&&quiz?.mode==='mc')quizPick(+b.dataset.k);

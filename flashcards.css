@@ -395,6 +395,10 @@ html.native-app .fc-face { --fc-h:clamp(220px, calc(100dvh - 470px), 480px); }
 .fc-deck .fc-quiz-btn { flex:1 1 100%; background:var(--chip-tint); border-color:var(--chip); color:var(--chip-ledge); box-shadow:0 3px 0 var(--chip); }
 .fc-deck .fc-quiz-btn:hover { box-shadow:0 5px 0 var(--chip); }
 .fc-deck .fc-quiz-btn:active { box-shadow:0 1px 0 var(--chip); }
+/* Quiz me made yet? (user, Dec 13) A green "Ready" tag on the deck, a status line on Multiple choice. */
+.fc-deck .fc-quiz-btn .fc-ready-tag { margin-left:7px; padding:1px 8px; border-radius:999px; background:var(--green); color:#fff; font-size:11px; font-weight:900; line-height:1.5; box-shadow:0 2px 0 var(--green-dark); }
+.fc-quiz-status { align-self:center; font-style:normal; font-size:12px; font-weight:900; line-height:1.35; padding:4px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-light); text-align:center; }
+.fc-quiz-status.ready { color:var(--green-dark); background:var(--green-light); border-color:var(--green); }
 html[data-theme="dark"]:not(.knox-seasonal) .fc-deck .fc-quiz-btn { color:var(--chip); background:color-mix(in srgb, var(--chip) 14%, transparent); }
 .fc-quiz-ways { grid-template-columns:repeat(2, minmax(0,1fr)); max-width:640px; }
 .fc-way:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:0 4px 0 var(--chip-ledge); }
