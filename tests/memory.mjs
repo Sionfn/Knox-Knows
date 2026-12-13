@@ -11,6 +11,11 @@ const plain = x => JSON.parse(JSON.stringify(x)); // objects made inside the tes
 test('notes: one short plain line; contact details, links, addresses and passwords are never kept', () => {
   assert.equal(cleanNote('Note: learns best with pictures and diagrams.'), 'Learns best with pictures and diagrams');
   assert.equal(cleanNote('- has a chemistry test on Fri, Jan 16, 2027'), 'Has a chemistry test on Fri, Jan 16, 2027');
+  // Written like the examples, even when the AI starts with "They…" (seen on the preview, Dec 13)
+  assert.equal(cleanNote('They are in 9th grade and have a biology test on December 18, 2026'), 'In 9th grade and has a biology test on December 18, 2026');
+  assert.equal(cleanNote('They have a math quiz on Fri, Jan 8, 2027'), 'Has a math quiz on Fri, Jan 8, 2027');
+  assert.equal(cleanNote('The student is taking AP Biology'), 'Taking AP Biology');
+  assert.equal(cleanNote('In 9th grade; has a biology test on Fri, Dec 18, 2026'), 'In 9th grade; has a biology test on Fri, Dec 18, 2026');
   for (const bad of ['Email is maya@example.com', 'Phone 555-123-4567', 'Likes https://example.com', 'Lives at 12 Oak Street',
     'Password is hunter2', 'x', 'a'.repeat(141), '']) assert.equal(cleanNote(bad), '', bad);
   assert.equal(cleanName('Maya'), 'Maya');

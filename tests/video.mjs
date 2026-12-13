@@ -129,6 +129,7 @@ test('wiring: only the website asks for videos; Learn keeps its link when nothin
   assert.match(ask, /\{ keepUnfound: learnMode \}/);
   assert.match(ask, /historyVideoLines\(msg\.content\.replace\(SOURCES_TAIL, ''\)\)/, 'history never carries video IDs');
   assert.match(ask, /const video = null;/, 'the old video field stays empty (older apps)');
+  assert.match(ask, /else if \(videosOn && opensLearnChat\) messages\.splice\(messages\.length - 1, 0, \{ role: 'system', content: LEARN_VIDEO_START \}\);/, 'Learn: a helpful video at the start of a lesson');
   assert.match(ask, /answer \+= uid\s*\? '[^']*Try asking again in a bit\.'\s*: '[^']*Make a free account and I can look up videos for you\.'/, 'guests are not told to "try again" (they only get saved videos)');
   assert.match(app, /videos: true, \/\/ Jan: Knox may add one real YouTube video/);
   assert.match(app, /'https:\/\/www\.youtube-nocookie\.com\/embed\/' \+ id \+ '\?autoplay=1&rel=0&playsinline=1'/);

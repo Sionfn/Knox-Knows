@@ -901,6 +901,12 @@ const VIDEO_INSTRUCTION = 'Videos are ON: this app can show one real YouTube vid
   'yourself, and don\'t mention the line or promise a video in your text (if no good one is found, the app shows nothing). No video for quick ' +
   'facts, a single calculation, checking an answer, essays or other writing help, code, small talk, or when this chat already showed a video on ' +
   'the same topic.';
+// Learn's first reply of a lesson: with real videos on, a video that helps belongs at the start
+// (Learn's own rule only said "may", so Knox rarely added one).
+const LEARN_VIDEO_START = 'Videos are ON: this app finds and checks one real YouTube video for your "Video:" line, so never write titles or links. ' +
+  'This is the first reply of a new lesson: if watching a short video would genuinely help with this topic (how something works in science, ' +
+  'a math method, a historical event, a how-to), include the "Video: <a short YouTube search, 3–8 words>" line in this reply. ' +
+  'No video for writing help, code, quick facts or small talk.';
 const askedForVideo = q => /\b(videos?|youtube|vids?)\b/i.test(String(q || ''));
 
 const SIM_INSTRUCTION = 'Simulations are ON. Only when a hands-on simulation would genuinely help the student understand THIS math or science answer, end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value" (plain numbers or single words; leave out keys you don\'t need). The sims:\n' +
@@ -1577,6 +1583,7 @@ export default async function handler(req, res) {
     // Videos (the website): Learn already has its Video field; Ask Knox gets the instruction.
     const videosOn = videos === true && !casual && !isBot;
     if (videosOn && !learnMode) messages.splice(messages.length - 1, 0, { role: 'system', content: VIDEO_INSTRUCTION });
+    else if (videosOn && opensLearnChat) messages.splice(messages.length - 1, 0, { role: 'system', content: LEARN_VIDEO_START });
     if (lessonState) lessonState.sims = simsOn;
     const requestBody = {
       model:       modelToUse,
