@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const helpers = source.slice(source.indexOf('function escHtml('), source.indexOf('function showChatThread('));
-const renderer = source.slice(source.indexOf('// ── Learn extras'), source.indexOf('// ── Render a video suggestion card'));
+const renderer = source.slice(source.indexOf('// ── Learn extras'), source.indexOf('// ── Keyboard shortcuts'));
 const context = { window: {}, document: { addEventListener() {}, querySelectorAll: () => [] } };
 runInNewContext(readFileSync(new URL('../learn-visuals.js',import.meta.url),'utf8'),context);
 runInNewContext(`${helpers}\n${renderer}`, context);

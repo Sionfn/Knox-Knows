@@ -11,6 +11,7 @@ import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLea
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
 import { SIM_CATALOG } from './_sim-build.js';
+import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
@@ -891,6 +892,17 @@ const ANSWER_LANGUAGES = { auto: 'auto', en: 'English', es: 'Spanish', fr: 'Fren
 const SIM_LINES = SIM_CATALOG.map(([type, , what, keys]) => `Sim: ${type} | key=value, …   — ${what}. Keys: ${keys}`);
 // The Lab's gravity (simlab.js PLANETS): Knox's own math uses the same numbers, so the answer and the sim agree.
 const SIM_GRAVITY = 'When you add a sim that uses gravity, use exactly the gravity the sims use in your own math too: Earth 9.81 m/s², Moon 1.62, Mars 3.71, Jupiter 24.79, Sun 274, Pluto 0.62 (never 9.8 or 10), so your numbers match the sim to the decimal.';
+// January (website): Knox finds a YouTube video (api/_video.js). He only writes a short
+// search; the server finds and checks a real video, so a link is never made up.
+const VIDEO_INSTRUCTION = 'Videos are ON: this app can show one real YouTube video under your answer, which it finds and checks itself. ' +
+  'This replaces the earlier "no video suggestions" rule. Only when a short video would genuinely help this student understand — how something ' +
+  'works in science, a historical event, a math method they are learning, a how-to — or when they ask for a video, end your reply with one final ' +
+  'line: "Video: <a short YouTube search, 3–8 words, e.g. how photosynthesis works for students>". Never write video titles, channels or links ' +
+  'yourself, and don\'t mention the line or promise a video in your text (if no good one is found, the app shows nothing). No video for quick ' +
+  'facts, a single calculation, checking an answer, essays or other writing help, code, small talk, or when this chat already showed a video on ' +
+  'the same topic.';
+const askedForVideo = q => /\b(videos?|youtube|vids?)\b/i.test(String(q || ''));
+
 const SIM_INSTRUCTION = 'Simulations are ON. Only when a hands-on simulation would genuinely help the student understand THIS math or science answer, end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value" (plain numbers or single words; leave out keys you don\'t need). The sims:\n' +
   SIM_LINES.join('\n') + '\n' +
   SIM_GRAVITY + ' Use the numbers from the student\'s problem as the starting values. For projectile, include item= (what is launched) when the problem names it; for motion, include who= (what A, the one ahead, is) and who2= (what B, the chaser, is) when they differ, and time= is the time unit inside the speeds (mph → h, m/s → s), never the unit of your answer. Never add a sim for writing, history, small talk, or when a picture would not help. Do not mention or describe the Sim line — the app shows it as a card. Keep the normal answer complete without it.';
@@ -1159,9 +1171,10 @@ export default async function handler(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ error: 'Invalid request.' });
   }
-  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, simCards, language, pages } = req.body;
+  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, simCards, language, pages, videos } = req.body;
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
+  if (videos != null && typeof videos !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   // How many sim cards the app can show in one answer (Jan: the website sends 3; older apps show one).
   if (simCards != null && !(Number.isInteger(simCards) && simCards >= 1 && simCards <= 3)) return res.status(400).json({ error: 'Invalid request.' });
   if (language != null && (typeof language !== 'string' || !Object.hasOwn(ANSWER_LANGUAGES, language))) return res.status(400).json({ error: 'Invalid request.' });
@@ -1478,7 +1491,8 @@ export default async function handler(req, res) {
   const SOURCES_TAIL = /(?:\n*(?:🌐 Searched the web|🔗 Links in this answer)\n(?:- \[[^\]\n]+\]\([^\s()]+\)\n?)+)+\s*$/;
   for (const msg of recentHistory) {
     if (msg.role && msg.content) {
-      messages.push({ role: msg.role, content: msg.role === 'assistant' && typeof msg.content === 'string' ? msg.content.replace(SOURCES_TAIL, '') : msg.content });
+      // A video Knox showed earlier goes back as just its title (he knows he showed one, and never sees an ID to copy).
+      messages.push({ role: msg.role, content: msg.role === 'assistant' && typeof msg.content === 'string' ? historyVideoLines(msg.content.replace(SOURCES_TAIL, '')) : msg.content });
     }
   }
 
@@ -1560,6 +1574,9 @@ export default async function handler(req, res) {
     const simsOn = simulations === true && !casual && !isBot; // every plan (Dec 1): a sim only when it really helps
     const simMax = simsOn && !learnMode ? (simCards || 1) : 1; // Learn stays one sim per step
     if (simsOn) messages.splice(messages.length - 1, 0, { role: 'system', content: learnMode ? SIM_LEARN_INSTRUCTION : simInstructionFor(simMax) });
+    // Videos (the website): Learn already has its Video field; Ask Knox gets the instruction.
+    const videosOn = videos === true && !casual && !isBot;
+    if (videosOn && !learnMode) messages.splice(messages.length - 1, 0, { role: 'system', content: VIDEO_INSTRUCTION });
     if (lessonState) lessonState.sims = simsOn;
     const requestBody = {
       model:       modelToUse,
@@ -1721,7 +1738,16 @@ export default async function handler(req, res) {
     }
     // Legacy marker compatibility: never show internal video signals.
     answer = answer.replace(/^VIDEO_SUGGEST:.*$/gmi, '').trim();
-    const video = null;
+    const video = null; // (the old video field; videos now live in the answer as a "Video:" line)
+    // Knox's video search → one real, checked YouTube video (api/_video.js), or nothing.
+    // Learn keeps a search it couldn't fill as its old "search YouTube" link; other apps
+    // don't ask for videos, so their Learn keeps the search line as before.
+    if (videosOn) {
+      const left = 55000 - (Date.now() - startedAt);
+      const found = await resolveVideos(answer, q => left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode });
+      answer = found.answer;
+      if (!found.video && !learnMode && askedForVideo(question)) answer += '\n\nI couldn’t find a good video for that one right now. Try asking again in a bit.';
+    }
 
     if (uid && learnMode && !casual && !isLearnFollowUp && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(learnSessionId || '')) {
       try {
