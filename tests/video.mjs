@@ -47,6 +47,12 @@ test('only a good video: public, plays on other sites, not age-restricted or liv
   assert.equal(best.channel, 'Khan Academy');
   assert.equal(pickVideo([item('jjjjjjjjjjj', { snippet: { channelTitle: 'Tiny Channel' }, statistics: { viewCount: '900' } }), item('kkkkkkkkkkk', { snippet: { channelTitle: 'Amoeba Sisters' }, statistics: { viewCount: '900' } })]).id,
     'kkkkkkkkkkk', 'a teaching channel counts even with few views');
+  // Little-kids videos go last for Knox's (mostly teen) students, unless the search asks for kids (seen on the preview, Dec 13)
+  const kid = item('lllllllllll', { snippet: { title: 'The Water Cycle - Learn Videos For Kids', channelTitle: 'Peekaboo Kidz' }, statistics: { viewCount: '9000000' } });
+  const teen = item('mmmmmmmmmmm', { snippet: { title: 'The water cycle explained', channelTitle: 'Some Teacher' }, statistics: { viewCount: '60000' } });
+  assert.equal(pickVideo([kid, teen], 'how the water cycle works').id, 'mmmmmmmmmmm');
+  assert.equal(pickVideo([kid, teen], 'water cycle for kids').id, 'lllllllllll');
+  assert.equal(pickVideo([kid]).id, 'lllllllllll', 'still better than nothing');
 });
 
 test('the answer: Knox\'s search becomes one real video; a link the AI wrote is never kept', async () => {

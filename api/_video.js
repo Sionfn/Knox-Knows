@@ -20,10 +20,10 @@ const API = 'https://www.googleapis.com/youtube/v3/';
 const DAY_LIMIT = 8;
 const KEEP_FOUND = 30 * 864e5, KEEP_MISSING = 3 * 864e5;
 // Channels that teach well (names as YouTube shows them, compared loosely).
-const TRUSTED = ['khan academy', 'crashcourse', 'crash course kids', 'ted-ed', 'amoeba sisters', 'the organic chemistry tutor',
-  'professor dave explains', 'math antics', '3blue1brown', 'bozeman science', 'kurzgesagt – in a nutshell', 'scishow', 'scishow kids',
+const TRUSTED = ['khan academy', 'crashcourse', 'ted-ed', 'amoeba sisters', 'the organic chemistry tutor',
+  'professor dave explains', 'math antics', '3blue1brown', 'bozeman science', 'kurzgesagt – in a nutshell', 'scishow',
   'minutephysics', 'national geographic', 'pbs eons', 'eddie woo', 'numberphile', 'fuseschool - global education', 'tyler dewitt',
-  'heimler\'s history', 'simple history', 'mometrix academy', 'mathispower4u', 'patrickjmt', 'free school', 'peekaboo kidz',
+  'heimler\'s history', 'simple history', 'mometrix academy', 'mathispower4u', 'patrickjmt',
   'the infographics show', 'ninja nerd', 'domain of science', 'mark rober', 'veritasium', 'smarter every day', 'oversimplified',
   'history matters', 'extra history', 'tom scott', 'step up to the mic'];
 const trusted = name => TRUSTED.includes(String(name || '').toLowerCase().replace(/\s+/g, ' ').trim());
@@ -41,7 +41,10 @@ const plainText = (s, max) => String(s || '').replace(/&(amp|quot|#39|lt|gt);/g,
 export const normalQuery = q => String(q || '').replace(/\s+/g, ' ').trim().replace(/^["“'`]+|["”'`.]+$/g, '').trim().toLowerCase().slice(0, 80);
 
 // The best video from YouTube's details, or null. (Exported for the tests.)
-export function pickVideo(items) {
+// Made for little kids (most Knox students are teens): ranked last unless the search asks for it.
+const KIDS = /\b(for kids|kids|kidz|children|preschool|kindergarten|nursery|toddlers?|cartoons? for)\b/i;
+export function pickVideo(items, query = '') {
+  const kidsOk = KIDS.test(query);
   const ok = (items || []).map((v, rank) => ({ v, rank, s: seconds(v.contentDetails?.duration) })).filter(({ v, s }) =>
     v?.id && /^[\w-]{11}$/.test(v.id) && v.status?.embeddable !== false && v.status?.privacyStatus === 'public' &&
     v.status?.uploadStatus !== 'rejected' && v.contentDetails?.contentRating?.ytRating !== 'ytAgeRestricted' &&
@@ -49,7 +52,8 @@ export function pickVideo(items) {
   const score = ({ v, rank, s }) => {
     const views = Number(v.statistics?.viewCount) || 0, good = trusted(v.snippet?.channelTitle);
     if (!good && views < 5000) return -Infinity; // unknown channel, hardly watched: skip
-    return (good ? 3 : 0) + (s >= 120 && s <= 15 * 60 ? 1.5 : 0) + Math.min(3, Math.log10(views + 1) / 2) - rank * 0.2;
+    const kids = !kidsOk && KIDS.test((v.snippet?.title || '') + ' ' + (v.snippet?.channelTitle || ''));
+    return (good ? 3 : 0) + (s >= 120 && s <= 15 * 60 ? 1.5 : 0) + Math.min(3, Math.log10(views + 1) / 2) - rank * 0.2 - (kids ? 4 : 0);
   };
   const best = ok.map(x => ({ ...x, score: score(x) })).filter(x => x.score > -Infinity).sort((a, b) => b.score - a.score)[0];
   if (!best) return null;
@@ -72,7 +76,8 @@ let quotaOutUntil = 0; // YouTube said "quota used up": don't ask again for a wh
 export async function findVideo(db, query, { uid = null, language = 'en', timeoutMs = 4000 } = {}) {
   const q = normalQuery(query);
   if (q.length < 3 || !process.env.YOUTUBE_API_KEY) return null;
-  const key = createHash('sha256').update(language + ':' + q).digest('hex').slice(0, 40);
+  // v2 (Dec 13): picks before the little-kids rule aren't reused.
+  const key = createHash('sha256').update('v2:' + language + ':' + q).digest('hex').slice(0, 40);
   const cacheRef = db.collection('videoCache').doc(key);
   const signal = AbortSignal.timeout(timeoutMs);
   try {
@@ -97,7 +102,7 @@ export async function findVideo(db, query, { uid = null, language = 'en', timeou
     if (ids.length) {
       const details = await youtube('videos', { part: 'snippet,contentDetails,status,statistics', id: ids.join(',') }, signal);
       const order = new Map(ids.map((id, i) => [id, i]));
-      video = pickVideo((details.items || []).sort((a, b) => order.get(a.id) - order.get(b.id)));
+      video = pickVideo((details.items || []).sort((a, b) => order.get(a.id) - order.get(b.id)), q);
     }
     await cacheRef.set({ q, language, video, at: Date.now() });
     return video;
