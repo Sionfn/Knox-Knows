@@ -195,7 +195,7 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(homeCss0(), /#welcomeScreen\.kmem-says-on :is\(\.welcome-badge, \.welcome-sub\) \{ display: none; \}/);
   const homeCss = readFileSync('knox-memory.css', 'utf8');
   assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(22vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
-  assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 688px; \}/, 'a narrower box on the home screen');
+  assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 768px; \}/, 'a narrower box on the home screen');
   assert.match(homeCss, /body\.knox-home\[data-mb\] #chatAndInput \{ background: var\(--mb-paint\), var\(--mb-bg\) !important; \}/, 'one background behind the greeting and the box');
   assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(22vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
   assert.match(homeCss, /body #welcomeScreen \{ justify-content: safe center; \}/, 'tablets: the greeting in the middle');
@@ -387,4 +387,7 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   const css = readFileSync('knox-memory.css', 'utf8');
   assert.match(css, /\.kmem-stage > \* \{ grid-area: 1 \/ 1; \}/, 'the space fits the longest line, so nothing moves');
   assert.match(css, /\.kmem-sizer \{ display: grid; visibility: hidden; pointer-events: none; \}/);
+  assert.match(css, /\.kmem-pick-in \{ display: flex; justify-content: center;/, '"Pick up" sits in the middle');
+  assert.match(src, /showPick\(false\); \/\/ "Pick up" is there from the start/, '"Pick up" doesn’t wait for Knox’s first line');
+  assert.match(src, /el\.classList\.replace\('leaving', 'typing'\)/, 'one steady card: only the words change');
 });

@@ -191,7 +191,7 @@
   // Everything here is written in this file, not made by the AI: instant, free, never odd.
   const FUN = [
     'Fun fact: octopuses have three hearts.',
-    'Fun fact: honey never spoils. Archaeologists have found 3,000-year-old honey that was still good to eat.',
+    'Fun fact: honey never spoils. 3,000-year-old honey has been found still good to eat.',
     'Fun fact: a day on Venus is longer than its whole year.',
     'Fun fact: bananas are berries, but strawberries aren’t.',
     'Fun fact: sharks have been around longer than trees.',
@@ -199,7 +199,7 @@
     'Fun fact: wombat poop is shaped like little cubes.',
     'Fun fact: Oxford University is older than the Aztec Empire.',
     'Fun fact: lightning is about five times hotter than the surface of the sun.',
-    'Fun fact: your brain uses about 20% of your body’s energy. So studying counts as exercise, right?',
+    'Fun fact: your brain uses 20% of your energy. So studying is exercise, right?',
     'Why was the math book sad? It had too many problems.',
     'I’d tell you a chemistry joke, but I’m not sure I’d get a reaction.',
     'Parallel lines have so much in common. Shame they’ll never meet.',
@@ -281,10 +281,10 @@
     if (!c) return closePick(el, animate);
     el.dataset.id = c.id;
     el.classList.toggle('learn', s.learn);
-    el.innerHTML = '<div class="kmem-pick-in"><button type="button" class="kmem-pick-go">' +
+    el.innerHTML = '<div class="kmem-pick-in"><div class="kmem-pick-pill"><button type="button" class="kmem-pick-go">' +
       '<span class="kmem-pick-ic">' + HISTORY + '</span><span class="kmem-pick-lead">Pick up</span>' +
       '<b class="kmem-pick-title"></b><span class="kmem-pick-when">' + ago(c.at) + '</span>' + ARROW + '</button>' +
-      '<button type="button" class="kmem-pick-x" aria-label="Hide this" title="Hide">' + CLOSE + '</button></div>';
+      '<button type="button" class="kmem-pick-x" aria-label="Hide this" title="Hide">' + CLOSE + '</button></div></div>';
     el.querySelector('.kmem-pick-title').textContent = c.title;
     el.querySelector('.kmem-pick-go').setAttribute('aria-label', 'Pick up where you left off: ' + c.title + ', ' + ago(c.at));
     el.querySelector('.kmem-pick-go').onclick = () => { visited.add(c.id); window.openConversation?.(c.id); };
@@ -335,46 +335,36 @@
     const have = new Set([...sizer.children].map(p => p.textContent));
     list.filter(t => !have.has(t)).forEach(t => { const p = document.createElement('p'); p.className = 'kmem-hello-text'; p.textContent = t; sizer.appendChild(p); });
   }
-  // A new bubble: dots first (unless told not to), then the words.
-  function bubble(box, text, typing) {
-    const stage = box.querySelector('.kmem-stage');
-    if (!stage) return null;
-    stage.querySelectorAll('.kmem-say').forEach(x => x.remove());
-    const el = document.createElement('div');
-    el.className = 'kmem-hello-bubble kmem-say' + (typing ? ' typing' : '');
-    el.innerHTML = DOTS + '<p class="kmem-hello-text"></p>';
-    el.querySelector('p').textContent = text;
-    stage.appendChild(el);
-    return el;
-  }
   // The avatar hangs to the left of the bubble when there's room; else it moves inside.
   function fitAvatar() {
     const box = document.getElementById('kmemSays'), ws = document.getElementById('welcomeScreen');
     if (!box || !ws || box.hidden) return;
     box.classList.remove('kmem-inside');
     const r = box.getBoundingClientRect(), w = ws.getBoundingClientRect(), k = r.width / (box.offsetWidth || 1) || 1;
-    box.classList.toggle('kmem-inside', (r.left - w.left) / k < 58);
+    box.classList.toggle('kmem-inside', (r.left - w.left) / k < 62);
   }
 
   const paused = box => document.visibilityState !== 'visible' || document.body.classList.contains('kt-open') ||
     box._hover || !!document.getElementById('appChatInput')?.value.trim();
-  // Knox says line s.at: the waiting dots (already showing) open into the words.
+  // Knox says line s.at: the dots in his card turn into the words.
   function say(box, s) {
     const el = box.querySelector('.kmem-say');
     if (!el) return;
     el.querySelector('p').textContent = s.lines[s.at];
-    el.classList.remove('typing');
+    el.classList.remove('typing', 'leaving');
     if (s.quiet || !motion() || s.at >= s.lines.length - 1) return; // that was the last line: Knox rests
     later(box, HOLD, () => next(box, s));
   }
-  // The next line: the bubble fades, and Knox types again in the same spot.
+  // The next line: the words fade, and Knox types again in the same card.
   function next(box, s) {
     if (shown !== s || s.quiet) return;
     if (paused(box)) return later(box, 1000, () => next(box, s)); // reading, typing or away
-    box.querySelector('.kmem-say')?.classList.add('leaving');
+    const el = box.querySelector('.kmem-say');
+    if (!el) return;
+    el.classList.add('leaving');
     later(box, FADE, () => {
       s.at++;
-      bubble(box, '', true);
+      el.classList.replace('leaving', 'typing');
       later(box, NEXT_DOTS, () => say(box, s));
     });
   }
@@ -385,7 +375,6 @@
     sizeFor(box, s.lines);
     if (s.quiet || !motion()) s.lines = [s.lines[0]];
     say(box, s);
-    showPick(true);
   }
   // Typing in the box: Knox finishes his line at once and stops there.
   function finishNow() {
@@ -393,10 +382,7 @@
     if (!box || box.hidden || !s || s.quiet) return;
     s.quiet = true;
     stopTimers(box);
-    if (!s.lines) return; // he hasn't started: he'll say just his first line
-    const el = box.querySelector('.kmem-say');
-    if (!el || el.classList.contains('leaving')) bubble(box, s.lines[s.at], false);
-    else say(box, s);
+    if (s.lines) say(box, s); // else he hasn't started: he'll say just his first line
   }
   document.addEventListener('input', e => { if (e.target?.id === 'appChatInput') finishNow(); }, true);
 
@@ -425,7 +411,7 @@
     const u = window.currentUser, learn = !!window._learnModeActive;
     const key = (u ? u.uid : 'guest') + ':' + (learn ? 'learn' : 'ask');
     if (window._currentConversationId || ws.style.display === 'none') return;
-    if (shown?.key === key) { if (shown.started) showPick(true); return advance(); } // already here (or still typing)
+    if (shown?.key === key) { showPick(stageClear()); return advance(); } // already here (or still typing)
     hideHello();
     shown = { key, learn, since: Date.now(), clearAt: 0, started: false };
     box.hidden = false;
@@ -439,6 +425,7 @@
     // Knox starts typing straight away and talks once he knows what to say.
     box.innerHTML = frame(learn);
     fitAvatar();
+    showPick(false); // "Pick up" is there from the start (if the chats are known already)
     advance();
   }
 
@@ -448,7 +435,7 @@
   function recent(uid, list) {
     window._knoxRecentChats = { uid, list };
     advance();
-    if (shown?.started) showPick(true);
+    if (shown) showPick(stageClear()); // glides in if the home screen is already showing
   }
 
   // Under an answer: what Knox just saved, with Undo and a way to see everything.

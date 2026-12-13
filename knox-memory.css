@@ -13,7 +13,8 @@
   body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 22px; }
   body.knox-home #welcomeScreen.kmem-says-on { padding-top: 24px; padding-bottom: 2px; } /* Knox's messages sit close to the box, like a chat */
   body.knox-home #inputOuter { margin-bottom: calc(22vh / var(--kz, 1)); border-top-color: transparent; }
-  body.knox-home #inputArea { max-width: 688px; } /* a 640px box ("the texting box is huge") */
+  body.knox-home #inputArea { max-width: 768px; } /* a 720px box ("the texting box is huge" at full width; "everything bigger" after) */
+  body.knox-home #welcomeScreen .welcome-title.kmem-hey { font-size: clamp(30px, calc(4.4vw / var(--kz, 1)), 50px); }
   body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */
 
   body.knox-home #chatAndInput { position: relative; }
@@ -49,67 +50,72 @@
    Knox"): the same 40px avatar, KNOX above, the same outlined bubble with a ledge. One
    message at a time; the bubble lines up with the ask box (same width, same edges) and
    the avatar hangs to the left of it when there's room, else it moves inside. */
-.kmem-hello { position: relative; width: 100%; max-width: 640px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+.kmem-hello { position: relative; width: 100%; max-width: 720px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
-.kmem-avatar { position: absolute; left: -54px; top: -4px; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--orange-light); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.kmem-avatar { position: absolute; left: -58px; top: -5px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--orange-light); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 .kmem-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.kmem-hello-label { position: relative; margin: 0 0 8px; font-size: 11px; font-weight: 900; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
+.kmem-hello-label { position: relative; margin: 0 0 9px; font-size: 12px; font-weight: 900; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
 .kmem-hello-body { padding-bottom: 5px; } /* room for the bubble's ledge */
-.kmem-hello.kmem-inside { padding-left: 54px; max-width: 694px; } /* no room to the left (knox-memory.js measures) */
-/* The bubble and an invisible copy holding every line he might say share one spot: the
-   space is always as tall as the longest line, so nothing moves while he talks. */
+.kmem-hello.kmem-inside { padding-left: 58px; max-width: 778px; } /* no room to the left (knox-memory.js measures) */
+/* One steady card: it and an invisible copy holding every line he might say share one
+   spot, so the card is always as tall as the longest line (text in the middle) and
+   nothing moves while he talks; only the words change. */
 .kmem-stage { display: grid; }
 .kmem-stage > * { grid-area: 1 / 1; }
 .kmem-sizer { display: grid; visibility: hidden; pointer-events: none; }
 .kmem-sizer > p { grid-area: 1 / 1; }
 .kmem-hello-bubble {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
-  padding: 14px 20px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
+  padding: 16px 24px; border-radius: 8px 22px 22px 22px; border: 2px solid var(--kmem-c);
   background: var(--surface); box-shadow: 0 4px 0 var(--kmem-edge); color: var(--text);
 }
 .kmem-hello.learn .kmem-hello-bubble { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
-.kmem-say { align-self: start; animation: kmemIn .28s cubic-bezier(.2,.8,.2,1); }
-.kmem-say.typing { justify-self: start; } /* the dots: a small bubble that opens into the message */
-.kmem-say.leaving { opacity: 0; transform: translateY(-4px); transition: opacity .28s ease, transform .28s ease; }
+.kmem-say { display: flex; flex-direction: column; justify-content: center; }
+.kmem-say.leaving > .kmem-hello-text { opacity: 0; transition: opacity .28s ease; }
 .kmem-say.typing > :not(.kmem-dots), .kmem-say:not(.typing) > .kmem-dots { display: none; }
 .kmem-say:not(.typing) > .kmem-hello-text { animation: kmemFade .3s ease; }
-.kmem-hello-text { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.65; }
+.kmem-hello-text { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.6; }
 /* Knox's thinking dots first, like an answer arriving. */
 .kmem-dots { padding: 4px 2px; }
 
-/* "Pick up": your newest chat, one click back into it, just above the ask box. It opens
-   and closes smoothly (rows 0fr ↔ 1fr), so the greeting above glides instead of jumping. */
-.kmem-pick { display: grid; grid-template-rows: 1fr; width: 100%; max-width: 640px; margin: 12px auto 0; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1), opacity .3s ease, margin-top .35s cubic-bezier(.2,.8,.2,1); }
+/* "Pick up": your newest chat, one click back into it, centered just above the ask box.
+   It opens and closes smoothly (rows 0fr ↔ 1fr), so the greeting glides instead of jumping. */
+.kmem-pick { display: grid; grid-template-rows: 1fr; width: 100%; max-width: 720px; margin: 18px auto 0; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1), opacity .3s ease, margin-top .35s cubic-bezier(.2,.8,.2,1); }
 .kmem-pick[hidden] { display: none; }
 .kmem-pick.closed { grid-template-rows: 0fr; opacity: 0; margin-top: 0; }
-.kmem-pick-in { display: flex; align-items: center; gap: 4px; min-height: 0; overflow: hidden; padding: 2px 0 5px; }
-.kmem-pick-go {
+.kmem-pick-in { display: flex; justify-content: center; min-height: 0; overflow: hidden; padding: 4px 4px 6px; }
+.kmem-pick-pill {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
-  padding: 7px 14px 7px 11px; border: 2px solid var(--border); border-radius: 999px;
-  background: var(--surface); box-shadow: 0 3px 0 var(--border); color: var(--text);
-  font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
+  border: 2px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 3px 0 var(--border);
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.kmem-pick.learn .kmem-pick-go { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
-.kmem-pick-go:hover { border-color: var(--kmem-c); box-shadow: 0 3px 0 var(--kmem-edge); transform: translateY(-1px); }
-.kmem-pick-go:active { transform: translateY(3px); box-shadow: none; }
-.kmem-pick-go:focus-visible, .kmem-pick-x:focus-visible { outline: 3px solid var(--kmem-c, var(--orange)); outline-offset: 2px; }
+.kmem-pick.learn .kmem-pick-pill { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
+.kmem-pick-pill:has(.kmem-pick-go:hover) { border-color: var(--kmem-c); box-shadow: 0 3px 0 var(--kmem-edge); transform: translateY(-1px); }
+.kmem-pick-pill:has(.kmem-pick-go:active) { transform: translateY(3px); box-shadow: none; }
+.kmem-pick-go {
+  display: inline-flex; align-items: center; gap: 9px; min-width: 0;
+  padding: 10px 6px 10px 16px; border: 0; border-radius: 999px 0 0 999px; background: transparent; color: var(--text);
+  font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.kmem-pick-go:focus-visible, .kmem-pick-x:focus-visible { outline: 3px solid var(--kmem-c); outline-offset: 1px; }
 .kmem-pick-ic { display: inline-flex; flex: none; color: var(--kmem-c); }
+.kmem-pick-ic svg { width: 18px; height: 18px; }
 .kmem-pick-lead { flex: none; font-weight: 900; color: var(--kmem-c); }
 .kmem-pick.learn .kmem-pick-lead { color: var(--purple-on-tint, var(--purple)); }
 .kmem-pick-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
-.kmem-pick-when { flex: none; font-size: 12px; font-weight: 700; color: var(--text-light); }
+.kmem-pick-when { flex: none; font-size: 13px; font-weight: 700; color: var(--text-light); }
 .kmem-pick-go > svg:last-child { flex: none; color: var(--kmem-c); }
-.kmem-pick-x { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--text-light); cursor: pointer; }
+.kmem-pick-x { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin: 0 6px 0 2px; border: 0; border-radius: 50%; background: transparent; color: var(--text-light); cursor: pointer; }
 .kmem-pick-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes kmemFade { from { opacity: 0; } to { opacity: 1; } }
-html.knox-reduce-motion :is(.kmem-hello, .kmem-say, .kmem-say > .kmem-hello-text) { animation: none; }
-html.knox-reduce-motion :is(.kmem-pick, .kmem-pick-go, .kmem-say.leaving) { transition: none; }
+html.knox-reduce-motion :is(.kmem-hello, .kmem-say > .kmem-hello-text) { animation: none; }
+html.knox-reduce-motion :is(.kmem-pick, .kmem-pick-pill, .kmem-say.leaving > .kmem-hello-text) { transition: none; }
 @media (max-width: 480px) {
   .kmem-hello-bubble { padding: 12px 14px; }
+  .kmem-hello-text { font-size: 15.5px; }
   .kmem-pick-when { display: none; }
 }
 
