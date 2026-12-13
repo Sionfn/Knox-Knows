@@ -158,7 +158,7 @@ test('Refund facts use actual paid invoices, never subscription start or free in
   assert.match(facts.text, /could not be confirmed/);
   s.stripe.invoices.list = async () => ({ data: [
     { id: 'zero', amount_paid: 0, status_transitions: { paid_at: 1 } },
-    { id: 'paid', amount_paid: 999, status_transitions: { paid_at: Math.floor(Date.now() / 1000) - 40 * 86400 } }
+    { id: 'paid', amount_paid: 999, lines: { data: [{ price: { recurring: { interval: 'month' } } }] }, status_transitions: { paid_at: Math.floor(Date.now() / 1000) - 40 * 86400 } }
   ], has_more: false });
   facts = await s.shared.accountFacts(s.db, STUDENT.uid, STUDENT.email);
   assert.equal(facts.refund, false);
