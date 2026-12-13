@@ -1920,17 +1920,18 @@ test('Discord link: a signed code links the account, and the bot sees Plus', asy
   const { db, store } = memoryDb();
   const botKey = 'k'.repeat(40);
   const sign = (id, expires) => `${id}.${expires}.` + crypto.createHmac('sha256', botKey).update(`discord-link:${id}:${expires}`).digest('base64url');
-  const later = Math.floor(Date.now() / 1000) + 600;
+  const clock = fakeDate('2026-12-09T12:00:00Z');
+  const later = Math.floor(clock.now() / 1000) + 600;
   const discordId = '123456789012345678';
   store.set('users/u1', { plan: 'super' });
 
-  const handler = await load('api/_discord-link.js', { db, env: { KNOX_BOT_KEY: botKey } });
+  const handler = await load('api/_discord-link.js', { db, date: clock, env: { KNOX_BOT_KEY: botKey } });
   const call = async (headers, body) => { const res = response(); await handler({ method: 'POST', headers, body }, res); return res; };
   const asStudent = body => call({ authorization: 'Bearer test' }, body);
   const asBot = ids => call({ 'x-knox-bot-key': botKey }, { action: 'status', discordIds: ids });
 
   assert.deepEqual({ ...(await asBot([discordId])).body.results[discordId] }, { linked: false, plus: false, tier: 'free' });
-  assert.equal((await asStudent({ code: sign(discordId, Math.floor(Date.now() / 1000) - 1) })).code, 400); // expired
+  assert.equal((await asStudent({ code: sign(discordId, Math.floor(clock.now() / 1000) - 1) })).code, 400); // expired
   assert.equal((await asStudent({ code: sign(discordId, later).slice(0, -2) + 'xx' })).code, 400);       // forged
   assert.equal((await call({}, { code: sign(discordId, later) })).code, 401);                              // not signed in
 
@@ -1940,14 +1941,16 @@ test('Discord link: a signed code links the account, and the bot sees Plus', asy
   assert.equal(store.get('users/u1').discordId, discordId);
   assert.deepEqual({ ...(await asBot([discordId])).body.results[discordId] }, { linked: true, plus: true, tier: 'plus' });
   // The first link unlocks the 🟢 Slime Flame and shows it on the streak; linking again doesn't re-equip it.
-  assert.equal(linked.body.slime, true);
-  assert.equal(store.get('users/u1').flameStyle, 'slime');
+  const candy = clock.now() >= Date.parse('2026-12-11T08:00:00Z');
+  assert.equal(linked.body.candy, candy);
+  assert.equal(linked.body.slime, !candy);
+  assert.equal(store.get('users/u1').flameStyle, candy ? 'candy' : 'slime');
   store.set('users/u1', { ...store.get('users/u1'), flameStyle: 'classic' });
   const again = await asStudent({ code: sign(discordId, later) });
   assert.equal(again.body.slime, false);
   assert.equal(store.get('users/u1').flameStyle, 'classic');
   // Disconnect from Account & Plan: the link goes both ways, the Slime Flame goes back to classic.
-  store.set('users/u1', { ...store.get('users/u1'), flameStyle: 'slime' });
+  store.set('users/u1', { ...store.get('users/u1'), flameStyle: candy ? 'candy' : 'slime' });
   const unlinked = await asStudent({ action: 'unlink' });
   assert.equal(unlinked.code, 200);
   assert.ok(!store.get('users/u1').discordId, 'discordId removed');
@@ -1967,12 +1970,12 @@ test('Discord link: a signed code links the account, and the bot sees Plus', asy
   await asStudent({ code: sign(discordId, later) });
 
   // Mega Knox (plan 'max'), a comped Mega account and a Flame Fest Mega week all show as Mega to the bot.
-  for (const data of [{ plan: 'max' }, { comped: true, compedTier: 'mega' }, { plan: 'free', megaUntil: Date.now() + 86400000 }]) {
+  for (const data of [{ plan: 'max' }, { comped: true, compedTier: 'mega' }, { plan: 'free', megaUntil: clock.now() + 86400000 }]) {
     store.set('users/u1', { ...store.get('users/u1'), plan: undefined, comped: undefined, compedTier: undefined, megaUntil: undefined, ...data });
     assert.equal((await asBot([discordId])).body.results[discordId].tier, 'mega');
   }
   // A Knox Plus gift (plusUntil) counts as Plus.
-  store.set('users/u1', { discordId, plan: 'free', plusUntil: Date.now() + 86400000 });
+  store.set('users/u1', { discordId, plan: 'free', plusUntil: clock.now() + 86400000 });
   assert.equal((await asBot([discordId])).body.results[discordId].tier, 'plus');
 
   // Cancelling Plus shows up right away.
