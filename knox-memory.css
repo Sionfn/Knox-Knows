@@ -11,7 +11,7 @@
   #inputArea { transition: max-width .42s cubic-bezier(.2,.8,.2,1); }
   html.knox-reduce-motion :is(#inputOuter, #inputArea) { transition: none; }
   body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 22px; }
-  body.knox-home #inputOuter { margin-bottom: calc(26vh / var(--kz, 1)); border-top-color: transparent; }
+  body.knox-home #inputOuter { margin-bottom: calc(22vh / var(--kz, 1)); border-top-color: transparent; }
   body.knox-home #inputArea { max-width: 688px; } /* a 640px box ("the texting box is huge") */
   body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */
 
@@ -30,7 +30,7 @@
   html.knox-winter body.knox-home #welcomeScreen > .wn-deco { height: auto !important; bottom: 0 !important; }
   html.knox-winter body.knox-home #chatColumn:has(> #learnModeBar[style*="flex"]) > #welcomeScreen > .wn-deco { top: 53px !important; } /* below Learn's bar */
   html.knox-winter body.knox-home #welcomeScreen.has-learn-review { padding-bottom: 22px; }
-  html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(26vh / var(--kz, 1)), 150px); }
+  html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(22vh / var(--kz, 1)), 150px); }
 }
 /* Phones and tablets: the ask box stays at the bottom (near the thumbs), and with the
    cards gone the greeting sits in the middle of the space above it, not stuck to the top. */
@@ -39,26 +39,31 @@
   html.knox-winter body #welcomeScreen { padding-bottom: 110px; } /* room for the snowy ground */
 }
 #welcomeScreen .welcome-sub { margin-bottom: 18px; }
-#welcomeScreen.kmem-hello-on .welcome-sub.kmem-generic { display: none; } /* the general hint steps aside for Knox's welcome back (a test or streak line stays) */
+#welcomeScreen.kmem-says-on :is(.welcome-badge, .welcome-sub) { display: none; } /* Knox himself replaces the pill and the hint line */
 
 /* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }
 
-/* Welcome back: Knox's message, drawn like its answers (avatar, KNOX label, outlined
-   bubble with a ledge), with the newest chat to pick up. "Something new" slides it away. */
-.kmem-hello { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 580px; margin: 4px auto 8px; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+/* Knox says hi: his avatar and a couple of messages, drawn like his answers (KNOX label,
+   outlined bubbles with a ledge), lined up with the ask box. */
+.kmem-hello { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 640px; margin: 6px auto 2px; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
+.kmem-hello.sizing { overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
 .kmem-avatar { width: 40px; height: 40px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
-.kmem-hello-body { flex: 1; min-width: 0; }
-.kmem-hello-label { margin-bottom: 7px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
+.kmem-hello-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 5px; }
+.kmem-hello-label { margin-bottom: -2px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
 .kmem-hello-bubble {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
-  padding: 14px 16px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
+  padding: 11px 15px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
   background: var(--surface); box-shadow: 0 4px 0 var(--kmem-edge); color: var(--text);
 }
 .kmem-hello.learn .kmem-hello-bubble { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
-.kmem-hello-text { margin: 0 0 10px; font-size: 15px; font-weight: 700; line-height: 1.5; }
-.kmem-hello-chat { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--kmem-c) 8%, var(--surface)); }
+.kmem-say { width: fit-content; max-width: 100%; animation: kmemIn .28s cubic-bezier(.2,.8,.2,1); }
+.kmem-say:has(.kmem-hello-chat) { width: 100%; }
+.kmem-say.wait { display: none; }
+.kmem-say.typing > :not(.kmem-dots), .kmem-say:not(.typing) > .kmem-dots { display: none; }
+.kmem-hello-text { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.kmem-hello-chat { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 12px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--kmem-c) 8%, var(--surface)); }
 .kmem-hello-chat b { font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kmem-hello-chat i { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--kmem-c); }
 .kmem-hello.learn .kmem-hello-chat i { color: var(--purple-on-tint, var(--purple)); }
@@ -69,14 +74,11 @@
 .kmem-hello-actions button:hover { transform: translateY(-1px); }
 .kmem-hello-actions button:active { transform: translateY(3px); box-shadow: none; }
 .kmem-hello-actions button:focus-visible { outline: 3px solid var(--kmem-c); outline-offset: 2px; }
-/* Knox "typing" first, like an answer arriving. */
-.kmem-dots { padding: 2px 0; }
-.kmem-hello:not(.typing) .kmem-dots { display: none; }
-.kmem-hello.typing .kmem-hello-bubble > :not(.kmem-dots) { display: none; }
-.kmem-hello.kmem-leaving { animation: kmemOut .22s ease forwards; }
+/* Knox's thinking dots first, like an answer arriving. */
+.kmem-dots { padding: 4px 2px; }
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes kmemOut { to { opacity: 0; transform: translateY(-8px); } }
-html.knox-reduce-motion .kmem-hello { animation: none; }
+html.knox-reduce-motion :is(.kmem-hello, .kmem-say) { animation: none; }
+html.knox-reduce-motion .kmem-hello.sizing { transition: none; }
 @media (max-width: 480px) { .kmem-avatar { width: 34px; height: 34px; } .kmem-hello-bubble { padding: 12px 13px; } }
 
 /* "Knox will remember: …" under an answer. */

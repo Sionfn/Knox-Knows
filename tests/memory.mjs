@@ -172,24 +172,29 @@ test('notes stop at the newest ' + MAX_NOTES, async () => {
   assert.equal(notes[0].text, 'Old note 1');
 });
 
+const homeCss0 = () => readFileSync('knox-memory.css', 'utf8');
+
 test('the app: asks for notes, shows "Knox will remember", Hey + Continue on both home screens, bigger History, Privacy Policy', () => {
   const app = readFileSync('app.html', 'utf8'), js = readFileSync('knox-memory.js', 'utf8');
   assert.match(app, /<script src="\/knox-memory.js\?v=\d+" defer><\/script>/);
   assert.match(app, /remember: requestUid \? true : undefined/);
   assert.match(app, /window\.knoxMemory\?\.remembered\(answerRow, data\.remembered\)/);
-  assert.match(app, /<div id="kmemContinue" class="kmem-hello" hidden><\/div>/);
+  assert.match(app, /<div id="kmemSays" class="kmem-hello" hidden><\/div>/);
   assert.equal((app.match(/window\.knoxMemory\?\.home\(\)/g) || []).length, 2, 'Ask Knox and Learn home screens');
   assert.match(app, /el\.appendChild\(window\.knoxMemory\.section\(\)\)/);
   assert.match(app, /meta\.className = 'shi-meta'/);
   assert.match(app, /\.sidebar-history-item \{ padding: 9px 10px; gap: 10px; font-size: 14px; \}/);
   assert.match(js, /Date\.now\(\) - c\.at < WEEK/);
-  assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = chatTitle/, 'chat titles go in as text, never HTML');
-  assert.match(js, /markSeen\(seenKey\(u\.uid, mode\)\)/, 'once per visit for Ask Knox and for Learn');
+  assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = m\.chat\.title/, 'chat titles go in as text, never HTML');
+  assert.match(js, /title: chatTitle\(pick\.title\)/);
+  assert.match(js, /const said = readSaid\(key\);/, 'the dots play once per visit; after that the same messages are just there');
+  assert.match(js, /e\.target\?\.id === 'appChatInput'\) finishNow\(\)/, 'typing skips to the end');
+  assert.match(homeCss0(), /#welcomeScreen\.kmem-says-on :is\(\.welcome-badge, \.welcome-sub\) \{ display: none; \}/);
   const homeCss = readFileSync('knox-memory.css', 'utf8');
-  assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(26vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
+  assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(22vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
   assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 688px; \}/, 'a narrower box on the home screen');
   assert.match(homeCss, /body\.knox-home\[data-mb\] #chatAndInput \{ background: var\(--mb-paint\), var\(--mb-bg\) !important; \}/, 'one background behind the greeting and the box');
-  assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(26vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
+  assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(22vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
   assert.match(homeCss, /body #welcomeScreen \{ justify-content: safe center; \}/, 'tablets: the greeting in the middle');
   assert.match(app, /check important answers\.<span class="disc-more"> Use 👍 \/ 👎 under a reply to send us feedback\.<\/span><\/p>/);
   assert.doesNotMatch(app, /class="suggestion-chip"/, 'the 4 topic cards are gone (Jan 2027)');
@@ -272,9 +277,10 @@ function askRequest(body, ip = '192.0.2.1') {
 }
 
 // knox-memory.js in a pretend browser: the greeting at a given moment.
-async function greeter({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken: async () => 't' }, memory = null, learn = false, streak = 0 } = {}) {
+async function greeter(opts) { return (await memoryPage(opts)).knoxMemory.greeting; }
+async function memoryPage({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken: async () => 't' }, memory = null, learn = false, streak = 0, chats = null } = {}) {
   const el = () => null;
-  const win = { currentUser: user, _learnModeActive: learn, KI: null, addEventListener() {}, dispatchEvent() {}, setInterval() {}, requestAnimationFrame: f => f(),
+  const win = { currentUser: user, _learnModeActive: learn, _knoxRecentChats: chats, KI: null, addEventListener() {}, dispatchEvent() {}, setInterval() {}, requestAnimationFrame: f => f(),
     sessionStorage: { getItem: () => null, setItem() {} }, CustomEvent: class {}, MutationObserver: class { observe() {} },
     fetch: async () => ({ ok: true, json: async () => ({ memory: memory || { about: { name: '', grade: '', learn: [] }, notes: [], off: false } }) }) };
   win.document = { readyState: 'complete', getElementById: id => id === 'streakCount' ? { textContent: String(streak) } : null, querySelector: el,
@@ -282,7 +288,7 @@ async function greeter({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken
   win.window = win;
   runInNewContext(readFileSync('knox-memory.js', 'utf8'), win);
   if (user) await win.knoxMemory.load();
-  return win.knoxMemory.greeting;
+  return win;
 }
 const at = (y, m, d, h) => new Date(y, m - 1, d, h, 0);
 
@@ -323,4 +329,39 @@ test('the greeting uses what Knox remembers: a test coming up, the streak, how t
   assert.doesNotMatch(off(at(2027, 1, 13, 14)).sub, /chemistry/, 'memory off: no notes in the greeting either');
   const december = await greeter({ memory: { about: { name: '', grade: '', learn: [] }, notes: [{ id: 'bbbbbbbbbbbb', text: 'Has a Biology exam on Jan 2', at: at(2026, 12, 30, 12).getTime() }], off: false } });
   assert.match(december(at(2026, 12, 31, 12)).sub, /Biology exam is on Saturday/, 'a January date said in December is next year');
+});
+
+test('Knox says hi: two short messages — about you or something fun, and your newest chat to pick up', async () => {
+  const fun = [...readFileSync('knox-memory.js', 'utf8').match(/const FUN = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.ok(fun.length >= 12);
+  for (const line of fun) {
+    assert.ok(line.length <= 110, line);
+    assert.doesNotMatch(line, /\p{Extended_Pictographic}/u, 'no emoji in Knox’s own lines');
+  }
+  const now = new Date(), yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12).getTime();
+  const chat = { id: 'c1', title: 'Balancing chemical equations practice', type: 'chat', at: yesterday };
+
+  const guest = (await memoryPage({ user: null })).knoxMemory.script;
+  assert.match(guest(false)[0].text, /^Hi, I’m Knox! Ask me anything, or snap a photo of your homework\.$/);
+  assert.match(guest(true)[0].text, /In Learn, I guide you step by step/);
+  assert.ok(fun.includes(guest(false)[1].text));
+
+  const streaky = (await memoryPage({ streak: 6, chats: { uid: 'u1', list: [chat] } })).knoxMemory.script;
+  const [a, b] = plain(streaky(false));
+  assert.equal(a.text, 'You’re on a 6-day streak. Keep it going!');
+  assert.equal(b.text, 'Want to pick up where we left off yesterday?');
+  assert.deepEqual(b.chat, { id: 'c1', title: 'Balancing chemical equations practice', at: yesterday });
+  assert.ok(!streaky(true)[1].chat, 'Learn only offers Learn chats');
+
+  const plainUser = (await memoryPage({ chats: { uid: 'u1', list: [chat] } })).knoxMemory.script;
+  const [c, d] = plainUser(false);
+  assert.ok(fun.includes(c.text), 'nothing personal yet: something fun first');
+  assert.equal(d.text, 'Anyway, want to pick up where we left off yesterday?');
+
+  const fresh = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]', at: Date.now() - 8 * 864e5 }] } })).knoxMemory.script;
+  const [e, f] = fresh(false);
+  assert.equal(e.text, 'Hey Maya! Quick one before we start:');
+  assert.ok(fun.includes(f.text) && !f.chat, 'chats older than a week aren’t offered');
+  const photo = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]' }] } })).knoxMemory.script;
+  assert.equal(photo(false)[1].chat.title, 'Photo question');
 });
