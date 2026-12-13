@@ -4514,7 +4514,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   function savedBar(uid) {
     try {
       const c = JSON.parse(localStorage.getItem('knoxBar.v1') || 'null'), b = c && c.host === location.hostname && c.bar?.uid === uid ? c.bar : null;
-      if (!b) return null;
+      if (!b || !Number.isFinite(b.pct)) return null; // a damaged copy: wait for the server (never "undefined%")
       if (b.resetsAt && b.resetsAt <= Date.now()) return { ...b, used: 0, left: b.cap, pct: 100, resetsAt: 0, canBoost: false };
       return b;
     } catch (e) { return null; }
@@ -4566,13 +4566,13 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <p class="usage-info-next ui-next">${b.resetsAt ? `Full again in <strong${rush ? '' : ' id="usageCountdownClock"'}>${barLeft(b.resetsAt)}</strong> (at ${barTime(b.resetsAt)})` : 'Your bar is full. The 5 hours start with your next question.'}</p>
       ${note ? `<p class="ub-note" role="status">${note}</p>` : ''}
       <div class="bst-box">
-        <div class="bst-top"><span class="bst-title">${kic('boost')}Boosts</span><span class="bst-count">${b.boosts} ready · saves up to ${b.boostsMax}</span></div>
+        <div class="bst-top"><span class="bst-title">${kic('boost')}Boosts</span><span class="bst-count">${b.boosts} ready · saves up to ${b.boostsMax || 4}</span></div>
         <div class="bst-slots">${slots(b.boosts, b.boostsMax, kic('boost'))}</div>
         <button type="button" class="bst-use ub-btn-boost" onclick="knoxBarAction('boost')">Use a Boost · refill my bar</button>
         <p class="bst-sub">${b.canBoost ? 'Use one any time to fill your whole bar · 2 new every Monday' : b.boosts ? 'Your bar is full — save it for later · 2 new every Monday' : '2 new Boosts every Monday · a Boost refills your whole bar'}</p>
       </div>
       <div class="bst-box rh">
-        <div class="bst-top"><span class="bst-title">${kic('alarm')}Rush Hour</span><span class="bst-count">${b.rush} saved · up to ${b.rushMax}</span></div>
+        <div class="bst-top"><span class="bst-title">${kic('alarm')}Rush Hour</span><span class="bst-count">${b.rush} saved · up to ${b.rushMax || 3}</span></div>
         <div class="bst-slots">${slots(b.rush, b.rushMax, kic('alarm'))}</div>
         <button type="button" class="bst-use ub-btn-rush" onclick="knoxBarAction('rush')">${rush ? `Rush Hour on · ${barLeft(b.rushUntil)} left` : 'Start Rush Hour · 1 hour free'}</button>
         <p class="bst-sub">For one hour nothing uses your bar · earn one with every 7 days of streak or a friend you invite</p>

@@ -1746,7 +1746,10 @@ export default async function handler(req, res) {
       const left = 55000 - (Date.now() - startedAt);
       const found = await resolveVideos(answer, q => left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode });
       answer = found.answer;
-      if (!found.video && !learnMode && askedForVideo(question)) answer += '\n\nI couldn’t find a good video for that one right now. Try asking again in a bit.';
+      // Guests only get videos someone already found (api/_video.js), so "try again" wouldn't help them.
+      if (!found.video && !learnMode && askedForVideo(question)) answer += uid
+        ? '\n\nI couldn’t find a good video for that one right now. Try asking again in a bit.'
+        : '\n\nI couldn’t find a video for that one. Make a free account and I can look up videos for you.';
     }
 
     if (uid && learnMode && !casual && !isLearnFollowUp && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(learnSessionId || '')) {
