@@ -116,7 +116,9 @@ html[data-theme="dark"] .ub-confirm { --cl: color-mix(in srgb, var(--c) 20%, var
 .ub-big { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 .ub-track {
   position: relative; flex: 1; height: 20px; border-radius: 999px; overflow: hidden;
-  background: var(--pl); border: 2px solid var(--p); box-shadow: 0 3px 0 var(--pd);
+  background: color-mix(in srgb, var(--text) 9%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--text) 24%, var(--surface));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--text) 24%, var(--surface));
 }
 .ub-track i { position: absolute; inset: 0 auto 0 0; display: block; min-width: 6px; background: var(--p); border-radius: 999px; }
 .ub-num { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--text-light); }
@@ -275,11 +277,10 @@ body.app-sidebar-collapsed #sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-r
 /* A day you haven't studied yet: the flame and number fade, never the box. */
 #sidebarControlsSlot #streakPill.dim { opacity: 1; }
 #sidebarControlsSlot #streakPill.dim > * { opacity: .6; }
-/* The small bar = the popup's bar (.ub-track): tinted track, colored border, darker edge. */
-#sidebarControlsSlot #headerUsage.ub-on .ub-meter {
-  height: 10px; background: color-mix(in srgb, var(--bx) 22%, var(--surface));
-  border: 1.5px solid var(--bx); box-shadow: 0 1.5px 0 var(--bxd);
-}
+/* Every study bar has one look (user, Dec 13: "i liked the old usage bar … the gray white
+   one"): a gray-white track with a gray rim and the plan's color filling it, so a full bar
+   still reads as a bar, never a solid blue line. Sidebar, top bar and the popup alike. */
+#sidebarControlsSlot #headerUsage.ub-on .ub-meter { height: 10px; box-shadow: none; }
 #sidebarControlsSlot #headerUsage.ub-on .ub-meter i { background: var(--bx); }
 /* The popup's bar turns red too when it's almost out, like the small one. */
 .ub-track.low { --p: #FF4B4B; --pl: color-mix(in srgb, #FF4B4B 14%, var(--surface)); --pd: #D93A3A; }

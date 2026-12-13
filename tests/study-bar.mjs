@@ -236,7 +236,7 @@ test('guests see a study bar their one free question uses up, not a "1 free ques
 // User, Dec 10: "the usage bars look different, it should have 1 look", the flame and bar
 // boxes light orange / light blue like the dice box, and "don't darken the dice, show a
 // notification like the blind bags".
-test('the sidebar boxes share one look, the small bar matches the popup, and rolls show as a red count', () => {
+test('the sidebar boxes share one look, every bar is the gray-white one, and rolls show as a red count', () => {
   const css = readFileSync(new URL('../study-bar.css', import.meta.url), 'utf8');
   const board = readFileSync(new URL('../board.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
@@ -245,7 +245,11 @@ test('the sidebar boxes share one look, the small bar matches the popup, and rol
   assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on\.danger \{ --bx: #FF4B4B;/);
   assert.match(css, /#sidebarControlsSlot #streakPill \{ --bx: #FF6B00; --bxd: #CC5500; \}/);
   assert.match(css, /border: 1\.5px solid var\(--bx\) !important;\s+background: color-mix\(in srgb, var\(--bx\) 12%, var\(--surface\)\) !important;/);
-  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on \.ub-meter \{\s+height: 10px; background: color-mix\(in srgb, var\(--bx\) 22%, var\(--surface\)\);\s+border: 1\.5px solid var\(--bx\); box-shadow: 0 1\.5px 0 var\(--bxd\);/);
+  // Dec 13: every bar is the gray-white one (a full bar still reads as a bar), filled in the plan's color.
+  assert.match(css, /#sidebarControlsSlot #headerUsage\.ub-on \.ub-meter \{ height: 10px; box-shadow: none; \}/);
+  assert.doesNotMatch(css, /\.ub-meter \{\s+height: 10px; background: color-mix\(in srgb, var\(--bx\)/);
+  assert.match(css, /\.ub-track \{[^}]*background: color-mix\(in srgb, var\(--text\) 9%, var\(--surface\)\);[^}]*border: 2px solid color-mix\(in srgb, var\(--text\) 24%, var\(--surface\)\);/);
+  assert.match(css, /#headerUsage \.ub-meter \{[^}]*background: color-mix\(in srgb, currentColor 16%, transparent\);/);
   assert.match(css, /\.ub-track\.low \{ --p: #FF4B4B;/);
   assert.match(app, /<div class="ub-track\$\{!rush && b\.pct <= 10 \? ' low' : ''\}"/);
   // The dice box never darkens: a red count on its corner instead.
@@ -266,4 +270,14 @@ test('missed Mondays accumulate to four and a nonempty Plus bar stays visibly po
   assert.equal(barState(saved, T0 + 21 * 86400000).boosts, 4);
   assert.equal(barState({ ...saved, boosts: 6 }, T0 + 21 * 86400000).boosts, 6);
   assert.equal(barReport({ ...barState(null, T0), used: 499 }, 'plus', T0).pct, 0.2);
+});
+
+// User, Dec 13 (small windows): the photo touched the name, and every pill hovered orange.
+test('small-window header: room between photo and name; each pill hovers in its own color', () => {
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  assert.match(app, /@media \(min-width: 481px\) \{ #appHeader #appAccountBtn:has\(#appAccountName:not\(:empty\)\) \{ gap: 9px; padding-right: 13px; \} \}/);
+  assert.match(app, /#appHeader #streakPill:hover \{ border-color: #FF6B00; \}/);
+  assert.match(app, /#appHeader #headerUsage:hover \{ border-color: #1CB0F6; \}/);
+  assert.match(app, /#appHeader #headerUsage\.ub-plus:hover \{ border-color: #58CC02; \}/);
+  assert.match(app, /#appHeader #appAccountBtn:hover \{ border-color: var\(--text-light\); \}/);
 });
