@@ -11,6 +11,7 @@
   #inputArea { transition: max-width .42s cubic-bezier(.2,.8,.2,1); }
   html.knox-reduce-motion :is(#inputOuter, #inputArea) { transition: none; }
   body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 22px; }
+  body.knox-home #welcomeScreen.kmem-says-on { padding-top: 24px; padding-bottom: 2px; } /* Knox's messages sit close to the box, like a chat */
   body.knox-home #inputOuter { margin-bottom: calc(22vh / var(--kz, 1)); border-top-color: transparent; }
   body.knox-home #inputArea { max-width: 688px; } /* a 640px box ("the texting box is huge") */
   body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */
@@ -44,27 +45,30 @@
 /* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }
 
-/* Knox says hi: one column exactly as wide as the ask box (user: "it's not aligned"),
-   Knox's avatar and name on top, then his messages drawn like his answers (outlined
-   bubbles with a ledge), each as wide as the box. */
-.kmem-hello { display: block; width: 100%; max-width: 640px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+/* Knox says hi, drawn like his real answers (user: "like the real messages from Ask
+   Knox"): the same 40px avatar beside his messages, KNOX above them, the same outlined
+   bubbles with a ledge. The bubbles line up with the ask box (same width, same edges);
+   the avatar hangs to the left of them when there's room, else it moves inside. */
+.kmem-hello { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 640px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
-.kmem-hello.sizing { overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
-.kmem-hello-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; }
-.kmem-avatar { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
-.kmem-hello-body { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 5px; }
-.kmem-hello-label { font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
+.kmem-hello.sizing { clip-path: inset(-4px -12px -10px -70px); transition: height .35s cubic-bezier(.2,.8,.2,1); } /* the avatar hanging left stays visible */
+.kmem-avatar { position: absolute; left: -54px; top: -4px; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--orange-light); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.kmem-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.kmem-hello-label { position: relative; margin: 0 0 -2px; font-size: 11px; font-weight: 900; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
+/* Newest at the bottom, by the box; when a shorter message replaces a longer one, the space is above. */
+.kmem-hello-body { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 10px; padding-bottom: 5px; }
+.kmem-hello.kmem-inside { padding-left: 54px; max-width: 694px; } /* no room to the left (knox-memory.js measures) */
 .kmem-hello-bubble {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
-  padding: 11px 15px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
+  padding: 14px 20px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
   background: var(--surface); box-shadow: 0 4px 0 var(--kmem-edge); color: var(--text);
 }
 .kmem-hello.learn .kmem-hello-bubble { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
 .kmem-say { animation: kmemIn .28s cubic-bezier(.2,.8,.2,1); }
 .kmem-say.typing { align-self: flex-start; } /* the dots: a small bubble that opens into the message */
-.kmem-say.wait { display: none; }
+.kmem-say.leaving { opacity: 0; transition: opacity .28s ease; }
 .kmem-say.typing > :not(.kmem-dots), .kmem-say:not(.typing) > .kmem-dots { display: none; }
-.kmem-hello-text { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.kmem-hello-text { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.65; }
 .kmem-hello-chat { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 12px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--kmem-c) 8%, var(--surface)); }
 .kmem-hello-chat b { font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kmem-hello-chat i { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--kmem-c); }
@@ -81,7 +85,7 @@
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 html.knox-reduce-motion :is(.kmem-hello, .kmem-say) { animation: none; }
 html.knox-reduce-motion .kmem-hello.sizing { transition: none; }
-@media (max-width: 480px) { .kmem-hello-bubble { padding: 11px 13px; } }
+@media (max-width: 480px) { .kmem-hello-bubble { padding: 12px 14px; } }
 
 /* "Knox will remember: …" under an answer. */
 .kmem-chip {

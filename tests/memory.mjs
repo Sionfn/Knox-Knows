@@ -334,37 +334,48 @@ test('the greeting uses what Knox remembers: a test coming up, the streak, how t
   assert.match(december(at(2026, 12, 31, 12)).sub, /Biology exam is on Saturday/, 'a January date said in December is next year');
 });
 
-test('Knox says hi: two short messages — about you or something fun, and your newest chat to pick up', async () => {
-  const fun = [...readFileSync('knox-memory.js', 'utf8').match(/const FUN = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.ok(fun.length >= 12);
-  for (const line of fun) {
+test('Knox says hi: three messages first — about you or a hello, your newest chat to pick up, something fun — then more, no repeats', async () => {
+  const src = readFileSync('knox-memory.js', 'utf8');
+  const lines = re => [...src.match(re)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const fun = lines(/const FUN = \[([\s\S]*?)\];/), tips = lines(/const TIPS = \{([\s\S]*?)\};/);
+  assert.ok(fun.length >= 12 && tips.length >= 8);
+  for (const line of [...fun, ...tips]) {
     assert.ok(line.length <= 110, line);
     assert.doesNotMatch(line, /\p{Extended_Pictographic}/u, 'no emoji in Knox’s own lines');
   }
   const now = new Date(), yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12).getTime();
   const chat = { id: 'c1', title: 'Balancing chemical equations practice', type: 'chat', at: yesterday };
 
-  const guest = (await memoryPage({ user: null })).knoxMemory.script;
-  assert.match(guest(false)[0].text, /^Hi, I’m Knox! Ask me anything, or snap a photo of your homework\.$/);
+  const guestPage = await memoryPage({ user: null }), guest = guestPage.knoxMemory.script;
+  const g = guest(false);
+  assert.equal(g.length, 3);
+  assert.match(g[0].text, /^Hi, I’m Knox! Ask me anything, or snap a photo of your homework\.$/);
+  assert.ok(fun.includes(g[1].text) && tips.includes(g[2].text));
   assert.match(guest(true)[0].text, /In Learn, I guide you step by step/);
-  assert.ok(fun.includes(guest(false)[1].text));
 
-  const streaky = (await memoryPage({ streak: 6, chats: { uid: 'u1', list: [chat] } })).knoxMemory.script;
-  const [a, b] = plain(streaky(false));
+  const streakyPage = await memoryPage({ streak: 6, chats: { uid: 'u1', list: [chat] } });
+  const [a, b, c] = plain(streakyPage.knoxMemory.script(false));
   assert.equal(a.text, 'You’re on a 6-day streak. Keep it going!');
   assert.equal(b.text, 'Want to pick up where we left off yesterday?');
   assert.deepEqual(b.chat, { id: 'c1', title: 'Balancing chemical equations practice', at: yesterday });
-  assert.ok(!streaky(true)[1].chat, 'Learn only offers Learn chats');
+  assert.ok(fun.includes(c.text));
+  assert.ok(!streakyPage.knoxMemory.script(true).some(m => m.chat), 'Learn only offers Learn chats');
 
-  const plainUser = (await memoryPage({ chats: { uid: 'u1', list: [chat] } })).knoxMemory.script;
-  const [c, d] = plainUser(false);
-  assert.ok(fun.includes(c.text), 'nothing personal yet: something fun first');
-  assert.equal(d.text, 'Anyway, want to pick up where we left off yesterday?');
+  const [d, e, f] = (await memoryPage({ chats: { uid: 'u1', list: [chat] } })).knoxMemory.script(false);
+  assert.equal(d.text, 'Hey Maya! Good to see you.');
+  assert.ok(e.chat && fun.includes(f.text));
 
-  const fresh = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]', at: Date.now() - 8 * 864e5 }] } })).knoxMemory.script;
-  const [e, f] = fresh(false);
-  assert.equal(e.text, 'Hey Maya! Quick one before we start:');
-  assert.ok(fun.includes(f.text) && !f.chat, 'chats older than a week aren’t offered');
-  const photo = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]' }] } })).knoxMemory.script;
-  assert.equal(photo(false)[1].chat.title, 'Photo question');
+  const [h, i, j] = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, at: Date.now() - 8 * 864e5 }] } })).knoxMemory.script(false);
+  assert.equal(h.text, 'Hey Maya! Quick one before we start:');
+  assert.ok(fun.includes(i.text) && tips.includes(j.text), 'chats older than a week aren’t offered');
+  const photo = (await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]' }] } })).knoxMemory.script(false);
+  assert.equal(photo[1].chat.title, 'Photo question');
+
+  // After the first three: up to 8 more, never repeating what he already said.
+  const intro = guest(false), more = guestPage.knoxMemory.moreLines(intro, false).map(m => m.text);
+  assert.equal(more.length, 8);
+  assert.equal(new Set(more).size, 8);
+  assert.ok(more.every(t => !intro.some(m => m.text === t) && (fun.includes(t) || tips.includes(t))));
+  assert.match(src, /ROTATE_EVERY = 9000/, 'a new message about every 9 seconds');
+  assert.match(src, /box\._hover \|\| !!document\.getElementById\('appChatInput'\)\?\.value\.trim\(\)/, 'pauses while reading or with something in the box');
 });
