@@ -2,6 +2,7 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { memoryOf, memoryPrompt, mightShare, extractNote, saveNote } from "./_memory.js";
 import { advanceStudyStreak, countQuestionForBags, studyDay } from "./_streak.js";
 import { countQuestionForBoard } from "./_board.js";
 import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, FAIR_USE } from "./_plans.js";
@@ -1439,6 +1440,16 @@ export default async function handler(req, res) {
   // Socratic behavior onto small talk would feel robotic, not helpful.
   const systemPrompt = casual ? CASUAL_SYSTEM_PROMPT : (learnMode ? LEARN_PROMPT : KNOX_PROMPT);
   const messages = [{ role: "system", content: systemPrompt }];
+  // Knox remembers you (Jan 2027, api/_memory.js): About me + notes from earlier chats.
+  // Signed-in students on the website and the extension; never the Discord bot (public replies).
+  const memory = uid && !isBot ? memoryOf(userData) : null;
+  const aboutStudent = memoryPrompt(memory, localDay);
+  if (aboutStudent) messages.push({ role: "system", content: aboutStudent });
+  // Something worth remembering in this message? Checked alongside the answer, and only
+  // when the app asks (remember: true), because it shows "Knox will remember this" + Undo.
+  const notePromise = memory && !memory.off && req.body.remember === true && mightShare(trimmedQuestion)
+    ? extractNote(trimmedQuestion, memory, { model: CASUAL_MODEL, localDay }).catch(err => { console.error('Memory note skipped:', err?.message); return ''; })
+    : null;
 
   async function refundFailedAnswer() {
     const refunds = guestCharges.map(charge => refundGuestUsage(ipHash, charge));
@@ -1765,7 +1776,17 @@ export default async function handler(req, res) {
         barReport = await barSettle(db, uid, chargedUsage, units) || barReport;
       } catch (err) { console.error('Study bar settle failed:', err?.message); }
     }
-    return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage,
+    // The note found alongside the answer (waits at most a few seconds more for it).
+    let remembered = null;
+    if (notePromise) {
+      try {
+        let timer;
+        const note = await Promise.race([notePromise, new Promise(r => { timer = setTimeout(() => r(''), Math.max(0, Math.min(4000, 57000 - (Date.now() - startedAt)))); })]);
+        clearTimeout(timer);
+        if (note) remembered = await saveNote(db, uid, note);
+      } catch (err) { console.error('Memory note not saved:', err?.message); }
+    }
+    return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage, ...(remembered ? { remembered } : {}),
       ...(isBot ? { discord: { linked: !!uid, tier, ...(barOn() ? { studyBarEra: true } : {}), ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
       webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true, boardRolls: boardRoll.rolls, ...(boardRoll.catchUp ? { boardCatchUp: boardRoll.catchUp } : {}), ...(boardRoll.comeback ? { boardComeback: true } : {}) } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 

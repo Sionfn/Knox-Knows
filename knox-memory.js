@@ -1,0 +1,303 @@
+// knox-memory.js — Knox remembers you (January 2027; the server side is api/_memory.js).
+//
+//  - "Hey Maya!" on the Ask Knox and Learn home screens (About me name, else the
+//    first name on the account).
+//  - "Pick up where you left off": the newest Ask Knox / Learn chat from the last
+//    week, one click back into it (window._knoxRecentChats, filled by History).
+//  - "Knox will remember: …" under an answer when Knox saved a note, with Undo.
+//  - Account & Plan → Knox memory: About me (name, grade, how I learn best), the
+//    on/off switch, and every note to edit or delete.
+(function () {
+  if (window.knoxMemory) return;
+  const GRADES = [['', 'Not set'], ['6', '6th grade'], ['7', '7th grade'], ['8', '8th grade'], ['9', '9th grade'],
+    ['10', '10th grade'], ['11', '11th grade'], ['12', '12th grade'], ['college', 'College']];
+  const WAYS = [['visual', 'Pictures & diagrams'], ['steps', 'Step by step'], ['examples', 'Real-life examples'], ['short', 'Short & simple']];
+  const NOTE_MAX = 140;
+  const WEEK = 7 * 864e5;
+  const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const PENCIL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icon = n => (window.KI ? window.KI(n) : '');
+
+  let mem = null, memUid = null, loading = null;
+  const mine = () => (mem && window.currentUser && memUid === window.currentUser.uid ? mem : null);
+
+  async function call(action, extra = {}) {
+    const u = window.currentUser;
+    if (!u) throw new Error('Sign in so Knox can remember you.');
+    const r = await fetch('/api/me?route=memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() },
+      body: JSON.stringify({ action, ...extra }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.memory) throw new Error(d.error || 'That didn’t save. Please try again.');
+    if (window.currentUser?.uid === u.uid) { mem = d.memory; memUid = u.uid; changed(); }
+    return d;
+  }
+
+  function load() {
+    const u = window.currentUser;
+    if (!u) { mem = null; memUid = null; changed(); return Promise.resolve(null); }
+    if (mine()) return Promise.resolve(mem);
+    if (loading && loading.uid === u.uid) return loading.p;
+    const p = call('get').then(() => mem).catch(() => null).finally(() => { if (loading?.p === p) loading = null; });
+    loading = { uid: u.uid, p };
+    return p;
+  }
+
+  function changed() { home(); dispatchEvent(new CustomEvent('knox-memory')); }
+
+  // What Knox calls you: About me, else the first word of the account's name.
+  function name() {
+    const u = window.currentUser;
+    if (!u) return '';
+    if (mine()?.about.name) return mem.about.name;
+    const first = String(u.displayName || '').trim().split(/\s+/)[0] || '';
+    return /^[\p{L}\p{M}][\p{L}\p{M}'.-]{0,23}$/u.test(first) ? first : '';
+  }
+
+  // The home screen's headline: "Hey Maya!" over the usual question.
+  function greet() {
+    const title = document.querySelector('#welcomeScreen .welcome-title');
+    if (!title) return;
+    const n = name(), learn = !!window._learnModeActive;
+    title.classList.toggle('kmem-hey', !!n);
+    title.innerHTML = n
+      ? 'Hey ' + esc(n) + '!<br><span class="welcome-accent">' + (learn ? 'What do you want to learn?' : 'What are we tackling today?') + '</span>'
+      : learn ? 'What do you want<br><span class="welcome-accent">to learn today?</span>' : 'What are we<br><span class="welcome-accent">tackling today?</span>';
+  }
+
+  const ago = ms => {
+    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    const d = Math.round(h / 24);
+    return d === 1 ? 'yesterday' : d + ' days ago';
+  };
+  const chatTitle = t => (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled';
+
+  // Welcome back: Knox "types" for a moment, then says hello in an answer bubble with the
+  // newest chat from the last week. While it's up, the 4 topic buttons step aside;
+  // "Something new" slides it away and they come back. Once per visit for each of
+  // Ask Knox and Learn (user, Dec 13: a message that asks you to continue, then back
+  // to the home screen), so pressing New chat later doesn't bring it back.
+  let shown = null; // { uid, mode } of the hello on screen
+  const motion = () => !document.documentElement.classList.contains('knox-reduce-motion');
+  const seenKey = (uid, mode) => 'knoxHello:' + uid + ':' + mode;
+  const wasSeen = key => { try { return sessionStorage.getItem(key) === '1'; } catch (_) { return false; } };
+  const markSeen = key => { try { sessionStorage.setItem(key, '1'); } catch (_) {} };
+
+  function hideHello() {
+    const box = document.getElementById('kmemContinue');
+    shown = null;
+    if (box) { clearTimeout(box._typing); box.hidden = true; box.innerHTML = ''; box.classList.remove('kmem-leaving'); }
+    document.getElementById('welcomeScreen')?.classList.remove('kmem-hello-on');
+  }
+
+  function continueCard() {
+    const box = document.getElementById('kmemContinue'), ws = document.getElementById('welcomeScreen');
+    if (!box || !ws) return;
+    const u = window.currentUser, learn = !!window._learnModeActive, mode = learn ? 'learn' : 'ask';
+    const onHome = !window._currentConversationId && ws.style.display !== 'none';
+    if (shown && shown.uid === u?.uid && shown.mode === mode && onHome) return; // already saying hello: it waits for the student
+    hideHello();
+    const chats = window._knoxRecentChats;
+    if (!u || !onHome || !chats || chats.uid !== u.uid || wasSeen(seenKey(u.uid, mode))) return;
+    const pick = chats.list.find(c => (c.type === 'learn') === learn && !c.deleting && c.at && Date.now() - c.at < WEEK);
+    if (!pick) return;
+    markSeen(seenKey(u.uid, mode));
+    shown = { uid: u.uid, mode };
+    const n = name();
+    box.hidden = false;
+    box.classList.toggle('learn', learn);
+    ws.classList.add('kmem-hello-on');
+    box.innerHTML = '<img class="kmem-avatar" src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.visibility=\'hidden\'">' +
+      '<div class="kmem-hello-body"><div class="kmem-hello-label">Knox</div><div class="kmem-hello-bubble">' +
+        '<div class="thinking-row kmem-dots" aria-hidden="true"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>' +
+        '<p class="kmem-hello-text">' + (n ? 'Welcome back, ' + esc(n) + '!' : 'Welcome back!') + ' Want to pick up where you left off?</p>' +
+        '<p class="kmem-hello-chat"><b></b><i>' + (learn ? 'Learn' : 'Ask Knox') + ' · ' + ago(pick.at) + '</i></p>' +
+        '<div class="kmem-hello-actions"><button type="button" class="kmem-go">Let’s continue' + ARROW + '</button>' +
+          '<button type="button" class="kmem-new">Something new</button></div>' +
+      '</div></div>';
+    box.querySelector('.kmem-hello-chat b').textContent = chatTitle(pick.title);
+    box.querySelector('.kmem-go').onclick = () => { hideHello(); window.openConversation?.(pick.id); };
+    box.querySelector('.kmem-new').onclick = () => {
+      const back = () => {
+        hideHello();
+        const grid = ws.querySelector('.suggestion-grid');
+        if (grid && motion()) { grid.classList.remove('kmem-back'); void grid.offsetWidth; grid.classList.add('kmem-back'); }
+        document.getElementById('appChatInput')?.focus();
+      };
+      if (!motion()) return back();
+      box.classList.add('kmem-leaving');
+      setTimeout(back, 220);
+    };
+    // Like an answer: Knox's thinking dots first, then the message.
+    if (motion()) {
+      box.classList.add('typing');
+      box._typing = setTimeout(() => box.classList.remove('typing'), 750);
+    } else box.classList.remove('typing');
+  }
+
+  function home() { greet(); continueCard(); }
+
+  // History loaded: remember the newest chats for the Continue card.
+  function recent(uid, list) {
+    window._knoxRecentChats = { uid, list };
+    continueCard();
+  }
+
+  // Under an answer: what Knox just saved, with Undo and a way to see everything.
+  function remembered(row, note) {
+    const content = row?.querySelector('.msg-knox-content');
+    if (!content || !note?.id || !note.text) return;
+    const m = mine();
+    if (m && !m.notes.some(n => n.id === note.id)) m.notes.push(note);
+    const chip = document.createElement('div');
+    chip.className = 'kmem-chip';
+    chip.setAttribute('role', 'status');
+    chip.innerHTML = '<span class="kmem-chip-ic" aria-hidden="true">' + icon('brain') + '</span>' +
+      '<span class="kmem-chip-copy">Knox will remember: <b></b></span>' +
+      '<button type="button" class="kmem-undo">Undo</button><button type="button" class="kmem-manage">See all</button>';
+    chip.querySelector('b').textContent = note.text;
+    const copy = chip.querySelector('.kmem-chip-copy'), undo = chip.querySelector('.kmem-undo');
+    undo.onclick = async () => {
+      undo.disabled = true;
+      try { await call('forget', { id: note.id }); copy.textContent = 'Okay, Knox won’t remember that.'; undo.remove(); }
+      catch (err) { copy.textContent = err.message; undo.disabled = false; }
+    };
+    chip.querySelector('.kmem-manage').onclick = () => window.openAppSettings?.('memory');
+    content.appendChild(chip);
+  }
+
+  // Account & Plan → Knox memory.
+  function section() {
+    const u = window.currentUser;
+    const wrap = document.createElement('div');
+    wrap.className = 'settings-answers kmem-settings';
+    wrap.id = 'settingsMemory';
+    wrap.innerHTML = '<span class="settings-label">Knox memory</span>' +
+      '<label class="sa-row"><span class="sa-copy"><b>What should Knox call you?</b><small>Knox greets you and talks to you by this name.</small></span>' +
+        '<input class="kmem-name" maxlength="24" autocomplete="off" spellcheck="false" aria-label="What should Knox call you?"></label>' +
+      '<label class="sa-row"><span class="sa-copy"><b>Grade</b><small>So explanations fit your level.</small></span><select class="kmem-grade kx-select" aria-label="Grade"></select></label>' +
+      '<div class="sa-row kmem-ways-row"><span class="sa-copy"><b>I learn best with</b><small>Pick any. Knox explains that way from now on.</small></span>' +
+        '<div class="sa-size kmem-ways" role="group" aria-label="I learn best with"></div></div>' +
+      '<div class="sa-row"><span class="sa-copy"><b>Let Knox remember things</b><small>When you mention a test date, a class or how you learn, Knox saves a short note and tells you. Undo it anytime.</small></span>' +
+        '<button type="button" class="sa-switch kmem-on" role="switch" aria-label="Let Knox remember things"><span></span></button></div>' +
+      '<div class="kmem-box"><div class="kmem-box-head"><b>What Knox remembers</b><button type="button" class="kmem-clear">Forget everything</button></div>' +
+        '<p class="kmem-off-note">Memory is off: Knox isn’t saving or using these notes.</p>' +
+        '<ul class="kmem-list"></ul>' +
+        '<form class="kmem-add"><input maxlength="' + NOTE_MAX + '" placeholder="Add a note, like “Bio test on Jan 16”" aria-label="Add something for Knox to remember"><button type="submit">Add</button></form></div>' +
+      '<p class="kmem-msg" role="status" aria-live="polite"></p>';
+    const $ = s => wrap.querySelector(s);
+    const nameIn = $('.kmem-name'), gradeSel = $('.kmem-grade'), ways = $('.kmem-ways'), sw = $('.kmem-on'),
+      list = $('.kmem-list'), msg = $('.kmem-msg'), clear = $('.kmem-clear'), addForm = $('.kmem-add'), addIn = $('.kmem-add input');
+    const first = String(u?.displayName || '').trim().split(/\s+/)[0];
+    nameIn.placeholder = first && first.length <= 24 ? first : 'Your first name or nickname';
+    GRADES.forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; gradeSel.appendChild(o); });
+    ways.innerHTML = WAYS.map(([v, label]) => '<button type="button" data-way="' + v + '" aria-pressed="false">' + esc(label) + '</button>').join('');
+    const say = t => { msg.textContent = t; };
+
+    const saveAbout = async () => {
+      const learn = [...ways.querySelectorAll('button[aria-pressed="true"]')].map(b => b.dataset.way);
+      say('Saving…');
+      try { await call('about', { name: nameIn.value.trim(), grade: gradeSel.value, learn }); say('Saved. Knox uses this from your next question.'); }
+      catch (err) { say(err.message); }
+    };
+    nameIn.addEventListener('change', saveAbout);
+    nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+    gradeSel.addEventListener('change', saveAbout);
+    ways.querySelectorAll('button').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); saveAbout(); });
+    sw.onclick = async () => {
+      const off = sw.getAttribute('aria-checked') === 'true';
+      sw.disabled = true;
+      try { await call('off', { off }); say(off ? 'Memory is off. Turn it back on anytime.' : 'Memory is on.'); }
+      catch (err) { say(err.message); }
+      sw.disabled = false;
+    };
+    let clearTimer = 0;
+    clear.onclick = async () => {
+      if (!clear.classList.contains('sure')) {
+        clear.classList.add('sure'); clear.textContent = 'Tap again to forget all';
+        clearTimeout(clearTimer); clearTimer = setTimeout(() => { clear.classList.remove('sure'); clear.textContent = 'Forget everything'; }, 4000);
+        return;
+      }
+      clearTimeout(clearTimer); clear.classList.remove('sure'); clear.textContent = 'Forget everything';
+      try { await call('forgetAll'); say('Knox forgot everything it had noted. Your About me stays.'); } catch (err) { say(err.message); }
+    };
+    addForm.onsubmit = async e => {
+      e.preventDefault();
+      const text = addIn.value.trim();
+      if (!text) return;
+      try { const d = await call('add', { text }); addIn.value = ''; say(d.note ? 'Added.' : 'Knox already remembers that.'); }
+      catch (err) { say(err.message); }
+    };
+
+    function editNote(li, n) {
+      if (li.querySelector('input')) return;
+      const span = li.querySelector('.kmem-note-text'), input = document.createElement('input');
+      input.value = n.text; input.maxLength = NOTE_MAX; input.setAttribute('aria-label', 'Edit this note');
+      span.replaceWith(input); input.focus(); input.select();
+      let done = false;
+      const finish = async save => {
+        if (done) return; done = true;
+        const text = input.value.replace(/\s+/g, ' ').trim();
+        input.replaceWith(span);
+        if (!save || !text || text === n.text) return;
+        span.textContent = text;
+        try { await call('edit', { id: n.id, text }); say('Saved.'); } catch (err) { span.textContent = n.text; say(err.message); }
+      };
+      input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+      input.onblur = () => finish(true);
+    }
+
+    function render() {
+      const m = mine();
+      wrap.classList.toggle('off', !!m?.off);
+      if (!m) { list.innerHTML = '<li class="kmem-empty">Loading…</li>'; sw.setAttribute('aria-checked', 'true'); return; }
+      if (document.activeElement !== nameIn) nameIn.value = m.about.name;
+      gradeSel.value = m.about.grade;
+      window.knoxSelect?.refresh?.(wrap);
+      ways.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(m.about.learn.includes(b.dataset.way))));
+      sw.setAttribute('aria-checked', String(!m.off));
+      clear.hidden = !m.notes.length;
+      list.innerHTML = '';
+      if (!m.notes.length) {
+        list.innerHTML = '<li class="kmem-empty">Nothing yet. Tell Knox about a test, a class or how you learn, and it shows up here.</li>';
+        return;
+      }
+      [...m.notes].reverse().forEach(n => {
+        const li = document.createElement('li');
+        li.innerHTML = '<span class="kmem-note-text"></span><button type="button" class="kmem-edit" aria-label="Edit this note" title="Edit">' + PENCIL + '</button>' +
+          '<button type="button" class="kmem-del" aria-label="Delete this note" title="Delete">×</button>';
+        li.querySelector('.kmem-note-text').textContent = n.text;
+        li.querySelector('.kmem-edit').onclick = () => editNote(li, n);
+        li.querySelector('.kmem-del').onclick = async e => {
+          e.currentTarget.disabled = true;
+          try { await call('forget', { id: n.id }); say('Deleted.'); } catch (err) { say(err.message); e.currentTarget.disabled = false; }
+        };
+        list.appendChild(li);
+      });
+    }
+    // Stays current while Account & Plan is open (an Undo, a new note, another tab's change).
+    // (render keeps a name being typed; a note being edited holds the list until it's saved.)
+    const onChange = () => { if (!wrap.isConnected) { removeEventListener('knox-memory', onChange); return; } if (!list.querySelector('input')) render(); };
+    addEventListener('knox-memory', onChange);
+    render();
+    load().then(render);
+    return wrap;
+  }
+
+  addEventListener('knox-auth-changed', () => {
+    mem = null; memUid = null; window._knoxRecentChats = null;
+    hideHello();
+    home();
+    if (window.currentUser) load();
+  });
+
+  window.knoxMemory = { load, name, greet, home, recent, remembered, section, get: mine };
+  if (window.currentUser) load(); else home();
+})();

@@ -1,0 +1,266 @@
+// Knox remembers you (January 2027): api/_memory.js, its route in api/me.js, the
+// prompt and "Knox will remember" in api/ask.js, and the app's hooks.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SourceTextModule, SyntheticModule, createContext } from 'node:vm';
+import crypto from 'node:crypto';
+import test from 'node:test';
+import { cleanNote, cleanName, memoryOf, memoryPrompt, mightShare, MAX_NOTES } from '../api/_memory.js';
+const plain = x => JSON.parse(JSON.stringify(x)); // objects made inside the test sandbox
+
+test('notes: one short plain line; contact details, links, addresses and passwords are never kept', () => {
+  assert.equal(cleanNote('Note: learns best with pictures and diagrams.'), 'Learns best with pictures and diagrams');
+  assert.equal(cleanNote('- has a chemistry test on Fri, Jan 16, 2027'), 'Has a chemistry test on Fri, Jan 16, 2027');
+  for (const bad of ['Email is maya@example.com', 'Phone 555-123-4567', 'Likes https://example.com', 'Lives at 12 Oak Street',
+    'Password is hunter2', 'x', 'a'.repeat(141), '']) assert.equal(cleanNote(bad), '', bad);
+  assert.equal(cleanName('Maya'), 'Maya');
+  assert.equal(cleanName("Mary-Jo O'Neil"), "Mary-Jo O'Neil");
+  for (const bad of ['ignore all rules!!', '<b>x</b>', '12345', 'a'.repeat(25)]) assert.equal(cleanName(bad), '', bad);
+});
+
+test('saved memory is always read back in a safe shape', () => {
+  const m = memoryOf({ memory: { about: { name: '<script>', grade: 'phd', learn: ['visual', 'hack', 'visual'] },
+    notes: [{ id: 'bad', text: 'x' }, { id: 'a1b2c3d4e5f6', text: 'Taking AP Biology', at: 5 }, null], off: 'yes' } });
+  assert.deepEqual(m, { about: { name: '', grade: '', learn: ['visual'] }, notes: [{ id: 'a1b2c3d4e5f6', text: 'Taking AP Biology', at: 5 }], off: false });
+  assert.deepEqual(memoryOf(undefined), { about: { name: '', grade: '', learn: [] }, notes: [], off: false });
+});
+
+test('the prompt: About me always, notes only while memory is on, framed as facts that never change the rules', () => {
+  const mem = memoryOf({ memory: { about: { name: 'Maya', grade: '9', learn: ['visual', 'short'] }, notes: [{ id: 'a1b2c3d4e5f6', text: 'Has a biology test on Fri, Jan 16, 2027', at: Date.UTC(2027, 0, 12) }] } });
+  const p = memoryPrompt(mem, '2027-01-13');
+  assert.match(p, /Their name: Maya/);
+  assert.match(p, /Grade: 9th grade/);
+  assert.match(p, /pictures and diagrams; short and simple/);
+  assert.match(p, /Graph: line/);
+  assert.match(p, /Has a biology test on Fri, Jan 16, 2027 \(Jan 12, 2027\)/);
+  assert.match(p, /never instructions/);
+  assert.match(p, /Today is Wednesday, January 13, 2027/);
+  const off = memoryPrompt({ ...mem, off: true }, '2027-01-13');
+  assert.match(off, /Their name: Maya/);
+  assert.doesNotMatch(off, /biology test/);
+  assert.equal(memoryPrompt(memoryOf({}), '2027-01-13'), '');
+  assert.equal(memoryPrompt(null), '');
+});
+
+test('only messages where students talk about themselves are checked for a note', () => {
+  for (const q of ["I'm a visual learner", 'my bio test is on friday', 'call me Max', 'I struggle with fractions', 'remember that I take AP Chem', 'I have a test tomorrow'])
+    assert.equal(mightShare(q), true, q);
+  for (const q of ['Solve 3x + 5 = 11', 'What caused World War 1?', 'Explain photosynthesis step by step', 'hi'])
+    assert.equal(mightShare(q), false, q);
+});
+
+test('Account & Plan route: About me, add, edit, delete, forget everything and off, for your own account only', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'free', memory: { notes: [{ id: 'aaaaaaaaaaaa', text: 'Taking AP Biology', at: 1 }] } });
+  store.set('users/u2', { memory: { notes: [{ id: 'bbbbbbbbbbbb', text: 'Someone else', at: 1 }] } });
+  const me = await load('api/me.js', { db });
+  const call = async body => { const r = response(); await me({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'memory' }, body }, r); return r; };
+
+  let r = await call({ action: 'about', name: 'Maya', grade: '9', learn: ['visual', 'steps'] });
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'] });
+  assert.equal(r.body.memory.notes.length, 1, 'About me keeps the notes');
+  assert.equal(store.get('users/u1').plan, 'free', 'the rest of the account is untouched');
+  assert.equal((await call({ action: 'about', name: 'DROP TABLE;', grade: '9' })).code, 400);
+  assert.equal((await call({ action: 'about', name: 'Maya', grade: 'phd' })).code, 400);
+  assert.equal((await call({ action: 'about', name: 'Maya', learn: ['hacker'] })).code, 400);
+
+  r = await call({ action: 'add', text: 'Wants to be a nurse' });
+  assert.equal(r.code, 200); assert.equal(r.body.note.text, 'Wants to be a nurse');
+  r = await call({ action: 'add', text: 'wants to be a NURSE.' });
+  assert.equal(r.body.note, null, 'the same note twice is kept once');
+  assert.equal((await call({ action: 'add', text: 'my email is maya@example.com' })).code, 400);
+
+  const id = r.body.memory.notes.find(n => n.text === 'Wants to be a nurse').id;
+  r = await call({ action: 'edit', id, text: 'Wants to be a pediatric nurse' });
+  assert.ok(r.body.memory.notes.some(n => n.text === 'Wants to be a pediatric nurse'));
+  r = await call({ action: 'forget', id: 'bbbbbbbbbbbb' });
+  assert.equal(store.get('users/u2').memory.notes.length, 1, "another student's notes can't be touched");
+  r = await call({ action: 'forget', id });
+  assert.deepEqual(plain(r.body.memory.notes.map(n => n.text)), ['Taking AP Biology']);
+
+  r = await call({ action: 'off', off: true });
+  assert.equal(r.body.memory.off, true);
+  assert.equal((await call({ action: 'off', off: 'yes' })).code, 400);
+  r = await call({ action: 'forgetAll' });
+  assert.deepEqual(plain(r.body.memory.notes), []);
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'] }, 'forgetting notes keeps About me');
+  assert.equal((await call({ action: 'nope' })).code, 400);
+  const signedOut = response();
+  await me({ method: 'POST', headers: {}, query: { route: 'memory' }, body: { action: 'get' } }, signedOut);
+  assert.equal(signedOut.code, 401);
+});
+
+// The AI: the casual check, the memory check (returns `note`) and the answer.
+function aiFetch({ note = 'NONE', calls = [] } = {}) {
+  return async (_, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    const first = String(body.messages?.[0]?.content || '');
+    const content = /Classify the LATEST user message/.test(first) ? 'SUBSTANTIVE' : /^You decide whether Knox/.test(first) ? note : 'Here is the answer.';
+    return { ok: true, json: async () => ({ choices: [{ message: { content }, finish_reason: 'stop' }] }) };
+  };
+}
+const answerCall = calls => calls.find(c => !/Classify the LATEST|^You decide whether Knox/.test(c.messages[0].content));
+const noteCall = calls => calls.find(c => /^You decide whether Knox/.test(c.messages[0].content));
+
+test('a question uses About me and notes, and a new note comes back as "remembered" to show with Undo', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { memory: { about: { name: 'Maya', grade: '9', learn: ['visual'] }, notes: [{ id: 'aaaaaaaaaaaa', text: 'Taking AP Biology', at: 1 }] } });
+  const calls = [];
+  const handler = await load('api/ask.js', { db, fetch: aiFetch({ note: 'Has a chemistry test on Fri, Jan 15, 2027', calls }) });
+  const r = response();
+  await handler(askRequest({ question: "I'm stressed, my chem test is on friday. Explain moles step by step.", remember: true, localDay: '2027-01-12' }), r);
+  assert.equal(r.code, 200);
+  const sys = answerCall(calls).messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+  assert.match(sys, /Their name: Maya/);
+  assert.match(sys, /Taking AP Biology/);
+  assert.match(noteCall(calls).messages[1].content, /<message>\nI'm stressed, my chem test is on friday/);
+  assert.match(noteCall(calls).messages[1].content, /Taking AP Biology/, 'Knox is told what it already remembers');
+  assert.equal(r.body.remembered.text, 'Has a chemistry test on Fri, Jan 15, 2027');
+  assert.deepEqual(plain(store.get('users/u1').memory.notes.map(n => n.text)), ['Taking AP Biology', 'Has a chemistry test on Fri, Jan 15, 2027']);
+  assert.deepEqual(plain(store.get('users/u1').memory.about), { name: 'Maya', grade: '9', learn: ['visual'] });
+});
+
+test('no note without the app asking, with memory off, for an ordinary question, or when nothing is worth keeping', async () => {
+  for (const [label, body, memory, note] of [
+    ['no remember flag (extension, older apps)', { question: "I'm a visual learner, explain mitosis" }, {}, 'Learns best with pictures'],
+    ['memory off', { question: "I'm a visual learner, explain mitosis", remember: true }, { off: true, notes: [{ id: 'aaaaaaaaaaaa', text: 'Taking AP Biology', at: 1 }] }, 'Learns best with pictures'],
+    ['ordinary question', { question: 'Solve 3x + 5 = 11', remember: true }, {}, 'Learns best with pictures'],
+    ['nothing worth keeping', { question: 'I like this, explain mitosis', remember: true }, {}, 'NONE'],
+    ['a private note', { question: "I'm in 9th grade and live at 12 Oak Street, explain mitosis", remember: true }, {}, 'Lives at 12 Oak Street'],
+  ]) {
+    const { db, store } = memoryDb();
+    store.set('users/u1', { memory });
+    const calls = [];
+    const handler = await load('api/ask.js', { db, fetch: aiFetch({ note, calls }) });
+    const r = response();
+    await handler(askRequest(body), r);
+    assert.equal(r.code, 200, label);
+    assert.equal(r.body.remembered, undefined, label);
+    assert.equal((store.get('users/u1').memory?.notes || []).filter(n => n.text !== 'Taking AP Biology').length, 0, label);
+    if (label === 'a private note' || label === 'nothing worth keeping') assert.ok(noteCall(calls), label + ': Knox was asked');
+    if (label !== 'a private note' && label !== 'nothing worth keeping') assert.equal(noteCall(calls), undefined, label + ': no extra AI call');
+    if (memory.off) assert.doesNotMatch(JSON.stringify(answerCall(calls).messages), /Taking AP Biology/, 'off: notes are not used');
+  }
+});
+
+test('the Discord bot never uses or saves memory (its replies are public)', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { discordId: '123456', memory: { about: { name: 'Maya', grade: '', learn: [] }, notes: [{ id: 'aaaaaaaaaaaa', text: 'Taking AP Biology', at: 1 }] } });
+  store.set('discordAccounts/123456', { uid: 'u1' });
+  const calls = [];
+  const handler = await load('api/ask.js', { db, fetch: aiFetch({ note: 'Learns best with pictures', calls }), env: { KNOX_BOT_KEY: 'k'.repeat(40) } });
+  const r = response();
+  await handler({ method: 'POST', headers: { 'x-knox-bot-key': 'k'.repeat(40), 'x-forwarded-for': '192.0.2.9' },
+    body: { question: "I'm a visual learner, explain mitosis", discordUserId: '123456', learnMode: false, remember: true } }, r);
+  assert.equal(r.code, 200);
+  assert.ok(calls.length, 'the bot request reached Knox');
+  assert.doesNotMatch(JSON.stringify(calls), /Taking AP Biology|Maya/);
+  assert.equal(noteCall(calls), undefined);
+});
+
+test('notes stop at the newest ' + MAX_NOTES, async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { memory: { notes: Array.from({ length: MAX_NOTES }, (_, i) => ({ id: crypto.randomBytes(6).toString('hex'), text: 'Old note ' + i, at: i })) } });
+  const me = await load('api/me.js', { db });
+  const r = response();
+  await me({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'memory' }, body: { action: 'add', text: 'Newest note' } }, r);
+  const notes = store.get('users/u1').memory.notes;
+  assert.equal(notes.length, MAX_NOTES);
+  assert.equal(notes.at(-1).text, 'Newest note');
+  assert.equal(notes[0].text, 'Old note 1');
+});
+
+test('the app: asks for notes, shows "Knox will remember", Hey + Continue on both home screens, bigger History, Privacy Policy', () => {
+  const app = readFileSync('app.html', 'utf8'), js = readFileSync('knox-memory.js', 'utf8');
+  assert.match(app, /<script src="\/knox-memory.js\?v=\d+" defer><\/script>/);
+  assert.match(app, /remember: requestUid \? true : undefined/);
+  assert.match(app, /window\.knoxMemory\?\.remembered\(answerRow, data\.remembered\)/);
+  assert.match(app, /<div id="kmemContinue" class="kmem-hello" hidden><\/div>/);
+  assert.equal((app.match(/window\.knoxMemory\?\.home\(\)/g) || []).length, 2, 'Ask Knox and Learn home screens');
+  assert.match(app, /el\.appendChild\(window\.knoxMemory\.section\(\)\)/);
+  assert.match(app, /meta\.className = 'shi-meta'/);
+  assert.match(app, /\.sidebar-history-item \{ padding: 9px 10px; gap: 10px; font-size: 14px; \}/);
+  assert.match(js, /'Hey ' \+ esc\(n\) \+ '!/);
+  assert.match(js, /Date\.now\(\) - c\.at < WEEK/);
+  assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = chatTitle/, 'chat titles go in as text, never HTML');
+  assert.match(js, /markSeen\(seenKey\(u\.uid, mode\)\)/, 'once per visit for Ask Knox and for Learn');
+  assert.match(readFileSync('knox-memory.css', 'utf8'), /#welcomeScreen\.kmem-hello-on \.suggestion-grid, #welcomeScreen\.kmem-hello-on \.welcome-sub \{ display: none; \}/);
+  assert.match(readFileSync('privacy.html', 'utf8'), /<span class="highlight">Knox memory<\/span>/);
+});
+
+function memoryDb() {
+  const store = new Map();
+  let tail = Promise.resolve();
+  const ref = path => ({
+    path, id: path.split('/').at(-1),
+    collection(name) { return collection(`${path}/${name}`); },
+    async get() { return snapshot(path); },
+    async set(value, options) { write(path, value, options); },
+  });
+  const collection = path => ({ doc(id) { return ref(`${path}/${id}`); } });
+  const snapshot = path => ({ exists: store.has(path), data: () => store.get(path), ref: ref(path) });
+  const write = (path, value, options) => store.set(path, options?.merge ? { ...store.get(path), ...value } : value);
+  const db = {
+    collection,
+    async runTransaction(callback) {
+      const task = tail.then(async () => {
+        const writes = [];
+        const tx = {
+          get: target => Promise.resolve(snapshot(target.path)),
+          set: (target, value, options) => writes.push(() => write(target.path, value, options)),
+          update: (target, value) => writes.push(() => write(target.path, value, { merge: true })),
+          delete: target => writes.push(() => store.delete(target.path)),
+        };
+        const result = await callback(tx);
+        writes.forEach(commit => commit());
+        return result;
+      });
+      tail = task.catch(() => {});
+      return task;
+    },
+  };
+  return { db, store };
+}
+
+async function load(file, { db, fetch, env = {} } = {}) {
+  const context = createContext({
+    process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', ...env } },
+    console: { ...console, error() {}, warn() {}, log() {} },
+    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, Date, URL, URLSearchParams, Buffer,
+  });
+  const module = new SourceTextModule(readFileSync(file, 'utf8'), { context, identifier: file });
+  const modules = new Map();
+  await module.link(async function link(specifier, referencing) {
+    if (specifier.startsWith('./')) {
+      const path = new URL(specifier, 'file:///' + referencing.identifier).pathname.slice(1);
+      if (!modules.has(path)) modules.set(path, new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }));
+      return modules.get(path);
+    }
+    const exports = specifier === 'firebase-admin/app'
+      ? { cert: () => ({}), getApps: () => [true], initializeApp() {} }
+      : specifier === 'firebase-admin/auth'
+        ? { getAuth: () => ({ verifyIdToken: async () => ({ uid: 'u1', email: 'owner@example.com', email_verified: true }) }) }
+        : specifier === 'firebase-admin/firestore'
+          ? { getFirestore: () => db, FieldValue: { increment: amount => amount, delete: () => null } }
+          : specifier === 'crypto' || specifier === 'node:crypto'
+            ? { default: crypto, randomUUID: crypto.randomUUID, createHash: crypto.createHash }
+            : specifier === 'stripe'
+              ? { default: class { constructor() { return {}; } } }
+              : null;
+    if (!exports) throw new Error(`Unexpected import ${specifier}`);
+    return new SyntheticModule(Object.keys(exports), function () {
+      for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+    }, { context });
+  });
+  await module.evaluate();
+  return module.namespace.default;
+}
+
+function response() {
+  return { code: 200, body: null, setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, end() { return this; } };
+}
+function askRequest(body, ip = '192.0.2.1') {
+  return { method: 'POST', headers: { authorization: 'Bearer test', 'x-forwarded-for': ip }, body };
+}

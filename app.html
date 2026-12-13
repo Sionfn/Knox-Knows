@@ -983,10 +983,17 @@
     .sidebar-history-item .shi-text {
       flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    /* Bigger rows (Jan 2027, user: "make the history tab each one bigger, like ChatGPT and Claude"):
+       the title, and under it where the chat is from and when. */
+    .sidebar-history-item { padding: 9px 10px; gap: 10px; font-size: 14px; }
+    .sidebar-history-item .shi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .sidebar-history-item .shi-main .shi-text { flex: none; }
+    .sidebar-history-item .shi-meta { font-size: 11.5px; font-weight: 800; color: var(--text-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-history-item.shi-removing .shi-meta { display: none; }
     /* Small tiles matching the Ask Knox (orange) and Learn (purple) tab icons. */
-    .sidebar-history-item .shi-icon { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 1.5px solid var(--orange); color: var(--orange); background: var(--orange-light); box-shadow: 0 2px 0 var(--orange-dark); }
+    .sidebar-history-item .shi-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1.5px solid var(--orange); color: var(--orange); background: var(--orange-light); box-shadow: 0 2px 0 var(--orange-dark); }
     .sidebar-history-item.shi-learn .shi-icon { border-color: var(--purple); color: var(--purple); background: var(--purple-light); box-shadow: 0 2px 0 var(--purple-dark); }
-    .sidebar-history-item .shi-icon svg { width: 14px; height: 14px; }
+    .sidebar-history-item .shi-icon svg { width: 16px; height: 16px; }
     .sidebar-history-item .shi-delete {
       opacity: 0;
       background: transparent;
@@ -2926,6 +2933,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/tour.js?v=jan-guide-8" defer></script>
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
+<!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
+<link rel="stylesheet" href="/knox-memory.css?v=1">
+<script src="/knox-memory.js?v=1" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
@@ -3399,6 +3409,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             <div class="welcome-badge"><span class="season-hide"><svg class="bdg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg> Your AI study companion</span><span class="season-only">🍂 Cozy fall study buddy</span></div>
             <h1 class="welcome-title">What are we<br><span class="welcome-accent">tackling today?</span></h1>
             <p class="welcome-sub">Pick a topic below to get started — or type your own question in the box.</p>
+            <!-- Welcome back: Knox offers your last chat (knox-memory.js) -->
+            <div id="kmemContinue" class="kmem-hello" hidden></div>
 
             <div class="suggestion-grid">
               <button class="suggestion-chip" data-flavor="orange"
@@ -5270,7 +5282,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const row = document.createElement('div');
       row.className = 'sidebar-history-item is-current shi-pending' + (isLearn ? ' shi-learn' : '') + (historyMotion() ? ' shi-new' : '');
       row.setAttribute('aria-busy', 'true');
-      row.innerHTML = '<span class="shi-icon" aria-hidden="true">' + (isLearn ? HISTORY_LEARN_ICON : HISTORY_CHAT_ICON) + '</span><span class="shi-text"></span><span class="shi-pending-dot' + (isLearn ? ' learn' : '') + '" aria-hidden="true"></span>';
+      row.innerHTML = '<span class="shi-icon" aria-hidden="true">' + (isLearn ? HISTORY_LEARN_ICON : HISTORY_CHAT_ICON) + '</span><span class="shi-main"><span class="shi-text"></span><span class="shi-meta">' + (isLearn ? 'Learn' : 'Ask Knox') + ' · Just now</span></span><span class="shi-pending-dot' + (isLearn ? ' learn' : '') + '" aria-hidden="true"></span>';
       row.querySelector('.shi-text').textContent = String(question || 'New chat').substring(0, 60);
       list.prepend(row);
       glideHistoryRows(list, tops);
@@ -5280,8 +5292,33 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     }
   };
 
+  // "Learn · 2 hours ago" under each History title (Jan 2027: bigger rows, like ChatGPT and Claude).
+  const historyMs = v => typeof v === 'number' ? v : v?.toMillis?.() || 0;
+  function historyWhen(v) {
+    const ms = historyMs(v);
+    if (!ms) return '';
+    const mins = Math.round((Date.now() - ms) / 60000), d = new Date(ms), today = new Date();
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return mins + ' min ago';
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const days = Math.round((day(today) - day(d)) / 864e5);
+    if (days <= 0) return Math.round(mins / 60) === 1 ? '1 hour ago' : Math.round(mins / 60) + ' hours ago';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
+  }
+
   function renderHistoryInto(list, empty, snaps, append = false) {
     if (!list) return;
+    // The newest chats, for "Pick up where you left off" on the home screen (knox-memory.js).
+    if (!append && window._knoxRecentSnaps !== snaps) {
+      window._knoxRecentSnaps = snaps;
+      const uid = window.currentUser?.uid;
+      window.knoxMemory?.recent(uid, snaps.docs.filter(s => !deletedHistory.has(uid + '/' + s.id)).slice(0, 30).map(s => {
+        const d = s.data();
+        return { id: s.id, title: d.title, type: d.type || 'chat', at: historyMs(d.updatedAt), deleting: !!d.deleting };
+      }));
+    }
     // For the glide: where each row was, and whether a "just sent" row is being replaced.
     const hadPending = !append && !!list.querySelector('.shi-pending');
     const tops = append ? null : historyTops(list);
@@ -5305,7 +5342,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const old = prior.get(s.id);
       if (append && old) return;
       const d     = s.data();
-      const rowKey = String(d.title) + '|' + (d.type || 'chat') + '|' + !!d.deleting;
+      const rowKey = String(d.title) + '|' + (d.type || 'chat') + '|' + !!d.deleting + '|' + historyWhen(d.updatedAt);
       if (old && old.dataset.rowKey === rowKey && !old.classList.contains('shi-removing')) {
         list.appendChild(old); // same chat, same title: just move it into place
         kept.add(s.id);
@@ -5334,7 +5371,15 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       const text = document.createElement('span');
       text.className   = 'shi-text';
       text.textContent = d.deleting ? qText + ' — deletion unfinished; retry ×' : qText;
-      row.appendChild(text);
+      // title, and under it where the chat is from and when it was last used
+      const main = document.createElement('span');
+      main.className = 'shi-main';
+      main.appendChild(text);
+      const meta = document.createElement('span');
+      meta.className = 'shi-meta';
+      meta.textContent = (d.type === 'learn' ? 'Learn' : 'Ask Knox') + (historyWhen(d.updatedAt) ? ' · ' + historyWhen(d.updatedAt) : '');
+      main.appendChild(meta);
+      row.appendChild(main);
       // delete
       const del = document.createElement('button');
       del.className   = 'shi-delete';
@@ -5351,6 +5396,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         try {
           await deleteConversation(convId);
           deletedHistory.add(key);
+          if (window._knoxRecentChats?.uid === uid) window.knoxMemory?.recent(uid, window._knoxRecentChats.list.filter(c => c.id !== convId));
           if (window.currentUser?.uid !== uid) return;
           // Smoothly collapse each matching row (fade + slide + height to 0)
           // then remove it, instead of a hard instant disappear. Falls back
@@ -6425,6 +6471,10 @@ window.appCopyAnswer = function(fbId, btn) {
     if (window.knoxBadgesSection) el.appendChild(window.knoxBadgesSection());
     if (focus === 'badges') setTimeout(() => document.getElementById('settingsBadges')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
 
+    // Knox memory: About me, the on/off switch and every note (knox-memory.js).
+    if (window.knoxMemory) el.appendChild(window.knoxMemory.section());
+    if (focus === 'memory') setTimeout(() => document.getElementById('settingsMemory')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
+
     // Answers: language + text size (same as the iPhone app).
     const ans = document.createElement('div'); ans.className = 'settings-answers';
     ans.innerHTML = '<span class="settings-label">Answers</span>' +
@@ -6777,6 +6827,7 @@ window.openLearnMode = function() {
   if (sub)   sub.textContent = "I'll guide you to the answer instead of just handing it over — ask about anything you want to actually understand." +
     (window.currentUser ? '' : ' Sign up free to start a lesson.');
   updateSuggestionChipsForMode(true);
+  window.knoxMemory?.home(); // "Hey Maya!" + pick up your last Learn chat
   window.learnReviewUI?.refresh();
 
   document.querySelectorAll('.sidebar-quicknav-link').forEach(el => el.classList.remove('sidebar-nav-active'));
@@ -6811,6 +6862,7 @@ function resetWelcomeCopy() {
   if (title) title.innerHTML = 'What are we<br><span class="welcome-accent">tackling today?</span>';
   if (sub)   sub.textContent = 'Pick a topic below to get started — or type your own question in the box.';
   updateSuggestionChipsForMode(false);
+  window.knoxMemory?.home(); // "Hey Maya!" + pick up your last Ask Knox chat
 }
 
 // ── Appearance (Light / Dark / Fall) lives in theme.js ──────────────
@@ -7976,6 +8028,7 @@ window.appHandleAsk = async function() {
         // Mega Knox's "Simulations" setting (Account & Plan); the server checks the plan.
         simulations: true, // Ask Knox and Learn add a Simulation Lab sim when it really helps (every plan)
         simCards: 3, // Jan: this page shows up to 3 graph/sim cards in one Ask Knox answer
+        remember: requestUid ? true : undefined, // Knox may save a note it then shows ("Knox will remember…", api/_memory.js)
         language: requestUid && window.knoxAnswerLanguage?.(requestUid) !== 'auto' ? window.knoxAnswerLanguage(requestUid) : undefined, // Account & Plan → Knox answers in
         // The student's own calendar day, for the 🔥 streak (see api/ask.js).
         localDay: (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date()),
@@ -8069,7 +8122,9 @@ window.appHandleAsk = async function() {
     // Copy is always shown (works for guests too); the 👍/👎
     // only for signed-in users, same as before.
     // Small talk is a one-line chat reply: no Copy / 👍 / 👎 icons under it.
-    replaceThinking(thinkId, html, data.isCasual ? '' : window.buildMessageActionsHtml(fbId, !!window.currentUser), '');
+    const answerRow = replaceThinking(thinkId, html, data.isCasual ? '' : window.buildMessageActionsHtml(fbId, !!window.currentUser), '');
+    // Knox saved a note from this message: "Knox will remember: …" with Undo (knox-memory.js).
+    if (data.remembered && requestUid && window.currentUser?.uid === requestUid) window.knoxMemory?.remembered(answerRow, data.remembered);
 
     // Track conversation
     // Keep the document's text in the conversation so follow-up questions
@@ -8141,6 +8196,7 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
   thinking.replaceWith(row);
   settleLearnActions();
   scrollToAnswer(row);
+  return row;
 }
 // A new Ask Knox answer opens at its start (your question near the top), like
 // ChatGPT and Claude, so a long answer isn't read from the bottom up. Learn

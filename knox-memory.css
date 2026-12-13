@@ -1,0 +1,95 @@
+/* knox-memory.css — Knox remembers you (knox-memory.js). Knox look: flat colors,
+   2px borders with a darker edge underneath, no glows. */
+
+/* "Hey Maya!" over the usual question on the home screen. */
+.welcome-title.kmem-hey .welcome-accent { font-size: .82em; }
+
+/* Welcome back: Knox's message, drawn like its answers (avatar, KNOX label, outlined
+   bubble with a ledge), with the newest chat to pick up. While it's up the topic
+   buttons step aside; "Something new" brings them back. */
+.kmem-hello { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 580px; margin: 4px auto 8px; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+.kmem-hello[hidden] { display: none; }
+#welcomeScreen.kmem-hello-on .suggestion-grid, #welcomeScreen.kmem-hello-on .welcome-sub { display: none; } /* "Pick a topic below" comes back with the topics */
+.kmem-avatar { width: 40px; height: 40px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
+.kmem-hello-body { flex: 1; min-width: 0; }
+.kmem-hello-label { margin-bottom: 7px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
+.kmem-hello-bubble {
+  --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
+  padding: 14px 16px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
+  background: var(--surface); box-shadow: 0 4px 0 var(--kmem-edge); color: var(--text);
+}
+.kmem-hello.learn .kmem-hello-bubble { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
+.kmem-hello-text { margin: 0 0 10px; font-size: 15px; font-weight: 700; line-height: 1.5; }
+.kmem-hello-chat { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--kmem-c) 8%, var(--surface)); }
+.kmem-hello-chat b { font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kmem-hello-chat i { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--kmem-c); }
+.kmem-hello.learn .kmem-hello-chat i { color: var(--purple-on-tint, var(--purple)); }
+.kmem-hello-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.kmem-hello-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 12px; font: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; }
+.kmem-go { border: 2px solid var(--kmem-c); background: var(--kmem-c); color: #fff; box-shadow: 0 3px 0 var(--kmem-edge); }
+.kmem-new { border: 2px solid var(--border); background: var(--surface); color: var(--text); box-shadow: 0 3px 0 var(--border); }
+.kmem-hello-actions button:hover { transform: translateY(-1px); }
+.kmem-hello-actions button:active { transform: translateY(3px); box-shadow: none; }
+.kmem-hello-actions button:focus-visible { outline: 3px solid var(--kmem-c); outline-offset: 2px; }
+/* Knox "typing" first, like an answer arriving. */
+.kmem-dots { padding: 2px 0; }
+.kmem-hello:not(.typing) .kmem-dots { display: none; }
+.kmem-hello.typing .kmem-hello-bubble > :not(.kmem-dots) { display: none; }
+.kmem-hello.kmem-leaving { animation: kmemOut .22s ease forwards; }
+#welcomeScreen .suggestion-grid.kmem-back { animation: kmemIn .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes kmemOut { to { opacity: 0; transform: translateY(-8px); } }
+html.knox-reduce-motion .kmem-hello, html.knox-reduce-motion #welcomeScreen .suggestion-grid.kmem-back { animation: none; }
+@media (max-width: 480px) { .kmem-avatar { width: 34px; height: 34px; } .kmem-hello-bubble { padding: 12px 13px; } }
+
+/* "Knox will remember: …" under an answer. */
+.kmem-chip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: fit-content; max-width: 100%;
+  margin-top: 10px; padding: 6px 8px 6px 10px; border-radius: 12px;
+  border: 2px solid var(--border); background: var(--surface); box-shadow: 0 2px 0 var(--border);
+  font-size: 12.5px; font-weight: 800; color: var(--text-light);
+}
+.kmem-chip-ic { display: inline-flex; color: var(--orange); }
+.kmem-chip-ic svg { width: 16px; height: 16px; }
+.kmem-chip-copy { min-width: 0; }
+.kmem-chip-copy b { color: var(--text); font-weight: 900; }
+.kmem-chip button { border: 0; background: transparent; padding: 3px 6px; border-radius: 8px; font: inherit; font-weight: 900; color: var(--orange); cursor: pointer; }
+.kmem-chip button:hover { background: var(--orange-light); color: var(--orange-dark); }
+.kmem-chip button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+html[data-theme="dark"] .kmem-chip button:hover { color: var(--orange); }
+
+/* Account & Plan → Knox memory */
+.kmem-name {
+  width: 170px; max-width: 46%; padding: 8px 10px; border-radius: 11px;
+  border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 800;
+}
+.kmem-name::placeholder, .kmem-add input::placeholder { color: var(--text-light); opacity: .7; }
+.kmem-name:focus, .kmem-add input:focus, .kmem-list input:focus { outline: none; border-color: var(--orange); box-shadow: 0 2px 0 var(--orange-dark); }
+.kmem-ways-row { flex-wrap: wrap; }
+.kmem-ways { flex-basis: 100%; flex-wrap: wrap; }
+.kmem-box { padding: 10px 12px 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); }
+.kmem-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kmem-box-head b { font-size: 13.5px; font-weight: 900; color: var(--text); }
+.kmem-clear { border: 0; background: transparent; padding: 4px 8px; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 900; color: var(--text-light); cursor: pointer; }
+.kmem-clear:hover, .kmem-clear.sure { background: var(--danger-bg, #FFE5E5); color: var(--red, #FF4B4B); }
+.kmem-off-note { display: none; margin: 6px 0 0; font-size: 12px; font-weight: 800; color: var(--text-light); }
+.kmem-settings.off .kmem-off-note { display: block; }
+.kmem-settings.off .kmem-list, .kmem-settings.off .kmem-add { opacity: .55; }
+.kmem-list { list-style: none; margin: 8px 0; padding: 0; max-height: 236px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.kmem-list li { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, var(--surface)); font-size: 13px; font-weight: 700; color: var(--text); }
+.kmem-list li.kmem-empty { background: none; padding: 2px 0; font-size: 12.5px; color: var(--text-light); }
+.kmem-note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kmem-list input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 2px solid var(--orange); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; }
+.kmem-list button { width: 26px; height: 26px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-light); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+.kmem-list .kmem-edit:hover { background: var(--orange-light); color: var(--orange-dark); }
+.kmem-list .kmem-del:hover { background: var(--danger-bg, #FFE5E5); color: var(--red, #FF4B4B); }
+.kmem-add { display: flex; gap: 6px; }
+.kmem-add input {
+  flex: 1; min-width: 0; padding: 8px 10px; border-radius: 11px; border: 2px solid var(--border); box-shadow: 0 2px 0 var(--border);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+}
+.kmem-add button { flex-shrink: 0; padding: 8px 14px; border-radius: 11px; border: 2px solid var(--orange); background: var(--orange); color: #fff; font: inherit; font-size: 13px; font-weight: 900; box-shadow: 0 2px 0 var(--orange-dark); cursor: pointer; }
+.kmem-add button:active { transform: translateY(2px); box-shadow: none; }
+.kmem-msg { min-height: 16px; margin: 0 2px; font-size: 12px; font-weight: 800; color: var(--text-light); }
+.kmem-msg:empty { display: none; }
