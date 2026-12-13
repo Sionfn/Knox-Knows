@@ -2,15 +2,44 @@
    2px borders with a darker edge underneath, no glows. */
 
 /* Home (Jan 2027, user): no topic cards. On a computer the greeting and the ask box sit
-   together a little above the middle, like ChatGPT and Claude; the first message sends
-   the box gliding down to the bottom (body.knox-home, set by knox-memory.js). */
+   together in the middle, like ChatGPT and Claude; the first message sends the box gliding
+   down to the bottom while it widens to the chat's size (body.knox-home, knox-memory.js).
+   One background runs behind the greeting AND the box (the circles, the winter scene,
+   custom backgrounds), so there's no line where the box begins. */
 @media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
-  body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 20px; }
   #inputOuter { transition: margin-bottom .42s cubic-bezier(.2,.8,.2,1), border-top-color .3s; }
-  body.knox-home #inputOuter { margin-bottom: calc(17vh / var(--kz, 1)); border-top-color: transparent; }
-  html.knox-reduce-motion #inputOuter { transition: none; }
+  #inputArea { transition: max-width .42s cubic-bezier(.2,.8,.2,1); }
+  html.knox-reduce-motion :is(#inputOuter, #inputArea) { transition: none; }
+  body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 22px; }
+  body.knox-home #inputOuter { margin-bottom: calc(26vh / var(--kz, 1)); border-top-color: transparent; }
+  body.knox-home #inputArea { max-width: 688px; } /* a 640px box ("the texting box is huge") */
+  body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */
+
+  body.knox-home #chatAndInput { position: relative; }
+  body.knox-home :is(#appLayout, #chatColumn, #welcomeScreen) { position: static; }
+  body.knox-home #learnModeBar { position: relative; z-index: 2; }
+  body.knox-home #inputOuter { position: relative; z-index: 1; }
+  body.knox-home[data-mb] #chatAndInput { background: var(--mb-paint), var(--mb-bg) !important; }
+  body.knox-home[data-mb="photo"] #chatAndInput { background: linear-gradient(var(--mb-veil), var(--mb-veil)), var(--mb-photo) center / cover no-repeat, var(--mb-bg) !important; }
+  body.knox-home[data-mb] :is(#appLayout, #chatColumn, #inputOuter, #inputArea) { background: transparent !important; }
+  body.knox-home:not([data-mb]) #chatAndInput { background: var(--cream); }
+  body.knox-home:not([data-mb]) :is(#appLayout, #chatColumn, #welcomeScreen, #inputOuter, #inputArea) { background: transparent; }
+
+  /* Winter: the snowy ground runs along the very bottom, under the box (never behind the
+     greeting), and the snow falls over the whole home. */
+  html.knox-winter body.knox-home #welcomeScreen > .wn-deco { height: auto !important; bottom: 0 !important; }
+  html.knox-winter body.knox-home #chatColumn:has(> #learnModeBar[style*="flex"]) > #welcomeScreen > .wn-deco { top: 53px !important; } /* below Learn's bar */
+  html.knox-winter body.knox-home #welcomeScreen.has-learn-review { padding-bottom: 22px; }
+  html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(26vh / var(--kz, 1)), 150px); }
+}
+/* Phones and tablets: the ask box stays at the bottom (near the thumbs), and with the
+   cards gone the greeting sits in the middle of the space above it, not stuck to the top. */
+@media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse), (max-width: 900px) and (pointer: none) {
+  body #welcomeScreen { justify-content: safe center; }
+  html.knox-winter body #welcomeScreen { padding-bottom: 110px; } /* room for the snowy ground */
 }
 #welcomeScreen .welcome-sub { margin-bottom: 18px; }
+#welcomeScreen.kmem-hello-on .welcome-sub.kmem-generic { display: none; } /* the general hint steps aside for Knox's welcome back (a test or streak line stays) */
 
 /* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }

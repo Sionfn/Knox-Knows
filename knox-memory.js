@@ -132,6 +132,7 @@
     const g = greeting();
     title.classList.add('kmem-hey');
     title.innerHTML = esc(g.title) + '<br><span class="welcome-accent">' + esc(g.accent) + '</span>';
+    subEl?.classList.toggle('kmem-generic', !g.sub); // the welcome-back message takes its place
     if (subEl && window.currentUser) subEl.textContent = g.sub || (window._learnModeActive
       ? 'I’ll guide you to the answer instead of just handing it over. Ask about anything you want to actually understand.'
       : 'Ask anything, snap a photo of your homework, or upload a file.');

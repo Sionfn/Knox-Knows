@@ -185,7 +185,13 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(js, /Date\.now\(\) - c\.at < WEEK/);
   assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = chatTitle/, 'chat titles go in as text, never HTML');
   assert.match(js, /markSeen\(seenKey\(u\.uid, mode\)\)/, 'once per visit for Ask Knox and for Learn');
-  assert.match(readFileSync('knox-memory.css', 'utf8'), /body\.knox-home #inputOuter \{ margin-bottom: calc\(17vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/);
+  const homeCss = readFileSync('knox-memory.css', 'utf8');
+  assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(26vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
+  assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 688px; \}/, 'a narrower box on the home screen');
+  assert.match(homeCss, /body\.knox-home\[data-mb\] #chatAndInput \{ background: var\(--mb-paint\), var\(--mb-bg\) !important; \}/, 'one background behind the greeting and the box');
+  assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(26vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
+  assert.match(homeCss, /body #welcomeScreen \{ justify-content: safe center; \}/, 'tablets: the greeting in the middle');
+  assert.match(app, /check important answers\.<span class="disc-more"> Use 👍 \/ 👎 under a reply to send us feedback\.<\/span><\/p>/);
   assert.doesNotMatch(app, /class="suggestion-chip"/, 'the 4 topic cards are gone (Jan 2027)');
   assert.match(readFileSync('privacy.html', 'utf8'), /<span class="highlight">Knox memory<\/span>/);
 });
