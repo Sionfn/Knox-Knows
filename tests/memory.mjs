@@ -187,7 +187,10 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(js, /Date\.now\(\) - c\.at < WEEK/);
   assert.match(js, /querySelector\('\.kmem-hello-chat b'\)\.textContent = m\.chat\.title/, 'chat titles go in as text, never HTML');
   assert.match(js, /title: chatTitle\(pick\.title\)/);
-  assert.match(js, /const said = readSaid\(key\);/, 'the dots play once per visit; after that the same messages are just there');
+  assert.match(js, /const stageClear = \(\) => !document\.body\.classList\.contains\('app-auth-pending'\) && !document\.body\.classList\.contains\('kt-open'\) && document\.visibilityState === 'visible';/, 'Knox waits for the loading screen and any tour');
+  assert.match(js, /if \(!home && shown\) hideHello\(\);/, 'every time the home screen appears, Knox says hi again');
+  assert.match(js, /!offered\.has\(c\.id\)/, 'the same chat is offered once per page load');
+  assert.ok(js.indexOf("else watchHome();") > js.indexOf('let shown = null'), 'the home watcher starts after Knox’s state exists');
   assert.match(js, /e\.target\?\.id === 'appChatInput'\) finishNow\(\)/, 'typing skips to the end');
   assert.match(homeCss0(), /#welcomeScreen\.kmem-says-on :is\(\.welcome-badge, \.welcome-sub\) \{ display: none; \}/);
   const homeCss = readFileSync('knox-memory.css', 'utf8');

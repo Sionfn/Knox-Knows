@@ -145,6 +145,7 @@
     const ws = document.getElementById('welcomeScreen');
     const home = !!ws && ws.style.display !== 'none' && ws.offsetParent !== null;
     document.body.classList.toggle('knox-home', home);
+    if (!home && shown) hideHello(); // next time the home screen appears, Knox says hi again
   }
   let homeQueued = false;
   const queueHome = () => { if (homeQueued) return; homeQueued = true; requestAnimationFrame(() => { homeQueued = false; syncHome(); }); };
@@ -157,7 +158,6 @@
     addEventListener('resize', queueHome);
     syncHome();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
 
   const ago = ms => {
     const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -171,13 +171,13 @@
   const chatTitle = t => (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled';
 
   // ── Knox says hi (user, Dec 13: "the 3 dots and Knox starts talking about recent
-  // conversations… or something funny"). On the Ask Knox and Learn home screens Knox
-  // types, then sends two short messages that stay: something about you (a test coming
-  // up, your streak, how you learn) or a fun fact / joke, and your newest chat from the
-  // last week to pick back up. Guests get a hello and a fun one. The dots play once per
-  // visit for each home screen; after that the same messages are simply there. The ask
-  // box never moves (the space is kept before Knox types), and typing skips to the end.
-  // The fun lines are written here, not made by the AI: instant, free, never odd.
+  // conversations… or something funny"). Every time an Ask Knox or Learn home screen
+  // appears, Knox types, then sends two short messages that stay: something about you
+  // (a test coming up, your streak, how you learn) or a fun fact / joke, and your newest
+  // chat from the last week to pick back up (offered once per page load). Guests get a
+  // hello and a fun one. Knox waits until the loading screen and any tour are gone. The
+  // ask box never moves (the space is kept before the text arrives), and typing skips to
+  // the end. The fun lines are written here, not made by the AI: instant, free, never odd.
   const FUN = [
     'Fun fact: octopuses have three hearts.',
     'Fun fact: honey never spoils. Archaeologists have found 3,000-year-old honey that was still good to eat.',
@@ -197,10 +197,9 @@
   ];
   const DOTS = '<div class="thinking-row kmem-dots" aria-hidden="true"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>';
   const motion = () => !document.documentElement.classList.contains('knox-reduce-motion');
-  const sayKey = (who, mode) => 'knoxSays:' + who + ':' + mode;
-  const readSaid = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) { return null; } };
-  const writeSaid = (key, v) => { try { sessionStorage.setItem(key, JSON.stringify(v)); } catch (_) {} };
-  let shown = null; // what's on screen: { key, learn, since, started }
+  const FIRST_DOTS = 1100, NEXT_GAP = 600, NEXT_DOTS = 1300; // a calm typing pace
+  const offered = new Set(); // chats Knox already offered to pick up on this page load
+  let shown = null; // what's on screen: { key, learn, since, clearAt, started }
   let waitTimer = 0;
 
   // "Want to pick up where we left off yesterday?" — when that chat was.
@@ -217,7 +216,7 @@
     const u = window.currentUser, fun = FUN[Math.floor(Math.random() * FUN.length)];
     if (!u) return [{ text: learn ? 'Hi, I’m Knox! In Learn, I guide you step by step so you really get it.' : 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.' }, { text: fun }];
     const chats = window._knoxRecentChats;
-    const pick = chats && chats.uid === u.uid ? chats.list.find(c => (c.type === 'learn') === learn && !c.deleting && c.at && Date.now() - c.at < WEEK) : null;
+    const pick = chats && chats.uid === u.uid ? chats.list.find(c => (c.type === 'learn') === learn && !c.deleting && c.at && Date.now() - c.at < WEEK && !offered.has(c.id)) : null;
     const about = greeting().sub, n = name();
     const first = about ? { text: about } : pick ? { text: fun } : { text: (n ? 'Hey ' + n + '!' : 'Hey!') + ' Quick one before we start:' };
     const second = pick ? { text: whenLine(pick.at, !about), chat: { id: pick.id, title: chatTitle(pick.title), at: pick.at } } : { text: fun };
@@ -233,11 +232,12 @@
   }
   function stopTimers(box) { (box._timers || []).forEach(clearTimeout); box._timers = []; }
   const later = (box, ms, fn) => { (box._timers ||= []).push(setTimeout(fn, ms)); };
-  const frame = (body, learn) => '<img class="kmem-avatar" src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.visibility=\'hidden\'">' +
-    '<div class="kmem-hello-body" aria-live="polite"><div class="kmem-hello-label">Knox</div>' + body + '</div>';
+  // One column as wide as the ask box: Knox's avatar and name, then his messages.
+  const frame = body => '<div class="kmem-hello-head"><img class="kmem-avatar" src="/knox-logo-square.jpg" alt="" onerror="this.style.visibility=\'hidden\'">' +
+    '<span class="kmem-hello-label">Knox</span></div><div class="kmem-hello-body" aria-live="polite">' + body + '</div>';
   function bubble(m, learn) {
-    let h = '<div class="kmem-hello-bubble kmem-say">' + DOTS + '<p class="kmem-hello-text">' + esc(m.reply || m.text) + '</p>';
-    if (m.chat && !m.reply) h += '<p class="kmem-hello-chat"><b></b><i>' + (learn ? 'Learn' : 'Ask Knox') + ' · ' + ago(m.chat.at) + '</i></p>' +
+    let h = '<div class="kmem-hello-bubble kmem-say">' + DOTS + '<p class="kmem-hello-text">' + esc(m.text) + '</p>';
+    if (m.chat) h += '<p class="kmem-hello-chat"><b></b><i>' + (learn ? 'Learn' : 'Ask Knox') + ' · ' + ago(m.chat.at) + '</i></p>' +
       '<div class="kmem-hello-actions"><button type="button" class="kmem-go">Let’s continue' + ARROW + '</button>' +
         '<button type="button" class="kmem-new">Something new</button></div>';
     return h + '</div>';
@@ -262,24 +262,23 @@
   }
   document.addEventListener('input', e => { if (e.target?.id === 'appChatInput') finishNow(); }, true);
 
-  function render(box, said, learn, key, animate) {
+  function render(box, msgs, learn, animate) {
     const from = box.offsetHeight;
     stopTimers(box);
     release(box);
-    box.innerHTML = frame(said.msgs.map(m => bubble(m, learn)).join(''));
+    box.innerHTML = frame(msgs.map(m => bubble(m, learn)).join(''));
     const says = [...box.querySelectorAll('.kmem-say')];
-    said.msgs.forEach((m, i) => {
+    msgs.forEach((m, i) => {
       const s = says[i];
-      if (!m.chat || m.reply) return;
+      if (!m.chat) return;
+      offered.add(m.chat.id);
       s.querySelector('.kmem-hello-chat b').textContent = m.chat.title;
       s.querySelector('.kmem-go').onclick = () => window.openConversation?.(m.chat.id);
       s.querySelector('.kmem-new').onclick = () => {
         // Knox answers and the box is ready to type in.
-        m.reply = learn ? 'Sounds good! Tell me what you want to learn below.' : 'Sounds good! Ask me anything below.';
-        writeSaid(key, said);
         const before = box.offsetHeight;
-        s.innerHTML = DOTS + '<p class="kmem-hello-text">' + esc(m.reply) + '</p>';
-        if (motion()) { hold(box, before); s.classList.add('typing'); later(box, 600, () => { s.classList.remove('typing'); release(box); }); }
+        s.innerHTML = DOTS + '<p class="kmem-hello-text">' + esc(learn ? 'Sounds good! Tell me what you want to learn below.' : 'Sounds good! Ask me anything below.') + '</p>';
+        if (motion()) { hold(box, before); s.classList.add('typing'); later(box, 700, () => { s.classList.remove('typing'); release(box); }); }
         document.getElementById('appChatInput')?.focus();
       };
     });
@@ -287,49 +286,48 @@
     // The first message's dots already played while Knox got ready; the next one types too.
     hold(box, from);
     says.slice(1).forEach(s => s.classList.add('wait'));
-    let t = 450;
+    let t = NEXT_GAP;
     says.slice(1).forEach(s => {
       later(box, t, () => { s.classList.remove('wait'); s.classList.add('typing'); });
-      t += 950;
+      t += NEXT_DOTS;
       later(box, t, () => s.classList.remove('typing'));
-      t += 250;
+      t += 300;
     });
     later(box, t, () => release(box));
   }
 
-  // Ready to talk once Knox knows you: memory and recent chats loaded (or a moment passed).
+  // Knox talks once the screen can be seen (no loading screen or tour on top, the tab in
+  // front) and he knows you: memory and recent chats loaded (or a moment passed).
+  const stageClear = () => !document.body.classList.contains('app-auth-pending') && !document.body.classList.contains('kt-open') && document.visibilityState === 'visible';
   function advance() {
     const s = shown;
     if (!s || s.started) return;
+    clearTimeout(waitTimer);
+    if (!stageClear()) { s.clearAt = 0; waitTimer = setTimeout(advance, 250); return; }
+    s.clearAt ||= Date.now();
     const u = window.currentUser, waited = Date.now() - s.since;
     const ready = !u || waited > 4000 || ((mine() || memTried === u.uid) && (window._knoxRecentChats?.uid === u.uid || waited > 2500));
-    clearTimeout(waitTimer);
     if (!ready) { waitTimer = setTimeout(advance, 250); return; }
     s.started = true;
     waitTimer = setTimeout(() => {
       const box = document.getElementById('kmemSays');
-      if (shown !== s || !box) return;
-      const said = { msgs: script(s.learn) };
-      writeSaid(s.key, said);
-      render(box, said, s.learn, s.key, motion());
-    }, motion() ? Math.max(0, 750 - waited) : 0);
+      if (shown === s && box) render(box, script(s.learn), s.learn, motion());
+    }, motion() ? Math.max(0, FIRST_DOTS - (Date.now() - s.clearAt)) : 0);
   }
 
   function sayHi() {
     const box = document.getElementById('kmemSays'), ws = document.getElementById('welcomeScreen');
     if (!box || !ws) return;
     const u = window.currentUser, learn = !!window._learnModeActive;
-    const key = sayKey(u ? u.uid : 'guest', learn ? 'learn' : 'ask');
+    const key = (u ? u.uid : 'guest') + ':' + (learn ? 'learn' : 'ask');
     if (window._currentConversationId || ws.style.display === 'none') return;
     if (shown?.key === key) return advance(); // already here (or still typing)
     hideHello();
-    shown = { key, learn, since: Date.now(), started: false };
+    shown = { key, learn, since: Date.now(), clearAt: 0, started: false };
     box.hidden = false;
     box.classList.toggle('learn', learn);
     ws.classList.add('kmem-says-on');
-    const said = readSaid(key);
-    if (said?.msgs?.length) { shown.started = true; return render(box, said, learn, key, false); }
-    // First time this visit: Knox starts typing straight away and talks once he knows what to say.
+    // Knox starts typing straight away and talks once he knows what to say.
     box.innerHTML = frame('<div class="kmem-hello-bubble kmem-say typing">' + DOTS + '</div>');
     advance();
   }
@@ -491,5 +489,7 @@
   });
 
   window.knoxMemory = { load, name, greet, greeting, script, home, recent, remembered, section, get: mine };
+  // (started last: the home watcher uses Knox's hello state, declared above.)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
   if (window.currentUser) load(); else home();
 })();

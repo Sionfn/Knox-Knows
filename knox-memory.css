@@ -44,22 +44,24 @@
 /* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }
 
-/* Knox says hi: his avatar and a couple of messages, drawn like his answers (KNOX label,
-   outlined bubbles with a ledge), lined up with the ask box. */
-.kmem-hello { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 640px; margin: 6px auto 2px; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+/* Knox says hi: one column exactly as wide as the ask box (user: "it's not aligned"),
+   Knox's avatar and name on top, then his messages drawn like his answers (outlined
+   bubbles with a ledge), each as wide as the box. */
+.kmem-hello { display: block; width: 100%; max-width: 640px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
 .kmem-hello.sizing { overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
-.kmem-avatar { width: 40px; height: 40px; flex-shrink: 0; margin-top: 2px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
-.kmem-hello-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 5px; }
-.kmem-hello-label { margin-bottom: -2px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
+.kmem-hello-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; }
+.kmem-avatar { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 2px 0 var(--border); background: #1AB1F6; object-fit: cover; }
+.kmem-hello-body { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 5px; }
+.kmem-hello-label { font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--text-light); }
 .kmem-hello-bubble {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
   padding: 11px 15px; border-radius: 6px 20px 20px 20px; border: 2px solid var(--kmem-c);
   background: var(--surface); box-shadow: 0 4px 0 var(--kmem-edge); color: var(--text);
 }
 .kmem-hello.learn .kmem-hello-bubble { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
-.kmem-say { width: fit-content; max-width: 100%; animation: kmemIn .28s cubic-bezier(.2,.8,.2,1); }
-.kmem-say:has(.kmem-hello-chat) { width: 100%; }
+.kmem-say { animation: kmemIn .28s cubic-bezier(.2,.8,.2,1); }
+.kmem-say.typing { align-self: flex-start; } /* the dots: a small bubble that opens into the message */
 .kmem-say.wait { display: none; }
 .kmem-say.typing > :not(.kmem-dots), .kmem-say:not(.typing) > .kmem-dots { display: none; }
 .kmem-hello-text { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
@@ -79,7 +81,7 @@
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 html.knox-reduce-motion :is(.kmem-hello, .kmem-say) { animation: none; }
 html.knox-reduce-motion .kmem-hello.sizing { transition: none; }
-@media (max-width: 480px) { .kmem-avatar { width: 34px; height: 34px; } .kmem-hello-bubble { padding: 12px 13px; } }
+@media (max-width: 480px) { .kmem-hello-bubble { padding: 11px 13px; } }
 
 /* "Knox will remember: …" under an answer. */
 .kmem-chip {
