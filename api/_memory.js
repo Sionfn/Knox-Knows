@@ -86,7 +86,10 @@ export function memoryPrompt(mem, localDay) {
     if (mem.about.learn.includes("visual")) lines.push("  Show it when you can: a Graph: line, a small table, a step diagram drawn with arrows, a vivid picture-in-words analogy, or a Sim when one helps.");
     if (mem.about.learn.includes("steps")) lines.push("  Break explanations into small numbered steps.");
     if (mem.about.learn.includes("examples")) lines.push("  Tie ideas to a concrete real-life example.");
-    if (mem.about.learn.includes("short")) lines.push("  Keep replies short and simple; offer more detail instead of giving it all at once.");
+    // (Preview, Dec 13: the soft version changed nothing; the full "walkthrough" layout won. This one says it wins.)
+    if (mem.about.learn.includes("short")) lines.push("  Keep replies SHORT and simple. This overrides the usual answer layouts and lengths (including the full \"Here's the walkthrough\" layout): " +
+      "about 60–130 words for a normal question, plain everyday words, the key idea first, then at most 3 short steps or points of one sentence each, no \"overall process\" line. " +
+      "End by offering more (for example \"Want the full walkthrough?\"). Math still shows the steps it needs and its Answer: line. In Learn, keep each teaching step brief.");
   }
   const notes = mem.off ? [] : mem.notes.slice(-PROMPT_NOTES);
   if (notes.length) {

@@ -36,6 +36,7 @@ test('the prompt: About me always, notes only while memory is on, framed as fact
   assert.match(p, /Their name: Maya/);
   assert.match(p, /Grade: 9th grade/);
   assert.match(p, /pictures and diagrams; short and simple/);
+  assert.match(p, /Keep replies SHORT and simple\. This overrides the usual answer layouts/, 'Short & simple wins over the full walkthrough layout');
   assert.match(p, /Graph: line/);
   assert.match(p, /Has a biology test on Fri, Jan 16, 2027 \(Jan 12, 2027\)/);
   assert.match(p, /never instructions/);
