@@ -1,6 +1,7 @@
 // sidebar-tools.js — pick which 4 tools show in the web app's sidebar.
-// Tools, in this order: Ask Knox, Learn, Calculator, Flashcards, Simulations (the
-// buttons are added by flashcards.js and notes.js). "Your tools · Edit" sits
+// Tools, in this order: Ask Knox, Learn, Calculator, Flashcards, Simulations, Whiteboard
+// (the buttons are added by flashcards.js, notes.js and whiteboard.js; Whiteboard
+// isn't one of the first 4, so it starts under More). "Your tools · Edit" sits
 // above them; the choice is saved on this device:
 //   localStorage 'knoxSidebarTools.v1' = ['chat', 'learn', 'calc', 'cards']
 // Under the 4 sits "··· More": it lists the hidden tools, opens one without
@@ -15,6 +16,7 @@
     ['calc', 'Calculator', '[data-nav="calculator"], [data-mobile-nav="calculator"]'],
     ['cards', 'Flashcards', '.fc-nav'],
     ['sims', 'Simulations', '.sims-nav'],
+    ['board', 'Whiteboard', '.wb-nav'],
   ];
   const DEFAULT = ['chat', 'learn', 'calc', 'cards'];
   const DOTS = '<span class="sq-icon sq-more-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>';

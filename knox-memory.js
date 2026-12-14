@@ -109,6 +109,8 @@
       accent = dow === 0 ? 'Ready for Monday?' : dow === 5 || dow === 6 ? 'Studying tonight? Respect.'
         : learn ? 'What do you want to learn?' : pick(['What’s on tonight?', 'What are we tackling tonight?'], now);
     }
+    // Whiteboard (whiteboard.js): Knox teaches by drawing.
+    if (document.body.classList.contains('knox-board-mode')) accent = pick(['What should I draw for you?', 'What should we learn on the board?'], now);
     if (test && test.days === 0) accent = 'Test day. You’ve got this!';
     else if (test && test.days === 1) accent = 'Big test tomorrow?';
     // What Knox can say about the person, most important first (a test coming up, a
@@ -136,7 +138,9 @@
     const g = greeting();
     title.classList.add('kmem-hey');
     title.innerHTML = esc(g.title) + '<br><span class="welcome-accent">' + esc(g.accent) + '</span>';
-    if (subEl && window.currentUser) subEl.textContent = g.sub || (window._learnModeActive
+    if (subEl && window.currentUser) subEl.textContent = g.sub || (document.body.classList.contains('knox-board-mode')
+      ? 'Tell me what you want to learn, and I’ll teach it by drawing on the board, step by step.'
+      : window._learnModeActive
       ? 'I’ll guide you to the answer instead of just handing it over. Ask about anything you want to actually understand.'
       : 'Ask anything, snap a photo of your homework, or upload a file.');
   }
@@ -205,7 +209,21 @@
     'Parallel lines have so much in common. Shame they’ll never meet.',
     'Why was the equal sign so humble? It knew it wasn’t less than or greater than anyone.',
     'What do you call a fox who’s great at math? A calcu-fox. I’ll see myself out.',
+    'Why did the student eat his homework? The teacher said it was a piece of cake.',
+    'Why are fish so smart? They live in schools.',
+    'What did the triangle say to the circle? You’re pointless.',
+    'Why did the scarecrow win an award? He was outstanding in his field.',
+    'I was going to tell you a joke about pizza, but it’s a little cheesy.',
+    'Why don’t scientists trust atoms? They make up everything.',
+    'What’s a math teacher’s favorite place? Times Square.',
+    'Why did the music teacher need a ladder? To reach the high notes.',
+    'Why is the obtuse angle always upset? It’s never right.',
+    'What did the pencil say to the paper? I dot my i’s on you.',
+    'How does the ocean say hi? It waves.',
+    'Why did the student bring a ladder to school? She wanted to go to high school.',
   ];
+  // The jokes (not the facts): the first fun line is always one of these.
+  const isJoke = line => !/^Fun fact:/.test(line);
   // Little tips about what Knox can do.
   const TIPS = {
     ask: [
@@ -250,6 +268,8 @@
       out.push(...(about.length ? about : [(n ? 'Hey ' + n + '!' : 'Hey!') + ' Good to see you.']));
     }
     const fun = shuffle(FUN), tips = shuffle(TIPS[mode]);
+    const joke = fun.findIndex(isJoke); // a joke first (user, Dec 13: the jokes are the fun part)
+    if (joke > 0) fun.unshift(fun.splice(joke, 1)[0]);
     for (let i = 0; i < MORE && (fun.length || tips.length); i++) {
       const tipTurn = i % 5 === 1 || i % 5 === 4;
       out.push((tipTurn && tips.length) || !fun.length ? tips.shift() : fun.shift());

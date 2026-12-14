@@ -361,6 +361,9 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   assert.equal(g[0], 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.');
   assert.equal(g.at(-1), 'Okay, I’ll stop talking now. Ask me anything below!');
   extras(g, 1);
+  // The first fun line is a joke, not a fact (Dec 13), and there are plenty of jokes.
+  assert.ok(fun.filter(t => !/^Fun fact:/.test(t)).length >= 15);
+  for (let i = 0; i < 6; i++) assert.doesNotMatch(guest.lines(false)[1], /^Fun fact:/);
   const gl = guest.lines(true);
   assert.match(gl[0], /In Learn, I guide you step by step/);
   assert.match(gl.at(-1), /Tell me what you want to learn below!$/);

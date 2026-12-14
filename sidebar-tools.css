@@ -22,6 +22,8 @@ html[data-theme="dark"] .st-name small { color:#FFD45C; }
 .st-row[data-tool="cards"] .sq-icon, .st-row[data-go="cards"] .sq-icon { color:var(--green); background:var(--green-light); border-color:var(--green); }
 .st-row[data-tool="sims"] .sq-icon, .st-row[data-go="sims"] .sq-icon { color:#B98500; background:#FFF4CC; border-color:#F2B705; }
 html[data-theme="dark"] .st-row[data-tool="sims"] .sq-icon, html[data-theme="dark"] .st-row[data-go="sims"] .sq-icon { color:#FFD45C; background:rgba(242,183,5,.16); }
+.st-row[data-tool="board"] .sq-icon, .st-row[data-go="board"] .sq-icon { color:#D63B3B; background:#FFE6E6; border-color:var(--red); }
+html[data-theme="dark"] .st-row[data-tool="board"] .sq-icon, html[data-theme="dark"] .st-row[data-go="board"] .sq-icon { color:#FF8A8A; background:rgba(255,75,75,.16); }
 /* "··· More" under your 4: smaller and quieter than the tools above it. */
 .sq-more { display:flex; align-items:center; gap:10px; width:100%; padding:5px 12px; border:0; border-radius:10px; background:transparent; font:inherit; font-size:12.5px; font-weight:800; color:var(--text-light); cursor:pointer; text-align:left; transition:background .15s, color .15s; --c:var(--text-light); --cl:transparent; --ct:var(--text-light); }
 .sq-more[hidden] { display:none; }
@@ -34,6 +36,8 @@ html[data-theme="dark"] .st-row[data-tool="sims"] .sq-icon, html[data-theme="dar
 .sq-more[data-on="cards"] { --c:var(--green); --cl:var(--green-light); --ct:var(--green-dark); }
 .sq-more[data-on="calc"] { --c:var(--blue); --cl:var(--blue-light); --ct:var(--blue); }
 .sq-more[data-on="sims"] { --c:#F2B705; --cl:#FFF4CC; --ct:#8A6300; }
+.sq-more[data-on="board"] { --c:var(--red); --cl:#FFE6E6; --ct:#C62828; }
+html[data-theme="dark"] .sq-more[data-on="board"] { --cl:rgba(255,75,75,.16); --ct:#FF8A8A; }
 html[data-theme="dark"] .sq-more[data-on="cards"] { --ct:var(--green); }
 html[data-theme="dark"] .sq-more[data-on="sims"] { --cl:rgba(242,183,5,.16); --ct:#FFD45C; }
 .sq-more[data-on], .sq-more[data-on]:hover { color:var(--ct); background:color-mix(in srgb, var(--c) var(--nav-hl), transparent); }
@@ -46,6 +50,7 @@ body.app-sidebar-collapsed .sq-more { justify-content:center; gap:0; padding-lef
 .st-go[data-go="cards"] { --c:var(--green); --cd:var(--green-dark); }
 .st-go[data-go="calc"] { --c:var(--blue); --cd:var(--blue-dark); }
 .st-go[data-go="sims"] { --c:#F2B705; --cd:#B98500; }
+.st-go[data-go="board"] { --c:var(--red); --cd:#C62828; }
 .st-row.st-go[aria-current="true"] { border-color:var(--c); box-shadow:0 2px 0 var(--cd); }
 .st-open { font-size:11px; font-weight:900; color:var(--cd); }
 html[data-theme="dark"] .st-open { color:var(--c); }

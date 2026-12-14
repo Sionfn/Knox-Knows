@@ -43,7 +43,7 @@
     (function() {
       try {
         var v = new URLSearchParams(location.search).get('open');
-        if (v === 'learn' || v === 'calculator' || v === 'flashcards' || v === 'notes' || v === 'sims') {
+        if (v === 'learn' || v === 'board' || v === 'calculator' || v === 'flashcards' || v === 'notes' || v === 'sims') {
           var root = document.documentElement;
           root.classList.add('knox-restoring');
           setTimeout(function() { root.classList.remove('knox-restoring'); }, 5000);
@@ -2957,6 +2957,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
+<link rel="stylesheet" href="/whiteboard.css?v=1">
+<script src="/whiteboard.js?v=1" defer></script>
 <script src="/sims.js" defer></script>
 <script>
   // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
@@ -5672,6 +5674,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // Restore Learn mode if this was a guided-teaching session — otherwise
       // continuing the conversation would silently fall back to normal
       // direct-answer behavior, which would feel like a broken promise.
+      const boardLesson = convSnap.data().type === 'learn' && snaps.docs.some(m => /^Board:/m.test(m.data().answer || ''));
+      if (boardLesson) window._learnStyle = 'board'; else if (window._learnStyle === 'board') window._learnStyle = 'teach';
       window._learnModeActive = convSnap.exists() && convSnap.data().type === 'learn';
       document.body.classList.toggle('knox-learn-mode', !!window._learnModeActive); // purple Learn welcome
       // If a legacy Learn conversation is missing its saved learnSessionId,
@@ -7392,8 +7396,9 @@ if (_ci) {
   const phone = window.matchMedia?.('(max-width: 480px)');
   const set = () => {
     const learn = document.body.classList.contains('knox-learn-mode'), home = !ws || ws.style.display !== 'none';
-    const narrow = phone?.matches;
+    const narrow = phone?.matches, board = document.body.classList.contains('knox-board-mode');
     input.placeholder = learn ? (home ? (narrow ? 'Learn about…' : 'What do you want to learn?') : (narrow ? 'Answer or ask…' : 'Answer Knox or ask a question…')) : (narrow ? 'Ask Knox…' : 'Ask Knox anything...');
+    if (learn && home && board) input.placeholder = narrow ? 'Learn on the board…' : 'What should Knox draw and teach?'; // Whiteboard
   };
   new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   if (ws) new MutationObserver(set).observe(ws, { attributes: true, attributeFilter: ['style'] });
@@ -8042,7 +8047,7 @@ window.appHandleAsk = async function() {
         replaceThinking(thinkId,
           '<p style="font-weight:800;">🎓 ' + escHtml(data.error || 'This Learn session has ended.') + '</p>' +
           (q ? '<button type="button" class="learn-restart-btn" onclick="window.learnKeepGoing(this)" style="' + expiredBtn + 'background:var(--purple);color:#fff;">Keep going here' + (window._knoxBar ? '' : ' · 1 credit') + '</button>' : '') +
-          '<button type="button" class="learn-restart-btn" onclick="window.openLearnMode()" style="' + expiredBtn + 'background:var(--purple-light);color:var(--purple);">Start a new Learn chat</button>');
+          '<button type="button" class="learn-restart-btn" onclick="(document.body.classList.contains(\'knox-board-mode\') && window.openWhiteboard || window.openLearnMode)()" style="' + expiredBtn + 'background:var(--purple-light);color:var(--purple);">Start a new Learn chat</button>');
       } else {
         const errMsg = data.error || 'Something went wrong. Try again.';
         // Luna test path includes a `debug` field with the real OpenAI
@@ -8104,6 +8109,7 @@ window.appHandleAsk = async function() {
     const answerRow = replaceThinking(thinkId, html, data.isCasual ? '' : window.buildMessageActionsHtml(fbId, !!window.currentUser), '');
     // Knox saved a note from this message: "Knox will remember: …" with Undo (knox-memory.js).
     if (data.remembered && requestUid && window.currentUser?.uid === requestUid) window.knoxMemory?.remembered(answerRow, data.remembered);
+    if (requestLearnMode) window.knoxWhiteboard?.play(answerRow); // Whiteboard: Knox draws it live
 
     // Track conversation
     // Keep the document's text in the conversation so follow-up questions
@@ -8266,10 +8272,25 @@ function trailingLearnQuestion(body) {
   if (question.length < 4) return null;
   return { question, body: (text.slice(0, nl + 1) + lastLine.slice(0, cut)).trim() };
 }
+// Whiteboard (January): "Board: title", then "Say: …" / "Draw: …" lines (whiteboard.js).
+// Say and Draw only count after a Board line, so a lesson line like "Say: Bonjour" stays text.
+const LEARN_BOARD_LINE = /^\s*(board|say|draw)\s*:\s*(.*)$/i;
 function parseLearnExtras(text) {
-  const out = { clean: '', choices: [], progress: null, practice: null, lessonPlan: [], recap: '', watch: '', topic: '', keyIdea: '', graph: '', video: '', visual: '', question: '', assessment: '' };
+  const out = { clean: '', choices: [], progress: null, practice: null, lessonPlan: [], recap: '', watch: '', topic: '', keyIdea: '', graph: '', video: '', visual: '', question: '', assessment: '', board: null };
   const keep = [];
   for (const line of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const bl = LEARN_BOARD_LINE.exec(line.replace(/\*\*/g, ''));
+    if (bl && (out.board || bl[1].toLowerCase() === 'board')) {
+      const k = bl[1].toLowerCase(), v = bl[2].trim();
+      if (k === 'board') out.board = { title: v.slice(0, 60) || 'Whiteboard', steps: [] };
+      else if (k === 'say') { if (out.board.steps.length < 8) out.board.steps.push({ say: v.slice(0, 300), draw: [] }); }
+      else {
+        if (!out.board.steps.length) out.board.steps.push({ say: '', draw: [] });
+        const st = out.board.steps[out.board.steps.length - 1];
+        if (st.draw.length < 4) st.draw.push(v.slice(0, 160));
+      }
+      continue;
+    }
     const m = LEARN_MARKER.exec(line.replace(/\*\*/g, ''));
     if (!m) { keep.push(line); continue; }
     // The value comes from the real line, so **bold** inside it stays bold
@@ -8305,9 +8326,10 @@ function parseLearnExtras(text) {
   if (out.question) body = body.replace(/(?:\*\*)?\bYour turn(?:\*\*)?\s*:\s*(?:\*\*)?\s*$/i, '').trim();
   out.separateQuestion = !!out.question;
   out.clean = body;
+  if (out.board && !out.board.steps.length) out.board = null;
   return out;
 }
-window.knoxLearnClean = text => { const x = parseLearnExtras(String(text).replace(/^[ \t]*Sim:.*$/gim, '').replace(/(?:\n*(?:🌐 Searched the web|🔗 Links in this answer)\n(?:- \[[^\]\n]+\]\([^\s()]+\)\n?)+)+\s*$/, '')); return [x.clean, x.keyIdea ? 'Key idea: ' + x.keyIdea : '', x.separateQuestion ? x.question : '', x.graph ? 'Graph: ' + x.graph : '', x.recap ? 'What you learned: ' + x.recap : '', x.watch ? 'Watch out: ' + x.watch : ''].filter(Boolean).join('\n\n'); };
+window.knoxLearnClean = text => { const x = parseLearnExtras(String(text).replace(/^[ \t]*Sim:.*$/gim, '').replace(/(?:\n*(?:🌐 Searched the web|🔗 Links in this answer)\n(?:- \[[^\]\n]+\]\([^\s()]+\)\n?)+)+\s*$/, '')); return [x.clean, x.board ? window.knoxWhiteboard?.text(x.board) || '' : '', x.keyIdea ? 'Key idea: ' + x.keyIdea : '', x.separateQuestion ? x.question : '', x.graph ? 'Graph: ' + x.graph : '', x.recap ? 'What you learned: ' + x.recap : '', x.watch ? 'Watch out: ' + x.watch : ''].filter(Boolean).join('\n\n'); };
 const LEARN_HELP = {
   hint:    ['💡', 'Hint', 'Can I get a hint?'],
   stuck:   ['🤔', 'I’m stuck', 'I’m stuck — can you make this step smaller?'],
@@ -8385,14 +8407,19 @@ document.addEventListener('click', e => {
   window.KnoxCalc.graph(list);
 });
 
-// Teaching cards above the buttons: the key idea, a graph, a short video.
+// Teaching cards above the buttons: the whiteboard, the key idea, a graph.
 function learnTeachHtml(x) {
-  return (x.keyIdea ? '<div class="learn-key"><div class="learn-key-title">🧠 Key idea</div><p>' + formatInline(x.keyIdea) + '</p></div>' : '') +
+  return (x.board ? window.knoxWhiteboard?.html(x.board) || '' : '') +
+    (x.keyIdea ? '<div class="learn-key"><div class="learn-key-title">🧠 Key idea</div><p>' + formatInline(x.keyIdea) + '</p></div>' : '') +
     learnGraphHtml(x.graph) +
     (window.renderLearnVisual?.(x.visual) || '') +
-    (x.found ? videoCardHtml(x.found, true) : x.video ? '<a class="learn-video" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(x.video) + '" target="_blank" rel="noopener noreferrer">' +
-      '<span class="learn-video-play" aria-hidden="true">▶</span><span><b>Watch a short video</b><small>' + escHtml(x.video) + ' · YouTube</small></span></a>' : '') +
     (x.separateQuestion ? '<div class="learn-question" role="group" aria-label="Your turn"><div class="learn-question-title">Your turn</div><p>' + formatInline(x.question) + '</p></div>' : '');
+}
+
+// The lesson's video sits at the very bottom, under the answer buttons (user, Dec 13).
+function learnVideoHtml(x) {
+  return x.found ? videoCardHtml(x.found, true) : x.video ? '<a class="learn-video" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(x.video) + '" target="_blank" rel="noopener noreferrer">' +
+    '<span class="learn-video-play" aria-hidden="true">▶</span><span><b>Watch a short video</b><small>' + escHtml(x.video) + ' · YouTube</small></span></a>' : '';
 }
 
 function learnExtrasHtml(x, tone) {
@@ -8427,7 +8454,7 @@ window.settleLearnActions = settleLearnActions;
 document.addEventListener('click', e => {
   const b = e.target.closest('.learn-actions button');
   if (!b || b.disabled) return;
-  if (b.hasAttribute('data-learn-new')) { window.openLearnMode?.(); return; }
+  if (b.hasAttribute('data-learn-new')) { (document.body.classList.contains('knox-board-mode') && window.openWhiteboard || window.openLearnMode)?.(); return; }
   if (b.hasAttribute('data-learn-flash')) {
     const topic = b.getAttribute('data-learn-flash');
     if (window.flashcardsMake) window.flashcardsMake('Flashcards for what I just learned: ' + topic, true);
@@ -8660,7 +8687,7 @@ function renderAnswerHtml(text, kind = 'answer') {
   if (firstAnswer) html += answerBox(firstAnswer);
   return (kind === 'learn' ? learnHeadingHtml(text, learnX.progress, !!learnX.recap, learnX.practice, learnX.assessment) + learnPlanHtml(learnX) : '') +
     '<div class="knox-response-body">' + html + simCard + videoCard + '</div>' +
-    (kind === 'learn' ? learnTeachHtml(learnX) + learnExtrasHtml(learnX, learnTone(learnX.clean, learnX.assessment)) : '') + webSources;
+    (kind === 'learn' ? learnTeachHtml(learnX) + learnExtrasHtml(learnX, learnTone(learnX.clean, learnX.assessment)) + learnVideoHtml(learnX) : '') + webSources;
 }
 
 // ── Knox found a video (Jan 2027, api/_video.js): the answer has a line
@@ -8869,19 +8896,20 @@ if (window.knoxNativeApp) {
 // which would otherwise close it again) but before the loading screen lifts,
 // so the section is already showing when the page appears.
 const openTarget = new URLSearchParams(location.search).get('open');
-if (openTarget === 'calculator' || openTarget === 'learn' || openTarget === 'flashcards' || openTarget === 'notes' || openTarget === 'sims') {
+if (openTarget === 'calculator' || openTarget === 'learn' || openTarget === 'board' || openTarget === 'flashcards' || openTarget === 'notes' || openTarget === 'sims') {
   let restored = false;
   window.knoxRestoreSection = async function() {
     if (restored) return;
     restored = true;
     if (openTarget === 'calculator') window.openCalc?.();
-    else if (openTarget === 'learn') {
+    else if (openTarget === 'learn' || openTarget === 'board') {
       let resume;
+      const fresh = () => openTarget === 'board' ? (window.openWhiteboard ? window.openWhiteboard() : (window.__knoxOpenBoardWhenReady = true)) : window.openLearnMode?.();
       try { resume=JSON.parse(sessionStorage.getItem('knoxLearnResume')||'null'); } catch {}
       if(resume?.uid===window.currentUser?.uid && resume?.id && window.openConversation) {
-        window._learnStyle=resume.style==='quiz'?'quiz':'teach';
-        if (!(await window.openConversation(resume.id))) window.openLearnMode?.();
-      } else window.openLearnMode?.();
+        window._learnStyle=resume.style==='quiz'?'quiz':resume.style==='board'?'board':'teach';
+        if (!(await window.openConversation(resume.id))) fresh();
+      } else fresh();
     }
     else if (openTarget === 'notes') { if (window.openNotes) window.openNotes(); else window.__knoxOpenNotesWhenReady = true; }
     else if (openTarget === 'sims') { if (window.openSims) window.openSims(); else window.__knoxOpenSimsWhenReady = true; }
@@ -8935,13 +8963,14 @@ window.addEventListener('pagehide', () => {
 (function syncSectionToUrl() {
   const nav = document.querySelector('.sidebar-body .sidebar-quicknav');
   const calc = $('calcModal');
-  const SECTIONS = ['', 'learn', 'calculator', 'flashcards', 'sims'];
+  const SECTIONS = ['', 'learn', 'board', 'calculator', 'flashcards', 'sims'];
   let fromHistory = false; // true while Back/Forward is reopening a section
   const current = () => {
     if (document.body.classList.contains('knox-flashcards')) return 'flashcards';
     if (document.body.classList.contains('knox-notes')) return 'notes';
     if (document.body.classList.contains('knox-sims')) return 'sims';
     if (calc?.classList.contains('open')) return 'calculator';
+    if (document.body.classList.contains('knox-board-mode')) return 'board'; // Whiteboard (whiteboard.js)
     return nav?.querySelector('.sidebar-nav-active')?.dataset.nav === 'learn' ? 'learn' : '';
   };
   const inUrl = () => new URL(location.href).searchParams.get('open') || '';
@@ -8996,11 +9025,11 @@ window.addEventListener('pagehide', () => {
       else if (want === 'flashcards') await (window.openBinder ? window.openBinder('flashcards') : window.openFlashcards?.());
       else if (want === 'sims') await window.openSims?.();
       else if (await leavePanels()) {
-        const learn = want === 'learn', conv = e.state?.conv;
-        const fresh = () => learn ? window.openLearnMode?.() : window.appStartNewChat?.();
+        const board = want === 'board', learn = want === 'learn' || board, conv = e.state?.conv;
+        const fresh = () => board ? window.openWhiteboard?.() : learn ? window.openLearnMode?.() : window.appStartNewChat?.();
         if (conv && conv !== window._currentConversationId && window.currentUser) { if (!(await window.openConversation?.(conv))) fresh(); }
-        else if (!!window._learnModeActive !== learn) fresh();
-        else highlight(learn ? 'learn' : 'chat'); // same chat, only a panel was closed
+        else if (!!window._learnModeActive !== learn || document.body.classList.contains('knox-board-mode') !== board) fresh();
+        else highlight(board ? 'board' : learn ? 'learn' : 'chat'); // same chat, only a panel was closed
       }
     } finally {
       setTimeout(() => { fromHistory = false; sync(); }, 0);
