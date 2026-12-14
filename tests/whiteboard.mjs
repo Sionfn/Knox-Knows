@@ -269,10 +269,12 @@ test('the page: Whiteboard is under More, asks with board: true, saves its own c
   // glows, gradients or bobbing.
   assert.match(css, /\.msg-knox-bubble:has\(> \.wbx\)[^{]*\{ --knox-stripe:var\(--red\); --knox-ledge:#C62828; \}/);
   assert.match(css, /body\.knox-board-mode \.msg-user-bubble \{ background:var\(--red\);/);
-  assert.match(css, /body\.knox-board-mode #welcomeScreen > :not\(#wbHome\) \{ display:none !important; \}/);
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/Patrick|msg-knox-avatar|msg-knox-label|gradient|text-shadow|glow|wbh-note|wbh-tray|learnModeBar|knox-learn-mode/i.test(rules));
+  assert.ok(!/Patrick|msg-knox-avatar|msg-knox-label|gradient|text-shadow|glow|wbh-|wbHome|learnModeBar|knox-learn-mode/i.test(rules));
   assert.ok(!/Patrick|fonts\.googleapis|wbd-think/.test(wb));
-  assert.match(wb, /<h1 class="wbh-title">What should I<br><span class="wbh-accent">draw today\?<\/span><\/h1>/);
+  // Its home screen is Ask Knox's and Learn's (user, Dec 14): no page of its own, no topic cards.
+  assert.ok(!/wbHome|homeHtml|IDEAS|data-idea/.test(wb));
+  assert.match(wb, /'\.welcome-title': 'What should I<br><span class="welcome-accent">draw today\?<\/span>'/);
+  assert.match(wb, /if \(next && !window\._currentConversationId\) window\.knoxMemory\?\.home\(\);/);
   assert.match(app, /if \(window\._boardModeActive && !window\._learnModeActive\) return \[\['pencil', 'Planning the board…'\]/);
 });

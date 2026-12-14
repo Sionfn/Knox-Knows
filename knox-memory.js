@@ -1,9 +1,9 @@
 // knox-memory.js — Knox remembers you (January 2027; the server side is api/_memory.js).
 //
-//  - "Hey Maya!" on the Ask Knox and Learn home screens (About me name, else the
-//    first name on the account).
+//  - "Hey Maya!" on the Ask Knox, Learn and Whiteboard home screens (About me name,
+//    else the first name on the account).
 //  - Knox says hi on the home screen, one message at a time, and a "Pick up" button
-//    for the newest Ask Knox / Learn chat from the last week (window._knoxRecentChats,
+//    for the newest chat of that kind from the last week (window._knoxRecentChats,
 //    filled by History).
 //  - "Knox will remember: …" under an answer when Knox saved a note, with Undo.
 //  - Account & Plan → Knox memory: About me (name, grade, how I learn best), the
@@ -87,27 +87,31 @@
   const streak = () => Number(document.getElementById('streakCount')?.textContent) || 0;
   // One of a few ways to say it, the same all through this part of the day (not a new one on every click).
   const pick = (list, now) => list[(now.getDate() * 7 + Math.floor(now.getHours() / 6)) % list.length];
+  // Which home screen this is: Ask Knox, Learn, or Whiteboard (whiteboard.js, Jan 2027).
+  // (true / false still mean Learn / Ask Knox.)
+  const modeNow = () => (window._learnModeActive ? 'learn' : window._boardModeActive ? 'board' : 'ask');
+  const asMode = m => (m === true ? 'learn' : m === false ? 'ask' : m || modeNow());
 
   function greeting(now = new Date()) {
-    const n = name(), learn = !!window._learnModeActive, signedIn = !!window.currentUser;
+    const n = name(), mode = modeNow(), learn = mode === 'learn', board = mode === 'board', signedIn = !!window.currentUser;
     const h = now.getHours(), dow = now.getDay(), you = n ? ', ' + n : '';
     const weekend = dow === 0 || dow === 6;
     const test = signedIn ? upcomingTest(now) : null;
     let title, accent;
-    if (now.getMonth() === 0 && now.getDate() === 1) { title = 'Happy New Year' + you + '!'; accent = learn ? 'Learn something new?' : 'Fresh year, fresh start.'; }
-    else if (h >= 22 || h < 5) { title = 'Up late' + you + '?'; accent = learn ? pick(['One quick lesson?', 'Let’s learn it fast.'], now) : pick(['Let’s knock it out.', 'Let’s get it done.'], now); }
+    if (now.getMonth() === 0 && now.getDate() === 1) { title = 'Happy New Year' + you + '!'; accent = learn ? 'Learn something new?' : board ? 'Let’s draw something new.' : 'Fresh year, fresh start.'; }
+    else if (h >= 22 || h < 5) { title = 'Up late' + you + '?'; accent = learn ? pick(['One quick lesson?', 'Let’s learn it fast.'], now) : board ? pick(['One quick drawing?', 'Let’s draw it out.'], now) : pick(['Let’s knock it out.', 'Let’s get it done.'], now); }
     else if (h < 12) {
       title = (dow === 5 ? 'Happy Friday' : weekend ? 'Happy ' + DAYS[dow] : 'Good morning') + you;
       accent = dow === 1 ? 'New week, fresh start.' : weekend ? 'Weekend study session?' : dow === 5 ? 'Let’s finish the week strong.'
-        : learn ? 'What should we learn first?' : pick(['What’s first today?', 'What are we tackling today?'], now);
+        : learn ? 'What should we learn first?' : board ? 'What should I draw first?' : pick(['What’s first today?', 'What are we tackling today?'], now);
     } else if (h < 17) {
       title = (weekend ? 'Happy ' + DAYS[dow] : 'Good afternoon') + you;
       accent = weekend ? 'Weekend study session?' : dow === 5 ? 'Happy Friday! What’s up?'
-        : learn ? 'What do you want to learn?' : pick(['Homework time?', 'What are we tackling today?'], now);
+        : learn ? 'What do you want to learn?' : board ? 'What should I draw today?' : pick(['Homework time?', 'What are we tackling today?'], now);
     } else {
       title = 'Good evening' + you;
       accent = dow === 0 ? 'Ready for Monday?' : dow === 5 || dow === 6 ? 'Studying tonight? Respect.'
-        : learn ? 'What do you want to learn?' : pick(['What’s on tonight?', 'What are we tackling tonight?'], now);
+        : learn ? 'What do you want to learn?' : board ? 'What should I draw tonight?' : pick(['What’s on tonight?', 'What are we tackling tonight?'], now);
     }
     if (test && test.days === 0) accent = 'Test day. You’ve got this!';
     else if (test && test.days === 1) accent = 'Big test tomorrow?';
@@ -136,8 +140,10 @@
     const g = greeting();
     title.classList.add('kmem-hey');
     title.innerHTML = esc(g.title) + '<br><span class="welcome-accent">' + esc(g.accent) + '</span>';
-    if (subEl && window.currentUser) subEl.textContent = g.sub || (window._learnModeActive
+    const mode = modeNow();
+    if (subEl && window.currentUser) subEl.textContent = g.sub || (mode === 'learn'
       ? 'I’ll guide you to the answer instead of just handing it over. Ask about anything you want to actually understand.'
+      : mode === 'board' ? 'Ask about anything. I’ll draw it out step by step and explain each part as I go.'
       : 'Ask anything, snap a photo of your homework, or upload a file.');
   }
   // A new part of the day while the page stays open: the greeting follows.
@@ -178,7 +184,7 @@
 
   // ── Knox says hi (user, Dec 13: "the 3 dots and Knox starts talking… or something
   // funny"; "too many messages"; "I don't wanna think about this again").
-  // Every time an Ask Knox or Learn home screen appears, Knox (drawn like his real
+  // Every time an Ask Knox, Learn or Whiteboard home screen appears, Knox (drawn like his real
   // answers) types one message at a time in a single bubble: first something about you
   // (a test coming up, your streak, how you learn) or a hello, then fun facts, jokes and
   // tips, about one every 10 seconds, then a last line and he rests. The space for the
@@ -235,9 +241,24 @@
       'Tip: snap a photo of a worksheet and we’ll work through it together.',
       'Tip: ask me to explain it another way if it doesn’t click.',
     ],
+    // Whiteboard has no topic cards (like Ask Knox and Learn), so some tips are things to ask.
+    board: [
+      'Tip: tap Next when you’re ready, or turn on Auto and I’ll keep going.',
+      'Tip: circle any part of the board you’re stuck on, and I’ll explain just that part.',
+      'Tip: snap a photo of a problem and I’ll solve it on the board.',
+      'Tip: save any board as a PDF to study from later.',
+      'Try asking me: how does a volcano erupt?',
+      'Try asking me: draw a plant cell and label it.',
+      'Try asking me: solve 3x − 7 = 11.',
+      'Try asking me: why does the Moon have phases?',
+      'Try asking me: how does the heart pump blood?',
+      'Try asking me: why did World War 1 start?',
+    ],
   };
-  const GUEST_HI = { ask: 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.', learn: 'Hi, I’m Knox! In Learn, I guide you step by step so you really get it.' };
-  const LAST = { ask: 'Okay, I’ll stop talking now. Ask me anything below!', learn: 'Okay, I’ll stop talking now. Tell me what you want to learn below!' };
+  const GUEST_HI = { ask: 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.', learn: 'Hi, I’m Knox! In Learn, I guide you step by step so you really get it.',
+    board: 'Hi, I’m Knox! Ask me anything and I’ll draw it out on the board, step by step.' };
+  const LAST = { ask: 'Okay, I’ll stop talking now. Ask me anything below!', learn: 'Okay, I’ll stop talking now. Tell me what you want to learn below!',
+    board: 'Okay, I’ll stop talking now. Tell me what to draw below!' };
   const DOTS = '<div class="thinking-row kmem-dots" aria-hidden="true"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>';
   const HISTORY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
   const CLOSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -246,7 +267,7 @@
   const FIRST_DOTS = 1200, NEXT_DOTS = 1200, HOLD = 8500, FADE = 300, MORE = 7;
   const PAGE_AT = Date.now();
   const visited = new Set(); // chats opened on this page load: no "Pick up" for a chat you were just in
-  let shown = null; // what's on screen: { key, learn, since, clearAt, started, lines, at }
+  let shown = null; // what's on screen: { key, mode, since, clearAt, started, lines, at }
   let waitTimer = 0;
 
   function shuffle(list) {
@@ -256,8 +277,8 @@
   }
   // Everything Knox will say this time, in order: about you (or hello), then fun facts,
   // jokes and tips mixed (fun, tip, fun, fun, tip…; no repeats), then a last line.
-  function lines(learn = !!window._learnModeActive) {
-    const mode = learn ? 'learn' : 'ask', out = [];
+  function lines(which) {
+    const mode = asMode(which), out = [];
     if (!window.currentUser) out.push(GUEST_HI[mode]);
     else {
       const about = greeting().about, n = name();
@@ -274,13 +295,14 @@
     return out;
   }
 
-  // The chat to pick up: your newest Ask Knox (or Learn) chat from the last week, unless
-  // you were just in it (this visit) or hid it with ×.
+  // The chat to pick up: your newest Ask Knox (or Learn, or Whiteboard) chat from the last
+  // week, unless you were just in it (this visit) or hid it with ×.
   const hiddenKey = uid => 'knox-pickup-hidden:' + uid;
-  function pickup(learn = !!window._learnModeActive) {
-    const u = window.currentUser, chats = window._knoxRecentChats;
+  const kindOf = c => (c.type === 'learn' ? 'learn' : c.type === 'board' ? 'board' : 'ask');
+  function pickup(which) {
+    const u = window.currentUser, chats = window._knoxRecentChats, mode = asMode(which);
     if (!u || !chats || chats.uid !== u.uid) return null;
-    const c = chats.list.find(x => (x.type === 'learn') === learn && !x.deleting && x.at);
+    const c = chats.list.find(x => kindOf(x) === mode && !x.deleting && x.at);
     if (!c || Date.now() - c.at > WEEK || c.at > PAGE_AT || visited.has(c.id)) return null;
     try { if (localStorage.getItem(hiddenKey(u.uid)) === c.id) return null; } catch (e) {}
     return { id: c.id, title: chatTitle(c.title), at: c.at };
@@ -291,12 +313,13 @@
   function showPick(animate) {
     const el = document.getElementById('kmemPick');
     if (!el) return;
-    const s = shown, c = s ? pickup(s.learn) : null;
+    const s = shown, c = s ? pickup(s.mode) : null;
     const same = c && !el.hidden && el.dataset.id === c.id && !el.classList.contains('closed');
     if (same) return;
     if (!c) return closePick(el, animate);
     el.dataset.id = c.id;
-    el.classList.toggle('learn', s.learn);
+    el.classList.toggle('learn', s.mode === 'learn');
+    el.classList.toggle('board', s.mode === 'board');
     el.innerHTML = '<div class="kmem-pick-in"><div class="kmem-pick-pill"><button type="button" class="kmem-pick-go">' +
       '<span class="kmem-pick-ic">' + HISTORY + '</span><span class="kmem-pick-lead">Pick up</span>' +
       '<b class="kmem-pick-title"></b><span class="kmem-pick-when">' + ago(c.at) + '</span>' + ARROW + '</button>' +
@@ -336,8 +359,8 @@
   // which lines up with the ask box (the avatar hangs to the left when there's room).
   // The sizer is an invisible copy of the bubble holding every line he might say, on top
   // of each other: it keeps the space as tall as the longest one, at any width.
-  function frame(learn) {
-    const mode = learn ? 'learn' : 'ask', all = [...new Set([GUEST_HI[mode], LAST[mode], ...FUN, ...TIPS[mode]])];
+  function frame(mode) {
+    const all = [...new Set([GUEST_HI[mode], LAST[mode], ...FUN, ...TIPS[mode]])];
     return '<div class="kmem-hello-body"><div class="kmem-hello-label">' +
       '<span class="kmem-avatar"><img src="/knox-logo-square.jpg" alt="" onerror="this.style.display=\'none\'"></span>Knox</div>' +
       '<div class="kmem-stage"><div class="kmem-hello-bubble kmem-sizer" aria-hidden="true">' +
@@ -386,7 +409,7 @@
   }
   // Knox starts talking (his dots have been showing since the home screen appeared).
   function talk(box, s) {
-    s.lines = lines(s.learn);
+    s.lines = lines(s.mode);
     s.at = 0;
     sizeFor(box, s.lines);
     if (s.quiet || !motion()) s.lines = [s.lines[0]];
@@ -424,14 +447,15 @@
   function sayHi() {
     const box = document.getElementById('kmemSays'), ws = document.getElementById('welcomeScreen');
     if (!box || !ws) return;
-    const u = window.currentUser, learn = !!window._learnModeActive;
-    const key = (u ? u.uid : 'guest') + ':' + (learn ? 'learn' : 'ask');
+    const u = window.currentUser, mode = modeNow();
+    const key = (u ? u.uid : 'guest') + ':' + mode;
     if (window._currentConversationId || ws.style.display === 'none') return;
     if (shown?.key === key) { showPick(stageClear()); return advance(); } // already here (or still typing)
     hideHello();
-    shown = { key, learn, since: Date.now(), clearAt: 0, started: false };
+    shown = { key, mode, since: Date.now(), clearAt: 0, started: false };
     box.hidden = false;
-    box.classList.toggle('learn', learn);
+    box.classList.toggle('learn', mode === 'learn');
+    box.classList.toggle('board', mode === 'board');
     ws.classList.add('kmem-says-on');
     if (!box._watched) { // reading Knox's message (mouse over it) pauses him
       box._watched = true;
@@ -439,7 +463,7 @@
       box.addEventListener('pointerleave', () => { box._hover = false; });
     }
     // Knox starts typing straight away and talks once he knows what to say.
-    box.innerHTML = frame(learn);
+    box.innerHTML = frame(mode);
     fitAvatar();
     showPick(false); // "Pick up" is there from the start (if the chats are known already)
     advance();

@@ -954,63 +954,25 @@
       '<span class="thinking-note" role="status">' + ki('pencil') + '<span>Planning the board…</span></span></div>';
   }
 
-  // ── Whiteboard mode: its own home screen (the Knox page pattern), and Knox draws every answer ──
-  const IDEAS = [
-    ['Plant cells', 'Draw a plant cell and label it', 'leaf'], ['Solving equations', 'Solve 3x − 7 = 11', 'math'], ['Pythagoras', 'What is the Pythagorean theorem?', 'math'],
-    ['World War 1', 'Why did World War 1 start?', 'columns'], ['Volcanoes', 'How does a volcano erupt?', 'globe'], ['Circles', 'How do I find the area of a circle?', 'math'],
-    ['The water cycle', 'How does the water cycle work?', 'globe'], ['Moon phases', 'Why does the Moon have phases?', 'rocket'], ['Fractions', 'How do I add 2/3 + 1/4?', 'math'],
-    ['Laws', 'How does a bill become a law?', 'columns'], ['Food webs', 'What is a food web?', 'leaf'], ['Circuits', 'How does a simple circuit work?', 'bulb'],
-    ['Story plot', 'What are the parts of a story’s plot?', 'book'], ['Seasons', 'What causes the seasons?', 'globe'], ['Graphing lines', 'How do I graph y = 2x + 1?', 'chart'],
-    ['Earth’s layers', 'Draw the layers of the Earth', 'globe'], ['Photosynthesis', 'How do plants make food?', 'leaf'], ['Forces', 'Why does a box slow down when I push it?', 'bulb'],
-    ['The heart', 'How does the heart pump blood?', 'heart'], ['Atoms', 'Draw an atom and label its parts', 'flask'],
-  ];
-  const FLAVORS = ['orange', 'green', 'blue', 'purple'];
-  function homeHtml() {
-    const pool = IDEAS.slice().sort(() => Math.random() - 0.5), maths = pool.filter(x => x[2] === 'math' || x[2] === 'chart');
-    const picks = [maths[0], ...pool.filter(x => x !== maths[0] && x[2] !== 'math' && x[2] !== 'chart').slice(0, 3)];
-    return '<div class="wbh-badge">' + I.board + 'Whiteboard</div>' +
-      '<h1 class="wbh-title">What should I<br><span class="wbh-accent">draw today?</span></h1>' +
-      '<p class="wbh-sub">Ask about anything. Knox draws it out step by step and explains each part as he goes.</p>' +
-      '<div class="wbh-ideas">' + picks.map((p, i) => '<button type="button" class="wbh-idea" data-flavor="' + FLAVORS[i] + '" data-idea="' + esc(p[1]) + '">' +
-        '<span class="wbh-ic">' + ki(p[2]) + '</span><span class="wbh-txt"><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span></button>').join('') + '</div>' +
-      '<div class="wbh-recent" hidden><div class="wbh-recent-h">Your boards</div><div class="wbh-recent-list"></div></div>';
-  }
-  function recent() {
-    const box = document.querySelector('#wbHome .wbh-recent'); if (!box) return;
-    const rows = [...document.querySelectorAll('#sidebarHistoryList .sidebar-history-item.shi-board[data-conversation-id]')].slice(0, 3);
-    box.hidden = !rows.length || !window.currentUser;
-    const list = box.querySelector('.wbh-recent-list'); list.innerHTML = '';
-    rows.forEach(r => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'wbh-old'; b.dataset.conv = r.dataset.conversationId;
-      b.innerHTML = I.board + '<span></span>';
-      b.querySelector('span').textContent = r.querySelector('.shi-text')?.textContent || 'Whiteboard'; // textContent → no XSS
-      list.append(b);
-    });
-  }
-  function home() {
-    const ws = document.getElementById('welcomeScreen'); if (!ws) return;
-    let h = document.getElementById('wbHome');
-    if (!h) {
-      h = document.createElement('div'); h.id = 'wbHome'; h.className = 'wbh';
-      ws.prepend(h);
-      h.addEventListener('click', e => {
-        const idea = e.target.closest('[data-idea]');
-        if (idea) { window.appSetQuestion?.(idea.dataset.idea); window.appHandleAsk?.(); return; }
-        const old = e.target.closest('[data-conv]');
-        if (old) window.openConversation?.(old.dataset.conv);
-      });
-    }
-    h.innerHTML = homeHtml();
-    recent(); setTimeout(recent, 1500);
-  }
-  let on = false;
+  // ── Whiteboard mode: Knox draws every answer. Its home screen is the same one as Ask Knox
+  // and Learn (user, Dec 14): the greeting, Knox saying hi with Whiteboard tips and things to
+  // ask, and "Pick up" for your newest Whiteboard chat (knox-memory.js), in Whiteboard red. ──
+  const WELCOME = {
+    '.welcome-badge': I.board.replace('<svg ', '<svg class="bdg-ic wb-bdg" ') + 'Whiteboard',
+    '.welcome-title': 'What should I<br><span class="welcome-accent">draw today?</span>',
+    '.welcome-sub': 'Ask about anything. I’ll draw it out step by step and explain each part as I go.',
+  };
+  let on = false, saved = null;
   function mode(next) {
     next = !!next;
     window._boardModeActive = next;
     document.body.classList.toggle('knox-board-mode', next);
-    if (next && !on) home();
+    const els = Object.keys(WELCOME).map(q => document.querySelector('#welcomeScreen ' + q));
+    if (next && !on) { saved = els.map(el => el?.innerHTML); els.forEach((el, i) => { if (el) el.innerHTML = Object.values(WELCOME)[i]; }); }
+    // Leaving: put back what was there, unless Ask Knox or Learn already put in their own.
+    else if (!next && on && saved && els[0]?.querySelector('.wb-bdg')) els.forEach((el, i) => { if (el && saved[i] != null) el.innerHTML = saved[i]; });
     on = next;
+    if (next && !window._currentConversationId) window.knoxMemory?.home(); // "Hey Maya!" + Whiteboard's own hello
   }
   window.openWhiteboard = function () {
     window.appStartNewChat?.(); // a fresh chat (it leaves any other mode)

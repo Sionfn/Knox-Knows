@@ -287,9 +287,9 @@ function askRequest(body, ip = '192.0.2.1') {
 
 // knox-memory.js in a pretend browser: the greeting at a given moment.
 async function greeter(opts) { return (await memoryPage(opts)).knoxMemory.greeting; }
-async function memoryPage({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken: async () => 't' }, memory = null, learn = false, streak = 0, chats = null } = {}) {
+async function memoryPage({ user = { uid: 'u1', displayName: 'Maya Lee', getIdToken: async () => 't' }, memory = null, learn = false, board = false, streak = 0, chats = null } = {}) {
   const el = () => null;
-  const win = { currentUser: user, _learnModeActive: learn, _knoxRecentChats: chats, KI: null, addEventListener() {}, dispatchEvent() {}, setInterval() {}, requestAnimationFrame: f => f(),
+  const win = { currentUser: user, _learnModeActive: learn, _boardModeActive: board, _knoxRecentChats: chats, KI: null, addEventListener() {}, dispatchEvent() {}, setInterval() {}, requestAnimationFrame: f => f(),
     sessionStorage: { getItem: () => null, setItem() {} }, CustomEvent: class {}, MutationObserver: class { observe() {} },
     fetch: async () => ({ ok: true, json: async () => ({ memory: memory || { about: { name: '', grade: '', learn: [] }, notes: [], off: false } }) }) };
   win.document = { readyState: 'complete', getElementById: id => id === 'streakCount' ? { textContent: String(streak) } : null, querySelector: el,
@@ -399,4 +399,46 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   assert.match(css, /\.kmem-pick-in \{ display: flex; justify-content: center;/, '"Pick up" sits in the middle');
   assert.match(src, /showPick\(false\); \/\/ "Pick up" is there from the start/, '"Pick up" doesn’t wait for Knox’s first line');
   assert.match(src, /el\.classList\.replace\('leaving', 'typing'\)/, 'one steady card: only the words change');
+});
+
+test('Whiteboard has the same home screen as Ask Knox and Learn, with its own lines and its own "Pick up"', async () => {
+  const src = readFileSync('knox-memory.js', 'utf8');
+  const quoted = re => [...src.match(re)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const fun = quoted(/const FUN = \[([\s\S]*?)\];/), tips = quoted(/const TIPS = \{([\s\S]*?)\};/);
+  const boardTips = quoted(/board: \[([\s\S]*?)\]/);
+  assert.ok(boardTips.length >= 8 && boardTips.some(t => /^Try asking me:/.test(t)), 'no topic cards, so some tips are things to ask');
+  // The greeting: the same title, a drawing line under it (the shared ones stay shared).
+  const board = await greeter({ board: true });
+  assert.equal(board(at(2027, 1, 13, 14)).title, 'Good afternoon, Maya');
+  assert.equal(board(at(2027, 1, 13, 14)).accent, 'What should I draw today?');
+  assert.equal(board(at(2027, 1, 13, 9)).accent, 'What should I draw first?');
+  assert.equal(board(at(2027, 1, 13, 19)).accent, 'What should I draw tonight?');
+  assert.match(board(at(2027, 1, 13, 23)).accent, /draw/i);
+  assert.equal(board(at(2027, 1, 18, 8)).accent, 'New week, fresh start.');
+  // Knox's hello in Whiteboard: its own first and last lines, Whiteboard tips only.
+  const guest = (await memoryPage({ user: null, board: true })).knoxMemory;
+  const g = guest.lines();
+  assert.equal(g[0], 'Hi, I’m Knox! Ask me anything and I’ll draw it out on the board, step by step.');
+  assert.equal(g.at(-1), 'Okay, I’ll stop talking now. Tell me what to draw below!');
+  const mid = g.slice(1, -1);
+  assert.ok(mid.every(t => fun.includes(t) || boardTips.includes(t)) && mid.some(t => boardTips.includes(t)));
+  // Learn and Ask Knox say just what they did before.
+  const learnLines = guest.lines(true), askLines = guest.lines(false);
+  assert.match(learnLines[0], /In Learn, I guide you step by step/);
+  assert.equal(askLines[0], 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.');
+  for (const t of [...learnLines, ...askLines]) assert.ok(!boardTips.includes(t), t);
+  assert.ok(tips.slice(0, 9).every(t => !boardTips.includes(t)));
+  // "Pick up": Whiteboard picks up Whiteboard chats; Ask Knox doesn't offer one any more.
+  const now = Date.now(), boardChat = { id: 'b1', title: 'What is the Pythagorean theorem?', type: 'board', at: now - 36e5 };
+  const chat = { id: 'c1', title: 'Balancing equations', type: 'chat', at: now - 864e5 }, learnChat = { id: 'l1', title: 'Fractions', type: 'learn', at: now - 2 * 864e5 };
+  const page = (await memoryPage({ chats: { uid: 'u1', list: [boardChat, chat, learnChat] } })).knoxMemory;
+  assert.equal(page.pickup('board').id, 'b1');
+  assert.equal(page.pickup(false).id, 'c1', 'Ask Knox skips the newer Whiteboard chat');
+  assert.equal(page.pickup(true).id, 'l1');
+  assert.equal((await memoryPage({ board: true, chats: { uid: 'u1', list: [chat, learnChat] } })).knoxMemory.pickup(), null, 'no Whiteboard chat: nothing to pick up');
+  // Whiteboard red, like Learn's purple.
+  const css = readFileSync('whiteboard.css', 'utf8');
+  assert.match(css, /\.kmem-hello\.board \.kmem-hello-bubble, \.kmem-pick\.board \.kmem-pick-pill \{ --kmem-c:var\(--red\); --kmem-edge:#C62828; \}/);
+  assert.match(css, /body\.knox-board-mode \.welcome-accent \{ color:var\(--red\) !important; \}/);
+  assert.match(src, /box\.classList\.toggle\('board', mode === 'board'\);/);
 });
