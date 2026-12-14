@@ -958,7 +958,7 @@
   // and Learn (user, Dec 14): the greeting, Knox saying hi with Whiteboard tips and things to
   // ask, and "Pick up" for your newest Whiteboard chat (knox-memory.js), in Whiteboard red. ──
   const WELCOME = {
-    '.welcome-badge': I.board.replace('<svg ', '<svg class="bdg-ic wb-bdg" ') + 'Whiteboard',
+    '.welcome-badge': I.board.replace('<svg ', '<svg class="bdg-ic wb-bdg" ') + 'Knox Whiteboard', // like Knox Calculator, Knox Flashcards
     '.welcome-title': 'What should I<br><span class="welcome-accent">draw today?</span>',
     '.welcome-sub': 'Ask about anything. I’ll draw it out step by step and explain each part as I go.',
   };

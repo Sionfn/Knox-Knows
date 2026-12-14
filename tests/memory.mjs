@@ -198,7 +198,10 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(js, /c\.at > PAGE_AT \|\| visited\.has\(c\.id\)/, 'no Pick up for a chat you were just in');
   assert.ok(js.indexOf("else watchHome();") > js.indexOf('let shown = null'), 'the home watcher starts after Knox’s state exists');
   assert.match(js, /e\.target\?\.id === 'appChatInput'\) finishNow\(\)/, 'typing skips to the end');
-  assert.match(homeCss0(), /#welcomeScreen\.kmem-says-on :is\(\.welcome-badge, \.welcome-sub\) \{ display: none; \}/);
+  // The pill and the line under the greeting show, like every other tab (user, Dec 14), and
+  // that line says what the mode does (what Knox knows about you is in his bubble).
+  assert.ok(!/kmem-says-on[^{]*welcome-badge|kmem-says-on[^{]*welcome-sub/.test(homeCss0()));
+  assert.match(js, /if \(subEl && window\.currentUser\) subEl\.textContent = mode === 'learn'/);
   const homeCss = readFileSync('knox-memory.css', 'utf8');
   assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(22vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
   assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 768px; \}/, 'a narrower box on the home screen');
@@ -316,7 +319,7 @@ test('the home greeting follows the time, the day and the person', async () => {
   assert.equal(same.accent, again.accent, 'the same line all through this part of the day');
   const guest = await greeter({ user: null });
   assert.equal(guest(at(2027, 1, 13, 14)).title, 'Good afternoon');
-  assert.equal(guest(at(2027, 1, 13, 14)).sub, '');
+  assert.deepEqual([...guest(at(2027, 1, 13, 14)).about], []);
   const learn = await greeter({ learn: true });
   assert.equal(learn(at(2027, 1, 13, 23)).title, 'Up late, Maya?');
   assert.match(learn(at(2027, 1, 13, 23)).accent, /lesson|learn/i);
@@ -326,18 +329,18 @@ test('the greeting uses what Knox remembers: a test coming up, the streak, how t
   const notes = [{ id: 'aaaaaaaaaaaa', text: 'Has a chemistry test on Fri, Jan 15, 2027', at: at(2027, 1, 11, 12).getTime() }];
   const g = await greeter({ memory: { about: { name: 'Mai', grade: '9', learn: ['visual'] }, notes, off: false }, streak: 6 });
   assert.equal(g(at(2027, 1, 13, 14)).title, 'Good afternoon, Mai', 'About me name first');
-  assert.equal(g(at(2027, 1, 13, 14)).sub, 'Your chemistry test is on Friday. A little review each day really helps.');
+  assert.equal(g(at(2027, 1, 13, 14)).about[0], 'Your chemistry test is on Friday. A little review each day really helps.');
   assert.equal(g(at(2027, 1, 14, 18)).accent, 'Big test tomorrow?');
-  assert.equal(g(at(2027, 1, 14, 18)).sub, 'Your chemistry test is tomorrow. Want to review together?');
+  assert.equal(g(at(2027, 1, 14, 18)).about[0], 'Your chemistry test is tomorrow. Want to review together?');
   assert.equal(g(at(2027, 1, 15, 7)).accent, 'Test day. You’ve got this!');
-  assert.match(g(at(2027, 1, 15, 7)).sub, /Good luck on your chemistry test today/);
-  assert.equal(g(at(2027, 1, 16, 10)).sub, 'You’re on a 6-day streak. Keep it going!', 'after the test: the streak');
+  assert.match(g(at(2027, 1, 15, 7)).about[0], /Good luck on your chemistry test today/);
+  assert.equal(g(at(2027, 1, 16, 10)).about[0], 'You’re on a 6-day streak. Keep it going!', 'after the test: the streak');
   const visual = await greeter({ memory: { about: { name: '', grade: '', learn: ['visual'] }, notes: [], off: false } });
-  assert.match(visual(at(2027, 1, 13, 14)).sub, /keep it visual/);
+  assert.match(visual(at(2027, 1, 13, 14)).about[0], /keep it visual/);
   const off = await greeter({ memory: { about: { name: '', grade: '', learn: [] }, notes, off: true } });
-  assert.doesNotMatch(off(at(2027, 1, 13, 14)).sub, /chemistry/, 'memory off: no notes in the greeting either');
+  assert.doesNotMatch(String(off(at(2027, 1, 13, 14)).about[0]), /chemistry/, 'memory off: no notes in the greeting either');
   const december = await greeter({ memory: { about: { name: '', grade: '', learn: [] }, notes: [{ id: 'bbbbbbbbbbbb', text: 'Has a Biology exam on Jan 2', at: at(2026, 12, 30, 12).getTime() }], off: false } });
-  assert.match(december(at(2026, 12, 31, 12)).sub, /Biology exam is on Saturday/, 'a January date said in December is next year');
+  assert.match(december(at(2026, 12, 31, 12)).about[0], /Biology exam is on Saturday/, 'a January date said in December is next year');
 });
 
 test('Knox says hi: one message at a time — about you or a hello, fun facts, jokes and tips (no repeats), a last line', async () => {

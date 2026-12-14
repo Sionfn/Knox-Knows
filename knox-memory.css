@@ -41,7 +41,7 @@
   html.knox-winter body #welcomeScreen { padding-bottom: 110px; } /* room for the snowy ground */
 }
 #welcomeScreen .welcome-sub { margin-bottom: 18px; }
-#welcomeScreen.kmem-says-on :is(.welcome-badge, .welcome-sub) { display: none; } /* Knox himself replaces the pill and the hint line */
+/* The pill and the line under the greeting stay, like every other tab's (user, Dec 14: "so they all match"). */
 
 /* The greeting ("Good afternoon, Maya") over a line for the time and the day. */
 .welcome-title.kmem-hey .welcome-accent { font-size: .82em; }

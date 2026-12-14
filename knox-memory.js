@@ -116,7 +116,7 @@
     if (test && test.days === 0) accent = 'Test day. You’ve got this!';
     else if (test && test.days === 1) accent = 'Big test tomorrow?';
     // What Knox can say about the person, most important first (a test coming up, a
-    // streak, how they learn); the first one is also the line under the greeting.
+    // streak, how they learn): his first messages on the home screen.
     const about = [];
     if (signedIn) {
       const how = mine()?.about.learn || [], days = streak();
@@ -131,7 +131,7 @@
       else if (how.includes('examples')) about.push('With real-life examples, just how you like it.');
       else if (how.includes('short')) about.push('Short and simple, just how you like it.');
     }
-    return { title, accent, sub: about[0] || '', about };
+    return { title, accent, about };
   }
 
   function greet() {
@@ -140,11 +140,13 @@
     const g = greeting();
     title.classList.add('kmem-hey');
     title.innerHTML = esc(g.title) + '<br><span class="welcome-accent">' + esc(g.accent) + '</span>';
+    // The line under it says what this mode does, like every other tab (what Knox knows
+    // about you is in his bubble). Guests keep the one their mode set (with "Sign up free…").
     const mode = modeNow();
-    if (subEl && window.currentUser) subEl.textContent = g.sub || (mode === 'learn'
+    if (subEl && window.currentUser) subEl.textContent = mode === 'learn'
       ? 'I’ll guide you to the answer instead of just handing it over. Ask about anything you want to actually understand.'
       : mode === 'board' ? 'Ask about anything. I’ll draw it out step by step and explain each part as I go.'
-      : 'Ask anything, snap a photo of your homework, or upload a file.');
+      : 'Ask anything, snap a photo of your homework, or upload a file.';
   }
   // A new part of the day while the page stays open: the greeting follows.
   setInterval(() => { if (document.visibilityState === 'visible') greet(); }, 5 * 60000);
