@@ -1,38 +1,37 @@
 // whiteboard.js — Whiteboard (January 2027, website only). Its own mode, in the
 // sidebar's "··· More" (sidebar-tools.js): Knox explains or solves anything by
-// drawing on a whiteboard, live, with what he's explaining as a caption under the
-// board (the idea of Knowunity's, Gauth's and Solvely's whiteboards). No voice: Knox
-// doesn't have one yet (user, Dec 14: the browser's voice sounded too robotic).
+// drawing on the board, one step at a time. It looks like the rest of Knox (his
+// reply card in Whiteboard red, Nunito, flat Knox colors), and he talks in speech
+// bubbles beside what he draws (user, Dec 14: the caption under the board felt weak;
+// no voice, Knox doesn't have one yet):
+//   - what he's talking about stays bright and the rest of the board fades back,
+//   - words in his bubble wear the color of the part of the picture they name,
+//   - each step waits for Next (Auto keeps going on its own),
+//   - once a board, he stops to ask what you think comes next, then draws it.
 // Chats save as type "board".
 //
 // The server (api/_whiteboard.js) saves a reply as lines:
 //   <one-sentence intro>
 //   Board: Plant cells
-//   Say: First, the cell wall: a stiff outer layer.     (the caption while step 1 is drawn)
+//   Say: First, the cell wall: a stiff outer layer.     (Knox's bubble for step 1)
 //   Draw: canvas 260                                    (a picture Knox sketches…)
 //   Draw: oval 200 130 150 105 green
 //   Draw: pointer 30 40 70 70 Cell wall                 (…and labels)
 //   Draw: write 6CO2 + 6H2O → C6H12O6 + 6O2              (or writes, circles, boxes, graphs…)
 //   Answer: x = 4
 //   Check: Which part makes food?  Choices: Wall | Chloroplast  Check answer: 1  Check why: …
+//   Check step: 3                                       ("Think first", asked just before step 3)
 //   Next: Draw an animal cell | Quiz me
 // render(text) builds the finished board; play(row) makes Knox draw it live.
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
   const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
-  const motionOK = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const motionOK = () => !document.documentElement.classList.contains('knox-reduce-motion'); // Knox's own Reduce motion setting, not the computer's (like the rest of the app)
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
+  const FOX = '/knox-logo-square.jpg';
+  const ki = name => (window.KI ? window.KI(name, { tint: false }) : '');
 
-  // The handwriting font loads the first time a board shows.
-  let fontAdded = false;
-  function font() {
-    if (fontAdded) return; fontAdded = true;
-    const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap';
-    document.head.append(l);
-    document.fonts?.load?.('22px "Patrick Hand"').then(() => fitLabels(), () => {});
-  }
   // Knox's math drawings (card-draw.js, the same as flashcards) load when a board needs one.
   let drawLoading = null;
   function ensureDraw() {
@@ -51,10 +50,10 @@
   }
 
   // ── Reading a reply ──
-  const KEY = /^(board|say|draw|answer|check answer|check why|check|choices|next)\s*:\s*(.*)$/i;
+  const KEY = /^(board|say|draw|answer|check answer|check why|check step|check|choices|next)\s*:\s*(.*)$/i;
   function parse(text) {
     const out = { intro: [], title: '', steps: [], answer: '', check: null, next: [] };
-    const ck = { q: '', choices: [], correct: -1, why: '' };
+    const ck = { q: '', choices: [], correct: -1, why: '', at: -1 };
     let on = false;
     for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
       const line = raw.replace(/\*\*/g, '').trim(); if (!line) continue;
@@ -62,7 +61,7 @@
       if (!m || (!on && m[1].toLowerCase() !== 'board')) { if (!on) out.intro.push(line); continue; }
       const k = m[1].toLowerCase(), v = m[2].trim();
       if (k === 'board') { if (on) continue; on = true; out.title = cut(v, 60) || 'Whiteboard'; }
-      else if (k === 'say') { if (out.steps.length < 10) out.steps.push({ say: cut(v, 320), draw: [] }); }
+      else if (k === 'say') { if (out.steps.length < 10) out.steps.push({ say: v === '…' ? '' : cut(v, 320), draw: [] }); }
       else if (k === 'draw') {
         if (!out.steps.length) out.steps.push({ say: '', draw: [] });
         const st = out.steps[out.steps.length - 1]; if (st.draw.length < 10) st.draw.push(v.slice(0, 220));
@@ -72,10 +71,14 @@
       else if (k === 'choices') ck.choices = v.split('|').map(x => cut(x, 80)).filter(Boolean).slice(0, 4);
       else if (k === 'check answer') ck.correct = parseInt(v, 10);
       else if (k === 'check why') ck.why = cut(v, 300);
+      else if (k === 'check step') ck.at = parseInt(v, 10) - 1; // saved counting from 1
       else if (k === 'next') out.next = v.split('|').map(x => cut(x, 40)).filter(Boolean).slice(0, 3);
     }
     if (!on || !out.steps.length) return null;
-    if (ck.q && ck.choices.length >= 2 && ck.correct >= 0 && ck.correct < ck.choices.length) out.check = ck;
+    if (ck.q && ck.choices.length >= 2 && ck.correct >= 0 && ck.correct < ck.choices.length) {
+      if (!(ck.at >= 1 && ck.at < out.steps.length)) ck.at = -1; // not before a later step: a quick check after the board
+      out.check = ck;
+    }
     out.intro = cut(out.intro.join(' '), 400);
     return out;
   }
@@ -150,8 +153,8 @@
       const c = command(raw); if (!c) return;
       const a = c.a;
       if (c.sketch) {
-        if (c.k === 'canvas') { const h = parseFloat(a); blocks.push(sk = { t: 'sketch', h: clamp(Number.isFinite(h) ? h : 240, 100, 420), items: [] }); return; }
-        if (!sk) blocks.push(sk = { t: 'sketch', h: 240, items: [] });
+        if (c.k === 'canvas') { const h = parseFloat(a); blocks.push(sk = { t: 'sketch', s, h: clamp(Number.isFinite(h) ? h : 240, 100, 420), items: [] }); return; }
+        if (!sk) blocks.push(sk = { t: 'sketch', s, h: 240, items: [] });
         const it = shapeItem(c.k, args(a, c.k), s, id); if (it && sk.items.length < 40) sk.items.push(it);
         return;
       }
@@ -192,7 +195,34 @@
       else if (c.k === 'picture') { const spec = pictureSpec(a); if (spec) blocks.push({ t: 'picture', s, spec, id: id() }); }
     }));
     if (b.answer) blocks.push({ t: 'answer', text: b.answer, s: b.steps.length - 1, tx: id(), fr: id() });
-    return blocks.filter(bl => bl.t !== 'sketch' || bl.items.length);
+    const out = blocks.filter(bl => bl.t !== 'sketch' || bl.items.length);
+    out.forEach(bl => { if (bl.t === 'sketch') layout(bl); });
+    return out;
+  }
+
+  // Labels on a picture: never on top of the part they name (a label Knox put there moves
+  // out beside it), the words run away from what they point at, and each one wears the
+  // color of the part it names (so does that word in Knox's bubble).
+  const CLOSED = ['circle', 'oval', 'rect', 'shape'];
+  function bbox(it) {
+    if (it.k === 'circle' || it.k === 'oval') return { l: it.x - it.rx, r: it.x + it.rx, t: it.y - it.ry, b: it.y + it.ry };
+    if (it.k === 'rect') return { l: it.x, r: it.x + it.w, t: it.y, b: it.y + it.h };
+    const xs = it.pts.map(p => p[0]), ys = it.pts.map(p => p[1]);
+    return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+  }
+  const inBox = (q, x, y, m = 0) => x > q.l - m && x < q.r + m && y > q.t - m && y < q.b + m;
+  function layout(sk) {
+    const shapes = sk.items.filter(it => CLOSED.includes(it.k)).map(it => ({ it, q: bbox(it) }));
+    const under = (x, y) => { for (let i = shapes.length - 1; i >= 0; i--) if (inBox(shapes[i].q, x, y)) return shapes[i]; return null; };
+    for (const it of sk.items) {
+      if (it.k === 'label') { it.al = 'c'; it.kc = it.color || under(it.x, it.y)?.it.color || ''; continue; }
+      if (it.k !== 'pointer') continue;
+      const part = under(it.tx, it.ty);
+      it.kc = it.color || part?.it.color || '';
+      if (part && inBox(part.q, it.x, it.y, 4)) it.x = clamp(it.x >= (part.q.l + part.q.r) / 2 ? part.q.r + 12 : part.q.l - 12, 4, 396);
+      const dx = it.x - it.tx;
+      it.al = dx > 6 ? 's' : dx < -6 ? 'e' : 'c';
+    }
   }
 
   // ── Drawing it (the finished board; the player hides parts and draws them in) ──
@@ -230,7 +260,7 @@
     return '<div class="wbd-cycle"><svg class="wbd-ink wbd-arcs" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + arcs + '</svg>' + labels + '</div>';
   }
 
-  // Pictures Knox sketches: hand-drawn shapes on a 400-wide canvas, filled lightly in a color.
+  // Pictures Knox sketches: hand-drawn shapes on a 400-wide canvas, filled flat in a light Knox color.
   const f1 = v => String(Math.round(v * 10) / 10);
   const P2 = (x, y) => f1(x) + ' ' + f1(y);
   function rng(seed) { let x = (seed * 7919 + 104729) % 233280; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }
@@ -281,7 +311,7 @@
       (fill && it.color ? '<path class="sk-f" d="' + fill + '"/>' : '') + '<path class="sk-l" pathLength="1" d="' + line + '"/></g>';
     const label = (it, x, y) => {
       const pct = (v, of) => (clamp(v, 0, of) / of * 100).toFixed(2) + '%';
-      labels += '<span class="wbd-skl" data-x="' + f1(X(x)) + '" style="left:' + pct(X(x), W) + ';top:' + pct(Y(y), H) + '"><span class="wbd-tx' + (it.color ? ' c-' + it.color : '') + '"' + U(it.id, it.s, 'text') + '>' + esc(it.text) + '</span></span>';
+      labels += '<span class="wbd-skl al-' + (it.al || 'c') + '" data-x="' + f1(X(x)) + '" style="left:' + pct(X(x), W) + ';top:' + pct(Y(y), H) + '"><span class="wbd-tx' + (it.kc ? ' c-' + it.kc : '') + '"' + U(it.id, it.s, 'text') + '>' + esc(it.text) + '</span></span>';
     };
     for (const it of b.items) {
       if (it.k === 'circle' || it.k === 'oval') {
@@ -312,13 +342,15 @@
     }
     return '<div class="wbd-skrow"><div class="wbd-sk" style="aspect-ratio:' + W + ' / ' + H + '"><svg class="wbd-skv" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>' + labels + '</div></div>';
   }
-  // Labels sit where Knox put them, nudged in so none hangs off the picture.
+  // Labels sit where Knox put them (starting at, ending at or centered on the point),
+  // nudged in so none hangs off the picture.
   function fitLabels(root) {
     (root || document).querySelectorAll('.wbd-sk').forEach(sk => {
       const W = sk.clientWidth; if (!W) return;
       sk.querySelectorAll('.wbd-skl').forEach(l => {
-        const w = l.offsetWidth, x = +l.dataset.x / 400 * W;
-        l.style.left = clamp(x - w / 2, 2, Math.max(2, W - w - 2)).toFixed(1) + 'px';
+        const w = l.offsetWidth, x = +l.dataset.x / 400 * W, al = l.classList.contains('al-s') ? 's' : l.classList.contains('al-e') ? 'e' : 'c';
+        const want = al === 's' ? x + 4 : al === 'e' ? x - w - 4 : x - w / 2;
+        l.style.left = clamp(want, 2, Math.max(2, W - w - 2)).toFixed(1) + 'px';
         l.classList.add('fit');
       });
       if (!sk._wbro && window.ResizeObserver) { sk._wbro = new ResizeObserver(() => fitLabels(sk.parentElement)); sk._wbro.observe(sk); }
@@ -351,6 +383,40 @@
     return '';
   }
 
+  // Which steps draw something in a block (a picture gets added to over several steps).
+  function stepsOf(bl) {
+    const out = new Set();
+    if (bl.t === 'title') return out;
+    if (bl.t === 'sketch') bl.items.forEach(it => out.add(it.s));
+    else { out.add(bl.s); (bl.marks || []).forEach(m => out.add(m.s)); if (bl.note) out.add(bl.note.s); }
+    return out;
+  }
+  // The words on the picture, so Knox's bubble can color them like the part they name.
+  function sayKeys(blocks) {
+    const keys = [];
+    blocks.forEach(bl => { if (bl.t === 'sketch') bl.items.forEach(it => { if ((it.k === 'label' || it.k === 'pointer') && it.text.length >= 3) keys.push({ text: it.text.toLowerCase(), kc: it.kc || '', ref: it.id }); }); });
+    return keys.sort((a, b) => b.text.length - a.text.length);
+  }
+  const wordChar = c => !!c && /[\p{L}\p{N}]/u.test(c);
+  function sayHtml(say, keys) {
+    const low = say.toLowerCase(), hits = [];
+    for (const k of keys) {
+      for (let at = low.indexOf(k.text); at >= 0; at = low.indexOf(k.text, at + 1)) {
+        let end = at + k.text.length;
+        if (low[end] === 's' && !wordChar(low[end + 1])) end++; // "chloroplasts"
+        if (wordChar(low[at - 1]) || wordChar(low[end]) || hits.some(h => at < h.end && h.at < end)) continue;
+        hits.push({ at, end, k });
+      }
+    }
+    hits.sort((a, b) => a.at - b.at);
+    let h = '', i = 0;
+    for (const x of hits) {
+      h += esc(say.slice(i, x.at)) + '<b class="wbd-kw' + (x.k.kc ? ' c-' + x.k.kc : '') + '" data-ref="' + x.k.ref + '">' + esc(say.slice(x.at, x.end)) + '</b>';
+      i = x.end;
+    }
+    return h + esc(say.slice(i));
+  }
+
   const SV = (body, extra = '') => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + extra + '>' + body + '</svg>';
   const I = {
     board: SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 12c1.5-3 3-3 4 0s2.5 3 4-1"/><path d="M8 20l2-4M16 20l-2-4"/>', ' stroke-width="2"'),
@@ -358,50 +424,68 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
     replay: SV('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
     skip: SV('<path d="m5 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/>'),
-    pencil: SV('<path d="M4 20l4-1 11-11-3-3L5 16l-1 4Z"/><path d="m14 6 3 3"/>'),
+    next: SV('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', ' stroke-width="2.6"'),
     lasso: SV('<path d="M12 4c5 0 9 2.4 9 5.6S17 15 12 15 3 12.8 3 9.6 7 4 12 4Z"/><path d="M7 14.2c-.6 1.6 0 3.3 1.6 3.8 1.2.4 1.8 1.4 1.4 3"/>'),
     full: SV('<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>'),
     pdf: SV('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'),
     follow: SV('<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>'),
     check: SV('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
     ask: SV('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.4"/><path d="M12 17h.01"/>'),
-    camera: SV('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>'),
     // The marker is the color of the ink it's drawing with (whiteboard.css: --pen).
     pen: '<svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(45 14 14)"><rect class="pb" x="10" y="-3" width="8" height="19" rx="2.5" stroke-width="1.5"/><rect class="pc" x="10" y="-3" width="8" height="5" rx="2"/><path class="pw" d="M10.5 16h7l-1.6 6h-3.8Z" stroke-width="1.3" stroke-linejoin="round"/><path class="pn" d="M12.3 22h3.4l-.9 4.2h-1.6Z"/></g></svg>',
   };
-  const SPEEDS = [1, 1.25, 1.5, 0.75];
-  const speed = () => { const v = +store('knoxBoardSpeed'); return SPEEDS.includes(v) ? v : 1; };
-  const speedLabel = v => (v === 1 ? '1' : String(v)) + '×';
+  // Auto: Knox keeps going on his own instead of waiting for Next (remembered on this device).
+  const autoOn = () => store('knoxBoardAuto') === '1';
 
-  // The whole reply: Knox's line, the board, the answer, a quick check and what to ask next.
+  // Knox's speech bubble for a step (beside what he draws in it), and "Think first".
+  function sayBubble(say, s, N, keys) {
+    return '<div class="wbd-say' + (say ? '' : ' mute') + '" data-say="' + s + '"><img class="wbd-av" src="' + FOX + '" alt=""><div class="wbd-say-b"><p>' + sayHtml(say, keys) + '</p>' +
+      (s < N - 1 ? '<button type="button" class="wbd-go" data-a="next">Next' + I.next + '</button>' : '') + '</div></div>';
+  }
+  function thinkHtml(c) {
+    return '<div class="wbd-say wbd-q" data-think="' + c.at + '" data-correct="' + c.correct + '"><img class="wbd-av" src="' + FOX + '" alt=""><div class="wbd-say-b">' +
+      '<span class="wbd-q-h">' + ki('bulb') + 'Think first</span><p>' + esc(c.q) + '</p>' +
+      '<div class="wbd-q-ch">' + c.choices.map((x, i) => '<button type="button" data-ch="' + i + '">' + esc(x) + '</button>').join('') + '</div>' +
+      '<p class="wbd-q-why" hidden><b></b> ' + esc(c.why) + '</p>' +
+      '<button type="button" class="wbd-skipq" data-a="showme">Just show me</button><button type="button" class="wbd-go" data-a="next">Next' + I.next + '</button></div></div>';
+  }
+
+  // The whole reply: Knox's line, then the board with his bubbles, and what to ask next.
   function render(text) {
     const b = parse(text); if (!b) return '';
-    font();
-    const blocks = model(b);
-    const body = blocks.map(blockHtml).join('');
-    if (!body) return '';
-    const N = b.steps.length, btn = (a, label, icon, extra = '') => '<button type="button" class="wbd-b" data-a="' + a + '" aria-label="' + label + '" title="' + label + '"' + extra + '>' + icon + '</button>';
-    const check = b.check ? '<div class="wbx-check" data-correct="' + b.check.correct + '"><div class="wbx-check-h">' + I.check + 'Quick check</div><p class="wbx-check-q">' + esc(b.check.q) + '</p>' +
+    const blocks = model(b), keys = sayKeys(blocks), N = b.steps.length;
+    const think = b.check && b.check.at > 0 ? b.check : null;
+    // Each step's bubble goes right after the last part of the board drawn in that step
+    // (so beside the picture when a step adds to it); "Think first" goes just before its step.
+    const sets = blocks.map(stepsOf), after = blocks.map(() => []);
+    let prev = 0;
+    for (let s = 0; s < N; s++) {
+      let at = -1; sets.forEach((set, i) => { if (set.has(s)) at = i; });
+      if (at < 0) at = prev;
+      after[(prev = at)].push(s);
+    }
+    let body = '';
+    blocks.forEach((bl, i) => {
+      body += blockHtml(bl);
+      after[i].forEach(s => { body += sayBubble(b.steps[s].say, s, N, keys); if (think && s === think.at - 1) body += thinkHtml(think); });
+    });
+    const btn = (a, label, icon, extra = '') => '<button type="button" class="wbd-b" data-a="' + a + '" aria-label="' + label + '" title="' + label + '"' + extra + '>' + icon + '</button>';
+    const check = b.check && !think ? '<div class="wbx-check" data-correct="' + b.check.correct + '"><div class="wbx-check-h">' + I.check + 'Quick check</div><p class="wbx-check-q">' + esc(b.check.q) + '</p>' +
       '<div class="wbx-choices">' + b.check.choices.map((c, i) => '<button type="button" data-ch="' + i + '"><span class="wbx-ch-l">' + 'ABCD'[i] + '</span>' + esc(c) + '</button>').join('') + '</div>' +
       '<p class="wbx-why" hidden><b></b> ' + esc(b.check.why) + '</p></div>' : '';
     return '<div class="wbx">' +
       (b.intro ? '<p class="wbx-intro">' + esc(b.intro) + '</p>' : '') +
       '<figure class="wbd" role="group" aria-label="Whiteboard: ' + esc(b.title) + '">' +
         '<div class="wbd-surface">' + body + '<span class="wbd-pen" aria-hidden="true">' + I.pen + '</span></div>' +
-        '<div class="wbd-bar">' +
-          '<div class="wbd-cap" aria-live="polite"><span class="wbd-cap-n"></span><p class="wbd-cap-t"></p></div>' +
-          '<div class="wbd-row">' + btn('play', 'Play it again', I.replay) +
-            '<div class="wbd-prog">' + b.steps.map((st, i) => '<button type="button" class="wbd-seg" data-step="' + i + '" aria-label="Step ' + (i + 1) + ' of ' + N + '" title="Step ' + (i + 1) + ': ' + esc(cut(st.say, 90)) + '"><i></i></button>').join('') + '</div>' +
-            btn('skip', 'Show the whole board', I.skip) +
-            '<button type="button" class="wbd-b wbd-speed" data-a="speed" aria-label="Speed" title="Speed">' + speedLabel(speed()) + '</button>' +
-            btn('lasso', 'Circle a part to ask about it', I.lasso, ' aria-pressed="false"') +
-            btn('full', 'Full screen', I.full) + btn('pdf', 'Save as PDF', I.pdf) +
-          '</div>' +
-          '<button type="button" class="wbd-follow" data-a="follow" hidden>' + I.follow + 'Follow Knox</button>' +
-        '</div>' +
+        '<div class="wbd-bar"><div class="wbd-row">' + btn('play', 'Play it again', I.replay) +
+          '<div class="wbd-prog">' + b.steps.map((st, i) => '<button type="button" class="wbd-seg" data-step="' + i + '" aria-label="Step ' + (i + 1) + ' of ' + N + '" title="Step ' + (i + 1) + (st.say ? ': ' + esc(cut(st.say, 90)) : '') + '"><i></i></button>').join('') + '</div>' +
+          '<button type="button" class="wbd-b wbd-auto" data-a="auto" aria-pressed="' + autoOn() + '" title="Auto: Knox keeps going without waiting for Next"><i></i>Auto</button>' +
+          btn('skip', 'Show the whole board', I.skip) +
+          btn('lasso', 'Circle a part to ask about it', I.lasso, ' aria-pressed="false"') +
+          btn('full', 'Full screen', I.full) + btn('pdf', 'Save as PDF', I.pdf) +
+        '</div><button type="button" class="wbd-follow" data-a="follow" hidden>' + I.follow + 'Follow Knox</button></div>' +
       '</figure>' + check +
       (b.next.length ? '<div class="wbx-next">' + b.next.map(x => '<button type="button" data-next="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '') +
-      '<details class="wbx-said"><summary>What Knox said</summary><ol>' + b.steps.map((st, i) => '<li><button type="button" class="wbd-st" data-step="' + i + '" title="Play from here">' + esc(st.say) + '</button></li>').join('') + '</ol></details>' +
     '</div>';
   }
   // Plain text for Copy and Save: what Knox said, and the words on the board.
@@ -411,7 +495,8 @@
     if (b.intro) out.push(b.intro, '');
     out.push('Whiteboard: ' + b.title);
     b.steps.forEach((st, i) => {
-      out.push((i + 1) + '. ' + st.say);
+      if (b.check && b.check.at === i) out.push('   Think first: ' + b.check.q + ' (' + b.check.choices.join(' / ') + ')');
+      out.push((i + 1) + '. ' + (st.say || '…'));
       st.draw.forEach(raw => {
         const c = command(raw); if (!c || !c.a) return;
         if (c.sketch) { if (c.k === 'label' || c.k === 'pointer') { const t = args(c.a, c.k).text; if (t) out.push('   (picture) ' + t); } return; }
@@ -421,24 +506,24 @@
       });
     });
     if (b.answer) out.push('', 'Answer: ' + b.answer);
-    if (b.check) out.push('', 'Quick check: ' + b.check.q, ...b.check.choices.map((c, i) => '   ' + 'ABCD'[i] + ') ' + c));
+    if (b.check && b.check.at < 0) out.push('', 'Quick check: ' + b.check.q, ...b.check.choices.map((c, i) => '   ' + 'ABCD'[i] + ') ' + c));
     return out.join('\n');
   }
 
-  // ── The player: Knox draws one step at a time, its caption underneath ──
+  // ── The player: Knox draws one step at a time and talks in his bubble ──
   let current = null;
   const inkPaths = el => el.tagName.toLowerCase() === 'path' ? [el] : [...el.querySelectorAll('path')];
   function player(fig) {
     if (fig._wbd) return fig._wbd;
     fig.querySelectorAll('.wbd-graph .lg-curves path').forEach(p => p.setAttribute('pathLength', '1'));
+    const segs = [...fig.querySelectorAll('.wbd-seg')], bubble = s => fig.querySelector('.wbd-say[data-say="' + s + '"]');
     const P = {
-      fig, wrap: fig.closest('.wbx') || fig, surface: fig.querySelector('.wbd-surface'), pen: fig.querySelector('.wbd-pen'), cap: fig.querySelector('.wbd-cap'),
-      units: [...fig.querySelectorAll('[data-u]')].map(el => ({ el, id: +el.dataset.u, s: +el.dataset.s, k: el.dataset.k, d: +el.dataset.d || 0 })).sort((a, b) => a.id - b.id),
-      segs: [...fig.querySelectorAll('.wbd-seg')],
-      steps: [...(fig.closest('.wbx') || fig).querySelectorAll('.wbx-said .wbd-st')].map(b => ({ say: b.textContent || '' })),
-      time: 0, total: 0, cur: -1, playing: false, follow: true,
+      fig, wrap: fig.closest('.wbx') || fig, surface: fig.querySelector('.wbd-surface'), pen: fig.querySelector('.wbd-pen'),
+      units: [...fig.querySelectorAll('.wbd-surface [data-u]')].map(el => ({ el, id: +el.dataset.u, s: +el.dataset.s, k: el.dataset.k, d: +el.dataset.d || 0 })).sort((a, b) => a.id - b.id),
+      segs, says: segs.map((_, s) => bubble(s)), steps: segs.map((_, s) => ({ say: bubble(s)?.querySelector('p')?.textContent || '' })),
+      q: fig.querySelector('.wbd-q'), time: 0, total: 0, cur: -1, playing: false, follow: true, hold: null,
     };
-    while (P.steps.length < P.segs.length) P.steps.push({ say: '' });
+    P.qAt = P.q ? +P.q.dataset.think : -1;
     return (fig._wbd = P);
   }
   function schedule(P) {
@@ -446,17 +531,26 @@
     let t = 0;
     P.steps.forEach((st, s) => {
       st.start = t;
-      let c = t + 250;
+      let c = t + (fast ? 0 : 350);
       P.units.filter(u => u.s === s).forEach(u => {
         u.dur = fast ? 0 : u.k === 'text' ? clamp(240 + 34 * (u.el.textContent || '').length, 380, 1600) : u.d || 400;
         u.start = c; c += u.dur + (fast ? 0 : 150);
       });
-      const read = clamp(900 + 55 * st.say.length, 1800, 9000); // time to read the caption
-      st.end = Math.max(c + 500, t + read);
+      st.drawn = c;
+      st.end = Math.max(c + 700, t + clamp(1000 + 50 * st.say.length, 2200, 10000)); // Auto: time to read the bubble
       t = st.end;
     });
     P.units.filter(u => !(u.s < P.steps.length)).forEach(u => { u.start = 0; u.dur = 0; });
     P.total = t;
+  }
+  // Where the board stops by itself between `from` and `to`: before "Think first", and
+  // (without Auto) after each step is drawn, until Next.
+  function stopAt(P, from, to) {
+    let best = null;
+    const add = (t, k, s) => { if (t >= from && t <= to && (!best || t < best.t)) best = { t, k, s }; };
+    if (P.q && !P.q.classList.contains('done') && P.steps[P.qAt]) add(P.steps[P.qAt].start, 'think', P.qAt);
+    if (!P.auto) for (let s = 0; s < P.steps.length - 1; s++) add(P.steps[s].drawn + 250, 'step', s);
+    return best;
   }
   // A drawn line stretched to fit its box (preserveAspectRatio none) draws unevenly in some
   // browsers. Before Knox draws one, its viewBox becomes its real size in pixels and the
@@ -493,9 +587,11 @@
   function clean(P) {
     P.units.forEach(u => {
       u.p = undefined; const st = u.el.style; st.visibility = st.clipPath = st.opacity = '';
+      u.el.classList.remove('wbd-now');
       u.el.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = p.style.strokeDashoffset = p.style.opacity = ''; });
       if (u.el.tagName.toLowerCase() === 'path') u.el.style.strokeDasharray = u.el.style.strokeDashoffset = '';
     });
+    [...P.says, P.q].forEach(el => el?.classList.remove('now', 'later', 'wait'));
   }
   // Where Knox's pen is: along the words he's writing, or on the line he's drawing.
   function penAt(P, u, p) {
@@ -525,7 +621,8 @@
     P.steps.forEach((st, i) => { if (P.time >= st.start) cur = i; });
     if (cur !== P.cur) setStep(P, cur);
     P.segs.forEach((seg, i) => {
-      const st = P.steps[i], v = !st ? 0 : P.time >= st.end ? 1 : P.time <= st.start ? 0 : (P.time - st.start) / (st.end - st.start);
+      const st = P.steps[i], end = st && (P.auto ? st.end : st.drawn + 250);
+      const v = !st ? 0 : P.time >= end ? 1 : P.time <= st.start ? 0 : (P.time - st.start) / (end - st.start);
       seg.style.setProperty('--p', v.toFixed(3));
     });
     if (active) {
@@ -547,13 +644,27 @@
     else if (u.k !== 'fade') c = getComputedStyle(u.el).color;
     if (c && c !== 'none') P.pen.style.setProperty('--pen', c);
   }
+  // Which bubble is talking, which are still to come, and which parts of the board are "now".
+  function bubbles(P) {
+    const think = P.hold === 'think';
+    P.says.forEach((el, s) => {
+      if (!el) return;
+      const later = s > P.cur || (think && s >= P.qAt);
+      el.classList.toggle('later', later);
+      el.classList.toggle('now', !later && s === P.cur);
+      el.classList.toggle('wait', P.hold === 'step' && s === P.holdStep);
+    });
+    if (P.q) { P.q.classList.toggle('now', think); P.q.classList.toggle('later', !think && P.cur < P.qAt); }
+    const lit = think ? P.qAt - 1 : P.cur; // "Think first": what he just drew stays bright (you need it to answer)
+    P.units.forEach(u => u.el.classList.toggle('wbd-now', u.s === lit));
+    P.sayNow = think ? P.q : P.says[P.cur];
+  }
   function setStep(P, i) {
     P.cur = i;
-    const st = P.steps[i]; if (!st) return;
-    P.cap.querySelector('.wbd-cap-n').textContent = (i + 1) + ' / ' + P.steps.length;
-    P.cap.querySelector('.wbd-cap-t').textContent = st.say;
+    bubbles(P);
+    if (P.sayNow) follow(P, P.sayNow);
   }
-  // Keep what Knox is drawing in view, until the student scrolls on their own ("Follow Knox" comes back).
+  // Keep what Knox is drawing (and his bubble) in view, until the student scrolls on their own ("Follow Knox" comes back).
   function scroller(el) {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY;
@@ -565,10 +676,13 @@
     if (!P.follow && !force) return;
     const sc = P.scroller || (P.scroller = scroller(P.fig)); if (!sc || !el) return;
     const z = (sc.getBoundingClientRect().height / (sc.clientHeight || 1)) || 1;
-    const r = el.getBoundingClientRect(), isDoc = sc === document.scrollingElement, sr = isDoc ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+    const isDoc = sc === document.scrollingElement, sr = isDoc ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
     const bar = P.fig.querySelector('.wbd-bar')?.offsetHeight || 0;
-    const below = r.bottom + 24 + bar * z - sr.bottom, above = sr.top + 16 - r.top;
-    const by = below > 0 ? Math.min(below, r.top - sr.top - 16) : above > 0 ? -above : 0;
+    let { top, bottom } = el.getBoundingClientRect();
+    const say = P.sayNow !== el && P.sayNow?.offsetParent && P.sayNow.getBoundingClientRect();
+    if (say && Math.max(bottom, say.bottom) - Math.min(top, say.top) < sr.bottom - sr.top - bar * z - 48) { top = Math.min(top, say.top); bottom = Math.max(bottom, say.bottom); }
+    const below = bottom + 24 + bar * z - sr.bottom, above = sr.top + 16 - top;
+    const by = below > 0 ? Math.min(below, top - sr.top - 16) : above > 0 ? -above : 0;
     if (by) sc.scrollBy({ top: by / z, behavior: motionOK() ? 'smooth' : 'auto' });
   }
   function watchScroll(P, on) {
@@ -583,16 +697,37 @@
     P.raf = 0;
     if (!P.playing) return;
     if (!P.fig.isConnected) { finish(P); return; }
-    const dt = (P.last ? Math.min(80, now - P.last) : 16) * P.speed; P.last = now;
-    let t = P.time + dt;
-    P.time = Math.min(P.total, t);
+    const dt = P.last ? Math.min(80, now - P.last) : 16; P.last = now;
+    const to = Math.min(P.total, P.time + dt), stop = stopAt(P, P.time, to);
+    P.time = stop ? stop.t : to;
     render_(P);
-    if (P.time >= P.total) { finish(P); return; }
+    if (stop) { hold(P, stop); return; }
+    const last = P.steps[P.steps.length - 1];
+    if (P.time >= P.total || (!P.auto && P.time >= last.drawn + 900)) { finish(P); return; }
     P.raf = requestAnimationFrame(n => frame(P, n));
+  }
+  // Knox waits: for Next after a step, or for your answer to "Think first".
+  function hold(P, stop) {
+    P.playing = false; cancelAnimationFrame(P.raf); P.raf = 0;
+    P.hold = stop.k; P.holdStep = stop.s;
+    P.pen.classList.remove('on');
+    P.fig.classList.add('wbd-hold');
+    bubbles(P); setPlayButton(P);
+    follow(P, stop.k === 'think' ? P.q : P.says[stop.s]); // Next (or the question) just appeared: keep it above the bar
+  }
+  // Next goes on after a step, or after you've answered "Think first".
+  const canGo = P => P.hold === 'step' || (P.hold === 'think' && P.q.classList.contains('done'));
+  function release(P) {
+    if (!P.hold) return;
+    if (P.hold === 'step' && P.steps[P.holdStep + 1]) P.time = P.steps[P.holdStep + 1].start;
+    P.hold = null; P.fig.classList.remove('wbd-hold'); P.q?.classList.remove('wait');
+    P.playing = true; P.last = 0;
+    bubbles(P); setPlayButton(P);
+    cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(n => frame(P, n));
   }
   function setPlayButton(P) {
     const b = P.fig.querySelector('[data-a="play"]'); if (!b) return;
-    const on = P.fig.classList.contains('wbd-on'), label = !on ? 'Play it again' : P.playing ? 'Pause' : 'Play';
+    const on = P.fig.classList.contains('wbd-on'), label = !on ? 'Play it again' : canGo(P) ? 'Next' : P.playing ? 'Pause' : 'Play';
     b.innerHTML = !on ? I.replay : P.playing ? I.pause : I.play;
     b.setAttribute('aria-label', label); b.title = label;
   }
@@ -600,16 +735,16 @@
     if (current && current !== P) finish(current);
     current = P;
     lasso(P, false);
-    P.speed = speed();
+    P.auto = autoOn();
     schedule(P);
-    P.time = P.steps[from]?.start || 0; P.cur = -1; P.drawing = null; P.playing = true; P.last = 0; P.follow = true;
+    P.time = P.steps[from]?.start || 0; P.cur = -1; P.drawing = null; P.playing = true; P.hold = null; P.last = 0; P.follow = true;
     P.fig.querySelector('.wbd-follow').hidden = true;
     P.pen.style.removeProperty('--pen');
     P.units.forEach(u => { u.p = undefined; });
     P.fig.querySelectorAll('svg.wbd-ink').forEach(fitSvg);
-    P.fig.classList.add('wbd-on'); P.fig.classList.remove('wbd-paused'); P.wrap.classList.add('wbx-playing');
-    setPlayButton(P);
+    P.fig.classList.add('wbd-on'); P.fig.classList.remove('wbd-paused', 'wbd-hold'); P.wrap.classList.add('wbx-playing');
     render_(P);
+    setPlayButton(P);
     watchScroll(P, true);
     cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(n => frame(P, n));
   }
@@ -619,20 +754,34 @@
     P.fig.classList.add('wbd-paused'); setPlayButton(P);
   }
   function resume(P) {
+    if (P.hold) { if (canGo(P)) release(P); return; }
     if (P.playing || !P.fig.classList.contains('wbd-on')) return;
     P.playing = true; P.last = 0;
     P.fig.classList.remove('wbd-paused'); setPlayButton(P);
     P.raf = requestAnimationFrame(n => frame(P, n));
   }
   function finish(P) {
-    cancelAnimationFrame(P.raf); P.raf = 0; P.playing = false;
+    cancelAnimationFrame(P.raf); P.raf = 0; P.playing = false; P.hold = null; P.sayNow = null;
     if (current === P) current = null;
     clean(P); P.pen.classList.remove('on'); P.pen.style.transform = '';
-    P.fig.classList.remove('wbd-on', 'wbd-paused'); P.wrap.classList.remove('wbx-playing');
+    P.fig.classList.remove('wbd-on', 'wbd-paused', 'wbd-hold'); P.wrap.classList.remove('wbx-playing');
     P.fig.querySelector('.wbd-follow').hidden = true;
     P.segs.forEach(seg => seg.style.removeProperty('--p'));
     watchScroll(P, false);
     setPlayButton(P);
+  }
+  // "Think first": the student picks, Knox says if it's right (Next when you've read it; Auto
+  // goes on by itself a few seconds later), then draws it. "Just show me" goes straight on.
+  function think(P, btn) {
+    const box = P.q; if (!box || box.classList.contains('done')) return;
+    const right = +box.dataset.correct, pick = btn ? +btn.dataset.ch : -1;
+    box.classList.add('done', !btn ? 'skipped' : pick === right ? 'right' : 'wrong');
+    box.querySelectorAll('[data-ch]').forEach(b => { b.disabled = true; b.classList.toggle('is-right', +b.dataset.ch === right); b.classList.toggle('is-wrong', b === btn && pick !== right); });
+    if (btn) { const why = box.querySelector('.wbd-q-why'); why.hidden = false; why.querySelector('b').textContent = pick === right ? 'Yes!' : 'Not quite.'; }
+    if (P.hold !== 'think') return;
+    if (!btn) { release(P); return; }
+    box.classList.add('wait'); setPlayButton(P); follow(P, box);
+    if (P.auto) setTimeout(() => { if (P.hold === 'think') release(P); }, 3000);
   }
 
   // A new reply: Knox draws it (old boards and reduced motion show it finished).
@@ -642,9 +791,9 @@
     fitLabels(fig);
     if (!motionOK() || fig._wbd) return;
     const P = player(fig);
-    const go = () => { if (!P.started && fig.isConnected) { P.started = true; fitLabels(fig); play(P, 0); } };
-    Promise.race([document.fonts?.load?.('22px "Patrick Hand"'), new Promise(r => setTimeout(r, 1200))]).then(go, go);
+    requestAnimationFrame(() => { if (!P.started && fig.isConnected) { P.started = true; fitLabels(fig); play(P, 0); } });
   }
+  document.fonts?.ready?.then(() => fitLabels(), () => {});
 
   // ── Circle it: the student circles a part of the board, and asks about just that ──
   function lasso(P, on) {
@@ -719,10 +868,10 @@
     const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map(n => n.outerHTML).join('');
     const title = P.fig.getAttribute('aria-label')?.replace(/^Whiteboard: /, '') || 'Whiteboard';
     const copy = P.wrap.cloneNode(true);
-    copy.querySelectorAll('.wbd-bar, .wbx-next, .wbd-pen, .wbd-pop, .wbd-lasso, .wbx-said').forEach(n => n.remove());
+    copy.querySelectorAll('.wbd-bar, .wbx-next, .wbd-pen, .wbd-pop, .wbd-lasso, .wbd-go, .wbd-skipq').forEach(n => n.remove());
     copy.querySelectorAll('.wbd-skl').forEach(l => { l.classList.remove('fit'); l.style.left = (+l.dataset.x / 4).toFixed(2) + '%'; });
     w.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(title) + ' · Knox Knows</title>' + styles +
-      '<style>html,body{height:auto!important;overflow:visible!important;background:#fff!important}body{margin:0;padding:24px}.wbx{max-width:820px;margin:0 auto}.wbx-check button{pointer-events:none}@page{margin:14mm}</style></head>' +
+      '<style>html,body{height:auto!important;overflow:visible!important;background:#fff!important}body{margin:0;padding:24px}.wbx{max-width:820px;margin:0 auto}.wbd-q button,.wbx-check button{pointer-events:none}@page{margin:14mm}</style></head>' +
       '<body class="knox-board-mode wbx-print">' + copy.outerHTML + '</body></html>');
     w.document.close();
     const go = () => { try { w.focus(); w.print(); } catch (_) {} };
@@ -733,8 +882,10 @@
     const wrap = e.target.closest('.wbx'); if (!wrap) return;
     const fig = wrap.querySelector('.wbd'); if (!fig) return;
     const P = player(fig);
+    const qc = e.target.closest('.wbd-q [data-ch]');
+    if (qc) { think(P, qc); return; }
     const ch = e.target.closest('.wbx-choices [data-ch]');
-    if (ch) { // the quick check
+    if (ch) { // the quick check (a board without "Think first")
       const box = ch.closest('.wbx-check'); if (box.classList.contains('done')) return;
       const right = +box.dataset.correct, pick = +ch.dataset.ch;
       box.classList.add('done', pick === right ? 'right' : 'wrong');
@@ -744,7 +895,7 @@
     }
     const nx = e.target.closest('[data-next]');
     if (nx) { if (!window._appAskBusy && !wrap.classList.contains('wbx-old')) { window.appSetQuestion?.(nx.dataset.next); window.appHandleAsk?.(); } return; }
-    const st = e.target.closest('.wbd-st, .wbd-seg');
+    const st = e.target.closest('.wbd-seg');
     if (st) { play(P, +st.dataset.step || 0); return; }
     const b = e.target.closest('[data-a]');
     if (!b) { // tap a line on a finished board → ask about it
@@ -757,19 +908,29 @@
     }
     const a = b.dataset.a;
     if (a === 'play') { if (!fig.classList.contains('wbd-on')) play(P, 0); else if (P.playing) pause(P); else resume(P); }
+    else if (a === 'next') { if (canGo(P)) release(P); }
+    else if (a === 'showme') think(P, null);
+    else if (a === 'auto') {
+      const on = !autoOn();
+      store('knoxBoardAuto', on ? '1' : '0');
+      document.querySelectorAll('.wbd-auto').forEach(x => x.setAttribute('aria-pressed', String(on)));
+      if (current) { current.auto = on; if (on && canGo(current)) release(current); }
+    }
     else if (a === 'skip') finish(P);
-    else if (a === 'speed') {
-      const v = SPEEDS[(SPEEDS.indexOf(speed()) + 1) % SPEEDS.length];
-      store('knoxBoardSpeed', String(v));
-      document.querySelectorAll('.wbd-speed').forEach(x => { x.textContent = speedLabel(v); });
-      if (current) current.speed = v;
-    } else if (a === 'lasso') lasso(P, !fig.classList.contains('wbd-lassoing'));
-    else if (a === 'follow') { P.follow = true; b.hidden = true; follow(P, P.drawing?.el, true); }
+    else if (a === 'lasso') lasso(P, !fig.classList.contains('wbd-lassoing'));
+    else if (a === 'follow') { P.follow = true; b.hidden = true; follow(P, P.drawing?.el || P.sayNow, true); }
     else if (a === 'full') { if (document.fullscreenElement === fig) document.exitFullscreen?.(); else fig.requestFullscreen?.().catch(() => {}); }
     else if (a === 'pdf') savePdf(P);
     else if (a === 'ask') sendAsk(P, b.closest('.wbd-pop')?.dataset.what || '');
     else if (a === 'unpop') { b.closest('.wbd-pop')?.remove(); if (fig.classList.contains('wbd-lassoing')) fig.querySelector('.wbd-lasso').innerHTML = ''; }
   });
+  // A colored word in Knox's bubble lights up the label it names on the picture.
+  const lit = (e, on) => {
+    const kw = e.target.closest?.('.wbd-kw'); if (!kw) return;
+    kw.closest('.wbd')?.querySelector('.wbd-surface [data-u="' + kw.dataset.ref + '"]')?.classList.toggle('wbd-lit', on);
+  };
+  document.addEventListener('mouseover', e => lit(e, true));
+  document.addEventListener('mouseout', e => lit(e, false));
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const lassoing = document.querySelector('.wbd.wbd-lassoing'); if (lassoing) { lasso(player(lassoing), false); return; }
@@ -787,38 +948,31 @@
   const thread = document.getElementById('chatThread');
   if (thread) new MutationObserver(settle).observe(thread, { childList: true });
 
-  // While Knox thinks: the board is getting ready.
-  const THINK = ['Grabbing the markers…', 'Planning the board…', 'Sketching it out…', 'Almost ready to draw…'];
+  // While Knox thinks: the usual dots, with a note that he's planning the board.
   function thinking() {
-    font();
-    const id = 'wbt' + Math.random().toString(36).slice(2, 7);
-    let n = 0, gone = 0;
-    const tick = setInterval(() => {
-      const el = document.getElementById(id);
-      if (!el) { if (++gone > 2) clearInterval(tick); return; }
-      el.textContent = THINK[++n % THINK.length];
-    }, 2600);
-    return '<div class="wbd-think"><span class="wbd-think-pen">' + I.pen + '</span><span class="wbd-think-line"></span><span class="wbd-think-t" id="' + id + '">' + THINK[0] + '</span></div>';
+    return '<div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div>' +
+      '<span class="thinking-note" role="status">' + ki('pencil') + '<span>Planning the board…</span></span></div>';
   }
 
-  // ── Whiteboard mode: its own home screen, and Knox draws every answer ─────────
+  // ── Whiteboard mode: its own home screen (the Knox page pattern), and Knox draws every answer ──
   const IDEAS = [
-    'How does the heart pump blood?', 'Draw a plant cell and label it', 'Solve 3x − 7 = 11', 'What is the Pythagorean theorem?',
-    'Why did World War 1 start?', 'How does a volcano erupt?', 'How do I find the area of a circle?', 'How does the water cycle work?',
-    'Why does the Moon have phases?', 'How do I add 2/3 + 1/4?', 'How does a bill become a law?', 'What is a food web?',
-    'How does a simple circuit work?', 'What are the parts of a story’s plot?', 'What causes the seasons?', 'How do I graph y = 2x + 1?',
-    'Draw the layers of the Earth', 'How do plants make food?', 'What is a right triangle?', 'How does the digestive system work?',
+    ['Plant cells', 'Draw a plant cell and label it', 'leaf'], ['Solving equations', 'Solve 3x − 7 = 11', 'math'], ['Pythagoras', 'What is the Pythagorean theorem?', 'math'],
+    ['World War 1', 'Why did World War 1 start?', 'columns'], ['Volcanoes', 'How does a volcano erupt?', 'globe'], ['Circles', 'How do I find the area of a circle?', 'math'],
+    ['The water cycle', 'How does the water cycle work?', 'globe'], ['Moon phases', 'Why does the Moon have phases?', 'rocket'], ['Fractions', 'How do I add 2/3 + 1/4?', 'math'],
+    ['Laws', 'How does a bill become a law?', 'columns'], ['Food webs', 'What is a food web?', 'leaf'], ['Circuits', 'How does a simple circuit work?', 'bulb'],
+    ['Story plot', 'What are the parts of a story’s plot?', 'book'], ['Seasons', 'What causes the seasons?', 'globe'], ['Graphing lines', 'How do I graph y = 2x + 1?', 'chart'],
+    ['Earth’s layers', 'Draw the layers of the Earth', 'globe'], ['Photosynthesis', 'How do plants make food?', 'leaf'], ['Forces', 'Why does a box slow down when I push it?', 'bulb'],
+    ['The heart', 'How does the heart pump blood?', 'heart'], ['Atoms', 'Draw an atom and label its parts', 'flask'],
   ];
+  const FLAVORS = ['orange', 'green', 'blue', 'purple'];
   function homeHtml() {
-    const pool = IDEAS.slice().sort(() => Math.random() - 0.5), picks = [pool.find(q => /\d/.test(q)), ...pool.filter(q => !/\d/.test(q)).slice(0, 3)].filter(Boolean);
+    const pool = IDEAS.slice().sort(() => Math.random() - 0.5), maths = pool.filter(x => x[2] === 'math' || x[2] === 'chart');
+    const picks = [maths[0], ...pool.filter(x => x !== maths[0] && x[2] !== 'math' && x[2] !== 'chart').slice(0, 3)];
     return '<div class="wbh-badge">' + I.board + 'Whiteboard</div>' +
-      '<div class="wbh-board">' +
-        '<h1 class="wbh-title"><span>What should I draw?</span><svg class="wbh-ul" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="' + MARK.underline + '"/></svg></h1>' +
-        '<p class="wbh-sub">Ask about anything. Knox draws it out on the board and explains each step as he goes.</p>' +
-        '<div class="wbh-ideas">' + picks.map((q, i) => '<button type="button" class="wbh-note n' + i + '" data-idea="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' +
-        '<div class="wbh-tray" aria-hidden="true"><i class="m r"></i><i class="m b"></i><i class="m g"></i><i class="er"></i></div>' +
-      '</div>' +
-      '<ul class="wbh-how"><li>' + I.pencil + 'Watch it drawn step by step</li><li>' + I.lasso + 'Circle any part to ask about it</li><li>' + I.camera + 'Snap a problem, Knox works it out</li></ul>' +
+      '<h1 class="wbh-title">What should I<br><span class="wbh-accent">draw today?</span></h1>' +
+      '<p class="wbh-sub">Ask about anything. Knox draws it out step by step and explains each part as he goes.</p>' +
+      '<div class="wbh-ideas">' + picks.map((p, i) => '<button type="button" class="wbh-idea" data-flavor="' + FLAVORS[i] + '" data-idea="' + esc(p[1]) + '">' +
+        '<span class="wbh-ic">' + ki(p[2]) + '</span><span class="wbh-txt"><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span></button>').join('') + '</div>' +
       '<div class="wbh-recent" hidden><div class="wbh-recent-h">Your boards</div><div class="wbh-recent-list"></div></div>';
   }
   function recent() {
@@ -847,7 +1001,6 @@
         if (old) window.openConversation?.(old.dataset.conv);
       });
     }
-    font();
     h.innerHTML = homeHtml();
     recent(); setTimeout(recent, 1500);
   }
