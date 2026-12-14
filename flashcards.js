@@ -524,9 +524,10 @@ function quizStatus(d){
   if(!window.currentUser||!d)return '';
   const need=quizNeed(d),total=d.cards.filter(c=>!isTF(c)).length;
   if(!need)return '<i class="fc-quiz-status ready">✓ Ready: free to play</i>';
-  const b=window._knoxBar,cost=!b?'free':b.tier==='plus'?'under 1% of your bar':`about ${3*Math.ceil(Math.min(need,quizCount)/QUIZ_CHUNK)}% of your bar`;
-  return need===total?`<i class="fc-quiz-status new">Not made yet: Knox makes it once (${cost})</i>`
-    :`<i class="fc-quiz-status new">Made for ${total-need} of ${total} cards: new ones use ${cost}</i>`;
+  // No study bar (Mega, or the bar hasn't loaded): no cost to show (preview, Dec 13: "new ones use free").
+  const b=window._knoxBar,cost=!b?'':b.tier==='plus'?'under 1% of your bar':`about ${3*Math.ceil(Math.min(need,quizCount)/QUIZ_CHUNK)}% of your bar`;
+  return need===total?`<i class="fc-quiz-status new">Not made yet: Knox makes it once${cost?` (${cost})`:''}</i>`
+    :`<i class="fc-quiz-status new">Made for ${total-need} of ${total} cards: ${cost?`new ones use ${cost}`:'Knox makes the rest once'}</i>`;
 }
 // The answer as a choice: True/False, the word that fills the blank, or the whole back.
 function shortAnswer(c){
