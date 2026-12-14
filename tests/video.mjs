@@ -53,6 +53,9 @@ test('only a good video: public, plays on other sites, not age-restricted or liv
   assert.equal(pickVideo([kid, teen], 'how the water cycle works').id, 'mmmmmmmmmmm');
   assert.equal(pickVideo([kid, teen], 'water cycle for kids').id, 'lllllllllll');
   assert.equal(pickVideo([kid]).id, 'lllllllllll', 'still better than nothing');
+  const song = item('nnnnnnnnnnn', { snippet: { title: 'The Water Cycle Song', channelTitle: 'Hopscotch Songs' }, statistics: { viewCount: '9000000' } });
+  assert.equal(pickVideo([song, teen], 'how the water cycle works').id, 'mmmmmmmmmmm', 'a kids’ song goes last too (Dec 13)');
+  assert.equal(pickVideo([song, teen], 'water cycle song').id, 'nnnnnnnnnnn');
 });
 
 test('the answer: Knox\'s search becomes one real video; a link the AI wrote is never kept', async () => {

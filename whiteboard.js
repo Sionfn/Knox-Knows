@@ -177,7 +177,8 @@
     replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="wbd-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
-    pen: '<svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(45 14 14)"><rect x="10" y="-3" width="8" height="19" rx="2.5" fill="#FF4B4B" stroke="#C62828" stroke-width="1.5"/><rect x="10" y="-3" width="8" height="5" rx="2" fill="#C62828"/><path d="M10.5 16h7l-1.6 6h-3.8Z" fill="#FFF8F0" stroke="#C62828" stroke-width="1.3" stroke-linejoin="round"/><path d="M12.3 22h3.4l-.9 4.2h-1.6Z" fill="#3C3C3C"/></g></svg>',
+    // The marker is the color of the ink it's drawing with (whiteboard.css: --pen).
+    pen: '<svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(45 14 14)"><rect class="pb" x="10" y="-3" width="8" height="19" rx="2.5" stroke-width="1.5"/><rect class="pc" x="10" y="-3" width="8" height="5" rx="2"/><path class="pw" d="M10.5 16h7l-1.6 6h-3.8Z" stroke-width="1.3" stroke-linejoin="round"/><path class="pn" d="M12.3 22h3.4l-.9 4.2h-1.6Z"/></g></svg>',
   };
   const voiceOn = () => { try { return localStorage.getItem('knoxBoardVoice') === '1'; } catch (_) { return false; } };
   function html(board) {
@@ -301,10 +302,22 @@
     P.steps.forEach((st, i) => { if (P.time >= st.start) cur = i; });
     if (cur !== P.cur) setStep(P, cur);
     if (active) {
-      if (active.u !== P.drawing) { P.drawing = active.u; if (active.u.k === 'ink') fitSvg(active.u.el.ownerSVGElement || active.u.el); follow(P, active.u.el); }
+      if (active.u !== P.drawing) {
+        P.drawing = active.u;
+        if (active.u.k === 'ink') fitSvg(active.u.el.ownerSVGElement || active.u.el);
+        inkColor(P, active.u);
+        follow(P, active.u.el);
+      }
       const at = penAt(P, active.u, active.p);
       if (at) { const [x, y] = at; P.pen.style.transform = 'translate(' + (x - 4).toFixed(1) + 'px,' + (y - 24).toFixed(1) + 'px)'; P.pen.classList.add('on'); }
     }
+  }
+  // Knox picks up the marker in the color he's about to draw with (a picture keeps the last one).
+  function inkColor(P, u) {
+    let c = '';
+    if (u.k === 'graph') { const path = u.el.querySelector('.lg-curves path'); c = path ? getComputedStyle(path).stroke : ''; }
+    else if (u.k !== 'fade') c = getComputedStyle(u.el).color;
+    if (c && c !== 'none') P.pen.style.setProperty('--pen', c);
   }
   function setStep(P, i) {
     P.cur = i;
@@ -374,6 +387,7 @@
     current = P;
     schedule(P);
     P.time = P.steps[from]?.start || 0; P.cur = -1; P.drawing = null; P.playing = true; P.last = 0; P.follow = true;
+    P.pen.style.removeProperty('--pen');
     P.units.forEach(u => { u.p = undefined; });
     P.fig.querySelectorAll('svg.wbd-ink').forEach(fitSvg);
     P.fig.classList.add('wbd-on'); P.fig.classList.remove('wbd-paused');

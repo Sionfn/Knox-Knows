@@ -135,4 +135,7 @@ test('the page: Whiteboard is under More, opens Learn in board style, plays new 
   // Read aloud is the browser's own voice, off unless the student turns it on.
   assert.match(wb, /localStorage\.getItem\('knoxBoardVoice'\) === '1'/);
   assert.match(wb, /new SpeechSynthesisUtterance\(say\)/);
+  // The marker is the color of the ink it's drawing with (user, Dec 13).
+  assert.match(wb, /P\.pen\.style\.setProperty\('--pen', c\)/);
+  assert.match(src('whiteboard.css'), /\.wbd-pen \.pb \{ fill:var\(--pen\);/);
 });

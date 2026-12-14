@@ -42,7 +42,7 @@ export const normalQuery = q => String(q || '').replace(/\s+/g, ' ').trim().repl
 
 // The best video from YouTube's details, or null. (Exported for the tests.)
 // Made for little kids (most Knox students are teens): ranked last unless the search asks for it.
-const KIDS = /\b(for kids|kids|kidz|children|preschool|kindergarten|nursery|toddlers?|cartoons? for)\b/i;
+const KIDS = /\b(for kids|kids|kidz|children|preschool|kindergarten|nursery|toddlers?|cartoons? for|songs?|sing-?along|rhymes?)\b/i;
 export function pickVideo(items, query = '') {
   const kidsOk = KIDS.test(query);
   const ok = (items || []).map((v, rank) => ({ v, rank, s: seconds(v.contentDetails?.duration) })).filter(({ v, s }) =>
@@ -77,7 +77,7 @@ export async function findVideo(db, query, { uid = null, language = 'en', timeou
   const q = normalQuery(query);
   if (q.length < 3 || !process.env.YOUTUBE_API_KEY) return null;
   // v2 (Dec 13): picks before the little-kids rule aren't reused.
-  const key = createHash('sha256').update('v2:' + language + ':' + q).digest('hex').slice(0, 40);
+  const key = createHash('sha256').update('v3:' + language + ':' + q).digest('hex').slice(0, 40);
   const cacheRef = db.collection('videoCache').doc(key);
   const signal = AbortSignal.timeout(timeoutMs);
   try {

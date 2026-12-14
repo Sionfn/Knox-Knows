@@ -103,6 +103,12 @@ html[data-theme="dark"] .wbd-tl b { color:var(--purple); }
 .wbd-pen { position:absolute; left:0; top:0; z-index:2; width:28px; height:28px; opacity:0; pointer-events:none; transition:opacity .2s; }
 .wbd-pen.on { opacity:1; }
 .wbd-pen svg { display:block; width:28px; height:28px; }
+/* The marker is the color it's drawing with right now (whiteboard.js sets --pen). */
+.wbd-pen { --pen:var(--text); }
+.wbd-pen .pb { fill:var(--pen); stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s, stroke .2s; }
+.wbd-pen .pc { fill:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s; }
+.wbd-pen .pw { fill:#FFF8F0; stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:stroke .2s; }
+.wbd-pen .pn { fill:var(--pen); transition:fill .2s; }
 
 /* What Knox is saying (while it draws), then every step (when it's done). */
 .wbd-now { display:none; }
