@@ -31,7 +31,7 @@ test('normal prose is left alone; a Learn reply shows its simulation above Your 
 });
 
 test('the server offers simulations on every plan (Ask Knox and Learn), only when they help, and validates the flag', () => {
-  assert.match(ask, /const simsOn = simulations === true && !casual && !isBot;/);
+  assert.match(ask, /const simsOn = simulations === true && !casual && !isBot && !boardMode;/); // not in Whiteboard: the board is the picture
   assert.match(ask, /const SIM_LINES = SIM_CATALOG\.map/);
   assert.match(ask, /learnMode \? SIM_LEARN_INSTRUCTION : simInstructionFor\(simMax\)/);
   assert.match(ask, /typeof simulations !== 'boolean'/);
@@ -58,7 +58,7 @@ test('answers and Learn know every Simulation Lab sim (all 23)', async () => {
 
 test('Ask Knox and Learn both search the web only when needed, and Learn falls back to a normal reply', () => {
   // The website and the Discord bot opt in with webSearch (the bot answers like the website).
-  assert.match(ask, /const useWebSearch = webSearch === true && !casual;/);
+  assert.match(ask, /const useWebSearch = webSearch === true && !casual && !boardMode;/); // Whiteboard draws from what Knox knows
   assert.match(readFileSync(new URL('../discord-bot/src/knox.js', import.meta.url), 'utf8'), /webSearch: true/);
   assert.match(ask, /LEARN_WEB_SEARCH_INSTRUCTION/);
   assert.match(ask, /Learn search reply was not a lesson; answering normally\./);

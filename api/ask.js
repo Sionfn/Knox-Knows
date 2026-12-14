@@ -9,7 +9,8 @@ import { tierOf, LIMITS, MEGA_PLAN, BANKS, plusUsesCredits, FAIR_USE } from "./_
 import { resolvePlusRollover } from "./_plus-rollover.js";
 import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLearnLesson, correctedLessonState } from "./_learn-progress.js";
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
-import { LEARN_RESPONSE_FORMAT, LEARN_BOARD_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
+import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
+import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput } from './_whiteboard.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
 import crypto from "crypto";
@@ -285,6 +286,9 @@ You are a study assistant, not a human friend or professional adviser. For serio
 // Photo handling differs by mode, so it lives outside the shared base.
 const KNOX_PROMPT = KNOX_BASE_PROMPT + `\nPhotos in Ask Knox: if the student names a problem, solve that one. Otherwise solve every problem in the photo, in order, each with its own heading, work, and Answer: line, exactly as you would for a typed question. Explain each one as fully as you would if the student had typed it — the steps, with what you do and why — even when they only say "answer this" or "answer these" and even for simple arithmetic; a photo never gets just the answers. Never reply with only a list of the problems or ask which one to start with. If there are more than 10, solve the first 10 fully and offer to continue with the rest.\nFiles (PDF, Word or PowerPoint) in Ask Knox: handle them like photos. If the file is a worksheet or problem set, follow the photo rule above; if it's notes, an article or an essay, do what the student asks (summarize, explain, check, answer questions about it). Quote or name the part you're using.\nBare math: if the message is just a math expression or equation (like 2x4, 2 x 4, 15/3, 3^2, 7+5*2, or 2x + 3 = 11), treat it as a math problem and solve it directly: an "x" between two numbers means multiply. Never read it as part of earlier small talk (hours of sleep, scores, dates) and never ask what they meant.`;
 
+// Whiteboard (January 2027, website): its own mode. Knox explains by drawing (api/_whiteboard.js).
+const BOARD_PROMPT = KNOX_BASE_PROMPT + '\n' + BOARD_INSTRUCTION;
+const BOARD_REMINDER = 'Whiteboard: reply with the board JSON. Teach it by drawing: a real picture (canvas + shapes + pointer labels) for anything you can see, a diagram for any process or comparison, and the math worked line by line. Each say is the caption shown while that step is drawn.';
 const LEARN_PROMPT = KNOX_BASE_PROMPT + `
 Learn mode (this overrides the response types above): you are a patient, encouraging tutor. The student learns by doing the thinking themselves, so you guide and they work it out. This applies to EVERY kind of request — math problems, science and history "why/how/what" questions, definitions, reading, essays and writing, vocabulary, and test review — not just problems with a numeric answer. Never write an Answer: line in Learn mode.
 
@@ -343,7 +347,7 @@ const LEARN_REWRITE = `That reply gave the answer away instead of teaching. Rewr
 // A Learn reply should hand the student a question (or answer buttons) — or,
 // at the end of a topic, carry a Recap line. Anything else gave the answer away.
 // Marker lines may come bolded or as bullets ("- **Choices:** …").
-const LEARN_MARKER_LINE = /^\s*(?:[-*•]\s+)?\**(choices|progress|practice|lesson plan|recap|watch out|topic|key idea|graph|video|visual|your turn|assessment|review focus|board|say|draw)\**\s*:.*$/gim;
+const LEARN_MARKER_LINE = /^\s*(?:[-*•]\s+)?\**(choices|progress|practice|lesson plan|recap|watch out|topic|key idea|graph|video|visual|your turn|assessment|review focus)\**\s*:.*$/gim;
 function learnReplyGaveItAway(text) {
   const t = String(text || '');
   const markers = [...t.matchAll(LEARN_MARKER_LINE)].map(m => m[1].toLowerCase());
@@ -882,7 +886,6 @@ function searchDate(now = new Date()) {
 }
 const LEARN_WEB_SEARCH_INSTRUCTION = 'You can search the web. In this lesson, search only when the step depends on facts you should check: dates, quotes, statistics, real people, events, places, works, or a science fact you are not sure of. Never search for math or to work out the student\'s problem, and never hand over an answer they have not reached yet. Keep replying in the knox_learn_reply JSON. Do not paste links into body; the app lists the pages you used as sources.';
 const LEARN_SEARCH_FORMAT = { type: 'json_schema', name: LEARN_RESPONSE_FORMAT.json_schema.name, schema: LEARN_RESPONSE_FORMAT.json_schema.schema, strict: true };
-const LEARN_BOARD_SEARCH_FORMAT = { type: 'json_schema', name: LEARN_BOARD_FORMAT.json_schema.name, schema: LEARN_BOARD_FORMAT.json_schema.schema, strict: true };
 // Answer languages students can choose in the app (codes the client sends).
 const ANSWER_LANGUAGES = { auto: 'auto', en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', it: 'Italian', zh: 'Simplified Chinese', ja: 'Japanese', ko: 'Korean', ar: 'Arabic', hi: 'Hindi', vi: 'Vietnamese', tl: 'Tagalog', ru: 'Russian' };
 
@@ -908,28 +911,6 @@ const LEARN_VIDEO_START = 'Videos are ON: this app finds and checks one real You
   'This is the first reply of a new lesson: if watching a short video would genuinely help with this topic (how something works in science, ' +
   'a math method, a historical event, a how-to), include the "Video: <a short YouTube search, 3–8 words>" line in this reply. ' +
   'No video for writing help, code, quick facts or small talk.';
-// Whiteboard (January, website): a Learn lesson Knox teaches by drawing live. The board
-// field is drawn step by step by whiteboard.js; these are the only commands it knows.
-const BOARD_STYLE = `Teaching style: WHITEBOARD. You teach by drawing on a whiteboard, live. The app draws your "board" field one step at a time while showing that step's "say" words (it can also read them aloud), so the board does the teaching.
-- body: ONE short, friendly sentence that sets up the board. Don't explain in body and never repeat the board's steps there.
-- board.title: 2–6 words. board.steps: 3–7 steps for new teaching; 1–3 for a hint, a correction or a short follow-up; [] only for small talk or when they just need to answer. Each step: say = what you say out loud while drawing it (one or two short sentences, at most 30 words, warm and clear, no markdown); draw = 1–3 commands, in the order you draw them.
-- Commands (one per string, exactly these forms):
-  write <text> — the next line on the board: an equation, number sentence or short phrase (at most 42 characters). Math as plain text: x^2, sqrt(x), 3/4, ×, ÷, −, ≤, ≥, π.
-  note <text> — a small side note beside the line you just wrote (at most 24 characters), e.g. "−5 from both sides".
-  circle <text> / cross <text> / underline <text> — mark part of the line you just wrote; <text> must be copied exactly from that line.
-  box <text> — a line in a box: a rule, or the result of YOUR example (at most 42 characters).
-  arrow — a down arrow to what comes next.
-  flow A > B > C — a process: 2–5 short labels (at most 22 characters each).
-  cycle A > B > C > D — a cycle that loops back to the start: 3–6 short labels.
-  list A; B; C — 2–5 short points (at most 40 characters each).
-  compare Left title: a; b; c | Right title: d; e; f — a two-column chart for comparing two things.
-  timeline 1914: War begins; 1917: U.S. joins; 1918: Armistice — 2–6 dated events in order.
-  graph y = 2x + 1 — a small graph (up to 2 functions joined by " | "; same math as a Graph line).
-  picture <kind> <key=value …> — one of Knox's math drawings: multiply a=3 b=4 (rows of dots), add a=5 b=3, subtract a=9 b=4, divide a=12 b=3, fraction n=3 d=4 (add n2= d2= to compare two), percent p=40, numberline from=0 to=10 points=3,7 jump=3,7, place value=345, clock h=3 m=15, rect w=4 h=3 show=area (or perimeter), right-triangle a=3 b=4 c=5, triangle A=60 B=60 C=60, circle r=5 show=area (radius, diameter, area or circumference), angle deg=45.
-- Make it visual, like a great teacher's board, not sentences stacked with arrows. write is for math, formulas and short labels (2–6 words), never full sentences.
-- Math: write the problem, then each move on its own line with a note saying what you did; cross out what cancels, circle what matters; box the rule or your example's result. arrow only goes between two lines of math working.
-- Ideas (science, history, English…): draw ONE real diagram in the first step: flow for a process (never write + arrow + write chains), cycle for a loop, compare for two things, timeline for dates, list for parts or features, graph for a function, picture for early math. Then use the next steps to zoom in: a short list or note about one stage, underline or circle a key word, a box for the big idea.
-- Learn rules still apply: for the student's own problem, draw a worked example with DIFFERENT numbers (or only the first move of theirs) and never draw or say their answer; then the question field gives them their turn. keyIdea stays one short rule. Leave graph and visual empty (draw them on the board instead).`;
 const askedForVideo = q => /\b(videos?|youtube|vids?)\b/i.test(String(q || ''));
 
 const SIM_INSTRUCTION = 'Simulations are ON. Only when a hands-on simulation would genuinely help the student understand THIS math or science answer, end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value" (plain numbers or single words; leave out keys you don\'t need). The sims:\n' +
@@ -1204,6 +1185,9 @@ export default async function handler(req, res) {
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (videos != null && typeof videos !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
+  // Whiteboard (the website): Knox explains by drawing. Its own mode, never a Learn lesson.
+  if (req.body.board != null && (typeof req.body.board !== 'boolean' || (req.body.board && learnMode === true))) return res.status(400).json({ error: 'Invalid request.' });
+  const boardMode = req.body.board === true && !isBot;
   // How many sim cards the app can show in one answer (Jan: the website sends 3; older apps show one).
   if (simCards != null && !(Number.isInteger(simCards) && simCards >= 1 && simCards <= 3)) return res.status(400).json({ error: 'Invalid request.' });
   if (language != null && (typeof language !== 'string' || !Object.hasOwn(ANSWER_LANGUAGES, language))) return res.status(400).json({ error: 'Invalid request.' });
@@ -1225,7 +1209,7 @@ export default async function handler(req, res) {
       history.reduce((total, msg) => total + msg.content.length, 0) > 120000 ||
       (learnSessionId != null && (typeof learnSessionId !== 'string' || learnSessionId.length > 100)) ||
       (reviewSkillId != null && (typeof reviewSkillId !== 'string' || !/^[a-f0-9]{16}$/.test(reviewSkillId) || !uid || !learnMode || history.length || isBot)) ||
-      (learnMode != null && typeof learnMode !== 'boolean') || !['teach','quiz','board'].includes(learnStyle) || (renewLearn != null && typeof renewLearn !== 'boolean')) {
+      (learnMode != null && typeof learnMode !== 'boolean') || !['teach','quiz'].includes(learnStyle) || (renewLearn != null && typeof renewLearn !== 'boolean')) {
     return res.status(400).json({ error: 'Invalid question or conversation.' });
   }
   if (doc != null && (typeof doc !== 'object' || Array.isArray(doc) || typeof doc.text !== 'string' || typeof doc.name !== 'string' ||
@@ -1305,7 +1289,9 @@ export default async function handler(req, res) {
       opensLearnChat = !Array.isArray(history) || history.length === 0;
     }
   }
-  if (!casual && !image && !doc && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
+  // Whiteboard: "draw a cat" is a request for a drawing, never small talk.
+  const asksForDrawing = boardMode && /\b(draw|sketch|picture|diagram|illustrate|label|show me)\b/i.test(trimmedQuestion);
+  if (!casual && !image && !doc && !asksForDrawing && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
     casual = await isCasualMessage(trimmedQuestion, history);
   }
 
@@ -1480,7 +1466,7 @@ export default async function handler(req, res) {
   // Learn mode overrides the default prompt for real questions, but casual
   // chit-chat ("hey", "thanks") still gets the normal warm response — forcing
   // Socratic behavior onto small talk would feel robotic, not helpful.
-  const systemPrompt = casual ? CASUAL_SYSTEM_PROMPT : (learnMode ? LEARN_PROMPT : KNOX_PROMPT);
+  const systemPrompt = casual ? CASUAL_SYSTEM_PROMPT : (learnMode ? LEARN_PROMPT : boardMode ? BOARD_PROMPT : KNOX_PROMPT);
   const messages = [{ role: "system", content: systemPrompt }];
   // Knox remembers you (Jan 2027, api/_memory.js): About me + notes from earlier chats.
   // Signed-in students on the website and the extension; never the Discord bot (public replies).
@@ -1552,12 +1538,12 @@ export default async function handler(req, res) {
   // Learn mode: a short reminder right after the student's message — the last
   // thing the model reads — so a big "why…?" question gets taught, not answered.
   if (learnMode && !casual) messages.push({ role: "system", content: LEARN_REMINDER + '\n' +
-    (learnStyle === 'board' ? BOARD_STYLE + '\n' : '') +
-    (learnStyle !== 'quiz'
+    (learnStyle === 'teach'
       ? 'Default teaching preference: TEACH FIRST. Start a new concept with a short, clear explanation and a concrete example, then check understanding with one question. For a math problem, demonstrate a similar problem with different numbers before their turn. Honor explicit requests to explain first OR to quiz them instead; the student may change their preference. Do not require a guess before giving a requested small lesson.'
       : 'Teaching preference: QUIZ ME. Start with a diagnostic question. Keep explanations brief unless the student asks for help or makes a mistake.') +
     '\nProgress counts named learning goals, not messages or questions. A part can include several different guiding questions. A correct answer moves the learning forward within that goal; advance the part only when the whole goal is demonstrated. Hints/retries stay in the current part. Keep the plan fixed and finish after the final goal, without another compulsory check.' +
     '\nCompletion rule overrides the requirement to always ask a question: ask the final understanding check BEFORE completion. In math the student must give the final value, not just name an operation; ask for their calculation without supplying the answer if it is still missing. A correct full solution needs a brief confirmation, not a fresh worked example. A reply containing Recap: must contain no further question, request to explain, or new exercise. Confirm success and recap only after the student answers that check.' });
+  if (boardMode && !casual) messages.push({ role: 'system', content: BOARD_REMINDER });
   if (learnMode && !casual) messages[messages.length - 1].content += '\n' + learnLessonReminder(lessonState) + '\n' + reviewGuidance(reviewItems) +
     '\nBefore choosing the next question, grade the student\'s actual last response with Assessment: new/correct/partial/retry/help (ONE word). A correct label with a wrong explanation is partial, not correct. A hint or format request is help, not failure. Use Review focus: only for a general skill after partial/retry, never names, file contents or private details. If they already demonstrated the full current goal, move on without another duplicate check.';
 
@@ -1596,16 +1582,16 @@ export default async function handler(req, res) {
     // Writing requests (essays, stories, letters…) plan structure and length
     // before writing, which can use up 3000 tokens before a word appears.
     const writing = !casual && /\b(essays?|stor(?:y|ies)|poems?|letters?|speech(?:es)?|narratives?|articles?|reports?|\d+[ -]?(?:words?|paragraphs?|pages?|sentences?))\b/i.test(trimmedQuestion);
-    const tokenLimit = image ? 12000 : doc ? 12000 : casual ? 1500 : writing ? 8000 : learnMode && learnStyle === 'board' ? 5000 : 3000; // files can hold many problems, like photos; a board is a longer reply
+    const tokenLimit = image ? 12000 : doc ? 12000 : casual ? 1500 : boardMode ? 8000 : writing ? 8000 : 3000; // files can hold many problems, like photos; a board is a long reply
     // The student's chosen answer language (app setting). Learn's JSON keys stay as specified.
     if (language && language !== 'auto') messages.splice(messages.length - 1, 0, { role: 'system', content: `Write your entire reply in ${ANSWER_LANGUAGES[language]}, even if the question or photo is in another language, unless the student asks for a translation or for a different language. Keep math notation as is. Any required output format, labels or JSON keys stay exactly as specified; only the student-facing text is in ${ANSWER_LANGUAGES[language]}.` });
     // Mega Knox with "Simulations" on: Knox may add one Sim: line (Ask Knox), or
     // fill Learn's sim field (Dec 1) without giving away an unearned answer.
-    const simsOn = simulations === true && !casual && !isBot; // every plan (Dec 1): a sim only when it really helps
+    const simsOn = simulations === true && !casual && !isBot && !boardMode; // every plan (Dec 1): a sim only when it really helps (the board is Whiteboard's picture)
     const simMax = simsOn && !learnMode ? (simCards || 1) : 1; // Learn stays one sim per step
     if (simsOn) messages.splice(messages.length - 1, 0, { role: 'system', content: learnMode ? SIM_LEARN_INSTRUCTION : simInstructionFor(simMax) });
     // Videos (the website): Learn already has its Video field; Ask Knox gets the instruction.
-    const videosOn = videos === true && !casual && !isBot;
+    const videosOn = videos === true && !casual && !isBot && !boardMode;
     if (videosOn && !learnMode) messages.splice(messages.length - 1, 0, { role: 'system', content: VIDEO_INSTRUCTION });
     else if (videosOn && opensLearnChat) messages.splice(messages.length - 1, 0, { role: 'system', content: LEARN_VIDEO_START });
     if (lessonState) lessonState.sims = simsOn;
@@ -1614,9 +1600,10 @@ export default async function handler(req, res) {
       messages,
     };
     if (learnMode && !casual) {
-      requestBody.response_format = learnStyle === 'board' ? LEARN_BOARD_FORMAT : LEARN_RESPONSE_FORMAT;
+      requestBody.response_format = LEARN_RESPONSE_FORMAT;
       messages[messages.length - 1].content += '\n' + LEARN_OUTPUT_INSTRUCTION;
     }
+    if (boardMode && !casual) requestBody.response_format = BOARD_FORMAT; // the whiteboard JSON (api/_whiteboard.js)
     if (isNewerModel) {
       requestBody.max_completion_tokens = tokenLimit;
       // temperature intentionally omitted for reasoning models
@@ -1636,13 +1623,13 @@ export default async function handler(req, res) {
     // small talk). Knox searches only when the answer needs facts checked. The
     // website and the Discord bot opt in with webSearch, so the extension keeps
     // its plain answers. If search is unavailable, answer normally instead.
-    const useWebSearch = webSearch === true && !casual;
+    const useWebSearch = webSearch === true && !casual && !boardMode;
     let searched = null;
     if (useWebSearch) {
       try {
         if (learnMode) {
           searched = await webSearchAnswer([...messages, { role: 'system', content: LEARN_WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
-            Math.max(5000, Math.min(25000, 40000 - (Date.now() - startedAt))), { format: learnStyle === 'board' ? LEARN_BOARD_SEARCH_FORMAT : LEARN_SEARCH_FORMAT, effort: requestBody.reasoning_effort, question: trimmedQuestion });
+            Math.max(5000, Math.min(25000, 40000 - (Date.now() - startedAt))), { format: LEARN_SEARCH_FORMAT, effort: requestBody.reasoning_effort, question: trimmedQuestion });
           // A lesson reply must be valid lesson JSON; otherwise answer the normal way.
           if (searched) { try { if (!searched.text.trim().startsWith('{')) throw new Error('not JSON'); decodeLearnOutput(searched.text, lessonState); } catch { console.error('Learn search reply was not a lesson; answering normally.'); searched = null; } }
         } else {
@@ -1708,7 +1695,7 @@ export default async function handler(req, res) {
     }
 
     // Clean LaTeX (see cleanLatexAnswer above)
-    answer = cleanLatexAnswer(learnMode && !casual ? decodeLearnOutput(answer, lessonState) : answer);
+    answer = cleanLatexAnswer(learnMode && !casual ? decodeLearnOutput(answer, lessonState) : boardMode && !casual ? decodeBoardOutput(answer) : answer);
     // Sources go after the LaTeX cleanup so nothing in a link gets rewritten.
     // A citation line is pasted into a Works Cited page as is: no chips or link markup in it.
     // A Sim line Knox ran onto the end of another line (e.g. the Answer line) goes on its own line.
@@ -1748,8 +1735,8 @@ export default async function handler(req, res) {
     const lessonIssue = learnMode && !casual ? learnLessonIssue(answer, lessonState) : '';
     if (learnMode && !casual && timeLeft > 12000 && (lessonIssue || (!answeringKnox && learnReplyGaveItAway(answer)))) {
       try {
-        const retryBody = { ...requestBody, messages: [...messages, { role: "assistant", content: answer }, { role: "system", content: (lessonIssue || LEARN_REWRITE) + (learnStyle === 'board' ? ' Keep it a whiteboard reply: the board draws only that small piece, hint or a worked example with different numbers.' : '') + '\n' + LEARN_OUTPUT_INSTRUCTION }] };
-        if (retryBody.max_completion_tokens) retryBody.max_completion_tokens = learnStyle === 'board' ? 5000 : 3000; else retryBody.max_tokens = 3000;
+        const retryBody = { ...requestBody, messages: [...messages, { role: "assistant", content: answer }, { role: "system", content: (lessonIssue || LEARN_REWRITE) + '\n' + LEARN_OUTPUT_INSTRUCTION }] };
+        if (retryBody.max_completion_tokens) retryBody.max_completion_tokens = 3000; else retryBody.max_tokens = 3000;
         const retry = await fetch("https://api.openai.com/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },

@@ -133,7 +133,7 @@ test('finding: saved per search, guests get saved ones only, 8 new searches a da
 test('wiring: only the website asks for videos; Learn keeps its link when nothing is found; the card plays in Knox', () => {
   const ask = readFileSync('api/ask.js', 'utf8');
   assert.match(ask, /if \(videos != null && typeof videos !== 'boolean'\) return res\.status\(400\)/);
-  assert.match(ask, /const videosOn = videos === true && !casual && !isBot;/);
+  assert.match(ask, /const videosOn = videos === true && !casual && !isBot && !boardMode;/); // not in Whiteboard: the board is the picture
   assert.match(ask, /if \(videosOn && !learnMode\) messages\.splice\(messages\.length - 1, 0, \{ role: 'system', content: VIDEO_INSTRUCTION \}\);/);
   assert.match(ask, /\{ keepUnfound: learnMode \}/);
   assert.match(ask, /historyVideoLines\(msg\.content\.replace\(SOURCES_TAIL, ''\)\)/, 'history never carries video IDs');

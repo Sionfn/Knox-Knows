@@ -1,37 +1,96 @@
-/* whiteboard.css — Whiteboard (whiteboard.js): Knox teaches by drawing, live.
-   Knox look: cream and white, borders with a darker edge, flat colors. */
+/* whiteboard.css — Whiteboard (whiteboard.js): its own mode. Knox explains by drawing,
+   live, with captions. Knox look: cream and white, borders with a darker edge, flat colors. */
 
-/* The sidebar button (under ··· More): Knox red. */
+/* The sidebar button (under ··· More) and Whiteboard chats in history: Knox red. */
 .wb-nav .sq-icon { color:#D63B3B; background:#FFE6E6; border-color:var(--red); box-shadow:0 3px 0 #C62828; }
 .sidebar-quicknav-link.wb-nav:hover, .sidebar-quicknav-link.wb-nav.sidebar-nav-active { color:#C62828; background:color-mix(in srgb, var(--red) var(--nav-hl), transparent); }
 html[data-theme="dark"] .wb-nav .sq-icon { color:#FF8A8A; background:rgba(255,75,75,.16); }
 html[data-theme="dark"] .sidebar-quicknav-link.wb-nav:hover, html[data-theme="dark"] .sidebar-quicknav-link.wb-nav.sidebar-nav-active { color:#FF8A8A; }
-.wb-bar-ic { display:inline-flex; }
-.wb-bar-ic svg { width:16px; height:16px; display:block; }
+.sidebar-history-item.shi-board .shi-icon { border-color:var(--red); color:#D63B3B; background:#FFE6E6; box-shadow:0 2px 0 #C62828; }
+.sidebar-history-item.shi-board:hover, .sidebar-history-item.shi-board.is-current { color:#C62828; background:#FFF0F0; }
+html[data-theme="dark"] .sidebar-history-item.shi-board .shi-icon { color:#FF8A8A; background:rgba(255,75,75,.16); }
+html[data-theme="dark"] .sidebar-history-item.shi-board:hover, html[data-theme="dark"] .sidebar-history-item.shi-board.is-current { color:#FF8A8A; background:rgba(255,75,75,.10); }
+
+/* ── Home: a whiteboard with ideas on sticky notes ── */
+#wbHome { display:none; }
+body.knox-board-mode #wbHome { display:block; width:100%; max-width:760px; margin:0 auto; text-align:center; }
+body.knox-board-mode #welcomeScreen > :not(#wbHome) { display:none !important; }
+.wbh-badge { display:inline-flex; align-items:center; gap:7px; margin-bottom:14px; padding:6px 14px 6px 11px; border-radius:999px; border:2px solid var(--red); background:#FFE6E6; color:#C62828; box-shadow:0 3px 0 #C62828; font-size:13px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; }
+.wbh-badge svg { width:18px; height:18px; }
+html[data-theme="dark"] .wbh-badge { background:rgba(255,75,75,.14); color:#FF8A8A; }
+.wbh-board { position:relative; padding:30px 30px 58px; border:3px solid #D4D4D4; border-radius:24px; background:var(--surface); box-shadow:0 6px 0 #C2C2C2; text-align:left; }
+html[data-theme="dark"] .wbh-board { border-color:#3A3A44; box-shadow:0 6px 0 #24242B; }
+.wbh-title { position:relative; display:inline-block; margin:0 0 6px; font-family:'Patrick Hand', 'Nunito', sans-serif; font-weight:400; font-size:46px; line-height:1.1; color:var(--text); }
+.wbh-title > span { display:inline-block; animation:wbh-write 1.1s steps(18, end) both; }
+.wbh-ul { position:absolute; left:-4px; bottom:-8px; width:calc(100% + 8px); height:12px; overflow:visible; color:var(--red); }
+.wbh-ul path { fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; vector-effect:non-scaling-stroke; stroke-dasharray:1; stroke-dashoffset:1; animation:wbh-draw .6s 1.05s ease-out forwards; }
+@keyframes wbh-write { from { clip-path:inset(-10% 100% -10% 0); } to { clip-path:inset(-10% 0 -10% 0); } }
+@keyframes wbh-draw { to { stroke-dashoffset:0; } }
+@media (prefers-reduced-motion: reduce) { .wbh-title > span { animation:none; } .wbh-ul path { animation:none; stroke-dashoffset:0; } }
+.wbh-sub { margin:14px 0 20px; font-size:16px; font-weight:700; line-height:1.5; color:var(--text-light); }
+.wbh-ideas { display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; }
+.wbh-note { --n:#FFF1A8; --nb:#E8CF55; --ne:#D4B43A; --nt:#5C4B00; min-height:78px; padding:14px 16px; border:2px solid var(--nb); border-radius:6px; background:var(--n); box-shadow:0 4px 0 var(--ne); color:var(--nt); font-family:'Patrick Hand', 'Nunito', sans-serif; font-size:21px; line-height:1.2; text-align:left; cursor:pointer; transform:rotate(-1.2deg); transition:transform .15s; }
+.wbh-note.n1 { --n:#DDF1FF; --nb:#9FD3F5; --ne:#6FB6E2; --nt:#0B4F73; transform:rotate(1deg); }
+.wbh-note.n2 { --n:#E2F7D3; --nb:#A9DC88; --ne:#7FC25A; --nt:#2B5E10; transform:rotate(.8deg); }
+.wbh-note.n3 { --n:#FFE3EE; --nb:#F3AECB; --ne:#E07FA6; --nt:#7A1D44; transform:rotate(-.9deg); }
+.wbh-note:hover { transform:translateY(-2px) rotate(0deg); }
+.wbh-note:active { transform:translateY(2px); box-shadow:0 2px 0 var(--ne); }
+html[data-theme="dark"] .wbh-note { --n:#3D3720; --nb:#5E5426; --ne:#2B2612; --nt:#FFE98A; }
+html[data-theme="dark"] .wbh-note.n1 { --n:#1D3442; --nb:#2C5168; --ne:#13232D; --nt:#A6DCFF; }
+html[data-theme="dark"] .wbh-note.n2 { --n:#253A1C; --nb:#3A5A2B; --ne:#172512; --nt:#BDF09D; }
+html[data-theme="dark"] .wbh-note.n3 { --n:#3E2230; --nb:#60364A; --ne:#2A1620; --nt:#FFC2DA; }
+/* The marker tray along the bottom of the board. */
+.wbh-tray { position:absolute; left:50%; bottom:14px; width:44%; min-width:200px; height:14px; transform:translateX(-50%); border:2px solid #D4D4D4; border-radius:7px; background:#EDEDED; }
+html[data-theme="dark"] .wbh-tray { border-color:#3A3A44; background:#26262D; }
+.wbh-tray i { position:absolute; bottom:6px; height:10px; border-radius:4px; }
+.wbh-tray .m { width:38px; border:1.5px solid rgba(0,0,0,.22); }
+.wbh-tray .m::after { content:''; position:absolute; right:-6px; top:2px; width:6px; height:4px; border-radius:0 3px 3px 0; background:inherit; }
+.wbh-tray .r { left:14%; background:var(--red); }
+.wbh-tray .b { left:34%; background:var(--blue); }
+.wbh-tray .g { left:54%; background:var(--green); }
+.wbh-tray .er { right:10%; width:34px; height:13px; border:1.5px solid #B9B9B9; background:#FAFAFA; }
+.wbh-how { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; margin:20px 0 0; padding:0; list-style:none; }
+.wbh-how li { display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; color:var(--text-light); }
+.wbh-how svg { width:17px; height:17px; color:#D63B3B; }
+.wbh-recent { margin:20px auto 0; text-align:left; }
+.wbh-recent-h { margin:0 0 8px 4px; font-size:12px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--text-light); }
+.wbh-recent-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+.wbh-old { display:flex; align-items:center; gap:9px; min-width:0; padding:10px 12px; border:2px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 3px 0 var(--border); color:var(--text); font:inherit; font-size:14px; font-weight:800; text-align:left; cursor:pointer; }
+.wbh-old svg { flex-shrink:0; width:18px; height:18px; color:#D63B3B; }
+.wbh-old span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wbh-old:hover { border-color:var(--red); }
+
+/* ── The chat: your questions are sticky notes, Knox's answers are boards ── */
+body.knox-board-mode .msg-user-bubble { max-width:70%; padding:12px 16px 13px; border:2px solid #E8CF55; border-radius:5px; background:#FFF1A8; color:#4F4100; box-shadow:0 4px 0 #D4B43A; font-family:'Patrick Hand', 'Nunito', sans-serif; font-size:21px; font-weight:400; line-height:1.25; transform:rotate(1deg); }
+html[data-theme="dark"] body.knox-board-mode .msg-user-bubble { border-color:#5E5426; background:#3D3720; color:#FFE98A; box-shadow:0 4px 0 #2B2612; }
+.msg-wrap:has(.wbx) .msg-knox-avatar, .msg-wrap:has(.wbx) .msg-knox-label,
+.board-thinking .msg-knox-avatar, .board-thinking .msg-knox-label { display:none; }
+.msg-knox-bubble:has(> .wbx), .board-thinking .msg-knox-bubble { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.board-thinking .msg-knox-bubble > .wbd-think { margin:0; }
+.wbd-think { position:relative; display:flex; align-items:center; gap:14px; height:110px; padding:0 26px; border:3px solid #D4D4D4; border-radius:20px; background:var(--surface); box-shadow:0 5px 0 #C2C2C2; font-family:'Patrick Hand', 'Nunito', sans-serif; font-size:22px; color:var(--text-light); }
+html[data-theme="dark"] .wbd-think { border-color:#3A3A44; box-shadow:0 5px 0 #24242B; }
+.wbd-think-pen { --pen:var(--red); width:30px; height:30px; animation:wbd-bob 1.1s ease-in-out infinite; }
+.wbd-think-pen svg { width:30px; height:30px; display:block; }
+.wbd-think-line { width:60px; height:3px; border-radius:2px; background:var(--red); transform-origin:left; animation:wbd-line 1.4s ease-in-out infinite; }
+@keyframes wbd-bob { 50% { transform:translate(4px, -5px) rotate(-6deg); } }
+@keyframes wbd-line { 0% { transform:scaleX(.1); } 60% { transform:scaleX(1); } 100% { transform:scaleX(1); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .wbd-think-pen, .wbd-think-line { animation:none; } }
+
+.wbx { margin:0; }
+.wbx-intro { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:15.5px; font-weight:700; line-height:1.5; color:var(--text); }
+.wbx-intro::before { content:''; flex-shrink:0; width:32px; height:32px; border-radius:50%; border:2px solid var(--surface); background:var(--orange-light) url(/knox-logo-square.jpg) center top / cover; box-shadow:0 0 0 2px var(--border); }
 
 /* ── The board ── */
-.wbd { margin:0 18px 14px; border:2px solid var(--border); border-radius:18px; background:var(--surface); box-shadow:0 4px 0 var(--border); }
-.wbd-head { display:flex; align-items:center; gap:10px; padding:7px 8px 7px 14px; border-bottom:2px solid var(--border); border-radius:16px 16px 0 0; background:color-mix(in srgb, var(--red) 6%, var(--surface)); }
-.wbd-badge { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; font-size:11.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#C62828; }
-.wbd-badge svg { width:16px; height:16px; }
-.wbd-title { flex:1; min-width:0; font-size:14.5px; font-weight:900; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.wbd-ctl { display:flex; gap:4px; flex-shrink:0; }
-.wbd-b { width:30px; height:30px; padding:0; display:grid; place-items:center; border-radius:9px; border:2px solid var(--border); background:var(--surface); color:var(--text-light); box-shadow:0 2px 0 var(--border); cursor:pointer; font:inherit; }
-.wbd-b svg { width:15px; height:15px; display:block; }
-.wbd-b:hover { color:var(--text); }
-.wbd-b:active { transform:translateY(1px); box-shadow:0 1px 0 var(--border); }
-.wbd-b[aria-pressed="true"] { color:#fff; background:var(--red); border-color:#C62828; box-shadow:0 2px 0 #C62828; }
-.wbd-b[aria-pressed="false"] .wbd-wave { opacity:.35; }
-.wbd-b[data-a="play"], .wbd-b[data-a="all"] { display:none; }
-.wbd.wbd-on .wbd-b[data-a="play"], .wbd.wbd-on .wbd-b[data-a="all"] { display:grid; }
-.wbd.wbd-on .wbd-b[data-a="replay"] { display:none; }
-
-.wbd-surface { position:relative; padding:16px 20px 18px; font-family:'Patrick Hand', 'Nunito', sans-serif; font-weight:400; font-size:22px; line-height:1.35; color:var(--text); overflow-wrap:anywhere; }
+.wbd { --wb-ink:#3C3C3C; position:relative; margin:0; border:3px solid #D4D4D4; border-radius:20px; background:var(--surface); box-shadow:0 5px 0 #C2C2C2; }
+html[data-theme="dark"] .wbd { --wb-ink:#E8E8E8; border-color:#3A3A44; box-shadow:0 5px 0 #24242B; }
+.wbd-surface { position:relative; min-height:150px; padding:20px 26px 24px; font-family:'Patrick Hand', 'Nunito', sans-serif; font-weight:400; font-size:22px; line-height:1.35; color:var(--wb-ink); overflow-wrap:anywhere; }
 .wbd-surface > :last-child { margin-bottom:0; }
+.wbd-title { position:relative; display:inline-block; margin:0 0 16px; font-size:31px; line-height:1.15; }
+.wbd-title .wbd-ul { color:var(--red); height:11px; }
 
 /* Lines Knox writes, notes beside them, and marks on them. */
 .wbd-line { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:16px; row-gap:0; margin:0 0 10px; }
-.wbd-w { display:inline-block; max-width:100%; font-size:25px; }
+.wbd-w { display:inline-block; max-width:100%; font-size:26px; }
 .wbd-line.small .wbd-w, .wbd-note { font-size:19px; color:var(--blue-dark); }
 html[data-theme="dark"] .wbd-line.small .wbd-w, html[data-theme="dark"] .wbd-note { color:#5CC8FF; }
 .wbd-note { display:inline-block; }
@@ -45,34 +104,37 @@ html[data-theme="dark"] .wbd-line.small .wbd-w, html[data-theme="dark"] .wbd-not
 .wbd-mk-underline .wbd-mk-ink { left:-2px; top:calc(100% - 5px); width:calc(100% + 4px); height:9px; color:var(--green); }
 .wbd-mk-ink path { stroke-width:2.8; }
 
-/* A boxed rule or result. */
-.wbd-boxrow { margin:2px 0 10px; }
-.wbd-box { position:relative; display:inline-block; max-width:100%; padding:5px 16px 8px; font-size:24px; }
+/* A boxed rule, and the answer. */
+.wbd-boxrow { margin:2px 0 12px; }
+.wbd-box { position:relative; display:inline-block; max-width:100%; padding:6px 16px 9px; font-size:25px; }
 .wbd-frame { position:absolute; left:0; top:0; width:100%; height:100%; }
 .wbd-box .wbd-frame { color:var(--orange); }
 .wbd-frame path { stroke-width:3; }
+.wbd-ans { padding:8px 20px 11px; font-size:28px; }
+.wbd-ans .wbd-frame { color:var(--green); }
+.wbd-ans .wbd-frame path { stroke-width:3.4; }
+.wbd-ans b { font-weight:400; color:var(--green-dark); }
+html[data-theme="dark"] .wbd-ans b { color:var(--green); }
 
 .wbd-arrow { height:40px; margin:-4px 0 4px 16px; }
 .wbd-darr { width:30px; height:40px; color:var(--text-light); }
 
-/* A process: boxes and arrows. */
-.wbd-flow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 4px; margin:4px 0 12px; }
+/* A process, a cycle. */
+.wbd-flow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 4px; margin:4px 0 14px; }
 .wbd-fbox { position:relative; max-width:180px; padding:6px 13px 8px; font-size:19px; line-height:1.2; text-align:center; }
 .wbd-fbox .wbd-frame { color:var(--blue); }
 .wbd-rarr { flex-shrink:0; width:34px; height:18px; color:var(--text-light); }
-
-/* A cycle that loops back to the start. */
-.wbd-cycle { position:relative; width:100%; max-width:480px; aspect-ratio:200 / 120; margin:6px auto 14px; }
+.wbd-cycle { position:relative; width:100%; max-width:480px; aspect-ratio:200 / 120; margin:6px auto 16px; }
 .wbd-arcs { position:absolute; left:0; top:0; width:100%; height:100%; color:var(--green); }
 .wbd-cl { position:absolute; width:max-content; max-width:34%; transform:translate(-50%, -50%); text-align:center; font-size:18px; line-height:1.15; overflow-wrap:break-word; }
 .wbd-cl .wbd-tx { display:inline-block; padding:2px 6px; border-radius:8px; background:var(--surface); }
 
 /* Points, two columns to compare, a timeline. */
-.wbd-list { list-style:none; margin:2px 0 10px; padding:0; }
+.wbd-list { list-style:none; margin:2px 0 12px; padding:0; }
 .wbd-list li { margin:0 0 4px; }
 .wbd-list .wbd-tx { display:inline-block; font-size:21px; }
 .wbd-dot { display:inline-block; width:9px; height:9px; margin:0 10px 3px 2px; border-radius:50%; background:var(--orange); vertical-align:middle; }
-.wbd-cmp { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; margin:4px 0 12px; }
+.wbd-cmp { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; margin:4px 0 14px; }
 .wbd-col + .wbd-col { position:relative; padding-left:14px; }
 .wbd-dv { position:absolute; left:-9px; top:2px; width:10px; height:calc(100% - 4px); color:var(--border); }
 .wbd-ch { position:relative; display:inline-block; margin-bottom:6px; font-size:22px; }
@@ -82,7 +144,7 @@ html[data-theme="dark"] .wbd-col.c0 .wbd-ch { color:#5CC8FF; }
 html[data-theme="dark"] .wbd-col.c1 .wbd-ch { color:#FF9A4D; }
 .wbd-ul { position:absolute; left:-2px; top:calc(100% - 4px); width:calc(100% + 4px); height:9px; }
 .wbd-cmp .wbd-list .wbd-tx { font-size:19px; }
-.wbd-tl { position:relative; margin:4px 0 12px; padding-left:30px; }
+.wbd-tl { position:relative; margin:4px 0 14px; padding-left:30px; }
 .wbd-tline { position:absolute; left:7px; top:8px; width:10px; height:calc(100% - 16px); color:var(--purple); }
 .wbd-tl ol { list-style:none; margin:0; padding:0; }
 .wbd-tl li { margin:0 0 8px; }
@@ -91,58 +153,137 @@ html[data-theme="dark"] .wbd-col.c1 .wbd-ch { color:#FF9A4D; }
 html[data-theme="dark"] .wbd-tl b { color:var(--purple); }
 .wbd-tdot { position:absolute; left:6px; width:12px; height:12px; margin-top:8px; border-radius:50%; background:var(--purple); border:2px solid var(--purple-dark); }
 
-/* A graph or one of Knox's math drawings. */
-.wbd-graph { margin:4px 0 12px; }
+/* A graph, or one of Knox's ready-made math drawings. */
+.wbd-graph { margin:4px 0 14px; }
 .wbd-graph .learn-graph { max-width:520px; margin:0; padding:0; border:0; background:transparent; font-family:'Nunito', sans-serif; }
-.wbd-picrow { margin:4px 0 12px; }
+.wbd-picrow { margin:4px 0 14px; }
 .wbd-pic { display:inline-block; width:min(100%, 340px); padding:8px; border-radius:14px; border:2px solid #E5E5E5; background:#FFF8F0; box-shadow:0 3px 0 #E5E5E5; }
 .wbd-pic:not(.ready) { aspect-ratio:320 / 180; }
 .wbd-pic svg { display:block; width:100%; height:auto; font-family:'Nunito', sans-serif; }
 
-/* Knox's pen. */
-.wbd-pen { position:absolute; left:0; top:0; z-index:2; width:28px; height:28px; opacity:0; pointer-events:none; transition:opacity .2s; }
-.wbd-pen.on { opacity:1; }
-.wbd-pen svg { display:block; width:28px; height:28px; }
-/* The marker is the color it's drawing with right now (whiteboard.js sets --pen). */
-.wbd-pen { --pen:var(--text); }
-.wbd-pen .pb { fill:var(--pen); stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s, stroke .2s; }
-.wbd-pen .pc { fill:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s; }
-.wbd-pen .pw { fill:#FFF8F0; stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:stroke .2s; }
-.wbd-pen .pn { fill:var(--pen); transition:fill .2s; }
+/* Pictures Knox sketches: hand-drawn shapes, lightly filled, with labels. */
+.wbd-skrow { margin:4px 0 16px; }
+.wbd-sk { position:relative; width:min(100%, 600px); container-type:inline-size; }
+.wbd-skv { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.wbd-skv .sk-l { fill:none; stroke:var(--sk, var(--wb-ink)); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.wbd-skv .sk-f { fill:var(--skf, var(--sk)); fill-opacity:.26; stroke:none; }
+.wbd-skv .sk-dot { fill:var(--sk, var(--wb-ink)); }
+.wbd-skv .sk-ptr .sk-l { stroke:var(--text-light); stroke-width:1.7; }
+.c-red { --sk:#E03131; } .c-orange { --sk:#F76707; } .c-yellow { --sk:#D9A100; --skf:#FFD43B; } .c-green { --sk:#2F9E44; }
+.c-blue { --sk:#1C7ED6; } .c-purple { --sk:#7048E8; } .c-pink { --sk:#D6336C; } .c-brown { --sk:#8B5A2B; } .c-gray { --sk:#868E96; }
+.c-black { --sk:#343A40; } .c-white { --skf:#FFFFFF; }
+.wbd-skv .c-black .sk-f { fill-opacity:.9; } .wbd-skv .c-white .sk-f { fill-opacity:1; }
+.wbd-skv .c-yellow .sk-f { fill-opacity:.45; }
+html[data-theme="dark"] .c-red { --sk:#FF6B6B; } html[data-theme="dark"] .c-orange { --sk:#FF922B; } html[data-theme="dark"] .c-yellow { --sk:#FFD43B; }
+html[data-theme="dark"] .c-green { --sk:#69DB7C; } html[data-theme="dark"] .c-blue { --sk:#4DABF7; } html[data-theme="dark"] .c-purple { --sk:#9775FA; }
+html[data-theme="dark"] .c-pink { --sk:#F783AC; } html[data-theme="dark"] .c-brown { --sk:#C08A5B; } html[data-theme="dark"] .c-gray { --sk:#ADB5BD; }
+html[data-theme="dark"] .c-black { --sk:#DEE2E6; } html[data-theme="dark"] .c-white { --skf:#2A2A31; }
+.wbd-skl { position:absolute; z-index:1; transform:translate(-50%, -50%); white-space:nowrap; font-size:clamp(14px, 4.6cqw, 22px); line-height:1.1; }
+.wbd-skl.fit { transform:translateY(-50%); }
+.wbd-skl .wbd-tx { display:inline-block; padding:0 4px 1px; border-radius:6px; background:color-mix(in srgb, var(--surface) 84%, transparent); }
+.wbd-skl .wbd-tx[class*="c-"] { color:var(--sk); }
 
-/* What Knox is saying (while it draws), then every step (when it's done). */
-.wbd-now { display:none; }
-.wbd.wbd-on .wbd-now { position:sticky; bottom:0; z-index:3; display:flex; align-items:flex-start; gap:10px; padding:10px 10px 10px 14px; border-top:2px solid var(--border); border-radius:0 0 16px 16px; background:var(--surface); }
-.wbd-now-n { flex-shrink:0; margin-top:2px; padding:2px 8px; border-radius:999px; background:var(--red); color:#fff; font-size:11.5px; font-weight:900; white-space:nowrap; }
-.wbd-now-t { flex:1; margin:0; font-size:15px; font-weight:700; line-height:1.45; color:var(--text); }
-.wbd-now .wbd-huh { flex-shrink:0; padding:4px 10px; border-radius:999px; border:2px solid var(--border); background:var(--surface); color:var(--text-light); font:inherit; font-size:12px; font-weight:900; cursor:pointer; box-shadow:0 2px 0 var(--border); }
-.wbd-now .wbd-huh:hover { color:#C62828; border-color:var(--red); }
-.wbd-steps { list-style:none; margin:0; padding:6px 8px 8px; border-top:2px solid var(--border); }
-.wbd.wbd-on .wbd-steps { display:none; }
-.wbd-steps li { display:flex; align-items:flex-start; gap:4px; }
-.wbd-st { flex:1; display:flex; align-items:flex-start; gap:10px; padding:6px 8px; border:0; border-radius:10px; background:transparent; font:inherit; font-size:14.5px; font-weight:600; line-height:1.45; color:var(--text); text-align:left; cursor:pointer; }
-.wbd-st:hover { background:color-mix(in srgb, var(--red) 7%, transparent); }
-.wbd-st-n { flex-shrink:0; width:22px; height:22px; margin-top:1px; display:grid; place-items:center; border-radius:50%; border:1.5px solid var(--red); background:#FFE6E6; color:#C62828; font-size:12px; font-weight:900; }
-html[data-theme="dark"] .wbd-st-n { background:rgba(255,75,75,.16); color:#FF8A8A; }
-.wbd-steps .wbd-huh { flex-shrink:0; width:28px; height:28px; margin-top:3px; padding:0; border-radius:9px; border:2px solid var(--border); background:var(--surface); color:var(--text-light); font:inherit; font-size:14px; font-weight:900; cursor:pointer; opacity:0; transition:opacity .15s; }
-.wbd-steps li:hover .wbd-huh, .wbd-steps .wbd-huh:focus-visible { opacity:1; }
-.wbd-steps .wbd-huh:hover { color:#C62828; border-color:var(--red); }
-@media (hover:none) { .wbd-steps .wbd-huh { opacity:1; } }
-.wbd.wbd-old .wbd-huh { display:none !important; }
+/* Knox's pen: the color it's drawing with right now (whiteboard.js sets --pen). */
+.wbd-pen { --pen:var(--wb-ink); position:absolute; left:0; top:0; z-index:2; width:28px; height:28px; opacity:0; pointer-events:none; transition:opacity .2s; }
+.wbd-pen.on { opacity:1; }
+.wbd-pen svg, .wbd-think-pen svg { display:block; width:28px; height:28px; }
+.wbd-pen .pb, .wbd-think-pen .pb { fill:var(--pen); stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s, stroke .2s; }
+.wbd-pen .pc, .wbd-think-pen .pc { fill:color-mix(in srgb, var(--pen) 70%, #000); transition:fill .2s; }
+.wbd-pen .pw, .wbd-think-pen .pw { fill:#FFF8F0; stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:stroke .2s; }
+.wbd-pen .pn, .wbd-think-pen .pn { fill:var(--pen); transition:fill .2s; }
+
+/* Tap a line on a finished board to ask about it. */
+.wbd:not(.wbd-on):not(.wbd-lassoing) .wbd-surface [data-k="text"] { cursor:pointer; border-radius:6px; }
+.wbd:not(.wbd-on):not(.wbd-lassoing) .wbd-surface [data-k="text"]:hover { background:color-mix(in srgb, var(--yellow) 24%, transparent); }
+/* Circle it: draw a loop around the part you're stuck on. */
+.wbd-lasso { position:absolute; inset:0; z-index:4; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+.wbd-lasso path { fill:color-mix(in srgb, var(--red) 7%, transparent); stroke:var(--red); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.wbd-lassoing .wbd-surface::after { content:'Circle the part you’re stuck on'; position:absolute; top:10px; right:12px; z-index:5; padding:4px 11px; border-radius:999px; background:#FFE6E6; color:#C62828; font-family:'Nunito', sans-serif; font-size:12.5px; font-weight:900; pointer-events:none; }
+html[data-theme="dark"] .wbd-lassoing .wbd-surface::after { background:rgba(255,75,75,.18); color:#FF8A8A; }
+.wbd-pop { position:absolute; z-index:6; display:flex; align-items:center; gap:8px; max-width:min(94%, 470px); padding:7px 7px 7px 12px; border:2px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 3px 0 var(--border); font-family:'Nunito', sans-serif; font-size:13.5px; line-height:1.3; }
+.wbd-pop-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; color:var(--text-light); }
+.wbd-pop-go { flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border:0; border-radius:10px; background:var(--red); color:#fff; box-shadow:0 3px 0 #C62828; font:inherit; font-weight:900; cursor:pointer; }
+.wbd-pop-go svg { width:16px; height:16px; }
+.wbd-pop-go:active { transform:translateY(2px); box-shadow:0 1px 0 #C62828; }
+.wbd-pop-x { flex-shrink:0; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text-light); font-size:20px; line-height:1; cursor:pointer; }
+
+/* ── The player bar: what Knox is saying, the steps, and the controls ── */
+.wbd-bar { position:sticky; bottom:0; z-index:3; padding:8px 10px 9px; border-top:2px solid var(--border); border-radius:0 0 17px 17px; background:var(--surface); font-family:'Nunito', sans-serif; }
+.wbd-cap { display:none; align-items:flex-start; gap:10px; padding:2px 4px 9px; }
+.wbd.wbd-on .wbd-cap { display:flex; }
+.wbd-cap-n { flex-shrink:0; margin-top:2px; padding:2px 9px; border-radius:999px; background:var(--red); color:#fff; font-size:11.5px; font-weight:900; white-space:nowrap; }
+.wbd-cap-t { flex:1; margin:0; font-size:15.5px; font-weight:700; line-height:1.45; color:var(--text); }
+.wbd-row { display:flex; align-items:center; gap:6px; }
+.wbd-b { flex-shrink:0; width:34px; height:34px; padding:0; display:grid; place-items:center; border-radius:10px; border:2px solid var(--border); background:var(--surface); color:var(--text-light); box-shadow:0 2px 0 var(--border); cursor:pointer; font:inherit; }
+.wbd-b svg { width:16px; height:16px; display:block; }
+.wbd-b:hover { color:var(--text); }
+.wbd-b:active { transform:translateY(1px); box-shadow:0 1px 0 var(--border); }
+.wbd-b[data-a="play"] { color:#fff; background:var(--red); border-color:#C62828; box-shadow:0 2px 0 #C62828; }
+.wbd-b[data-a="skip"] { display:none; }
+.wbd.wbd-on .wbd-b[data-a="skip"] { display:grid; }
+.wbd-speed { width:auto; min-width:42px; padding:0 7px; font-size:13px; font-weight:900; }
+.wbd-b[data-a="lasso"][aria-pressed="true"] { color:#fff; background:var(--red); border-color:#C62828; box-shadow:0 2px 0 #C62828; }
+.wbd-prog { flex:1; min-width:60px; display:flex; gap:4px; }
+.wbd-seg { flex:1; height:22px; padding:0; display:flex; align-items:center; border:0; background:transparent; cursor:pointer; }
+.wbd-seg i { position:relative; display:block; width:100%; height:7px; border-radius:999px; overflow:hidden; background:var(--border); }
+.wbd-seg i::after { content:''; position:absolute; inset:0; background:var(--red); transform-origin:left; transform:scaleX(var(--p, 1)); }
+.wbd-seg:hover i { outline:2px solid color-mix(in srgb, var(--red) 35%, transparent); }
+.wbd-follow { position:absolute; right:12px; bottom:calc(100% + 10px); display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border:2px solid #C62828; border-radius:999px; background:var(--red); color:#fff; box-shadow:0 3px 0 #C62828; font:inherit; font-size:13px; font-weight:900; cursor:pointer; }
+.wbd-follow svg { width:15px; height:15px; }
+.wbd-follow[hidden] { display:none; }
+
+/* After the board: a quick check, what to ask next, and what Knox said. */
+.wbx-playing .wbx-check, .wbx-playing .wbx-next, .wbx-old .wbx-next { display:none; }
+.wbx-check { margin:16px 0 0; padding:14px 16px 16px; border:2px solid var(--blue); border-radius:16px; background:var(--surface); box-shadow:0 4px 0 var(--blue-dark); }
+.wbx-check-h { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--blue-dark); }
+.wbx-check-h svg { width:16px; height:16px; }
+html[data-theme="dark"] .wbx-check-h { color:#5CC8FF; }
+.wbx-check-q { margin:6px 0 12px; font-size:16px; font-weight:800; line-height:1.45; color:var(--text); }
+.wbx-choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.wbx-choices button { display:flex; align-items:center; gap:10px; padding:10px 12px; border:2px solid var(--border); border-radius:12px; background:var(--surface); box-shadow:0 3px 0 var(--border); color:var(--text); font:inherit; font-size:14.5px; font-weight:700; line-height:1.35; text-align:left; cursor:pointer; }
+.wbx-choices button:not(:disabled):hover { border-color:var(--blue); }
+.wbx-ch-l { flex-shrink:0; width:24px; height:24px; display:grid; place-items:center; border-radius:7px; background:var(--cream); color:var(--text-light); font-size:12.5px; font-weight:900; }
+.wbx-choices button:disabled { cursor:default; }
+.wbx-choices .is-right { border-color:var(--green); background:color-mix(in srgb, var(--green) 12%, var(--surface)); box-shadow:0 3px 0 var(--green-dark); }
+.wbx-choices .is-right .wbx-ch-l { background:var(--green); color:#fff; }
+.wbx-choices .is-wrong { border-color:var(--red); background:color-mix(in srgb, var(--red) 10%, var(--surface)); box-shadow:0 3px 0 #C62828; }
+.wbx-choices .is-wrong .wbx-ch-l { background:var(--red); color:#fff; }
+.wbx-why { margin:12px 0 0; font-size:14.5px; font-weight:600; line-height:1.5; color:var(--text); }
+.wbx-check.right .wbx-why b { color:var(--green-dark); }
+.wbx-check.wrong .wbx-why b { color:#C62828; }
+.wbx-next { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
+.wbx-next button { padding:8px 14px; border:2px solid var(--border); border-radius:999px; background:var(--surface); box-shadow:0 3px 0 var(--border); color:var(--text); font:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+.wbx-next button:hover { border-color:var(--red); color:#C62828; }
+html[data-theme="dark"] .wbx-next button:hover { color:#FF8A8A; }
+.wbx-said { margin:12px 2px 0; }
+.wbx-said summary { width:max-content; font-size:13px; font-weight:800; color:var(--text-light); cursor:pointer; }
+.wbx-said ol { margin:8px 0 0; padding-left:24px; }
+.wbx-said li { margin:0 0 2px; color:var(--text-light); font-size:13px; font-weight:800; }
+.wbx-said .wbd-st { padding:3px 6px; border:0; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-size:14.5px; font-weight:600; line-height:1.45; text-align:left; cursor:pointer; }
+.wbx-said .wbd-st:hover { background:color-mix(in srgb, var(--red) 7%, transparent); }
 
 /* Full screen: the board, bigger, on cream. */
 .wbd:fullscreen { margin:0; padding:24px; overflow:auto; border:0; border-radius:0; box-shadow:none; background:var(--cream); }
-.wbd:fullscreen > * { width:100%; max-width:1000px; margin-left:auto; margin-right:auto; background:var(--surface); border-left:2px solid var(--border); border-right:2px solid var(--border); }
-.wbd:fullscreen > .wbd-head { border-top:2px solid var(--border); }
-.wbd:fullscreen > :last-child { border-bottom:2px solid var(--border); border-radius:0 0 16px 16px; }
-.wbd:fullscreen .wbd-surface { zoom:1.3; }
+.wbd:fullscreen > * { width:100%; max-width:1100px; margin-left:auto; margin-right:auto; background:var(--surface); border-left:3px solid #D4D4D4; border-right:3px solid #D4D4D4; }
+.wbd:fullscreen > .wbd-surface { border-top:3px solid #D4D4D4; border-radius:20px 20px 0 0; zoom:1.25; }
+.wbd:fullscreen > .wbd-bar { border-bottom:3px solid #D4D4D4; }
+
+/* Save as PDF (whiteboard.js opens the board on its own page). */
+body.wbx-print .wbd { box-shadow:none; }
+body.wbx-print .wbx-intro::before { display:none; }
 
 @media (max-width:600px) {
-  .wbd { margin:0 10px 14px; }
-  .wbd-badge { display:none; }
-  .wbd-surface { padding:14px 14px 16px; }
+  .wbh-board { padding:22px 16px 52px; }
+  .wbh-title { font-size:36px; }
+  .wbh-ideas { grid-template-columns:1fr; gap:12px; }
+  .wbd-surface { padding:16px 14px 18px; }
+  .wbd-title { font-size:26px; }
   .wbd-w, .wbd-box { font-size:22px; }
   .wbd-cmp { grid-template-columns:1fr; }
   .wbd-col + .wbd-col { padding:8px 0 0; border-top:2px solid var(--border); }
   .wbd-dv { display:none; }
+  .wbd-row { flex-wrap:wrap; }
+  .wbd-prog { order:-1; flex-basis:100%; }
+  .wbx-choices { grid-template-columns:1fr; }
+  body.knox-board-mode .msg-user-bubble { max-width:88%; }
 }

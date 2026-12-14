@@ -2957,8 +2957,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=2">
-<script src="/whiteboard.js?v=2" defer></script>
+<link rel="stylesheet" href="/whiteboard.css?v=3">
+<script src="/whiteboard.js?v=3" defer></script>
 <script src="/sims.js" defer></script>
 <script>
   // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
@@ -5229,6 +5229,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
   // Same icons as the Ask Knox / Learn tabs, so each chat shows where it's from.
   const HISTORY_CHAT_ICON  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v3a3 3 0 0 1-3 3H8l-4 3V8a3 3 0 0 1 3-3h5"/><path d="m18 2 1.4 3.6L23 7l-3.6 1.4L18 12l-1.4-3.6L13 7l3.6-1.4L18 2Z"/><path d="M8 13h4"/></svg>';
+  const HISTORY_BOARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 12c1.5-3 3-3 4 0s2.5 3 4-1"/><path d="M8 20l2-4M16 20l-2-4"/></svg>'; // Whiteboard chats
   const HISTORY_LEARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7C9 4 5 4 2 5v14c4-1 7 0 10 2 3-2 6-3 10-2V5c-3-1-7-1-10 2v14Z"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg>';
   const historyMotion = () => !document.documentElement.classList.contains('knox-reduce-motion');
   // FLIP: rows that change place glide to their new spot instead of jumping.
@@ -5246,7 +5247,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // The moment a question is sent, its chat shows at the top of History — a
   // new chat slides in, an older one glides up — without waiting for the
   // answer and the save. The next refresh swaps in the saved row in place.
-  window.knoxHistoryPending = function(question, conversationId, isLearn) {
+  window.knoxHistoryPending = function(question, conversationId, kind) {
+    const isLearn = kind === true, isBoard = kind === 'board';
     if (!window.currentUser) return;
     for (const [listId, emptyId] of [['sidebarHistoryList', 'sidebarHistoryEmpty'], ['mobileHistoryList', 'mobileHistoryEmpty']]) {
       const list = document.getElementById(listId);
@@ -5260,9 +5262,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       list.querySelector('.shi-pending')?.remove();
       list.querySelectorAll('.sidebar-history-item.is-current').forEach(el => el.classList.remove('is-current'));
       const row = document.createElement('div');
-      row.className = 'sidebar-history-item is-current shi-pending' + (isLearn ? ' shi-learn' : '') + (historyMotion() ? ' shi-new' : '');
+      row.className = 'sidebar-history-item is-current shi-pending' + (isLearn ? ' shi-learn' : isBoard ? ' shi-board' : '') + (historyMotion() ? ' shi-new' : '');
       row.setAttribute('aria-busy', 'true');
-      row.innerHTML = '<span class="shi-icon" aria-hidden="true">' + (isLearn ? HISTORY_LEARN_ICON : HISTORY_CHAT_ICON) + '</span><span class="shi-main"><span class="shi-text"></span><span class="shi-meta">' + (isLearn ? 'Learn' : 'Ask Knox') + ' · Just now</span></span><span class="shi-pending-dot' + (isLearn ? ' learn' : '') + '" aria-hidden="true"></span>';
+      row.innerHTML = '<span class="shi-icon" aria-hidden="true">' + (isLearn ? HISTORY_LEARN_ICON : isBoard ? HISTORY_BOARD_ICON : HISTORY_CHAT_ICON) + '</span><span class="shi-main"><span class="shi-text"></span><span class="shi-meta">' + (isLearn ? 'Learn' : isBoard ? 'Whiteboard' : 'Ask Knox') + ' · Just now</span></span><span class="shi-pending-dot' + (isLearn ? ' learn' : '') + '" aria-hidden="true"></span>';
       row.querySelector('.shi-text').textContent = String(question || 'New chat').substring(0, 60);
       list.prepend(row);
       glideHistoryRows(list, tops);
@@ -5335,7 +5337,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // Use div role=button (not <button>) so we can nest the delete button inside.
       // Nested <button>s are invalid HTML and behave inconsistently across browsers.
       const row = document.createElement('div');
-      row.className = 'sidebar-history-item' + (d.type === 'learn' ? ' shi-learn' : '') + (convId === window._currentConversationId ? ' is-current' : '');
+      row.className = 'sidebar-history-item' + (d.type === 'learn' ? ' shi-learn' : d.type === 'board' ? ' shi-board' : '') + (convId === window._currentConversationId ? ' is-current' : '');
       row.dataset.rowKey = rowKey;
       row.setAttribute('role', 'button');
       row.setAttribute('tabindex', '0');
@@ -5344,7 +5346,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // icon
       const icon = document.createElement('span');
       icon.className   = 'shi-icon';
-      icon.innerHTML = d.type === 'learn' ? HISTORY_LEARN_ICON : HISTORY_CHAT_ICON;
+      icon.innerHTML = d.type === 'learn' ? HISTORY_LEARN_ICON : d.type === 'board' ? HISTORY_BOARD_ICON : HISTORY_CHAT_ICON;
       icon.setAttribute('aria-hidden', 'true');
       row.appendChild(icon);
       // text — textContent prevents XSS
@@ -5357,7 +5359,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       main.appendChild(text);
       const meta = document.createElement('span');
       meta.className = 'shi-meta';
-      meta.textContent = (d.type === 'learn' ? 'Learn' : 'Ask Knox') + (historyWhen(d.updatedAt) ? ' · ' + historyWhen(d.updatedAt) : '');
+      meta.textContent = (d.type === 'learn' ? 'Learn' : d.type === 'board' ? 'Whiteboard' : 'Ask Knox') + (historyWhen(d.updatedAt) ? ' · ' + historyWhen(d.updatedAt) : '');
       main.appendChild(meta);
       row.appendChild(main);
       // delete
@@ -5559,8 +5561,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         if (originalId && !parent.exists()) throw new Error('Conversation was deleted.');
         if (existingMessage.exists()) return;
         if (!parent.exists()) tx.set(convRef, {
-          title: String(question || 'Untitled').substring(0, 60), // type: 'learn' marks Learn chats (icon)
-          type: isLearn ? 'learn' : 'chat',
+          title: String(question || 'Untitled').substring(0, 60), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
+          type: isLearn ? 'learn' : context.board ? 'board' : 'chat',
           ...(isLearn && context.sessionId ? { learnSessionId: context.sessionId } : {}),
           createdAt: now, updatedAt: now,
         });
@@ -5647,7 +5649,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     const highlightNav = name => document.querySelectorAll('.sidebar-quicknav-link').forEach(el => {
       el.classList.toggle('sidebar-nav-active', (el.dataset.nav || el.dataset.mobileNav) === name);
     });
-    if (historyRow) highlightNav(historyRow.classList.contains('shi-learn') ? 'learn' : 'chat');
+    if (historyRow) highlightNav(historyRow.classList.contains('shi-learn') ? 'learn' : historyRow.classList.contains('shi-board') ? 'board' : 'chat');
     try {
       const convRef = doc(db, 'users', uid, 'conversations', conversationId);
       const q = query(
@@ -5674,8 +5676,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       // Restore Learn mode if this was a guided-teaching session — otherwise
       // continuing the conversation would silently fall back to normal
       // direct-answer behavior, which would feel like a broken promise.
-      const boardLesson = convSnap.data().type === 'learn' && snaps.docs.some(m => /^Board:/m.test(m.data().answer || ''));
-      if (boardLesson) window._learnStyle = 'board'; else if (window._learnStyle === 'board') window._learnStyle = 'teach';
+      const boardChat = convSnap.data().type === 'board'; // Whiteboard (whiteboard.js)
       window._learnModeActive = convSnap.exists() && convSnap.data().type === 'learn';
       document.body.classList.toggle('knox-learn-mode', !!window._learnModeActive); // purple Learn welcome
       // If a legacy Learn conversation is missing its saved learnSessionId,
@@ -5711,6 +5712,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         const chatNav = document.querySelector('.sidebar-quicknav-link[data-nav="chat"]');
         if (chatNav) chatNav.classList.add('sidebar-nav-active');
       }
+      window.knoxWhiteboard?.mode(boardChat);
+      if (boardChat) highlightNav('board');
 
       const userBubbles = []; // to put a Learn lesson's saved photo/file back in its message
       const photos = new Map(photoSnaps.docs.map(p => [p.id, p.data()]));
@@ -5752,13 +5755,14 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         knoxRow.className = 'msg-wrap';
         const historyFbId = 'fb_' + Math.random().toString(36).slice(2, 8);
         const historyLearn = window._learnModeActive && d.model !== 'knox-chat';
-        window._fbPayloads[historyFbId] = { question: d.question || '', answer: historyLearn ? (window.knoxLearnClean?.(d.answer || '') ?? (d.answer || '')) : (window.knoxNoVideoLines?.(d.answer || '') ?? (d.answer || '')), mode: historyLearn ? 'learn' : 'ask' };
+        const historyBoard = boardChat && d.model !== 'knox-chat' && /^Board:/m.test(d.answer || '');
+        window._fbPayloads[historyFbId] = { question: d.question || '', answer: historyBoard ? window.knoxWhiteboard?.text(d.answer || '') || d.answer || '' : historyLearn ? (window.knoxLearnClean?.(d.answer || '') ?? (d.answer || '')) : (window.knoxNoVideoLines?.(d.answer || '') ?? (d.answer || '')), mode: historyLearn ? 'learn' : 'ask' };
         knoxRow.innerHTML =
           '<div class="msg-knox">' +
             '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
             '<div class="msg-knox-content">' +
               '<div class="msg-knox-label">Knox</div>' +
-              '<div class="msg-knox-bubble">' + window.renderAnswerHtml(d.answer || '', historyLearn ? 'learn' : 'answer') + '</div>' +
+              '<div class="msg-knox-bubble">' + window.renderAnswerHtml(d.answer || '', historyLearn ? 'learn' : historyBoard ? 'board' : 'answer') + '</div>' +
               (d.model === 'knox-chat' ? '' : buildMessageActionsHtml(historyFbId, !!window.currentUser)) +
             '</div>' +
           '</div>';
@@ -6762,6 +6766,7 @@ window.appStartNewChat = function() {
   window.syncActiveHistoryRows?.();
   window._learnModeActive = false;
   document.body.classList.toggle('knox-learn-mode', !!window._learnModeActive); // purple Learn welcome
+  window.knoxWhiteboard?.mode(false);
   window._learnSessionId = null;
   window._learnSource = null;
   const lb = $('learnModeBar'); if (lb) lb.style.display = 'none';
@@ -6798,6 +6803,7 @@ window.openLearnMode = function() {
   window.syncActiveHistoryRows?.();
   window._learnModeActive = true;
   document.body.classList.toggle('knox-learn-mode', !!window._learnModeActive); // purple Learn welcome
+  window.knoxWhiteboard?.mode(false);
   window._learnSessionId = crypto.randomUUID();
   window.showLearnBar();
 
@@ -7398,7 +7404,7 @@ if (_ci) {
     const learn = document.body.classList.contains('knox-learn-mode'), home = !ws || ws.style.display !== 'none';
     const narrow = phone?.matches, board = document.body.classList.contains('knox-board-mode');
     input.placeholder = learn ? (home ? (narrow ? 'Learn about…' : 'What do you want to learn?') : (narrow ? 'Answer or ask…' : 'Answer Knox or ask a question…')) : (narrow ? 'Ask Knox…' : 'Ask Knox anything...');
-    if (learn && home && board) input.placeholder = narrow ? 'Learn on the board…' : 'What should Knox draw and teach?'; // Whiteboard
+    if (board) input.placeholder = home ? (narrow ? 'What should Knox draw?' : 'What should Knox draw and explain?') : (narrow ? 'Ask a follow-up…' : 'Ask a follow-up, or what to draw next…'); // Whiteboard
   };
   new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   if (ws) new MutationObserver(set).observe(ws, { attributes: true, attributeFilter: ['style'] });
@@ -7877,6 +7883,7 @@ window.appHandleAsk = async function() {
   const requestView = window._appViewVersion;
   const requestConversationId = window._currentConversationId;
   const requestLearnMode = !!window._learnModeActive;
+  const requestBoard = !!window._boardModeActive && !requestLearnMode; // Whiteboard (whiteboard.js): its own mode
   const requestLearnSessionId = window._learnSessionId;
   const requestReviewSkillId = window.learnReviewUI?.targetFor(q, requestUid, requestLearnSessionId);
   // "Keep going · 1 credit" after a Learn session ran out (see learnKeepGoing).
@@ -7917,14 +7924,14 @@ window.appHandleAsk = async function() {
   const thinkId  = thinkIdFor;
   const askStartedAt = Date.now();
   const thinkRow = document.createElement('div');
-  thinkRow.className = 'msg-wrap' + (requestLearnMode ? ' learn-thinking' : '');
+  thinkRow.className = 'msg-wrap' + (requestLearnMode ? ' learn-thinking' : requestBoard ? ' board-thinking' : '');
   thinkRow.id        = thinkId;
   thinkRow.innerHTML =
     '<div class="msg-knox">' +
       '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
       '<div class="msg-knox-content">' +
         '<div class="msg-knox-label">Knox</div>' +
-        '<div class="msg-knox-bubble"><div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div></div>' +
+        '<div class="msg-knox-bubble">' + (requestBoard && window.knoxWhiteboard?.thinking() || '<div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>') + '</div>' +
       '</div>' +
     '</div>';
   $('chatThread').appendChild(thinkRow);
@@ -7938,7 +7945,7 @@ window.appHandleAsk = async function() {
   window.appClearImage();
   // What this message is called in history and the sidebar.
   const askLabel = q || (doc ? '📄 ' + doc.name : '📷 Photo');
-  if (requestUid) window.knoxHistoryPending?.(askLabel, requestConversationId, requestLearnMode);
+  if (requestUid) window.knoxHistoryPending?.(askLabel, requestConversationId, requestLearnMode || (requestBoard && 'board'));
   // A photo sent with text is saved as "📷 text", so a reopened lesson knows where its photo goes.
   const savedQuestion = (doc ? '📄 ' + doc.name + (q ? ' — ' + q : '') : image && q ? '📷 ' + q : askLabel).slice(0, 8000);
   // Learn follow-ups re-attach the session's homework photo (not shown again)
@@ -8002,6 +8009,7 @@ window.appHandleAsk = async function() {
         document:  sendDocument ? { name: sendDocument.name, text: sendDocument.text } : undefined,
         history,
         learnMode: requestLearnMode,
+        board: requestBoard || undefined, // Whiteboard: Knox explains by drawing (api/_whiteboard.js)
         learnStyle: window._learnStyle || 'teach',
         learnSessionId: requestLearnSessionId,
         reviewSkillId: requestReviewSkillId,
@@ -8024,7 +8032,7 @@ window.appHandleAsk = async function() {
       if (res.ok && requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
         await window.saveHistory(savedQuestion, data.answer || '', {
           uid: requestUid, conversationId: requestConversationId,
-          learnMode: requestLearnMode, sessionId: requestLearnSessionId,
+          learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
           viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
           source: newLessonSource, photos: historyPhotos,
         });
@@ -8047,7 +8055,7 @@ window.appHandleAsk = async function() {
         replaceThinking(thinkId,
           '<p style="font-weight:800;">🎓 ' + escHtml(data.error || 'This Learn session has ended.') + '</p>' +
           (q ? '<button type="button" class="learn-restart-btn" onclick="window.learnKeepGoing(this)" style="' + expiredBtn + 'background:var(--purple);color:#fff;">Keep going here' + (window._knoxBar ? '' : ' · 1 credit') + '</button>' : '') +
-          '<button type="button" class="learn-restart-btn" onclick="(document.body.classList.contains(\'knox-board-mode\') && window.openWhiteboard || window.openLearnMode)()" style="' + expiredBtn + 'background:var(--purple-light);color:var(--purple);">Start a new Learn chat</button>');
+          '<button type="button" class="learn-restart-btn" onclick="window.openLearnMode()" style="' + expiredBtn + 'background:var(--purple-light);color:var(--purple);">Start a new Learn chat</button>');
       } else {
         const errMsg = data.error || 'Something went wrong. Try again.';
         // Luna test path includes a `debug` field with the real OpenAI
@@ -8088,7 +8096,7 @@ window.appHandleAsk = async function() {
         if (requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
           await window.saveHistory(savedQuestion, data.answer || '', {
             uid: requestUid, conversationId: requestConversationId,
-            learnMode: requestLearnMode, sessionId: requestLearnSessionId,
+            learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
             viewVersion: requestView, model: 'knox-chat',
             source: newLessonSource, photos: historyPhotos,
           });
@@ -8099,9 +8107,10 @@ window.appHandleAsk = async function() {
 
     const answer = data.answer || '';
     // Small talk in Learn mode isn't a lesson step: no "Lesson" heading.
-    const html   = renderAnswerHtml(answer, requestLearnMode && !data.isCasual ? 'learn' : 'answer');
+    const boardReply = requestBoard && !data.isCasual && /^Board:/m.test(answer);
+    const html   = renderAnswerHtml(answer, requestLearnMode && !data.isCasual ? 'learn' : boardReply ? 'board' : 'answer');
     const fbId   = 'fb_' + Math.random().toString(36).slice(2, 8);
-    window._fbPayloads[fbId] = { question: askLabel, answer: requestLearnMode ? window.knoxLearnClean(answer) : window.knoxNoVideoLines(answer.replace(/^[ \t]*(?:\*\*)?Sim:.*$/gim, '')), mode: requestLearnMode ? 'learn' : 'ask' };
+    window._fbPayloads[fbId] = { question: askLabel, answer: boardReply ? window.knoxWhiteboard.text(answer) : requestLearnMode ? window.knoxLearnClean(answer) : window.knoxNoVideoLines(answer.replace(/^[ \t]*(?:\*\*)?Sim:.*$/gim, '')), mode: requestLearnMode ? 'learn' : 'ask' };
 
     // Copy is always shown (works for guests too); the 👍/👎
     // only for signed-in users, same as before.
@@ -8109,7 +8118,7 @@ window.appHandleAsk = async function() {
     const answerRow = replaceThinking(thinkId, html, data.isCasual ? '' : window.buildMessageActionsHtml(fbId, !!window.currentUser), '');
     // Knox saved a note from this message: "Knox will remember: …" with Undo (knox-memory.js).
     if (data.remembered && requestUid && window.currentUser?.uid === requestUid) window.knoxMemory?.remembered(answerRow, data.remembered);
-    if (requestLearnMode) window.knoxWhiteboard?.play(answerRow); // Whiteboard: Knox draws it live
+    if (boardReply) window.knoxWhiteboard?.play(answerRow); // Whiteboard: Knox draws it live
 
     // Track conversation
     // Keep the document's text in the conversation so follow-up questions
@@ -8124,7 +8133,7 @@ window.appHandleAsk = async function() {
     if (window.saveHistory && requestUid) {
       await window.saveHistory(savedQuestion, answer, {
         uid: requestUid, conversationId: requestConversationId,
-        learnMode: requestLearnMode, sessionId: requestLearnSessionId,
+        learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
         viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
         source: newLessonSource, photos: historyPhotos,
       });
@@ -8272,25 +8281,10 @@ function trailingLearnQuestion(body) {
   if (question.length < 4) return null;
   return { question, body: (text.slice(0, nl + 1) + lastLine.slice(0, cut)).trim() };
 }
-// Whiteboard (January): "Board: title", then "Say: …" / "Draw: …" lines (whiteboard.js).
-// Say and Draw only count after a Board line, so a lesson line like "Say: Bonjour" stays text.
-const LEARN_BOARD_LINE = /^\s*(board|say|draw)\s*:\s*(.*)$/i;
 function parseLearnExtras(text) {
-  const out = { clean: '', choices: [], progress: null, practice: null, lessonPlan: [], recap: '', watch: '', topic: '', keyIdea: '', graph: '', video: '', visual: '', question: '', assessment: '', board: null };
+  const out = { clean: '', choices: [], progress: null, practice: null, lessonPlan: [], recap: '', watch: '', topic: '', keyIdea: '', graph: '', video: '', visual: '', question: '', assessment: '' };
   const keep = [];
   for (const line of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
-    const bl = LEARN_BOARD_LINE.exec(line.replace(/\*\*/g, ''));
-    if (bl && (out.board || bl[1].toLowerCase() === 'board')) {
-      const k = bl[1].toLowerCase(), v = bl[2].trim();
-      if (k === 'board') out.board = { title: v.slice(0, 60) || 'Whiteboard', steps: [] };
-      else if (k === 'say') { if (out.board.steps.length < 8) out.board.steps.push({ say: v.slice(0, 300), draw: [] }); }
-      else {
-        if (!out.board.steps.length) out.board.steps.push({ say: '', draw: [] });
-        const st = out.board.steps[out.board.steps.length - 1];
-        if (st.draw.length < 4) st.draw.push(v.slice(0, 160));
-      }
-      continue;
-    }
     const m = LEARN_MARKER.exec(line.replace(/\*\*/g, ''));
     if (!m) { keep.push(line); continue; }
     // The value comes from the real line, so **bold** inside it stays bold
@@ -8326,10 +8320,9 @@ function parseLearnExtras(text) {
   if (out.question) body = body.replace(/(?:\*\*)?\bYour turn(?:\*\*)?\s*:\s*(?:\*\*)?\s*$/i, '').trim();
   out.separateQuestion = !!out.question;
   out.clean = body;
-  if (out.board && !out.board.steps.length) out.board = null;
   return out;
 }
-window.knoxLearnClean = text => { const x = parseLearnExtras(String(text).replace(/^[ \t]*Sim:.*$/gim, '').replace(/(?:\n*(?:🌐 Searched the web|🔗 Links in this answer)\n(?:- \[[^\]\n]+\]\([^\s()]+\)\n?)+)+\s*$/, '')); return [x.clean, x.board ? window.knoxWhiteboard?.text(x.board) || '' : '', x.keyIdea ? 'Key idea: ' + x.keyIdea : '', x.separateQuestion ? x.question : '', x.graph ? 'Graph: ' + x.graph : '', x.recap ? 'What you learned: ' + x.recap : '', x.watch ? 'Watch out: ' + x.watch : ''].filter(Boolean).join('\n\n'); };
+window.knoxLearnClean = text => { const x = parseLearnExtras(String(text).replace(/^[ \t]*Sim:.*$/gim, '').replace(/(?:\n*(?:🌐 Searched the web|🔗 Links in this answer)\n(?:- \[[^\]\n]+\]\([^\s()]+\)\n?)+)+\s*$/, '')); return [x.clean, x.keyIdea ? 'Key idea: ' + x.keyIdea : '', x.separateQuestion ? x.question : '', x.graph ? 'Graph: ' + x.graph : '', x.recap ? 'What you learned: ' + x.recap : '', x.watch ? 'Watch out: ' + x.watch : ''].filter(Boolean).join('\n\n'); };
 const LEARN_HELP = {
   hint:    ['💡', 'Hint', 'Can I get a hint?'],
   stuck:   ['🤔', 'I’m stuck', 'I’m stuck — can you make this step smaller?'],
@@ -8407,10 +8400,9 @@ document.addEventListener('click', e => {
   window.KnoxCalc.graph(list);
 });
 
-// Teaching cards above the buttons: the whiteboard, the key idea, a graph.
+// Teaching cards above the buttons: the key idea, a graph (the video goes at the very bottom).
 function learnTeachHtml(x) {
-  return (x.board ? window.knoxWhiteboard?.html(x.board) || '' : '') +
-    (x.keyIdea ? '<div class="learn-key"><div class="learn-key-title">🧠 Key idea</div><p>' + formatInline(x.keyIdea) + '</p></div>' : '') +
+  return (x.keyIdea ? '<div class="learn-key"><div class="learn-key-title">🧠 Key idea</div><p>' + formatInline(x.keyIdea) + '</p></div>' : '') +
     learnGraphHtml(x.graph) +
     (window.renderLearnVisual?.(x.visual) || '') +
     (x.separateQuestion ? '<div class="learn-question" role="group" aria-label="Your turn"><div class="learn-question-title">Your turn</div><p>' + formatInline(x.question) + '</p></div>' : '');
@@ -8454,7 +8446,7 @@ window.settleLearnActions = settleLearnActions;
 document.addEventListener('click', e => {
   const b = e.target.closest('.learn-actions button');
   if (!b || b.disabled) return;
-  if (b.hasAttribute('data-learn-new')) { (document.body.classList.contains('knox-board-mode') && window.openWhiteboard || window.openLearnMode)?.(); return; }
+  if (b.hasAttribute('data-learn-new')) { window.openLearnMode?.(); return; }
   if (b.hasAttribute('data-learn-flash')) {
     const topic = b.getAttribute('data-learn-flash');
     if (window.flashcardsMake) window.flashcardsMake('Flashcards for what I just learned: ' + topic, true);
@@ -8544,6 +8536,7 @@ function webSourcesHtml(list, heading) {
 
 function renderAnswerHtml(text, kind = 'answer') {
   if (!text) return '';
+  if (kind === 'board') { const board = window.knoxWhiteboard?.render(text); if (board) return board; kind = 'answer'; } // Whiteboard (whiteboard.js)
   let webSources = '', simCard = '';
   // "Simulations": a "Sim: type | key=value, …" line becomes a hands-on card (sims.js),
   // in Ask Knox answers and (Dec 1) Learn replies. January: an Ask Knox answer can
@@ -8906,8 +8899,9 @@ if (openTarget === 'calculator' || openTarget === 'learn' || openTarget === 'boa
       let resume;
       const fresh = () => openTarget === 'board' ? (window.openWhiteboard ? window.openWhiteboard() : (window.__knoxOpenBoardWhenReady = true)) : window.openLearnMode?.();
       try { resume=JSON.parse(sessionStorage.getItem('knoxLearnResume')||'null'); } catch {}
+      if (resume && (resume.style === 'board') !== (openTarget === 'board')) resume = null; // a Whiteboard chat reopens only in Whiteboard
       if(resume?.uid===window.currentUser?.uid && resume?.id && window.openConversation) {
-        window._learnStyle=resume.style==='quiz'?'quiz':resume.style==='board'?'board':'teach';
+        window._learnStyle=resume.style==='quiz'?'quiz':'teach';
         if (!(await window.openConversation(resume.id))) fresh();
       } else fresh();
     }
@@ -8951,7 +8945,7 @@ if (openTarget === 'flamefest') {
 window.addEventListener('pagehide', () => {
   try {
     const uid=window.currentUser?.uid, id=window._currentConversationId;
-    if(uid && id && window._learnModeActive) sessionStorage.setItem('knoxLearnResume',JSON.stringify({uid,id,style:window._learnStyle||'teach'}));
+    if(uid && id && (window._learnModeActive || window._boardModeActive)) sessionStorage.setItem('knoxLearnResume',JSON.stringify({uid,id,style:window._boardModeActive?'board':window._learnStyle||'teach'}));
     else sessionStorage.removeItem('knoxLearnResume');
   } catch {}
 });
@@ -9025,10 +9019,10 @@ window.addEventListener('pagehide', () => {
       else if (want === 'flashcards') await (window.openBinder ? window.openBinder('flashcards') : window.openFlashcards?.());
       else if (want === 'sims') await window.openSims?.();
       else if (await leavePanels()) {
-        const board = want === 'board', learn = want === 'learn' || board, conv = e.state?.conv;
+        const board = want === 'board', learn = want === 'learn', conv = e.state?.conv;
         const fresh = () => board ? window.openWhiteboard?.() : learn ? window.openLearnMode?.() : window.appStartNewChat?.();
         if (conv && conv !== window._currentConversationId && window.currentUser) { if (!(await window.openConversation?.(conv))) fresh(); }
-        else if (!!window._learnModeActive !== learn || document.body.classList.contains('knox-board-mode') !== board) fresh();
+        else if (!!window._learnModeActive !== learn || !!window._boardModeActive !== board) fresh();
         else highlight(board ? 'board' : learn ? 'learn' : 'chat'); // same chat, only a panel was closed
       }
     } finally {
