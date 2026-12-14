@@ -41,3 +41,13 @@ test('Normal Support responses still render', async () => {
   await request;
   assert.equal(ctx.st.chat.id, 'current');
 });
+
+test('The Knox Support button sits at the bottom right of every tab, where it was beside the message box', () => {
+  const css = readFileSync('support-widget.css', 'utf8');
+  assert.match(source, /const host = document\.getElementById\('mainColumn'\) \|\| document\.body, askBox = document\.getElementById\('inputOuter'\);\n  host\.appendChild\(launcher\);/, 'in #mainColumn, so tabs without the message box have it too');
+  assert.match(source, /launcher\.classList\.toggle\('ks-room', !askBox\?\.offsetParent \|\| host\.clientWidth >= 1060\)/, 'beside the message box only when there is room (as before)');
+  assert.match(css, /#ksLauncher \{\n  display: none; position: absolute; right: 22px; bottom: 31px;/);
+  assert.match(css, /#ksLauncher\.ks-room \{ display: flex; \}/);
+  for (const file of ['support-widget.css', 'notes.css', 'flashcards.css', 'sims.css', 'whiteboard.css', 'knox-memory.css', 'january.css'])
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /body\.knox-[a-z-]+ #ksLauncher \{ ?display: ?none/, file + ' does not hide it on a tab');
+});

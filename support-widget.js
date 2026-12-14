@@ -1,5 +1,5 @@
-// support-widget.js — Knox Support: the round chat button beside the message
-// box and the panel it opens (Home · Messages · Help).
+// support-widget.js — Knox Support: the round chat button at the bottom right of
+// every tab and the panel it opens (Home · Messages · Help).
 //   Home      greeting, "Send us a message", help search, top questions, links
 //   Messages  the student's conversations with Knox Support / the Knox team
 //   Help      searchable answers (moved here from the old Help & support modal)
@@ -104,7 +104,14 @@
       <button type="button" data-tab="messages">${ICON.msgs}<span>Messages</span><i class="ks-dot" hidden></i></button>
       <button type="button" data-tab="help">${ICON.help}<span>Help</span></button>
     </nav>`;
-  (document.getElementById('inputOuter') || document.body).appendChild(launcher);
+  // Bottom right of the page on every tab (support-widget.css): in #mainColumn, not beside
+  // the message box, so the calculator, flashcards, sims and notes have it too. Where the
+  // message box shows, only with room beside it (a page 1060px+ wide, as before).
+  const host = document.getElementById('mainColumn') || document.body, askBox = document.getElementById('inputOuter');
+  host.appendChild(launcher);
+  const place = () => launcher.classList.toggle('ks-room', !askBox?.offsetParent || host.clientWidth >= 1060);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(place); ro.observe(host); if (askBox) ro.observe(askBox); }
+  place();
   document.body.appendChild(panel);
   const body = panel.querySelector('#ksBody');
 

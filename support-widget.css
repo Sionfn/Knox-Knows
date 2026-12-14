@@ -1,21 +1,23 @@
 /* support-widget.css — Knox Support button + panel (support-widget.js). */
 
-/* ── Round button beside the message box ──
-   Lives in #inputOuter, right of the 900px input bar, so it only shows when
-   there's room for it; phones and narrow windows reach it from the profile
-   menu (Help & support). */
-#inputOuter { container-type: inline-size; container-name: knoxinput; }
+/* ── Round button, bottom right of the page on every tab ──
+   (user, Dec 14: "on the bottom right where it was … on all tabs"). It lives in
+   #mainColumn (support-widget.js), so Ask Knox, Learn, the Whiteboard, the calculator,
+   flashcards, sims and notes all have it, in the spot it had beside the message box.
+   Where the message box shows, only with room beside it (.ks-room: a page 1060px+
+   wide, as before); phones and narrow windows reach it from the profile menu (Help &
+   support). */
 #ksLauncher {
-  display: none; position: absolute; right: 22px; top: 50%; transform: translateY(-50%);
+  display: none; position: absolute; right: 22px; bottom: 31px;
   width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-dark), 0 10px 24px rgba(255,107,0,.28);
-  align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; z-index: 2;
+  align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; z-index: 60;
 }
-#ksLauncher:hover { transform: translateY(calc(-50% - 2px)); box-shadow: 0 6px 0 var(--orange-dark), 0 14px 28px rgba(255,107,0,.32); }
-#ksLauncher:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 2px 0 var(--orange-dark); }
+#ksLauncher.ks-room { display: flex; }
+#ksLauncher:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--orange-dark), 0 14px 28px rgba(255,107,0,.32); }
+#ksLauncher:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--orange-dark); }
 #ksLauncher:focus-visible { outline: 3px solid var(--orange-light); outline-offset: 3px; }
-@container knoxinput (min-width: 1060px) { #ksLauncher { display: flex; } }
-body.knox-flashcards #ksLauncher { display: none; }
+@media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse) { #ksLauncher.ks-room { display: none; } }
 .ks-l-icon { position: absolute; display: flex; transition: transform .2s, opacity .2s; }
 .ks-l-down { opacity: 0; transform: rotate(-90deg) scale(.6); }
 #ksLauncher.open .ks-l-chat { opacity: 0; transform: rotate(90deg) scale(.6); }

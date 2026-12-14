@@ -3,7 +3,6 @@
 #notesPanel[hidden] { display:none; }
 #notesPanel:not([hidden]) { display:block; }
 body.knox-notes #chatAndInput > :not(#notesPanel) { display:none !important; }
-body.knox-notes #ksLauncher { display:none; }
 .nb-scroll { position:relative; z-index:1; height:100%; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column; padding:76px clamp(16px,3vw,40px) 56px; }
 
 /* ── Binder tabs: 📝 Notes | 🗂️ Flashcards, at the top of both panels ── */
@@ -102,7 +101,6 @@ html[data-theme="dark"] .binder-label { color:#E0A86E; }
 #simsPanel[hidden] { display:none; }
 #simsPanel:not([hidden]) { display:block; }
 body.knox-sims #chatAndInput > :not(#simsPanel) { display:none !important; }
-body.knox-sims #ksLauncher { display:none; }
 .binder-tabs button[data-binder="sims"][aria-selected="true"] { background:var(--blue); color:#fff; box-shadow:0 2px 0 var(--blue-dark); }
 .bs-wrap { max-width:760px; margin:0 auto; }
 .bs-head { text-align:center; margin-bottom:18px; }
