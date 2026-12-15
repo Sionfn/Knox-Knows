@@ -271,6 +271,10 @@ test('whiteboard.js: a flow drawn again a step later grows the one on the board 
   // Each new box's arrow comes with it.
   assert.deepEqual([...flows[0].matchAll(/wbd-rarr"[^>]*data-s="(\d)"/g)].map(m => +m[1]), [0, 1, 3, 3, 4]);
   assert.match(BOARD_INSTRUCTION, /draw the flow once and grow it/);
+  // A whole process grown a step at a time keeps its last box (7 of them here).
+  const long = w.knoxWhiteboard.render('Board: Honey\nSay: 1\nDraw: flow Nectar > Honey stomach > Hive\nSay: 2\nDraw: flow Hive > Enzymes added > Honeycomb cells\nSay: 3\nDraw: flow Honeycomb cells > Water evaporates > Thick honey\nSay: 4\nDraw: flow Thick honey > Beeswax cap');
+  assert.equal((long.match(/class="wbd-fbox"/g) || []).length, 8);
+  assert.match(long, /data-s="3" data-k="text">Beeswax cap</);
 });
 
 test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI gets the same names', () => {

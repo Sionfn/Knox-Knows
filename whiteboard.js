@@ -230,7 +230,7 @@
         if (prev && (all || (j >= 0 && key(items[j]) === have[have.length - 1]))) { // all of it again, or it carries on from its last box
           const light = i => { const it = prev.items[have.indexOf(key(items[i]))]; if (it.s !== s && !it.lit.includes(s)) it.lit.push(s); };
           if (all) items.forEach((_, i) => light(i)); else light(j);
-          for (const text of items.slice(j + 1)) if (prev.items.length < 7 && !prev.items.some(it => key(it.text) === key(text))) prev.items.push({ text, s, lit: [], fr: id(), tx: id(), ar: id() });
+          for (const text of items.slice(j + 1)) if (prev.items.length < 10 && !prev.items.some(it => key(it.text) === key(text))) prev.items.push({ text, s, lit: [], fr: id(), tx: id(), ar: id() });
           return;
         }
         if (items.length >= (c.k === 'flow' ? 2 : 3)) blocks.push({ t: c.k, s, items: items.map(text => c.k === 'flow' ? { text, s, lit: [], fr: id(), tx: id(), ar: id() } : { text, tx: id(), ar: id() }) });
