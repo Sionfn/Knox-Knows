@@ -2959,7 +2959,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/learn-visuals.js" defer></script>
 <link rel="stylesheet" href="/whiteboard.css?v=10">
 <script src="/whiteboard-pics.js?v=3" defer></script>
-<script src="/whiteboard.js?v=15" defer></script>
+<script src="/whiteboard.js?v=16" defer></script>
 <script src="/sims.js" defer></script>
 <script>
   // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
@@ -5567,7 +5567,6 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           title: String(question || 'Untitled').substring(0, 60), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
           type: isLearn ? 'learn' : context.board ? 'board' : 'chat',
           ...(isLearn && context.sessionId ? { learnSessionId: context.sessionId } : {}),
-          ...(context.board && context.lessonId ? { boardLessonId: context.lessonId } : {}),
           createdAt: now, updatedAt: now,
         });
         else tx.update(convRef, { updatedAt: now });
@@ -5719,10 +5718,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       window.knoxWhiteboard?.mode(boardChat);
       if (boardChat) highlightNav('board');
       // A Whiteboard chat's lesson (api/_board-lesson.js) carries on when you reopen it: the next part
-      // Knox offered is still free (within the lesson's 2 hours). Older chats get one now.
-      window._boardLessonId = boardChat ? (convSnap.data().boardLessonId || crypto.randomUUID()) : null;
-      if (boardChat && !convSnap.data().boardLessonId) { try { await updateDoc(convRef, { boardLessonId: window._boardLessonId }); } catch (_) { /* this tab still has it */ } }
-      if (window._appViewVersion !== viewVersion || window.currentUser?.uid !== uid) return;
+      // Knox offered is still free (within the lesson's 2 hours). Its id is on the newest board's
+      // "Lesson:" line (the chat itself can't hold more fields); a chat without one starts a new lesson.
+      window._boardLessonId = boardChat ? (snaps.docs.map(s => /^Lesson: \d.*#([0-9a-f-]{36})\s*$/m.exec(s.data().answer || '')?.[1]).filter(Boolean).pop() || crypto.randomUUID()) : null;
 
       const userBubbles = []; // to put a Learn lesson's saved photo/file back in its message
       const photos = new Map(photoSnaps.docs.map(p => [p.id, p.data()]));

@@ -325,7 +325,7 @@ test('whiteboard.js: a lesson that keeps going shows its part, Keep going (free)
   const done = w.knoxWhiteboard.render([...base, 'Lesson: 5/5'].join('\n'));
   assert.match(done, /<div class="wbx-more done" data-tap="new">/); assert.match(done, /Lesson complete!/); assert.match(done, /5 of 5 parts/);
   assert.match(done, /Each one starts a new lesson, which counts like any question\./);
-  const side = w.knoxWhiteboard.render([...base, 'Lesson: 2/5 +'].join('\n'));
+  const side = w.knoxWhiteboard.render([...base, 'Lesson: 2/5 + #6f1c2b8e-3d4a-4b5c-8d9e-0a1b2c3d4e5f'].join('\n'));
   assert.ok(!/class="wbx-part"/.test(side), 'a typed question mid-lesson isn\'t a part');
   assert.match(side, /data-tap="free"[\s\S]*Part 3 of 5/, 'its next steps still continue the lesson');
   const guest = w.knoxWhiteboard.render(base.join('\n'));
@@ -336,8 +336,9 @@ test('whiteboard.js: a lesson that keeps going shows its part, Keep going (free)
   assert.match(js, /window\._boardLessonId = window\.crypto\?\.randomUUID\?\.\(\) \|\| null;/);
   assert.match(css, /\.wbx-old:not\(\.wbx-open\) > :is\(\.wbd, \.wbx-check, \.wbx-sim, \.wbx-part\) \{ display:none; \}/);
   assert.match(app, /boardLessonId: requestBoardLessonId \|\| undefined, lessonTap: lessonTap \|\| undefined, renewLesson: renewLesson \|\| undefined,/);
-  assert.match(app, /\.\.\.\(context\.board && context\.lessonId \? \{ boardLessonId: context\.lessonId \} : \{\}\),/);
-  assert.match(app, /window\._boardLessonId = boardChat \? \(convSnap\.data\(\)\.boardLessonId \|\| crypto\.randomUUID\(\)\) : null;/);
+  assert.ok(!/boardLessonId: context/.test(app), 'the chat itself can\'t hold more fields (firestore.rules)');
+  assert.match(app, /window\._boardLessonId = boardChat \? \(snaps\.docs\.map\(s => \/\^Lesson: \\d\.\*#\(\[0-9a-f-\]\{36\}\)\\s\*\$\/m\.exec/);
+  const rules = src('firestore.rules'); assert.ok(!/boardLessons/.test(rules) && !/=\*\*/.test(rules), 'lesson records stay server-only (no rule lets the browser write them)');
   assert.match(app, /data\.boardLessonExpired/);
   // The server keeps only real sims.
   const dec = v => decodeBoardOutput(JSON.stringify({ intro: '', title: 'T', steps: [{ say: 'S', draw: ['write x'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, sim: v, next: [] }));

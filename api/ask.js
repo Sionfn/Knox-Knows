@@ -1530,7 +1530,8 @@ export default async function handler(req, res) {
   for (const msg of recentHistory) {
     if (msg.role && msg.content) {
       // A video Knox showed earlier goes back as just its title (he knows he showed one, and never sees an ID to copy).
-      messages.push({ role: msg.role, content: msg.role === 'assistant' && typeof msg.content === 'string' ? historyVideoLines(msg.content.replace(SOURCES_TAIL, '')) : msg.content });
+      // A Whiteboard lesson's marker line is for the app, not Knox.
+      messages.push({ role: msg.role, content: msg.role === 'assistant' && typeof msg.content === 'string' ? historyVideoLines(msg.content.replace(SOURCES_TAIL, '')).replace(/\n?^Lesson: \d.*$/gm, '') : msg.content });
     }
   }
 
@@ -1815,7 +1816,7 @@ export default async function handler(req, res) {
     // Whiteboard lesson: remember this board's next steps (the free ones) and mark which part it is.
     if (lesson && boardMode && !casual) {
       if (/^Board:/m.test(answer)) {
-        try { await saveLessonPart(db, uid, boardLessonId, lesson, answer); answer = answer.trimEnd() + '\nLesson: ' + Math.max(1, lesson.part) + '/' + LESSON_PARTS + (lesson.free || lesson.fresh ? '' : ' +'); }
+        try { await saveLessonPart(db, uid, boardLessonId, lesson, answer); answer = answer.trimEnd() + '\nLesson: ' + Math.max(1, lesson.part) + '/' + LESSON_PARTS + (lesson.free || lesson.fresh ? '' : ' +') + ' #' + boardLessonId.toLowerCase(); } // the id rides in the saved answer, so a reopened chat carries on
         catch (err) { console.error('Whiteboard lesson save failed:', err?.message); }
       } else if (lessonFree) { // no board came back (small talk): the part isn't used up
         try { await refundLessonPart(db, uid, boardLessonId, lesson.offered); } catch (err) { console.error('Whiteboard lesson refund failed:', err?.message); }
