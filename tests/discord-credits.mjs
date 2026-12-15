@@ -18,7 +18,7 @@ test('a linked Discord member asks as their Knox account (same credits, plan and
 
 test('bot lesson replies and Teach me this are free; everything else is charged like the website', () => {
   assert.match(ask, /const botFree = isBot && \(req\.body\.alreadyPaid === true \|\| \(learnMode && Array\.isArray\(history\) && history\.length > 0\)\);/);
-  assert.match(ask, /if \(!isLearnFollowUp && !botFree\) \{/);
+  assert.match(ask, /if \(!isLearnFollowUp && !lessonFree && !botFree\) \{/); // (lessonFree: a Whiteboard lesson's Keep going, website only)
   assert.match(ask, /typeof req\.body\.alreadyPaid !== 'boolean'/);
 });
 

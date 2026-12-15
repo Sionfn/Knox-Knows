@@ -2957,9 +2957,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=9">
+<link rel="stylesheet" href="/whiteboard.css?v=10">
 <script src="/whiteboard-pics.js?v=3" defer></script>
-<script src="/whiteboard.js?v=14" defer></script>
+<script src="/whiteboard.js?v=15" defer></script>
 <script src="/sims.js" defer></script>
 <script>
   // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
@@ -3668,6 +3668,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   window._appViewVersion = 0;
   window._appAskBusy = false;
   window._learnSessionId = null;
+  window._boardLessonId = null; // a Whiteboard chat's lesson (api/_board-lesson.js)
   window._fbPayloads    = {};
 
 
@@ -4589,7 +4590,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <button type="button" class="ub-guide" onclick="window.knoxTour?.barGuide()">${kic('learn')} How it works <span>a quick guide</span></button>
       <p class="ui-how">What uses the bar</p>
       <ul class="ui-list">
-        <li><strong>Free:</strong> small talk, the Calculator and graphing, playing sims, studying flashcards, Community, and replies inside a Learn lesson.</li>
+        <li><strong>Free:</strong> small talk, the Calculator and graphing, playing sims, studying flashcards, Community, replies inside a Learn lesson, and Keep going in a Whiteboard lesson (the next parts Knox offers).</li>
         ${plus ? `<li><strong>Your bar is 5 times the Free bar.</strong> A typed question uses under 2%, <strong>a photo</strong> 1–2%, a <strong>whole worksheet</strong> 2–3%, a <strong>file</strong> 2–3%.</li>
         <li><strong>A flashcard deck</strong> about 2%, <strong>Quiz me</strong> under 1%, <strong>Knox builds a sim</strong> about 1%.</li>`
         : `<li><strong>A typed question</strong> uses 1–8% (quick ones barely move it). <strong>A photo</strong> 6–9%, a <strong>whole worksheet</strong> 10–15%, a <strong>file</strong> 6–12%.</li>
@@ -4771,6 +4772,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       window._conversation = [];
       window._currentConversationId = null;
       window._learnSessionId = null;
+      window._boardLessonId = null;
       window._learnSource = null;
       for (const id of ['sidebarHistoryList', 'mobileHistoryList']) {
         document.getElementById(id)?.querySelectorAll('.sidebar-history-item').forEach(el => el.remove());
@@ -5565,6 +5567,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           title: String(question || 'Untitled').substring(0, 60), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
           type: isLearn ? 'learn' : context.board ? 'board' : 'chat',
           ...(isLearn && context.sessionId ? { learnSessionId: context.sessionId } : {}),
+          ...(context.board && context.lessonId ? { boardLessonId: context.lessonId } : {}),
           createdAt: now, updatedAt: now,
         });
         else tx.update(convRef, { updatedAt: now });
@@ -5715,6 +5718,11 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       }
       window.knoxWhiteboard?.mode(boardChat);
       if (boardChat) highlightNav('board');
+      // A Whiteboard chat's lesson (api/_board-lesson.js) carries on when you reopen it: the next part
+      // Knox offered is still free (within the lesson's 2 hours). Older chats get one now.
+      window._boardLessonId = boardChat ? (convSnap.data().boardLessonId || crypto.randomUUID()) : null;
+      if (boardChat && !convSnap.data().boardLessonId) { try { await updateDoc(convRef, { boardLessonId: window._boardLessonId }); } catch (_) { /* this tab still has it */ } }
+      if (window._appViewVersion !== viewVersion || window.currentUser?.uid !== uid) return;
 
       const userBubbles = []; // to put a Learn lesson's saved photo/file back in its message
       const photos = new Map(photoSnaps.docs.map(p => [p.id, p.data()]));
@@ -6769,6 +6777,7 @@ window.appStartNewChat = function() {
   document.body.classList.toggle('knox-learn-mode', !!window._learnModeActive); // purple Learn welcome
   window.knoxWhiteboard?.mode(false);
   window._learnSessionId = null;
+  window._boardLessonId = null;
   window._learnSource = null;
   const lb = $('learnModeBar'); if (lb) lb.style.display = 'none';
   resetWelcomeCopy();
@@ -7887,6 +7896,11 @@ window.appHandleAsk = async function() {
   const requestLearnMode = !!window._learnModeActive;
   const requestBoard = !!window._boardModeActive && !requestLearnMode; // Whiteboard (whiteboard.js): its own mode
   const requestLearnSessionId = window._learnSessionId;
+  // Whiteboard lesson (api/_board-lesson.js): this chat's lesson, and whether this is a tap on Knox's "Keep going".
+  const requestBoardLessonId = requestBoard && requestUser ? window._boardLessonId || null : null;
+  const lessonTap = requestBoard ? window._boardLessonTap || null : null;
+  const renewLesson = requestBoard && window._appRenewLesson === true;
+  window._boardLessonTap = null; window._appRenewLesson = false;
   const requestReviewSkillId = window.learnReviewUI?.targetFor(q, requestUid, requestLearnSessionId);
   // "Keep going · 1 credit" after a Learn session ran out (see learnKeepGoing).
   const renewLearn = window._appRenewLearn === true;
@@ -8012,6 +8026,7 @@ window.appHandleAsk = async function() {
         history,
         learnMode: requestLearnMode,
         board: requestBoard || undefined, // Whiteboard: Knox explains by drawing (api/_whiteboard.js)
+        boardLessonId: requestBoardLessonId || undefined, lessonTap: lessonTap || undefined, renewLesson: renewLesson || undefined,
         learnStyle: window._learnStyle || 'teach',
         learnSessionId: requestLearnSessionId,
         reviewSkillId: requestReviewSkillId,
@@ -8034,7 +8049,7 @@ window.appHandleAsk = async function() {
       if (res.ok && requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
         await window.saveHistory(savedQuestion, data.answer || '', {
           uid: requestUid, conversationId: requestConversationId,
-          learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
+          learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard, lessonId: requestBoardLessonId,
           viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
           source: newLessonSource, photos: historyPhotos,
         });
@@ -8050,6 +8065,13 @@ window.appHandleAsk = async function() {
         if (!window.currentUser) window.markGuestBlocked?.(); // keep the pill honest
         if (data.bar && requestUid && window.currentUser?.uid === requestUid) { window._knoxBar = { ...data.bar, uid: requestUid }; window.paintKnoxBar?.(); } if (data.inviteBonus && window.currentUser?.uid === requestUid) window.knoxInvite?.welcomeBonus?.();
         replaceThinking(thinkId, renderLimitCard(data, window.currentUser));
+      } else if (data.boardLessonExpired) {
+        // A Whiteboard lesson ran out of time: start this step as a new lesson (it counts like any question), or not.
+        window._boardLessonRenew = q ? { q, userRow } : null;
+        replaceThinking(thinkId,
+          '<div class="wbx-ended"><p>' + (window.KI ? window.KI('clock', { tint: false }) : '') + '<span>' + escHtml(data.error || 'This lesson has ended.') + '</span></p>' +
+          (q ? '<button type="button" class="wbx-ended-go" onclick="window.boardLessonRenew(this)">Start a new lesson</button>' : '') +
+          '<button type="button" class="wbx-ended-no" onclick="this.closest(\'.msg-wrap\')?.remove()">Not now</button></div>');
       } else if (data.learnSessionExpired) {
         // Keep going in this chat for 1 credit (the lesson stays), or start fresh.
         window._learnKeepGoing = q ? { q, userRow } : null;
@@ -8098,7 +8120,7 @@ window.appHandleAsk = async function() {
         if (requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
           await window.saveHistory(savedQuestion, data.answer || '', {
             uid: requestUid, conversationId: requestConversationId,
-            learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
+            learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard, lessonId: requestBoardLessonId,
             viewVersion: requestView, model: 'knox-chat',
             source: newLessonSource, photos: historyPhotos,
           });
@@ -8135,7 +8157,7 @@ window.appHandleAsk = async function() {
     if (window.saveHistory && requestUid) {
       await window.saveHistory(savedQuestion, answer, {
         uid: requestUid, conversationId: requestConversationId,
-        learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard,
+        learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard, lessonId: requestBoardLessonId,
         viewVersion: requestView, model: data.isCasual ? 'knox-chat' : data.model,
         source: newLessonSource, photos: historyPhotos,
       });
@@ -8160,6 +8182,18 @@ window.appHandleAsk = async function() {
       if (sendBtn) sendBtn.disabled = false;
     }
   }
+};
+
+// After a Whiteboard lesson ran out: the same step again, as a new lesson (api/_board-lesson.js).
+window.boardLessonRenew = function(btn) {
+  const k = window._boardLessonRenew;
+  if (!k || window._appAskBusy) return;
+  window._boardLessonRenew = null;
+  btn.closest('.msg-wrap')?.remove();
+  k.userRow?.remove();
+  window._appRenewLesson = true;
+  window.appSetQuestion(k.q);
+  window.appHandleAsk();
 };
 
 // After a Learn session ran out: send the same message again in this chat,

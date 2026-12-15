@@ -22,7 +22,7 @@ const reply = over => JSON.stringify({
 test('the server: Whiteboard has its own strict reply, saved as Board / Say / Draw lines', () => {
   const schema = BOARD_FORMAT.json_schema.schema;
   assert.ok(BOARD_FORMAT.json_schema.strict && schema.additionalProperties === false);
-  assert.deepEqual(schema.required, ['intro', 'title', 'steps', 'answer', 'check', 'next']);
+  assert.deepEqual(schema.required, ['intro', 'title', 'steps', 'answer', 'check', 'sim', 'next']);
   assert.ok(!schema.properties.goals && !schema.properties.part, 'no lesson plan or progress: it isn’t Learn');
   assert.deepEqual(schema.properties.check.required, ['question', 'choices', 'correct', 'why', 'step'], '"think first": the step it’s asked before');
   for (const k of ['write', 'circle', 'flow', 'graph', 'picture', 'canvas', 'oval', 'pointer', 'curve', 'label']) assert.ok(BOARD_COMMANDS.includes(k), k);
@@ -65,7 +65,7 @@ test('ask.js: Whiteboard is its own mode (board: true), never a Learn lesson', (
   assert.match(ask, /const simsOn = simulations === true && !casual && !isBot && !boardMode;/);
   assert.match(ask, /const videosOn = videos === true && !casual && !isBot && !boardMode;/);
   // "Draw a cat" is a request for a drawing, never small talk.
-  assert.match(ask, /!asksForDrawing && !looksLikeSchoolwork/);
+  assert.match(ask, /!asksForDrawing && !lessonTap && !looksLikeSchoolwork/);
   // Learn is back to how it was: no board style in it.
   assert.ok(!/LEARN_BOARD_FORMAT|BOARD_STYLE|'teach','quiz','board'/.test(ask));
   assert.ok(!/board/i.test(src('api/_learn-output.js')));
@@ -112,7 +112,8 @@ const BOARD = [
 test('whiteboard.js: the reply becomes a board drawn in order, with pictures, marks in the right places, and everything escaped', () => {
   const { w } = loadBoard();
   const html = w.knoxWhiteboard.render(BOARD);
-  assert.ok(html.startsWith('<div class="wbx"><p class="wbx-intro">Here’s how I’d &lt;b&gt;draw&lt;/b&gt; it.</p><figure class="wbd"'));
+  assert.ok(html.startsWith('<div class="wbx"><p class="wbx-intro">Here’s how I’d &lt;b&gt;draw&lt;/b&gt; it.</p><button type="button" class="wbx-fold" aria-expanded="false">'));
+  assert.match(html, /<span class="wbx-fold-o">Open<\/span><\/button><figure class="wbd"/);
   assert.ok(!/<img(?! class="wbd-av")|<script|<b>equations|<b>draw|<Sun>|<i>13/.test(html), 'model text is escaped');
   // Nothing from Learn: no lesson header, plan, key idea or "your turn".
   assert.ok(!/learn-(?!graph)|LESSON|Key idea|Your turn/i.test(html), 'only the shared graph drawing (learn-graph)');
@@ -307,6 +308,42 @@ test('whiteboard.js: code keeps its indentation and its ** and ^, and a written 
   assert.match(BOARD_INSTRUCTION, /English, writing: write the example itself on the board/);
   assert.match(BOARD_INSTRUCTION, /Anything that repeats \(a loop\) is a cycle, not a flow/);
   assert.ok(!/a pulley, a magnet/.test(BOARD_INSTRUCTION), 'the magnet is a real picture now');
+});
+
+test('whiteboard.js: a lesson that keeps going shows its part, Keep going (free) or Lesson complete, a sim to try, and folds when a newer board comes', () => {
+  const { w } = loadBoard();
+  const base = ['Board: The heart', 'Say: One', 'Draw: diagram heart', 'Draw: part Aorta', 'Sim: seasons | tilt=23.5', 'Next: What the valves do | Quiz me on the heart'];
+  const part2 = w.knoxWhiteboard.render([...base, 'Lesson: 2/5'].join('\n'));
+  assert.match(part2, /<div class="wbx wbx-lesson">/);
+  assert.match(part2, /<div class="wbx-part"><span class="wbx-dots" aria-hidden="true"><i class="on"><\/i><i class="on"><\/i><i><\/i><i><\/i><i><\/i><\/span>Part 2 of 5<\/div>/);
+  assert.match(part2, /<div class="wbx-more" data-tap="free">/);
+  assert.match(part2, /<b>Keep going<\/b><span class="wbx-more-n">[\s\S]*?Part 3 of 5<\/span>/);
+  assert.match(part2, /data-next="What the valves do"/);
+  assert.match(part2, /Free: it’s part of this lesson\. Or ask your own question below\./);
+  assert.match(part2, /<div class="wbx-sim"><div class="knox-sim" data-sim="seasons \| tilt=23\.5"><\/div><\/div>/);
+  assert.match(part2, /<button type="button" class="wbx-fold" aria-expanded="false">[\s\S]*?<b>Part 2<\/b> The heart<\/span><span class="wbx-fold-o">Open<\/span>/);
+  const done = w.knoxWhiteboard.render([...base, 'Lesson: 5/5'].join('\n'));
+  assert.match(done, /<div class="wbx-more done" data-tap="new">/); assert.match(done, /Lesson complete!/); assert.match(done, /5 of 5 parts/);
+  assert.match(done, /Each one starts a new lesson, which counts like any question\./);
+  const side = w.knoxWhiteboard.render([...base, 'Lesson: 2/5 +'].join('\n'));
+  assert.ok(!/class="wbx-part"/.test(side), 'a typed question mid-lesson isn\'t a part');
+  assert.match(side, /data-tap="free"[\s\S]*Part 3 of 5/, 'its next steps still continue the lesson');
+  const guest = w.knoxWhiteboard.render(base.join('\n'));
+  assert.ok(!/wbx-more|wbx-part|wbx-lesson/.test(guest)); assert.match(guest, /<div class="wbx-next"><button type="button" data-next="What the valves do">/);
+  assert.ok(!/Lesson|Sim:/.test(w.knoxWhiteboard.text([...base, 'Lesson: 2/5'].join('\n'))), 'Copy leaves the markers out');
+  const js = src('whiteboard.js'), css = src('whiteboard.css'), app = src('app.html');
+  assert.match(js, /window\._boardLessonTap = nx\.closest\('\.wbx-more'\)\?\.dataset\.tap \|\| null;/);
+  assert.match(js, /window\._boardLessonId = window\.crypto\?\.randomUUID\?\.\(\) \|\| null;/);
+  assert.match(css, /\.wbx-old:not\(\.wbx-open\) > :is\(\.wbd, \.wbx-check, \.wbx-sim, \.wbx-part\) \{ display:none; \}/);
+  assert.match(app, /boardLessonId: requestBoardLessonId \|\| undefined, lessonTap: lessonTap \|\| undefined, renewLesson: renewLesson \|\| undefined,/);
+  assert.match(app, /\.\.\.\(context\.board && context\.lessonId \? \{ boardLessonId: context\.lessonId \} : \{\}\),/);
+  assert.match(app, /window\._boardLessonId = boardChat \? \(convSnap\.data\(\)\.boardLessonId \|\| crypto\.randomUUID\(\)\) : null;/);
+  assert.match(app, /data\.boardLessonExpired/);
+  // The server keeps only real sims.
+  const dec = v => decodeBoardOutput(JSON.stringify({ intro: '', title: 'T', steps: [{ say: 'S', draw: ['write x'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, sim: v, next: [] }));
+  assert.match(dec('wave | wavelength=2'), /^Sim: wave \| wavelength=2$/m);
+  assert.ok(!/Sim:/.test(dec('spaceship | x=1')) && !/Sim:/.test(dec('')));
+  assert.ok('sim' in BOARD_FORMAT.json_schema.schema.properties && BOARD_FORMAT.json_schema.schema.required.includes('sim'));
 });
 
 test('whiteboard.js: a flow drawn again a step later grows the one on the board instead of a copy under it', () => {

@@ -51,9 +51,9 @@
   }
 
   // ── Reading a reply ──
-  const KEY = /^(board|say|draw|answer|check answer|check why|check step|check|choices|next)\s*:\s*(.*)$/i;
+  const KEY = /^(board|say|draw|answer|check answer|check why|check step|check|choices|next|sim|lesson)\s*:\s*(.*)$/i;
   function parse(text) {
-    const out = { intro: [], title: '', steps: [], answer: '', check: null, next: [] };
+    const out = { intro: [], title: '', steps: [], answer: '', check: null, next: [], sim: '', lesson: null };
     const ck = { q: '', choices: [], correct: -1, why: '', at: -1 };
     let on = false;
     for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
@@ -74,6 +74,8 @@
       else if (k === 'check why') ck.why = cut(v, 300);
       else if (k === 'check step') ck.at = parseInt(v, 10) - 1; // saved counting from 1
       else if (k === 'next') out.next = v.split('|').map(x => cut(x, 40)).filter(Boolean).slice(0, 3);
+      else if (k === 'sim') out.sim = v.slice(0, 200); // a Simulation Lab sim to try after the board (sims.js builds it)
+      else if (k === 'lesson') { const m = /^(\d+)\s*\/\s*(\d+)\s*(\+)?/.exec(v); if (m && +m[2] >= 1 && +m[2] <= 9) out.lesson = { part: Math.min(+m[1], +m[2]), max: +m[2], side: !!m[3] }; }
     }
     if (!on || !out.steps.length) return null;
     if (ck.q && ck.choices.length >= 2 && ck.correct >= 0 && ck.correct < ck.choices.length) {
@@ -618,8 +620,12 @@
     const check = b.check && !think ? '<div class="wbx-check" data-correct="' + b.check.correct + '"><div class="wbx-check-h">' + I.check + 'Quick check</div><p class="wbx-check-q">' + esc(b.check.q) + '</p>' +
       '<div class="wbx-choices">' + b.check.choices.map((c, i) => '<button type="button" data-ch="' + i + '"><span class="wbx-ch-l">' + 'ABCD'[i] + '</span>' + esc(c) + '</button>').join('') + '</div>' +
       '<p class="wbx-why" hidden><b></b> ' + esc(b.check.why) + '</p></div>' : '';
-    return '<div class="wbx">' +
+    const L = b.lesson && !b.lesson.side ? b.lesson : null;
+    return '<div class="wbx' + (b.lesson ? ' wbx-lesson' : '') + '">' +
       (b.intro ? '<p class="wbx-intro">' + esc(b.intro) + '</p>' : '') +
+      // A newer board folds this one up to a row: open it again any time.
+      '<button type="button" class="wbx-fold" aria-expanded="false">' + I.board + '<span class="wbx-fold-t">' + (L ? '<b>Part ' + L.part + '</b> ' : '') + esc(b.title) + '</span><span class="wbx-fold-o">Open</span></button>' +
+      (L ? '<div class="wbx-part">' + dots(L) + 'Part ' + L.part + ' of ' + L.max + '</div>' : '') +
       '<figure class="wbd" role="group" aria-label="Whiteboard: ' + esc(b.title) + '">' +
         '<div class="wbd-surface">' + body + '<span class="wbd-pen" aria-hidden="true">' + I.pen + '</span></div>' +
         '<div class="wbd-dock">' + talk + '<div class="wbd-bar"><div class="wbd-row">' + btn('play', 'Play it again', I.replay) +
@@ -629,10 +635,26 @@
           btn('lasso', 'Circle a part to ask about it', I.lasso, ' aria-pressed="false"') +
           btn('full', 'Full screen', I.full) + btn('pdf', 'Save as PDF', I.pdf) +
         '</div></div><button type="button" class="wbd-follow" data-a="follow" hidden>' + I.follow + 'Follow Knox</button></div>' +
-      '</figure>' + check +
-      (b.next.length ? '<div class="wbx-next">' + b.next.map(x => '<button type="button" data-next="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '') +
+      '</figure>' + check + simHtml(b.sim) + moreHtml(b) +
     '</div>';
   }
+  // ── A lesson that keeps going (api/_board-lesson.js): after the board, Knox's next steps. ──
+  const dots = L => '<span class="wbx-dots" aria-hidden="true">' + Array.from({ length: L.max }, (_, i) => '<i' + (i < L.part ? ' class="on"' : '') + '></i>').join('') + '</span>';
+  const chips = next => '<div class="wbx-next">' + next.map(x => '<button type="button" data-next="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+  function moreHtml(b) {
+    if (!b.next.length) return '';
+    const L = b.lesson; if (!L) return chips(b.next); // no lesson (a guest): plain follow-ups, as before
+    const free = L.part < L.max;
+    return '<div class="wbx-more' + (free ? '' : ' done') + '" data-tap="' + (free ? 'free' : 'new') + '">' +
+      '<div class="wbx-more-h">' + (free ? ki('rocket') + '<b>Keep going</b>' : ki('trophy') + '<b>Lesson complete!</b>') +
+        '<span class="wbx-more-n">' + dots(L) + (free ? 'Part ' + (L.part + 1) + ' of ' + L.max : L.max + ' of ' + L.max + ' parts') + '</span></div>' +
+      '<p class="wbx-more-p">' + (free ? 'What should we look at next?' : 'Nice work! What do you want to learn next?') + '</p>' +
+      chips(b.next) +
+      '<p class="wbx-more-f">' + (free ? 'Free: it’s part of this lesson. Or ask your own question below.' : 'Each one starts a new lesson, which counts like any question.') + '</p>' +
+    '</div>';
+  }
+  const simHtml = spec => spec ? '<div class="wbx-sim"><div class="knox-sim" data-sim="' + esc(spec) + '"></div></div>' : ''; // the card says "Try it yourself" (sims.js)
+
   // Plain text for Copy and Save: what Knox said, and the words on the board.
   function text(answer) {
     const b = parse(answer); if (!b) return String(answer || '');
@@ -1054,6 +1076,13 @@
 
   document.addEventListener('click', e => {
     const wrap = e.target.closest('.wbx'); if (!wrap) return;
+    const fold = e.target.closest('.wbx-fold');
+    if (fold) { // an older board, folded up: open it again (or fold it back)
+      const open = !wrap.classList.contains('wbx-open');
+      wrap.classList.toggle('wbx-open', open); fold.setAttribute('aria-expanded', String(open)); fold.querySelector('.wbx-fold-o').textContent = open ? 'Close' : 'Open';
+      if (open) fitLabels(wrap);
+      return;
+    }
     const fig = wrap.querySelector('.wbd'); if (!fig) return;
     const P = player(fig);
     const qc = e.target.closest('.wbd-q [data-ch]');
@@ -1068,7 +1097,13 @@
       return;
     }
     const nx = e.target.closest('[data-next]');
-    if (nx) { if (!window._appAskBusy && !wrap.classList.contains('wbx-old')) { window.appSetQuestion?.(nx.dataset.next); window.appHandleAsk?.(); } return; }
+    if (nx) {
+      if (!window._appAskBusy && !wrap.classList.contains('wbx-old')) {
+        window._boardLessonTap = nx.closest('.wbx-more')?.dataset.tap || null; // the app sends it with the question (api/_board-lesson.js)
+        window.appSetQuestion?.(nx.dataset.next); window.appHandleAsk?.();
+      }
+      return;
+    }
     const st = e.target.closest('.wbd-seg');
     if (st) { play(P, +st.dataset.step || 0); return; }
     const b = e.target.closest('[data-a]');
@@ -1152,6 +1187,7 @@
   window.openWhiteboard = function () {
     window.appStartNewChat?.(); // a fresh chat (it leaves any other mode)
     mode(true);
+    window._boardLessonId = window.crypto?.randomUUID?.() || null; // this chat's lesson (api/_board-lesson.js)
     document.querySelectorAll('.sidebar-quicknav-link').forEach(el => el.classList.toggle('sidebar-nav-active', (el.dataset.nav || el.dataset.mobileNav) === 'board'));
     if (!window.matchMedia?.('(hover: none)').matches) document.getElementById('appChatInput')?.focus();
   };

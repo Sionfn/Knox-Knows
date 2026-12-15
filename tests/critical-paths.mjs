@@ -3215,3 +3215,64 @@ test('January board prize and move persist together on the ordinary website', as
   assert.ok(store.get('users/u1').board.got[5]);
   assert.equal(store.get('users/u1/usage/studyBar').boosts, 3);
 });
+
+// Whiteboard lessons that keep going (api/_board-lesson.js): the first board uses the bar like any
+// question, a "Keep going" tap on a next part Knox offered is free (up to 5 parts in 2 hours),
+// and anything else is charged like any question.
+test('Whiteboard lesson: Keep going parts are free, only Knox’s own offers, once each, up to 5 parts', async () => {
+  const { db, store } = memoryDb();
+  let n = 0, fail = false; const prompts = [];
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (/Classify the LATEST user message/.test(body.messages?.[0]?.content || '')) return { ok: true, json: async () => ({ choices: [{ message: { content: 'SUBSTANTIVE' }, finish_reason: 'stop' }] }) };
+    if (fail) return { ok: false, text: async () => 'provider error' };
+    n++; prompts.push(body.messages.filter(m => m.role === 'system').map(m => m.content).join('\n'));
+    const board = { intro: 'Here.', title: 'Part ' + n, steps: [{ say: 'Look.', draw: ['diagram heart', 'part Aorta'] }], answer: '',
+      check: { question: '', choices: [], correct: 0, why: '', step: 0 }, sim: n === 1 ? 'seasons | tilt=23.5' : n === 2 ? 'rocketship | x=1' : '', next: ['Next A' + n, 'Next B' + n] };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(board) }, finish_reason: 'stop' }] }) };
+  };
+  const handler = await load('api/ask.js', { db, fetch, env: { KNOX_BAR: '1' } });
+  const id = crypto.randomUUID(), used = () => store.get('users/u1/usage/studyBar')?.used || 0, doc = () => store.get('users/u1/boardLessons/' + id);
+  const ask = async (question, extra = {}) => { const r = response(); await handler(askRequest({ question, board: true, history: [], boardLessonId: id, simulations: true, ...extra }), r); return r; };
+
+  let r = await ask('How does the heart pump blood?');
+  assert.equal(r.code, 200); assert.match(r.body.answer, /\nLesson: 1\/5$/);
+  assert.match(r.body.answer, /^Sim: seasons \| tilt=23\.5$/m, 'a sim to try after the board');
+  assert.match(prompts[0], /starts a Whiteboard lesson that keeps going/); assert.match(prompts[0], /Simulations are ON\. Set the JSON field "sim"/);
+  const first = used(); assert.ok(first > 0, 'the question that starts it uses the bar');
+  assert.deepEqual([...doc().offered], ['Next A1', 'Next B1']);
+
+  r = await ask('Next A1', { lessonTap: 'free' });
+  assert.equal(r.code, 200); assert.match(r.body.answer, /\nLesson: 2\/5$/); assert.equal(used(), first, 'Keep going is free');
+  assert.ok(!/^Sim:/m.test(r.body.answer), 'only real sims');
+  assert.match(prompts[1], /This is part 2 of 5 of a Whiteboard lesson/); assert.match(prompts[1], /The parts so far: 1\. Part 1/); assert.match(prompts[1], /picked "Next A1"/);
+
+  r = await ask('Next A1', { lessonTap: 'free' }); // the same tap again: it isn't offered any more
+  assert.match(r.body.answer, /\nLesson: 2\/5 \+$/); const afterReplay = used(); assert.ok(afterReplay > first, 'charged like any question');
+  r = await ask('Why is the left side thicker?'); // typed: charged, the lesson goes on
+  assert.match(r.body.answer, /\nLesson: 2\/5 \+$/); assert.ok(used() > afterReplay); assert.match(prompts[3], /in the middle of a Whiteboard lesson \(part 2 of 5\)/);
+  const typed = used();
+
+  // A free part whose answer fails is given back.
+  fail = true; r = await ask('Next A4', { lessonTap: 'free' }); assert.notEqual(r.code, 200); fail = false;
+  assert.equal(doc().parts, 2); assert.deepEqual([...doc().offered], ['Next A4', 'Next B4']); assert.equal(used(), typed);
+
+  for (const [tap, part] of [['Next A4', 3], ['Next B5', 4], ['Next A6', 5]]) {
+    r = await ask(tap, { lessonTap: 'free' }); assert.match(r.body.answer, new RegExp('\\nLesson: ' + part + '/5$'));
+  }
+  assert.equal(used(), typed, 'parts 3–5 free too');
+  assert.match(prompts.at(-1), /This is the last part \(5 of 5\)/); assert.match(prompts.at(-1), /wrap-up/);
+  assert.deepEqual([...doc().offered], [], 'after the wrap-up nothing more is free');
+  r = await ask('Next A7', { lessonTap: 'new' }); // the wrap-up's next topics start a new lesson
+  assert.match(r.body.answer, /\nLesson: 1\/5$/); assert.ok(used() > typed); assert.equal(doc().parts, 1);
+
+  // Out of time while the app still showed a free step: ask first, then start it as a new lesson.
+  store.set('users/u1/boardLessons/' + id, { ...doc(), createdAt: Date.now() - 3 * 3600e3, offered: ['Next A8'] });
+  r = await ask('Next A8', { lessonTap: 'free' }); assert.equal(r.code, 409); assert.equal(r.body.boardLessonExpired, true);
+  const before = used(); r = await ask('Next A8', { lessonTap: 'free', renewLesson: true });
+  assert.equal(r.code, 200); assert.match(r.body.answer, /\nLesson: 1\/5$/); assert.ok(used() > before);
+
+  // Bad fields are refused; Ask Knox ignores a lesson id.
+  r = response(); await handler(askRequest({ question: 'hi there friend', board: true, lessonTap: 'gift' }), r); assert.equal(r.code, 400);
+  r = response(); await handler(askRequest({ question: 'What is a heart?', history: [], boardLessonId: id }), r); assert.equal(r.code, 200); assert.ok(!/Lesson:/.test(r.body.answer));
+});

@@ -11,6 +11,7 @@ import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLea
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
 import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput } from './_whiteboard.js';
+import { takeLessonPart, refundLessonPart, saveLessonPart, lessonInstruction, LESSON_ID, LESSON_PARTS } from './_board-lesson.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
 import crypto from "crypto";
@@ -925,6 +926,10 @@ const simInstructionFor = max => max < 2 ? SIM_INSTRUCTION : SIM_INSTRUCTION
   .replace('end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value"', 'add a line "Sim: <type> | key=value, key=value"') +
   ` Several graphs: you may add up to ${max} Sim lines in one answer, one per graph or simulation, each on its own line right after the part of the answer it shows (a single one can go at the end). When the student asks you to graph, plot or sketch functions, always draw them with Sim lines — every graph they asked for (up to ${max}), not just the first. The equation sim also takes eq3, a third equation: to compare up to three functions on the same axes, use ONE equation sim with eq, eq2 and eq3; when they ask for separate graphs, or the answer works through separate problems that each need a graph, give each its own Sim line. Never repeat the same sim, and never add extra sims the student didn't need.`;
 
+// Whiteboard: one sim to try after the board (the JSON "sim" field), shown under it.
+const BOARD_SIM_INSTRUCTION = 'Simulations are ON. Set the JSON field "sim" to ONE Simulation Lab sim only when moving sliders after this board would really help the student understand it ' +
+  '(seasons, waves, circuits, orbits, gravity and falling, gas laws, pH, genetics, the graph of a function on the board…); otherwise "". Write it as "type | key=value, ..." using only these sims:\n' +
+  SIM_LINES.map(l => l.replace(/^Sim: /, '')).join('\n') + '\n' + SIM_GRAVITY + ' Never for writing, history, code or small talk.';
 // Learn: the same templates, as the JSON "sim" field, and never a shortcut to the answer.
 const SIM_LEARN_INSTRUCTION = 'Simulations are ON. You may set the JSON field "sim" to ONE simulation when moving sliders would genuinely help the student understand the idea of the current step (otherwise sim is ""). Write it as "type | key=value, ..." using only these sims:\n' +
   SIM_LINES.map(l => l.replace(/^Sim: /, '')).join('\n') +
@@ -1181,13 +1186,17 @@ export default async function handler(req, res) {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
     return res.status(400).json({ error: 'Invalid request.' });
   }
-  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, simCards, language, pages, videos } = req.body;
+  let { question = '', history = [], image, imageType, learnMode, learnStyle = 'teach', learnSessionId, localDay, document: doc, renewLearn, reviewSkillId, webSearch, simulations, simCards, language, pages, videos, boardLessonId, lessonTap, renewLesson } = req.body;
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (videos != null && typeof videos !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   // Whiteboard (the website): Knox explains by drawing. Its own mode, never a Learn lesson.
   if (req.body.board != null && (typeof req.body.board !== 'boolean' || (req.body.board && learnMode === true))) return res.status(400).json({ error: 'Invalid request.' });
   const boardMode = req.body.board === true && !isBot;
+  // A Whiteboard lesson that keeps going (api/_board-lesson.js): its id, and whether this is a tap on one of Knox's next steps.
+  if ((boardLessonId != null && (typeof boardLessonId !== 'string' || boardLessonId.length > 100)) || (lessonTap != null && !['free', 'new'].includes(lessonTap)) ||
+      (renewLesson != null && typeof renewLesson !== 'boolean')) return res.status(400).json({ error: 'Invalid request.' });
+  if (!boardMode) { boardLessonId = null; lessonTap = null; }
   // How many sim cards the app can show in one answer (Jan: the website sends 3; older apps show one).
   if (simCards != null && !(Number.isInteger(simCards) && simCards >= 1 && simCards <= 3)) return res.status(400).json({ error: 'Invalid request.' });
   if (language != null && (typeof language !== 'string' || !Object.hasOwn(ANSWER_LANGUAGES, language))) return res.status(400).json({ error: 'Invalid request.' });
@@ -1291,7 +1300,8 @@ export default async function handler(req, res) {
   }
   // Whiteboard: "draw a cat" is a request for a drawing, never small talk.
   const asksForDrawing = boardMode && /\b(draw|sketch|picture|diagram|illustrate|label|show me)\b/i.test(trimmedQuestion);
-  if (!casual && !image && !doc && !asksForDrawing && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
+  // A tap on one of Knox's next steps in a lesson is always a real question (never small talk).
+  if (!casual && !image && !doc && !asksForDrawing && !lessonTap && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
     casual = await isCasualMessage(trimmedQuestion, history);
   }
 
@@ -1388,9 +1398,20 @@ export default async function handler(req, res) {
     renewLearnSession = true;
     isLearnFollowUp = false;
   }
+  // Whiteboard lesson: the next part Knox offered is free (like a reply inside a Learn lesson);
+  // the question that starts it, and anything typed, use the bar like any question.
+  let lesson = null, lessonFree = false;
+  if (uid && boardMode && !casual && LESSON_ID.test(boardLessonId || '')) {
+    try { lesson = await takeLessonPart(db, uid, boardLessonId, image || doc ? '' : trimmedQuestion, { tap: lessonTap, renew: renewLesson === true }); }
+    catch (err) { console.error('Whiteboard lesson check failed:', err?.message); lesson = null; } // charged like any question, no lesson
+    if (lesson?.expired) return res.status(409).json({ boardLessonExpired: true,
+      error: barOn() ? 'This lesson has ended (a lesson lasts 2 hours). Start it again as a new lesson? That uses a little of your study bar, like any question.'
+        : 'This lesson has ended (a lesson lasts 2 hours). Start it again as a new lesson? That uses 1 credit, like any question.' });
+    lessonFree = !!lesson?.free;
+  }
   let barKind = null, barReport = null, barApplies = false;
   let creditsLeft; // Discord shows a linked member how many credits they have left (before the study bar)
-  if (uid && !casual && !isLearnFollowUp && !botFree && barOn()) {
+  if (uid && !casual && !isLearnFollowUp && !lessonFree && !botFree && barOn()) {
     // January: the study bar. Free has one bar, Knox Plus 5 bars' worth; Mega Knox
     // and Plus from before Dec 1 (until it renews) stay unlimited, on the fair-use path below.
     const now = Date.now();
@@ -1418,7 +1439,7 @@ export default async function handler(req, res) {
   }
   // Credits (until the study bar is on), and the fair-use limit for Mega Knox and earlier Plus.
   if (uid && !casual && !barApplies) {
-    if (!isLearnFollowUp && !botFree) {
+    if (!isLearnFollowUp && !lessonFree && !botFree) {
       // Each photo costs PHOTO_CREDIT_COST (a 2-photo Plus message is 2 photos' worth); a Learn lesson start costs 1.
       const cost = learnMode ? 1 : image ? PHOTO_CREDIT_COST * (1 + (Array.isArray(pages) ? pages.length : 0)) : doc ? PHOTO_CREDIT_COST : 1;
       // Knox Plus: typed questions are unlimited; only photos and files use its
@@ -1483,11 +1504,13 @@ export default async function handler(req, res) {
     const refunds = guestCharges.map(charge => refundGuestUsage(ipHash, charge));
     if (chargedUsage) refunds.push(refundUsage(uid, chargedUsage));
     if (isLearnFollowUp) refunds.push(refundLearnFollowUp(uid, learnSessionId));
+    if (lessonFree) refunds.push(refundLessonPart(db, uid, boardLessonId, lesson?.offered));
     const results = await Promise.allSettled(refunds);
     results.filter(result => result.status === 'rejected').forEach(result => console.error('Usage refund failed:', result.reason));
     chargedUsage = null;
     guestCharges.length = 0;
     isLearnFollowUp = false;
+    lessonFree = false;
   }
 
   // Small talk is free, so it only gets a short, trimmed slice of the chat —
@@ -1544,6 +1567,8 @@ export default async function handler(req, res) {
     '\nProgress counts named learning goals, not messages or questions. A part can include several different guiding questions. A correct answer moves the learning forward within that goal; advance the part only when the whole goal is demonstrated. Hints/retries stay in the current part. Keep the plan fixed and finish after the final goal, without another compulsory check.' +
     '\nCompletion rule overrides the requirement to always ask a question: ask the final understanding check BEFORE completion. In math the student must give the final value, not just name an operation; ask for their calculation without supplying the answer if it is still missing. A correct full solution needs a brief confirmation, not a fresh worked example. A reply containing Recap: must contain no further question, request to explain, or new exercise. Confirm success and recap only after the student answers that check.' });
   if (boardMode && !casual) messages.push({ role: 'system', content: BOARD_REMINDER });
+  if (boardMode && !casual && lesson) messages.push({ role: 'system', content: lessonInstruction(lesson, trimmedQuestion) });
+  if (boardMode && !casual && simulations === true) messages.push({ role: 'system', content: BOARD_SIM_INSTRUCTION });
   if (learnMode && !casual) messages[messages.length - 1].content += '\n' + learnLessonReminder(lessonState) + '\n' + reviewGuidance(reviewItems) +
     '\nBefore choosing the next question, grade the student\'s actual last response with Assessment: new/correct/partial/retry/help (ONE word). A correct label with a wrong explanation is partial, not correct. A hint or format request is help, not failure. Use Review focus: only for a general skill after partial/retry, never names, file contents or private details. If they already demonstrated the full current goal, move on without another duplicate check.';
 
@@ -1786,6 +1811,15 @@ export default async function handler(req, res) {
           if (!snap.exists || renewLearnSession) tx.set(ref, { createdAt: Date.now(), turns: 1 });
         });
       } catch (err) { console.error('Learn session creation failed:', err); }
+    }
+    // Whiteboard lesson: remember this board's next steps (the free ones) and mark which part it is.
+    if (lesson && boardMode && !casual) {
+      if (/^Board:/m.test(answer)) {
+        try { await saveLessonPart(db, uid, boardLessonId, lesson, answer); answer = answer.trimEnd() + '\nLesson: ' + Math.max(1, lesson.part) + '/' + LESSON_PARTS + (lesson.free || lesson.fresh ? '' : ' +'); }
+        catch (err) { console.error('Whiteboard lesson save failed:', err?.message); }
+      } else if (lessonFree) { // no board came back (small talk): the part isn't used up
+        try { await refundLessonPart(db, uid, boardLessonId, lesson.offered); } catch (err) { console.error('Whiteboard lesson refund failed:', err?.message); }
+      }
     }
     if (uid && learnMode && !casual) {
       try { await recordLearnReview(db, uid, { answer, state: lessonState, sessionId: learnSessionId, question: trimmedQuestion, lastKnox, startedAt }); }

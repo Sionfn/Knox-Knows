@@ -304,6 +304,45 @@ html[data-theme="dark"] .wbx-check-h { color:#FF8A8A; }
 .wbx-next button:hover { border-color:var(--red); color:#C62828; }
 html[data-theme="dark"] .wbx-next button:hover { color:#FF8A8A; }
 
+/* A lesson that keeps going (api/_board-lesson.js): which part this is, then "Keep going" with
+   Knox's next steps once the board ends, a sim to try, and older parts folded up to a row. */
+.wbx-part { display:flex; align-items:center; gap:8px; margin:12px 20px 0; font-size:12px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#C62828; }
+html[data-theme="dark"] .wbx-part { color:#FF8A8A; }
+.wbx-dots { display:inline-flex; gap:4px; }
+.wbx-dots i { width:16px; height:6px; border-radius:3px; background:var(--border); }
+.wbx-dots i.on { background:var(--red); }
+.wbx-more { margin:4px 20px 18px; padding:14px 16px 4px; border:2px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 4px 0 var(--border); }
+.wbx-more-h { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:16px; font-weight:900; color:var(--text); }
+.wbx-more-h > svg { width:20px; height:20px; }
+.wbx-more-n { display:inline-flex; align-items:center; gap:8px; margin-left:auto; font-size:12px; font-weight:800; color:var(--text-light); }
+.wbx-more-p { margin:4px 0 0; font-size:14.5px; font-weight:700; color:var(--text-light); }
+.wbx-more .wbx-next { padding:10px 0 4px; }
+.wbx-more .wbx-next button { border-color:var(--red); color:#C62828; box-shadow:0 3px 0 #C62828; }
+.wbx-more .wbx-next button:hover { background:color-mix(in srgb, var(--red) 8%, var(--surface)); }
+html[data-theme="dark"] .wbx-more .wbx-next button { color:#FF8A8A; }
+.wbx-more-f { margin:4px 0 10px; font-size:12.5px; font-weight:700; color:var(--text-light); }
+.wbx-more.done { border-color:var(--green); box-shadow:0 4px 0 var(--green-dark); }
+.wbx-more.done .wbx-dots i.on { background:var(--green); }
+.wbx-sim { margin:4px 20px 18px; }
+.wbx-playing .wbx-more, .wbx-playing .wbx-sim, .wbx-old .wbx-more { display:none; }
+.wbx-fold { display:none; align-items:center; gap:10px; width:calc(100% - 40px); margin:12px 20px 4px; padding:10px 14px; border:2px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 3px 0 var(--border); color:var(--text); font:inherit; font-size:14.5px; font-weight:800; text-align:left; cursor:pointer; }
+.wbx-fold > svg { flex-shrink:0; width:20px; height:20px; color:var(--red); }
+.wbx-fold-t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wbx-fold-t b { color:#C62828; font-weight:900; }
+html[data-theme="dark"] .wbx-fold-t b { color:#FF8A8A; }
+.wbx-fold-o { flex-shrink:0; font-size:13px; font-weight:900; color:#C62828; }
+html[data-theme="dark"] .wbx-fold-o { color:#FF8A8A; }
+.wbx-fold:hover { border-color:var(--red); }
+.wbx-old .wbx-fold { display:flex; }
+.wbx-old:not(.wbx-open) > :is(.wbd, .wbx-check, .wbx-sim, .wbx-part) { display:none; }
+.wbx-ended { padding:2px 0; }
+.wbx-ended p { display:flex; align-items:flex-start; gap:8px; margin:0 0 10px; font-weight:800; line-height:1.5; }
+.wbx-ended p svg { flex-shrink:0; width:20px; height:20px; margin-top:2px; }
+.wbx-ended button { margin:0 8px 0 0; padding:9px 16px; border-radius:12px; border:2px solid var(--red); font:inherit; font-size:14px; font-weight:900; cursor:pointer; }
+.wbx-ended-go { background:var(--red); color:#fff; box-shadow:0 3px 0 #C62828; }
+.wbx-ended-no { background:var(--surface); color:#C62828; box-shadow:0 3px 0 var(--border); }
+html[data-theme="dark"] .wbx-ended-no { color:#FF8A8A; }
+
 /* Full screen: the board, bigger, on cream. */
 .wbd:fullscreen { margin:0; padding:24px; overflow:auto; background:var(--cream); }
 .wbd:fullscreen > * { width:100%; max-width:1100px; margin-left:auto; margin-right:auto; background:var(--surface); border-left:2px solid var(--red); border-right:2px solid var(--red); }
@@ -329,4 +368,7 @@ body.wbx-print .wbx { border:2px solid var(--red); border-radius:20px; }
   .wbx-choices { grid-template-columns:1fr; }
   .wbx-check { margin:4px 14px 14px; }
   .wbx-next { padding:10px 14px 14px; }
+  .wbx-more, .wbx-sim { margin:4px 14px 14px; }
+  .wbx-part { margin:12px 14px 0; }
+  .wbx-fold { width:calc(100% - 28px); margin:12px 14px 4px; }
 }

@@ -6,7 +6,8 @@
 // has no bar.
 //
 //   free (no AI or not real work): small talk, calculator, graphing, playing
-//     sims, studying flashcards, Community, replies inside a Learn lesson
+//     sims, studying flashcards, Community, replies inside a Learn lesson,
+//     Keep going in a Whiteboard lesson (parts 2–5, api/_board-lesson.js)
 //   typed question          1–8   (quick 1–3, with steps 4–6, long up to 8)
 //   one photo / snip        6–9
 //   worksheet / several     10–15

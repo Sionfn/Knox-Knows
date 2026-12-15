@@ -13,7 +13,11 @@
 //   Check answer: <index of the right choice>
 //   Check why: <one sentence>
 //   Check step: <the step it's asked before, counting from 1>
+//   Sim: <type> | key=value, …          (a Simulation Lab sim to try after the board)
 //   Next: <follow-up> | <follow-up>
+//   Lesson: <part>/<parts>              (api/ask.js: a Whiteboard lesson that keeps going)
+import { SIM_TYPES } from "./_learn-output.js";
+
 const STEP = {
   type: 'object', additionalProperties: false, required: ['say', 'draw'],
   properties: { say: { type: 'string' }, draw: { type: 'array', maxItems: 10, items: { type: 'string' } } },
@@ -27,6 +31,7 @@ const properties = {
     type: 'object', additionalProperties: false, required: ['question', 'choices', 'correct', 'why', 'step'],
     properties: { question: { type: 'string' }, choices: { type: 'array', maxItems: 4, items: { type: 'string' } }, correct: { type: 'integer' }, why: { type: 'string' }, step: { type: 'integer' } },
   },
+  sim: { type: 'string' },
   next: { type: 'array', maxItems: 3, items: { type: 'string' } },
 };
 export const BOARD_FORMAT = { type: 'json_schema', json_schema: { name: 'knox_whiteboard', strict: true,
@@ -85,6 +90,7 @@ Reply fields:
 - steps: 3–7 steps for a new question (1–4 for a follow-up). Each step: say = what you tell the student while you draw it: 1–2 short sentences (at most 35 words), warm and natural, talking to them about what they're looking at ("See these two chambers on top? Blood comes in here."). Call each part by the same words as its label on the board (lowercase in the middle of a sentence, like "the right atrium"), so the app can color those words like the part. Don't ask the student questions in say (the check is your question; the app asks it for you). No markdown. draw = what you draw during it, in order (1–8 commands).
 - answer: for a problem with a result (math, physics, chemistry…), the final result in a few words, like "x = 4"; "" for anything you explain (how something works, the parts of something).
 - check: a "think first" question you stop and ask right BEFORE drawing the step that shows its answer, so the student predicts it before seeing it ("Where do you think the blood goes next?", "What should we do to both sides now?"). 2–4 short choices; correct = the index of the right choice, from 0; why = one sentence; step = the number of the step that shows the answer, counting from 1 (2 or later). For a follow-up or small talk: question "", choices [], correct 0, why "", step 0.
+- sim: "" unless a Simulations instruction below says otherwise.
 - next: 2–3 short follow-ups the student might tap (each under 32 characters), like "Draw an example", "Why does step 2 work?", "Give me one to try".
 
 Explain and solve fully (this isn't a quiz): for homework, work the real problem all the way through on the board and box the result.
@@ -163,6 +169,8 @@ export function decodeBoardOutput(text) {
     if (line(c.why, 300)) out.push('Check why: ' + line(c.why, 300));
     if (Number.isInteger(c.step) && c.step >= 2 && c.step <= count) out.push('Check step: ' + c.step); // "think first", just before that step
   }
+  const sim = line(v.sim, 200).replace(/^sim\s*:\s*/i, '');
+  if (sim && steps.length && SIM_TYPES.test(sim)) out.push('Sim: ' + sim);
   const next = (Array.isArray(v.next) ? v.next : []).map(x => line(x, 40).replace(/\|/g, '/')).filter(Boolean).slice(0, 3);
   if (next.length && steps.length) out.push('Next: ' + next.join(' | '));
   return out.join('\n') || text;

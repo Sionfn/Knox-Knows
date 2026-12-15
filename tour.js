@@ -151,7 +151,7 @@
         { color: 'green', target: '#usageInfoModal .bst-box.inv', prep: openBar, optional: true, icon: kIcon('gift'), title: 'Invite friends',
           text: 'Send your link to a friend. When they join Knox and ask their first question, you get a Rush Hour and they get a Boost. Up to 5 friends a month.' },
         { color: 'green', target: '#usageInfoModal .ui-list', prep: openBar, icon: kIcon('check'), title: 'What uses it, and what’s free',
-          text: (plus ? 'A photo uses about 1–2% of your bar and a whole worksheet 2–3%. ' : 'A photo uses about 6–9% of your bar and a whole worksheet 10–15%. ') + 'Small talk, the Calculator, playing simulations, studying flashcards, Community and replies inside a Learn lesson are always free.' },
+          text: (plus ? 'A photo uses about 1–2% of your bar and a whole worksheet 2–3%. ' : 'A photo uses about 6–9% of your bar and a whole worksheet 10–15%. ') + 'Small talk, the Calculator, playing simulations, studying flashcards, Community, replies inside a Learn lesson and Keep going in a Whiteboard lesson are always free.' },
         { color: 'pink', target: '#sidebarControlsSlot .bar-dots:not([hidden]), .bar-dots.has-any:not([hidden])', optional: true, before: closeBar, where: side, icon: kIcon('boost'), title: 'Saved ones at a glance',
           text: 'These circles light up when you have a Boost or a Rush Hour saved. Tap your bar any time to use one.' });
     if (window.knoxCostHintOn?.() !== false) list.push({ color: 'orange', target: '#inputOuter', before: closeBar, icon: kIcon('camera'), title: 'Know before you send',
