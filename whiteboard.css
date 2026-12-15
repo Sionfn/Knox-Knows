@@ -82,7 +82,7 @@ html[data-theme="dark"] .wbd-ans b { color:var(--green); }
 .wbd-fbox { position:relative; max-width:170px; padding:6px 12px 8px; font-size:15px; font-weight:800; line-height:1.25; text-align:center; }
 .wbd-fbox .wbd-frame { color:var(--blue); }
 .wbd-rarr { flex-shrink:0; width:32px; height:18px; color:var(--text-light); }
-.wbd-cycle { position:relative; width:100%; max-width:460px; aspect-ratio:200 / 120; margin:6px auto 16px; }
+.wbd-cycle { position:relative; width:100%; max-width:420px; aspect-ratio:200 / 120; margin:6px auto 16px; }
 .wbd-arcs { position:absolute; left:0; top:0; width:100%; height:100%; color:var(--green); }
 .wbd-cl { position:absolute; width:max-content; max-width:34%; transform:translate(-50%, -50%); text-align:center; font-size:14px; font-weight:800; line-height:1.2; overflow-wrap:break-word; }
 .wbd-cl .wbd-tx { display:inline-block; padding:2px 6px; border-radius:8px; background:var(--surface); }
@@ -121,8 +121,8 @@ html[data-theme="dark"] .wbd-tl b { color:var(--purple); }
 
 /* Pictures Knox sketches: hand-drawn shapes filled flat in a light Knox color, with labels
    in the color of the part they name. */
-.wbd-skrow { margin:4px 0 14px; }
-.wbd-sk { position:relative; width:min(100%, 600px); container-type:inline-size; }
+.wbd-skrow { display:flex; justify-content:center; margin:4px 0 14px; }
+.wbd-sk { position:relative; width:min(100%, 600px); container-type:inline-size; } /* (and no taller than ~46% of the window: whiteboard.js) */
 .wbd-skv { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .wbd-skv .sk-l { fill:none; stroke:var(--sk, var(--wb-ink)); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 .wbd-skv .sk-f { fill:var(--skf, color-mix(in srgb, var(--sk) 20%, var(--surface))); stroke:none; }
@@ -154,22 +154,45 @@ html[data-theme="dark"] .c-black { --sk:#E8E8E8; --skt:#E8E8E8; --skf:#E8E8E8; }
 .wbd-pen .pw { fill:#FFF8F0; stroke:color-mix(in srgb, var(--pen) 70%, #000); transition:stroke .2s; }
 .wbd-pen .pn { fill:var(--pen); transition:fill .2s; }
 
-/* ── Knox talks in a speech bubble beside what he draws ── */
-.wbd-say { display:flex; align-items:flex-start; gap:10px; margin:4px 0 16px; }
-.wbd-av { flex-shrink:0; width:32px; height:32px; border-radius:50%; object-fit:cover; object-position:top; background:var(--orange-light); border:2px solid var(--surface); box-shadow:0 0 0 2px color-mix(in srgb, var(--red) 30%, var(--border)); }
-.wbd-say-b { min-width:0; max-width:560px; padding:10px 14px 11px; border-radius:6px 16px 16px 16px; background:#FFF1F1; color:var(--text); font-size:15px; font-weight:700; line-height:1.5; }
+/* ── Knox talks in ONE speech bubble docked under the board, with the controls (user, Dec 14:
+   the bubbles piled up and the board got too tall to follow). It stays on screen while the
+   board scrolls; his words change each step, and Next is always in the same place. ── */
+.wbd-dock { position:sticky; bottom:0; z-index:3; border-top:2px solid var(--border); background:var(--surface); }
+.wbd-talk { display:flex; align-items:flex-start; gap:10px; padding:10px 12px 0; }
+.wbd-av { flex-shrink:0; width:34px; height:34px; border-radius:50%; object-fit:cover; object-position:top; background:var(--orange-light); border:2px solid var(--surface); box-shadow:0 0 0 2px color-mix(in srgb, var(--red) 30%, var(--border)); }
+.wbd-say-b { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:9px 10px 9px 14px; border:2px solid transparent; border-radius:6px 16px 16px 16px; background:#FFF1F1; color:var(--text); font-size:15px; font-weight:700; line-height:1.5; }
 html[data-theme="dark"] .wbd-say-b { background:color-mix(in srgb, var(--red) 12%, var(--surface)); }
-.wbd-say-b > p { margin:0; }
-.wbd-say.mute .wbd-say-b > p:empty { display:none; }
+/* Every page sits in the same spot, so the bubble is as tall as his longest line and doesn't jump. */
+.wbd-pages { flex:1; min-width:0; display:grid; }
+.wbd-pg { grid-area:1 / 1; margin:0; visibility:hidden; }
+.wbd-pg.on { visibility:visible; }
+.wbd.wbd-on .wbd-pg.on { animation:wbd-say-in .25s ease-out; }
+@keyframes wbd-say-in { from { opacity:0; transform:translateY(4px); } }
 .wbd-kw { font-weight:900; }
 .wbd-kw[class*="c-"] { color:var(--skt); }
-.wbd-go { display:none; align-items:center; gap:6px; margin-top:10px; padding:7px 14px 7px 16px; border:2px solid #C62828; border-radius:12px; background:var(--red); color:#fff; box-shadow:0 3px 0 #C62828; font:inherit; font-size:13.5px; font-weight:900; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; }
+.wbd-talk-go { flex-shrink:0; display:flex; align-items:center; gap:6px; }
+/* Next while Knox draws (skip ahead), filled red when he's waiting for you. */
+.wbd-go { display:none; align-items:center; gap:6px; padding:7px 12px 7px 15px; border:2px solid #C62828; border-radius:12px; background:var(--surface); color:#C62828; box-shadow:0 3px 0 #C62828; font:inherit; font-size:13.5px; font-weight:900; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; }
+.wbd.wbd-on .wbd-go { display:inline-flex; }
+.wbd.wbd-hold .wbd-go:not(:disabled) { background:var(--red); color:#fff; }
 .wbd-go svg { width:15px; height:15px; }
-.wbd-go:active { transform:translateY(2px); box-shadow:0 1px 0 #C62828; }
-.wbd-say.wait .wbd-go { display:inline-flex; }
-.mute .wbd-go { margin-top:0; }
-/* "Think first": Knox stops and asks what comes next, then draws it. */
-.wbd-q .wbd-say-b { border:2px solid var(--red); background:var(--surface); box-shadow:0 3px 0 #C62828; }
+.wbd-go:not(:disabled):active { transform:translateY(2px); box-shadow:0 1px 0 #C62828; }
+.wbd-go:disabled { opacity:.4; cursor:default; }
+html[data-theme="dark"] .wbd-go { color:#FF8A8A; }
+html[data-theme="dark"] .wbd.wbd-hold .wbd-go:not(:disabled) { color:#fff; }
+/* ‹ › on a finished board: back through what he said. */
+.wbd-arr { width:32px; height:32px; padding:0; display:grid; place-items:center; border:2px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text-light); box-shadow:0 2px 0 var(--border); cursor:pointer; }
+.wbd-arr svg { width:16px; height:16px; }
+.wbd-arr:not(:disabled):hover { color:#C62828; border-color:var(--red); }
+.wbd-arr:not(:disabled):active { transform:translateY(1px); box-shadow:0 1px 0 var(--border); }
+.wbd-arr:disabled { opacity:.35; cursor:default; }
+.wbd.wbd-on .wbd-arr { display:none; }
+/* "Think first": the bubble becomes his question. */
+.wbd-say-b:has(.wbd-q.on) { align-items:flex-end; border-color:var(--red); background:var(--surface); box-shadow:0 3px 0 #C62828; }
+.wbd-q { display:none; }
+.wbd-q.on { display:block; }
+.wbd-pages:has(.wbd-q.on) > p { display:none; }
+.wbd-q > p { margin:0; }
 .wbd-q-h { display:inline-flex; align-items:center; gap:5px; margin-bottom:3px; font-size:12px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#C62828; }
 html[data-theme="dark"] .wbd-q-h { color:#FF8A8A; }
 .wbd-q-h svg, .wbd-q-h .kk-ic { width:15px; height:15px; }
@@ -185,18 +208,17 @@ html[data-theme="dark"] .wbd-q-h { color:#FF8A8A; }
 .wbd-q.wrong .wbd-q-why b { color:#C62828; }
 .wbd-skipq { display:block; margin-top:9px; padding:0; border:0; background:none; color:var(--text-light); font:inherit; font-size:13px; font-weight:800; text-decoration:underline; cursor:pointer; }
 .wbd-q.done .wbd-skipq { display:none; }
+/* Save as PDF: everything he said, listed under the board. */
+.wbd-said { margin:4px 20px 16px; padding:12px 16px; border-radius:14px; background:#FFF1F1; font-size:14.5px; font-weight:700; line-height:1.5; }
+.wbd-said ol { margin:6px 0 0; padding-left:22px; }
 
-/* While Knox draws: bubbles still to come are hidden, the one talking is bright, and the
-   parts of the board from other steps fade back so you see what he's talking about. */
-.wbd.wbd-on .wbd-say.later { display:none; }
-.wbd.wbd-on .wbd-say:not(.now) { opacity:.5; }
-.wbd.wbd-on .wbd-say.now { animation:wbd-say-in .28s ease-out; }
-@keyframes wbd-say-in { from { opacity:0; transform:translateY(6px); } }
+/* While Knox draws (or you flip back through what he said), the parts he's talking about
+   stay bright and the rest of the board fades back. */
 .wbd-surface [data-u] { transition:opacity .35s; }
 .wbd-surface [data-k="fade"], .wbd-surface [data-k="graph"] { transition:none; }
-.wbd.wbd-on .wbd-surface [data-u]:not(.wbd-now) { opacity:.3; }
-.wbd.wbd-on .wbd-surface [data-u]:not(.wbd-now):has(.wbd-now), .wbd.wbd-on .wbd-surface .wbd-title [data-u]:not(.wbd-now) { opacity:1; }
-html.knox-reduce-motion .wbd-say.now { animation:none; }
+.wbd:is(.wbd-on, .wbd-review) .wbd-surface [data-u]:not(.wbd-now) { opacity:.3; }
+.wbd:is(.wbd-on, .wbd-review) .wbd-surface [data-u]:not(.wbd-now):has(.wbd-now), .wbd:is(.wbd-on, .wbd-review) .wbd-surface .wbd-title [data-u]:not(.wbd-now) { opacity:1; }
+html.knox-reduce-motion .wbd.wbd-on .wbd-pg.on { animation:none; }
 html.knox-reduce-motion .wbd-surface [data-u] { transition:none; }
 
 /* Tap a line on a finished board to ask about it. */
@@ -215,7 +237,7 @@ html[data-theme="dark"] .wbd-lassoing .wbd-surface::after { background:rgba(255,
 .wbd-pop-x { flex-shrink:0; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text-light); font-size:20px; line-height:1; cursor:pointer; }
 
 /* ── The controls along the bottom of the board ── */
-.wbd-bar { position:sticky; bottom:0; z-index:3; padding:8px 12px 9px; border-top:2px solid var(--border); background:var(--surface); }
+.wbd-bar { padding:8px 12px 9px; }
 .wbd-row { display:flex; align-items:center; gap:6px; }
 .wbd-b { flex-shrink:0; width:34px; height:34px; padding:0; display:grid; place-items:center; border-radius:10px; border:2px solid var(--border); background:var(--surface); color:var(--text-light); box-shadow:0 2px 0 var(--border); cursor:pointer; font:inherit; }
 .wbd-b svg { width:16px; height:16px; display:block; }
@@ -236,7 +258,7 @@ html[data-theme="dark"] .wbd-auto[aria-pressed="true"] { color:#FF8A8A; }
 .wbd-seg { flex:1; height:22px; padding:0; display:flex; align-items:center; border:0; background:transparent; cursor:pointer; }
 .wbd-seg i { position:relative; display:block; width:100%; height:7px; border-radius:999px; overflow:hidden; background:var(--border); }
 .wbd-seg i::after { content:''; position:absolute; inset:0; background:var(--red); transform-origin:left; transform:scaleX(var(--p, 1)); }
-.wbd-seg:hover i { outline:2px solid color-mix(in srgb, var(--red) 35%, transparent); }
+.wbd-seg:hover i, .wbd-seg.rv i { outline:2px solid color-mix(in srgb, var(--red) 35%, transparent); }
 .wbd-follow { position:absolute; right:12px; bottom:calc(100% + 10px); display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border:2px solid #C62828; border-radius:999px; background:var(--red); color:#fff; box-shadow:0 3px 0 #C62828; font:inherit; font-size:13px; font-weight:900; cursor:pointer; }
 .wbd-follow svg { width:15px; height:15px; }
 .wbd-follow[hidden] { display:none; }
@@ -269,12 +291,15 @@ html[data-theme="dark"] .wbx-next button:hover { color:#FF8A8A; }
 .wbd:fullscreen { margin:0; padding:24px; overflow:auto; background:var(--cream); }
 .wbd:fullscreen > * { width:100%; max-width:1100px; margin-left:auto; margin-right:auto; background:var(--surface); border-left:2px solid var(--red); border-right:2px solid var(--red); }
 .wbd:fullscreen > .wbd-surface { border-top:2px solid var(--red); border-radius:20px 20px 0 0; zoom:1.25; }
-.wbd:fullscreen > .wbd-bar { border-bottom:2px solid var(--red); border-radius:0 0 20px 20px; box-shadow:0 4px 0 #C62828; }
+.wbd:fullscreen > .wbd-dock { border-bottom:2px solid var(--red); border-radius:0 0 20px 20px; box-shadow:0 4px 0 #C62828; }
+.wbd:fullscreen .wbd-sk { width:min(100%, 820px, calc(60vh * var(--skr, 1.5))) !important; }
 
 /* Save as PDF (whiteboard.js opens the board on its own page). */
 body.wbx-print .wbx { border:2px solid var(--red); border-radius:20px; }
 
 @media (max-width:600px) {
+  .wbd-say-b { flex-wrap:wrap; }
+  .wbd-talk-go { margin-left:auto; }
   .wbx-intro { margin:14px 14px 2px; }
   .wbd-surface { padding:12px 14px 6px; }
   .wbd-title { font-size:20px; }

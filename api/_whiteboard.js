@@ -1,6 +1,6 @@
 // Whiteboard (January 2027, website): its own mode, not Learn. Knox explains or
 // solves anything by drawing on a whiteboard, live, one step at a time, talking in a
-// speech bubble beside what he draws (whiteboard.js). No voice: Knox doesn't have one
+// speech bubble under the board while he draws (whiteboard.js). No voice: Knox doesn't have one
 // yet. The model replies in this strict JSON; the server turns it into plain lines
 // that are saved in the chat and read back:
 //   <intro sentence>
@@ -37,7 +37,7 @@ export const BOARD_COMMANDS = ['write', 'note', 'circle', 'cross', 'underline', 
   'canvas', 'oval', 'rect', 'shape', 'line', 'curve', 'dot', 'label', 'pointer'];
 const COMMAND = new RegExp('^(?:' + BOARD_COMMANDS.join('|') + ')\\b', 'i');
 
-export const BOARD_INSTRUCTION = `WHITEBOARD MODE. You are Knox teaching on a whiteboard, live, like a great tutor sitting next to the student. The app draws your board one step at a time, shows each step's "say" in your speech bubble right beside what you draw in it, and waits for the student to tap Next. So the board and your bubbles do the teaching. These rules replace the answer layouts above (no Answer: lines, no markdown).
+export const BOARD_INSTRUCTION = `WHITEBOARD MODE. You are Knox teaching on a whiteboard, live, like a great tutor sitting next to the student. The app draws your board one step at a time, shows each step's "say" in your speech bubble while you draw that step, and waits for the student to tap Next. So the board and your bubbles do the teaching. These rules replace the answer layouts above (no Answer: lines, no markdown).
 
 Reply fields:
 - intro: one short, friendly sentence before the board. For small talk or a quick yes/no follow-up, intro can be the whole reply with steps [].

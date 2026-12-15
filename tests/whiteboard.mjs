@@ -1,5 +1,5 @@
 // Whiteboard (January 2027, website): its own mode. Knox explains or solves anything by
-// drawing on a whiteboard, live, talking in speech bubbles beside what he draws. The server (api/_whiteboard.js, api/ask.js),
+// drawing on a whiteboard, live, talking in one speech bubble under the board. The server (api/_whiteboard.js, api/ask.js),
 // the page's board and player (whiteboard.js) and its wiring (app.html, sidebar-tools.js).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -125,9 +125,11 @@ test('whiteboard.js: the reply becomes a board drawn in order, with pictures, ma
   assert.match(html, /2x <span class="wbd-mk wbd-mk-cross">\+ 5<svg/);
   assert.match(html, /<span class="wbd-mk wbd-mk-circle">2x = 8<svg/);
   assert.ok(!/nowhere|dance/.test(html));
-  const sketch = html.match(/<div class="wbd-sk" style="aspect-ratio:400 \/ (\d+)">([\s\S]*?)<\/div><\/div>/);
-  assert.ok(sketch, 'a sketched picture');
+  const sketch = html.match(/<div class="wbd-sk" style="aspect-ratio:400 \/ (\d+);--skr:([\d.]+);width:min\(100%, 600px, calc\(46vh \/ var\(--kz, 1\) \* var\(--skr\)\)\)">([\s\S]*?)<\/div><\/div>/);
+  assert.ok(sketch, 'a sketched picture, sized so it and Knox’s bubble fit on one screen');
   assert.equal(+sketch[1], 152, 'the canvas grows to fit what was drawn (the line at y=140)');
+  assert.equal(sketch[2], (400 / 152).toFixed(3));
+  sketch[2] = sketch[3];
   const shapes = [...sketch[2].matchAll(/<g class="sk([^"]*)" data-u="\d+" data-s="2" data-k="shape"/g)].map(m => m[1].trim());
   assert.deepEqual(shapes, ['c-yellow', '', 'c-red', 'sk-ptr', 'c-blue', 'c-green', ''], 'circle, rect, arrow, pointer line, shape, curve, line (bad ones dropped)');
   assert.match(sketch[2], /<g class="sk c-yellow"[^>]*><path class="sk-f" d="M140 75a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z"\/><path class="sk-l" pathLength="1"/);
@@ -137,20 +139,21 @@ test('whiteboard.js: the reply becomes a board drawn in order, with pictures, ma
   assert.match(sketch[2], /<circle class="sk-dot" cx="300" cy="149"/, 'kept on the canvas');
   for (const kind of ['wbd-box', 'wbd-darr', 'wbd-flow', 'wbd-cycle', 'wbd-list', 'wbd-cmp', 'wbd-dv', 'wbd-tl', 'wbd-graph', 'wbd-pic']) assert.ok(html.includes(kind), kind);
   assert.match(html, /<div class="wbd-box wbd-ans"><span class="wbd-tx" data-u="\d+" data-s="4" data-k="text"><b>Answer:<\/b> x = 4<\/span>/, 'the answer is drawn last');
-  // Knox talks in a bubble beside what he drew in each step, with Next (not on the last step).
+  // Knox talks in ONE bubble docked under the board (user, Dec 14: the bubbles piled up and the
+  // board got too tall): a page per step, Next always in the same spot, ‹ › to go back after.
   const said = [...html.matchAll(/data-say="(\d+)"/g)].map(m => +m[1]);
-  assert.deepEqual(said, [0, 1, 2, 3, 4], 'one bubble per step, in order');
+  assert.deepEqual(said, [0, 1, 2, 3, 4], 'one page per step, in order');
   const at = re => html.search(re);
-  assert.ok(at(/wbd-mk-cross/) < at(/data-say="0"/) && at(/data-say="0"/) < at(/wbd-mk-circle">2x = 8/), 'bubble 1 right after the first line');
-  assert.ok(at(/wbd-mk-circle">2x = 8/) < at(/data-say="1"/) && at(/data-say="1"/) < at(/class="wbd-skrow"/), 'bubble 2 after the second line');
-  assert.ok(at(/class="wbd-skrow"/) < at(/data-say="2"/) && at(/data-say="2"/) < at(/class="wbd-boxrow"/), 'bubble 3 right after the picture');
-  assert.ok(at(/wbd-ans/) < at(/data-say="4"/), 'the last bubble after the answer');
-  assert.match(html, /<div class="wbd-say" data-say="3"><img class="wbd-av" src="\/knox-logo-square\.jpg" alt=""><div class="wbd-say-b"><p>More kinds &lt;script&gt;<\/p><button type="button" class="wbd-go" data-a="next">Next/);
-  assert.equal((html.match(/class="wbd-go"/g) || []).length, 4, 'Next on every step but the last');
+  assert.ok(at(/wbd-ans/) < at(/class="wbd-dock"/) && at(/class="wbd-dock"/) < at(/data-say="0"/), 'all of them under the board, not between its parts');
+  assert.ok(at(/data-say="4"/) < at(/class="wbd-bar"/), 'right above the controls');
+  assert.equal((html.match(/class="wbd-talk"/g) || []).length, 1, 'one bubble');
+  assert.match(html, /<p class="wbd-pg" data-say="3">More kinds &lt;script&gt;<\/p><p class="wbd-pg on" data-say="4">/, 'the last thing he said shows on a finished board');
+  assert.equal((html.match(/class="wbd-go"/g) || []).length, 1, 'one Next');
+  assert.match(html, /data-a="prev"[^>]*>[\s\S]*?data-a="fwd"[^>]*disabled>/);
   // The player bar: a segment per step, Auto, and the controls. No speed, no caption, no voice.
   assert.equal((html.match(/class="wbd-seg"/g) || []).length, 5);
   for (const a of ['play', 'auto', 'skip', 'lasso', 'full', 'pdf', 'follow']) assert.match(html, new RegExp('data-a="' + a + '"'), a);
-  assert.ok(!/data-a="(voice|speed)"|wbd-cap|wbd-st\b|wbd-said/.test(html), 'no voice, speed, caption or "What Knox said" list');
+  assert.ok(!/data-a="(voice|speed)"|wbd-cap|wbd-st\b|wbd-said/.test(html), 'no voice, speed, caption or "What Knox said" list (that\'s only in the PDF)');
   // The quick check and what to ask next.
   assert.match(html, /<div class="wbx-check" data-correct="0">/);
   assert.match(html, /<button type="button" data-ch="2"><span class="wbx-ch-l">C<\/span>&lt;i&gt;13&lt;\/i&gt;<\/button>/);
@@ -162,7 +165,7 @@ test('whiteboard.js: the reply becomes a board drawn in order, with pictures, ma
   assert.match(text, /Add → Multiply → Check/);
   assert.match(text, /\nAnswer: x = 4\n\nQuick check: What is x\?\n {3}A\) 4/);
   assert.ok(!/cross \+ 5|circle 2x|canvas|oval|picture multiply/.test(text), 'no drawing commands');
-  assert.ok(!/class="wbd-say wbd-q"/.test(html), 'a check without a step stays the quick check at the end');
+  assert.ok(!/wbd-q\b/.test(html), 'a check without a step stays the quick check at the end');
   // Not a board (small talk): the page shows it as a normal reply.
   assert.equal(w.knoxWhiteboard.render('Hey! What should I draw?'), '');
   assert.equal(w.knoxWhiteboard.parse('Say: hi\nDraw: write x'), null, 'Say and Draw only count after a Board line');
@@ -177,10 +180,10 @@ const CELL = [
   'Next: Draw an animal cell',
 ].join('\n');
 
-test('whiteboard.js: one picture built over the steps, bubbles beside it, color-matched words, and "Think first"', () => {
+test('whiteboard.js: one picture built over the steps, Knox’s bubble under it, color-matched words, and "Think first"', () => {
   const { w } = loadBoard();
   const html = w.knoxWhiteboard.render(CELL);
-  // One picture across three steps; every bubble comes after it (beside what he drew).
+  // One picture across three steps, and Knox's bubble under it.
   assert.equal((html.match(/class="wbd-skrow"/g) || []).length, 1);
   const pic = html.indexOf('class="wbd-skrow"');
   assert.ok([0, 1, 2].every(s => html.indexOf('data-say="' + s + '"') > pic));
@@ -192,11 +195,12 @@ test('whiteboard.js: one picture built over the steps, bubbles beside it, color-
   // A label Knox put on top of the part it names moves out beside it.
   assert.match(html, /<span class="wbd-skl al-s" data-x="158"[^>]*><span class="wbd-tx c-green"[^>]*>Chloroplast</, 'out to the right of the chloroplast (94–146), not on top of it');
   assert.match(html, /<span class="wbd-skl al-e" data-x="30"[^>]*>/, 'a label left of its part ends at its point');
-  // "Think first": asked between step 2's bubble and step 3, not as a quick check at the end.
-  assert.match(html, /<div class="wbd-say wbd-q" data-think="2" data-correct="1">/);
+  // "Think first": a page of his bubble between step 2 and step 3, not a quick check at the end.
+  assert.match(html, /<div class="wbd-pg wbd-q" data-think="2" data-correct="1">/);
   assert.ok(html.indexOf('data-say="1"') < html.indexOf('data-think="2"') && html.indexOf('data-think="2"') < html.indexOf('data-say="2"'));
   assert.match(html, /Think first<\/span><p>Which part do you think makes the food\?<\/p><div class="wbd-q-ch"><button type="button" data-ch="0">Nucleus<\/button><button type="button" data-ch="1">Chloroplast<\/button>/);
-  assert.match(html, /data-a="showme">Just show me<\/button><button type="button" class="wbd-go" data-a="next">Next/, 'Next once you’ve answered');
+  assert.match(html, /data-a="showme">Just show me<\/button><\/div><p class="wbd-pg on" data-say="2">/);
+  assert.match(src('whiteboard.js'), /if \(P\.go\) P\.go\.disabled = think && !canGo\(P\);/, 'Next once you’ve answered');
   assert.ok(!/wbx-check/.test(html));
   const text = w.knoxWhiteboard.text(CELL);
   assert.match(text, /\n2\. The nucleus[^\n]*\n {3}\(picture\) Nucleus\n {3}Think first: Which part do you think makes the food\? \(Nucleus \/ Chloroplast\)\n3\. Chloroplasts/);
@@ -248,19 +252,22 @@ test('the page: Whiteboard is under More, asks with board: true, saves its own c
   assert.match(app, /else if \(!!window\._learnModeActive !== learn \|\| !!window\._boardModeActive !== board\) fresh\(\);/);
   assert.match(app, /style:window\._boardModeActive\?'board'/);
   // No voice (user, Dec 14: the browser's voice sounds like AI, and Knox doesn't have one yet),
-  // and no caption under the board: Knox talks in speech bubbles, waits for Next (or Auto), and
+  // and no caption under the board: Knox talks in his speech bubble, waits for Next (or Auto), and
   // stops once a board to ask what comes next.
   assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|knoxBoardVoice|SPEEDS|knoxBoardSpeed/.test(wb));
   const reminder = src('api/ask.js').match(/const BOARD_REMINDER = [^\n]+/)[0];
   assert.ok(!/out loud|spoken|caption/i.test(BOARD_INSTRUCTION + reminder));
-  assert.match(BOARD_INSTRUCTION, /shows each step's "say" in your speech bubble right beside what you draw in it/);
+  assert.match(BOARD_INSTRUCTION, /shows each step's "say" in your speech bubble while you draw that step/);
   assert.match(BOARD_INSTRUCTION, /keep drawing ON it in the next steps/);
   assert.match(reminder, /speech bubble/);
   assert.match(wb, /const autoOn = \(\) => store\('knoxBoardAuto'\) === '1';/);
   assert.match(wb, /if \(!P\.auto\) for \(let s = 0; s < P\.steps\.length - 1; s\+\+\) add\(P\.steps\[s\]\.drawn \+ 250, 'step', s\);/);
   assert.match(wb, /add\(P\.steps\[P\.qAt\]\.start, 'think', P\.qAt\)/, '"Think first" stops the board even with Auto on');
-  // While he explains a part, it stays bright and the rest fades back.
-  assert.match(css, /\.wbd\.wbd-on \.wbd-surface \[data-u\]:not\(\.wbd-now\) \{ opacity:\.3; \}/);
+  // While he explains a part (or you flip back to it), it stays bright and the rest fades back.
+  assert.match(css, /\.wbd:is\(\.wbd-on, \.wbd-review\) \.wbd-surface \[data-u\]:not\(\.wbd-now\) \{ opacity:\.3; \}/);
+  // His bubble and the controls stay on screen while the board scrolls; Next skips ahead while he draws.
+  assert.match(css, /\.wbd-dock \{ position:sticky; bottom:0;/);
+  assert.match(wb, /else if \(a === 'next'\) \{ if \(canGo\(P\)\) release\(P\); else skipStep\(P\); \}/);
   // The marker is the color of the ink it's drawing with (user, Dec 13).
   assert.match(wb, /P\.pen\.style\.setProperty\('--pen', c\)/);
   assert.match(css, /\.wbd-pen \.pb \{ fill:var\(--pen\);/);
