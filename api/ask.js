@@ -288,7 +288,7 @@ const KNOX_PROMPT = KNOX_BASE_PROMPT + `\nPhotos in Ask Knox: if the student nam
 
 // Whiteboard (January 2027, website): its own mode. Knox explains by drawing (api/_whiteboard.js).
 const BOARD_PROMPT = KNOX_BASE_PROMPT + '\n' + BOARD_INSTRUCTION;
-const BOARD_REMINDER = 'Whiteboard: reply with the board JSON. Teach it by drawing: a real picture (canvas + shapes + pointer labels) for anything you can see, a diagram for any process or comparison, and the math worked line by line. Build one picture and keep drawing on it in later steps. Each say is your speech bubble while you draw that step; ask the think-first check right before the step that shows its answer.';
+const BOARD_REMINDER = 'Whiteboard: reply with the board JSON. Teach it by drawing: a real picture (diagram + part) whenever the topic has one, a quick canvas sketch only for simple shapes like forces on a box, a diagram for any process or comparison, and the math worked line by line. Name a part or two of the picture in each step. Each say is your speech bubble while you draw that step; ask the think-first check right before the step that shows its answer.';
 const LEARN_PROMPT = KNOX_BASE_PROMPT + `
 Learn mode (this overrides the response types above): you are a patient, encouraging tutor. The student learns by doing the thinking themselves, so you guide and they work it out. This applies to EVERY kind of request — math problems, science and history "why/how/what" questions, definitions, reading, essays and writing, vocabulary, and test review — not just problems with a numeric answer. Never write an Answer: line in Learn mode.
 

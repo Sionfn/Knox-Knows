@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { BOARD_FORMAT, BOARD_COMMANDS, BOARD_INSTRUCTION, decodeBoardOutput } from '../api/_whiteboard.js';
+import { BOARD_FORMAT, BOARD_COMMANDS, BOARD_INSTRUCTION, BOARD_PICS, decodeBoardOutput } from '../api/_whiteboard.js';
 
 const src = f => readFileSync(f, 'utf8');
 const reply = over => JSON.stringify({
@@ -88,6 +88,7 @@ function loadBoard() {
   const ctx = vm.createContext({ window, document, globalThis: window, localStorage: { getItem: () => null, setItem: nothing }, addEventListener: nothing,
     requestAnimationFrame: nothing, cancelAnimationFrame: nothing, setTimeout, setInterval: () => 0, clearInterval: nothing, Promise, getComputedStyle: () => ({}), innerHeight: 800,
     MutationObserver: class { observe() {} } });
+  vm.runInContext(src('whiteboard-pics.js'), ctx);
   vm.runInContext(src('whiteboard.js'), ctx);
   return { w: window, classes, calls };
 }
@@ -212,6 +213,81 @@ test('whiteboard.js: one picture built over the steps, Knox’s bubble under it,
   }
 });
 
+const HEART = [
+  'Let’s follow the blood.', 'Board: How the heart works',
+  'Say: Blood from the body comes into the right atrium first.', 'Draw: diagram the heart', 'Draw: part Right atrium', 'Draw: part from the body',
+  'Say: Then the right ventricles push it to the lungs.', 'Draw: part right ventricles', 'Draw: part Right atrium', 'Draw: part a spaceship',
+  'Say: Done.', 'Draw: diagram heart', 'Draw: part Aorta',
+].join('\n');
+
+test('whiteboard.js: real pictures (user, Dec 15: "it always shapes"): drawn from the library, parts drawn and labeled when Knox names them', () => {
+  const { w } = loadBoard();
+  const html = w.knoxWhiteboard.render(HEART);
+  // One real picture (asking for it twice doesn't draw it twice), no sketch.
+  assert.equal((html.match(/class="wbd-sk wbd-dg" data-pic="heart"/g) || []).length, 1);
+  assert.ok(!/wbd-skv"[^>]*>(?!<g transform)/.test(html), 'scaled into the middle of the board');
+  const part = n => { const i = w.KnoxPics.heart.parts.findIndex(p => p.n === n); return html.match(new RegExp('<g class="sk[^"]*"( data-u="\\d+" data-s="\\d+" data-k="\\w+"[^>]*)>', 'g'))[i]; };
+  // Parts nobody names come with the picture (step 1); a part is drawn in the step that names it,
+  // and lights up again when it's named later.
+  assert.match(part('Heart muscle'), /data-s="0"/);
+  assert.match(part('Left ventricle'), /data-s="0"/);
+  assert.match(part('Right atrium'), /data-s="0"[^>]*data-lit="1"/);
+  assert.match(part('Right ventricle'), /data-s="1"/, '"right ventricles" is the Right ventricle');
+  assert.match(part('Aorta'), /data-s="2"/, 'asking for the heart again keeps drawing on the same one');
+  // Labels only for what he named, in their part's color; unknown parts are skipped.
+  const labels = [...html.matchAll(/<span class="wbd-skl al-(\w)"[^>]*><span class="wbd-tx c-(\w+)" data-u="\d+" data-s="(\d)" data-k="text">([^<]+)</g)].map(m => [m[4], m[2], +m[3], m[1]]);
+  assert.deepEqual(labels.sort(), [['Aorta', 'red', 2, 's'], ['From the body', 'blue', 0, 'e'], ['Right atrium', 'blue', 0, 'e'], ['Right ventricle', 'blue', 1, 'e']]);
+  assert.ok(!/spaceship/i.test(html.replace(/<div class="wbd-dock">[\s\S]*$/, '')));
+  // His words color like the part they name.
+  assert.match(html, /into the <b class="wbd-kw c-blue" data-ref="\d+">right atrium<\/b> first/);
+  // Copy and Save name the picture and its parts.
+  const text = w.knoxWhiteboard.text(HEART);
+  assert.match(text, /\(picture\) The heart\n {3}\(picture\) Right atrium/);
+  // An unknown picture draws nothing, and its parts are skipped.
+  const none = w.knoxWhiteboard.render('Board: X\nSay: Hi\nDraw: diagram spaceship\nDraw: part Engine\nDraw: write E = mc^2');
+  assert.ok(!/wbd-dg|Engine/.test(none.replace(/<div class="wbd-dock">[\s\S]*$/, '')) && /E = mc\^2/.test(none));
+});
+
+test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI gets the same names', () => {
+  const { w } = loadBoard();
+  const P = w.KnoxPics;
+  assert.ok(Object.keys(P).length >= 20, 'about 20 real pictures');
+  const plain = t => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  for (const [key, pic] of Object.entries(P)) {
+    const names = new Set();
+    for (const pt of pic.parts) {
+      for (const d of [pt.d, pt.l]) if (d) assert.match(d, /^M[MLCZ0-9 .\-]*$/, key + ': ' + pt.n + ' (absolute M L C Z only, so the board can size it)');
+      assert.ok(pt.n.length <= 24, pt.n);
+      assert.ok(!names.has(plain(pt.n)), key + ': ' + pt.n + ' twice'); names.add(plain(pt.n));
+      if (pt.t) assert.ok(pt.t.length === 2 && pt.t.every(Number.isFinite), key + ': ' + pt.n);
+    }
+    // Name every part (a few per step, like the AI): it draws, with a label for each named part.
+    const lines = ['Board: ' + pic.name, 'Say: One', 'Draw: diagram ' + key];
+    pic.parts.forEach((pt, i) => { if (i % 8 === 7) lines.push('Say: More'); lines.push('Draw: part ' + pt.n); });
+    const html = w.knoxWhiteboard.render(lines.join('\n'));
+    assert.match(html, new RegExp('data-pic="' + key + '"'), key);
+    assert.equal((html.match(/class="wbd-skl /g) || []).length, pic.parts.filter(pt => pt.t).length, key + ' labels');
+    assert.ok(!/NaN|undefined/.test(html), key);
+  }
+  // The server's list for the AI = the pictures and their labeled parts.
+  const seen = new Set();
+  for (const [name, parts] of Object.entries(BOARD_PICS)) {
+    const html = w.knoxWhiteboard.render('Board: T\nSay: S\nDraw: diagram ' + name);
+    const key = (html.match(/data-pic="(\w+)"/) || [])[1];
+    assert.ok(key, name + ' is a picture');
+    seen.add(key);
+    assert.deepEqual(parts, [...P[key].parts.filter(pt => pt.t).map(pt => pt.n)], name);
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(P).sort(), 'every picture is offered to the AI');
+  assert.ok(BOARD_COMMANDS.includes('diagram') && BOARD_COMMANDS.includes('part'));
+  assert.match(BOARD_INSTRUCTION, /diagram <name>[\s\S]*part <part name>[\s\S]*\n {2}heart: Vena cava, Pulmonary veins/);
+  assert.match(BOARD_INSTRUCTION, /Don't sketch it \(sketches of real things look wrong\)/);
+  assert.equal(decodeBoardOutput(JSON.stringify({ intro: '', title: 'H', steps: [{ say: 'Look.', draw: ['diagram heart', 'part Aorta'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, next: [] })),
+    'Board: H\nSay: Look.\nDraw: diagram heart\nDraw: part Aorta');
+  // The page loads the pictures before the board.
+  assert.match(src('app.html'), /<script src="\/whiteboard-pics\.js\?v=\d+" defer><\/script>\n<script src="\/whiteboard\.js\?v=\d+" defer><\/script>/);
+});
+
 test('whiteboard.js: opening Whiteboard starts a fresh chat in its own mode', () => {
   const { w, classes, calls } = loadBoard();
   w.openWhiteboard();
@@ -258,7 +334,7 @@ test('the page: Whiteboard is under More, asks with board: true, saves its own c
   const reminder = src('api/ask.js').match(/const BOARD_REMINDER = [^\n]+/)[0];
   assert.ok(!/out loud|spoken|caption/i.test(BOARD_INSTRUCTION + reminder));
   assert.match(BOARD_INSTRUCTION, /shows each step's "say" in your speech bubble while you draw that step/);
-  assert.match(BOARD_INSTRUCTION, /keep drawing ON it in the next steps/);
+  assert.match(BOARD_INSTRUCTION, /name a part or two in each step/);
   assert.match(reminder, /speech bubble/);
   assert.match(wb, /const autoOn = \(\) => store\('knoxBoardAuto'\) === '1';/);
   assert.match(wb, /if \(!P\.auto\) for \(let s = 0; s < P\.steps\.length - 1; s\+\+\) add\(P\.steps\[s\]\.drawn \+ 250, 'step', s\);/);

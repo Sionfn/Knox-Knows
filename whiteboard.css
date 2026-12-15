@@ -138,6 +138,12 @@ html[data-theme="dark"] .c-yellow { --sk:var(--yellow); --skt:var(--yellow); --s
 html[data-theme="dark"] .c-green { --skt:var(--green); } html[data-theme="dark"] .c-blue { --skt:#5CC8FF; } html[data-theme="dark"] .c-purple { --skt:var(--purple); }
 html[data-theme="dark"] .c-pink { --skt:#FF9CC8; } html[data-theme="dark"] .c-brown { --sk:#C9935F; --skt:#D9A877; } html[data-theme="dark"] .c-gray { --sk:#ADB5BD; --skt:#ADB5BD; }
 html[data-theme="dark"] .c-black { --sk:#E8E8E8; --skt:#E8E8E8; --skf:#E8E8E8; }
+/* Real pictures (whiteboard-pics.js): a darker outline round a richer flat fill, like a textbook. */
+.wbd-dg .sk-l { vector-effect:non-scaling-stroke; }
+.wbd-dg .sk:not(.sk-ptr) .sk-l { stroke:var(--skt, var(--wb-ink)); stroke-width:2; }
+.wbd-dg .sk-f { fill:var(--skf, color-mix(in srgb, var(--sk) 34%, var(--surface))); }
+.wbd-dg .sk-w1 .sk-l { stroke-width:1.4 !important; } .wbd-dg .sk-w3 .sk-l { stroke-width:3.2 !important; }
+.wbd-dg .sk.sk-arrow .sk-l { stroke:var(--sk); stroke-width:3; }
 .wbd-skl { position:absolute; z-index:1; transform:translate(-50%, -50%); white-space:nowrap; font-size:clamp(12px, 3.6cqw, 15px); font-weight:800; line-height:1.15; }
 .wbd-skl.al-s { transform:translate(4px, -50%); } .wbd-skl.al-e { transform:translate(calc(-100% - 4px), -50%); }
 .wbd-skl.fit { transform:translateY(-50%); }

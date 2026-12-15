@@ -1,9 +1,9 @@
 // whiteboard.js — Whiteboard (January 2027, website only). Its own mode, in the
 // sidebar's "··· More" (sidebar-tools.js): Knox explains or solves anything by
 // drawing on the board, one step at a time. It looks like the rest of Knox (his
-// reply card in Whiteboard red, Nunito, flat Knox colors), and he talks in speech
-// bubbles beside what he draws (user, Dec 14: the caption under the board felt weak;
-// no voice, Knox doesn't have one yet):
+// reply card in Whiteboard red, Nunito, flat Knox colors), and he talks in one speech
+// bubble under the board (user, Dec 14: the caption felt weak, then the bubbles piled up;
+// no voice, Knox doesn't have one yet). Real pictures come from whiteboard-pics.js:
 //   - what he's talking about stays bright and the rest of the board fades back,
 //   - words in his bubble wear the color of the part of the picture they name,
 //   - each step waits for Next (Auto keeps going on its own),
@@ -14,9 +14,9 @@
 //   <one-sentence intro>
 //   Board: Plant cells
 //   Say: First, the cell wall: a stiff outer layer.     (Knox's bubble for step 1)
-//   Draw: canvas 260                                    (a picture Knox sketches…)
-//   Draw: oval 200 130 150 105 green
-//   Draw: pointer 30 40 70 70 Cell wall                 (…and labels)
+//   Draw: diagram plant cell                            (a real picture from whiteboard-pics.js…)
+//   Draw: part Cell wall                                (…and the part he's talking about, labeled)
+//   Draw: canvas 260 · oval 200 130 150 105 green       (or a quick sketch for simple things)
 //   Draw: write 6CO2 + 6H2O → C6H12O6 + 6O2              (or writes, circles, boxes, graphs…)
 //   Answer: x = 4
 //   Check: Which part makes food?  Choices: Wall | Chloroplast  Check answer: 1  Check why: …
@@ -92,6 +92,7 @@
     if (!m) return null;
     const k = m[1].toLowerCase(), a = m[2].trim();
     if (k === 'canvas') return { k, a, sketch: true };
+    if (k === 'diagram' || k === 'part') return a ? { k, a, dg: true } : null;
     // "circle 200 120 60" is a shape; "circle 2x = 8" marks words on the board.
     if (SHAPE.includes(k) && (!TEXT.includes(k) || args(a, k).n.length >= (k === 'arrow' ? 4 : 3))) return { k, a, sketch: true };
     return TEXT.includes(k) ? { k, a } : null;
@@ -145,13 +146,55 @@
     }
     return out;
   }
+  // ── Real pictures (whiteboard-pics.js): "diagram heart" draws it; "part Left ventricle" draws
+  // that part (if it isn't there yet), lights it up and labels it, in the step that names it.
+  // Parts nobody names are drawn with the picture. Knox never places them by numbers, so the
+  // picture always looks right and the labels land on the right part. ──
+  const plain = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/^(the|a|an) /, '').trim();
+  const sing = t => t.replace(/([a-z]{3}[^s ])s$/, '$1'); // "veins" = "vein" (both sides go through it)
+  function findPic(name) {
+    const pics = globalThis.KnoxPics || {}, want = sing(plain(name));
+    for (const [key, pic] of Object.entries(pics)) if ([key, pic.name, ...(pic.also || [])].some(x => sing(plain(x)) === want)) return { key, pic };
+    return null;
+  }
+  function findPart(pic, name) {
+    const want = sing(plain(name));
+    return pic.parts.findIndex(pt => [pt.n, ...(pt.also || [])].some(x => sing(plain(x)) === want));
+  }
   function model(b) {
     const blocks = []; let n = 0, last = null, sk = null;
     const id = () => n++;
+    // Which parts each picture names, and where: a named part is drawn when it's named.
+    const named = [];
+    { let cur = null; const byKey = {};
+      b.steps.forEach((st, s) => (st.draw || []).forEach(raw => {
+        const c = command(raw); if (!c?.dg) return;
+        if (c.k === 'diagram') { const f = findPic(c.a); named.push(cur = f ? (byKey[f.key] ||= Object.assign(new Set(), { pic: f.pic })) : null); return; }
+        if (cur) { const i = findPart(cur.pic, c.a); if (i >= 0 && !cur.pic.parts[i].b) cur.add(i); }
+      })); }
+    let dg = null, dgs = 0;
     blocks.push({ t: 'title', text: b.title, s: 0, tx: id(), ul: id() });
     b.steps.forEach((st, s) => (st.draw || []).forEach(raw => {
       const c = command(raw); if (!c) return;
       const a = c.a;
+      if (c.dg) {
+        if (c.k === 'diagram') {
+          const f = findPic(a), later = named[dgs++];
+          dg = f && blocks.find(bl => bl.t === 'diagram' && bl.key === f.key) || null; // the same picture again: keep drawing on it
+          if (!f || dg) return;
+          blocks.push(dg = { t: 'diagram', key: f.key, pic: f.pic, s, parts: f.pic.parts.map(() => null), labels: [] });
+          f.pic.parts.forEach((pt, i) => { if (!later.has(i)) dg.parts[i] = { s, id: id(), lit: [] }; });
+          last = sk = null;
+          return;
+        }
+        if (!dg) return;
+        const i = findPart(dg.pic, a); if (i < 0) return;
+        if (!dg.parts[i]) dg.parts[i] = { s, id: id(), lit: [] };
+        else if (dg.parts[i].s !== s && !dg.parts[i].lit.includes(s)) dg.parts[i].lit.push(s);
+        const pt = dg.pic.parts[i];
+        if (pt.t && !dg.labels.some(l => l.i === i)) dg.labels.push({ i, s, ln: id(), id: id(), text: pt.n, kc: pt.c || '' });
+        return;
+      }
       if (c.sketch) {
         if (c.k === 'canvas') { const h = parseFloat(a); blocks.push(sk = { t: 'sketch', s, h: clamp(Number.isFinite(h) ? h : 240, 100, 420), items: [] }); return; }
         if (!sk) blocks.push(sk = { t: 'sketch', s, h: 240, items: [] });
@@ -195,7 +238,7 @@
       else if (c.k === 'picture') { const spec = pictureSpec(a); if (spec) blocks.push({ t: 'picture', s, spec, id: id() }); }
     }));
     if (b.answer) blocks.push({ t: 'answer', text: b.answer, s: b.steps.length - 1, tx: id(), fr: id() });
-    const out = blocks.filter(bl => bl.t !== 'sketch' || bl.items.length);
+    const out = blocks.filter(bl => (bl.t !== 'sketch' || bl.items.length));
     out.forEach(bl => { if (bl.t === 'sketch') layout(bl); });
     return out;
   }
@@ -343,6 +386,60 @@
     // Sized so the picture and Knox's bubble fit on one screen together (at most ~46% of the window's height).
     return '<div class="wbd-skrow"><div class="wbd-sk" style="aspect-ratio:' + W + ' / ' + H + ';--skr:' + (W / H).toFixed(3) + ';width:min(100%, 600px, calc(46vh / var(--kz, 1) * var(--skr)))"><svg class="wbd-skv" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>' + labels + '</div></div>';
   }
+  // A real picture: scaled into the middle of the board, its parts in drawing order (back to
+  // front), and the labels Knox has named stacked at the sides (or above and below a wide
+  // picture), each with a line to its part. Pictures use only M L C Q Z (absolute), so their
+  // numbers come in x y pairs.
+  const nums = d => (String(d || '').match(/-?\d*\.?\d+/g) || []).map(Number);
+  const pathLen = d => { const n = nums(d); let t = 0; for (let i = 2; i + 1 < n.length; i += 2) t += Math.min(80, Math.hypot(n[i] - n[i - 2], n[i + 1] - n[i - 1])); return t; };
+  function picBox(pic) {
+    if (pic._box) return pic._box;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const pt of pic.parts) for (const d of [pt.d, pt.l]) { const n = nums(d); for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); } }
+    return (pic._box = [x0, y0, x1, y1]);
+  }
+  function spread(v, gap, lo, hi) { // keep the order, at least `gap` apart, inside lo..hi
+    for (let i = 1; i < v.length; i++) v[i] = Math.max(v[i], v[i - 1] + gap);
+    if (v.length && v[v.length - 1] > hi) { v[v.length - 1] = hi; for (let i = v.length - 2; i >= 0; i--) v[i] = Math.min(v[i], v[i + 1] - gap); }
+    if (v.length && v[0] < lo) { v[0] = lo; for (let i = 1; i < v.length; i++) v[i] = Math.max(v[i], v[i - 1] + gap); }
+    return v;
+  }
+  function diagramHtml(b) {
+    const pic = b.pic, W = 400, wide = !!pic.wide, [x0, y0, x1, y1] = picBox(pic), dw = (x1 - x0) || 1, dh = (y1 - y0) || 1;
+    const fs = wide ? Math.min(350 / dw, 230 / dh) : Math.min(212 / dw, 290 / dh), pad = wide ? 34 : 14;
+    const H = Math.round(dh * fs + pad * 2), fx = 200 - (x0 + dw / 2) * fs, fy = pad - y0 * fs, r = v => Math.round(v * 1000) / 1000;
+    const L = 200 - dw * fs / 2 - 8, R = 200 + dw * fs / 2 + 8;
+    let svg = '', lines = '', labels = '';
+    pic.parts.forEach((pt, i) => {
+      const at = b.parts[i]; if (!at) return;
+      const line = (pt.o === 0 ? '' : pt.d || '') + (pt.l || '');
+      const ms = pt.ms || clamp(300 + pathLen(line) * 1.1 * fs, 420, 1500);
+      svg += '<g class="sk' + (pt.c ? ' c-' + pt.c : '') + (pt.w ? ' sk-w' + pt.w : '') + (pt.a ? ' sk-arrow' : '') + '"' + U(at.id, at.s, line ? 'shape' : 'fade', line ? ms : 350) + (at.lit.length ? ' data-lit="' + at.lit.join(',') + '"' : '') + '>' +
+        (pt.d ? '<path class="sk-f" d="' + pt.d + '"/>' : '') + (line ? '<path class="sk-l" pathLength="1" d="' + line + '"/>' : '') + '</g>';
+    });
+    const sides = { l: [], r: [], t: [], b: [] };
+    for (const l of b.labels) {
+      const pt = pic.parts[l.i], tx = pt.t[0] * fs + fx, ty = pt.t[1] * fs + fy;
+      sides[pt.s || (wide ? (ty < H / 2 ? 't' : 'b') : (tx < 200 ? 'l' : 'r'))].push({ l, tx, ty });
+    }
+    const put = (it, x, y, al, sx, sy) => {
+      lines += '<g class="sk sk-ptr"' + U(it.l.ln, it.l.s, 'shape', clamp(220 + Math.hypot(sx - it.tx, sy - it.ty) * 1.2, 300, 800)) + '><path class="sk-l" pathLength="1" d="M' + P2(sx, sy) + 'L' + P2(it.tx, it.ty) +
+        'M' + P2(it.tx + 3, it.ty) + 'a3 3 0 1 0 -6 0a3 3 0 1 0 6 0"/></g>';
+      labels += '<span class="wbd-skl al-' + al + '" data-x="' + f1(x) + '" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + (y / H * 100).toFixed(2) + '%"><span class="wbd-tx' + (it.l.kc ? ' c-' + it.l.kc : '') + '"' + U(it.l.id, it.l.s, 'text') + '>' + esc(it.l.text) + '</span></span>';
+    };
+    for (const k of ['l', 'r']) {
+      const v = sides[k].sort((a, c) => a.ty - c.ty), ys = spread(v.map(it => it.ty), 19, 9, H - 9);
+      v.forEach((it, i) => put(it, k === 'l' ? L : R, ys[i], k === 'l' ? 'e' : 's', k === 'l' ? L : R, ys[i]));
+    }
+    for (const k of ['t', 'b']) {
+      const v = sides[k].sort((a, c) => a.tx - c.tx), y = k === 't' ? 13 : H - 13, half = it => it.l.text.length * 3.1 + 5; // about half a label's width
+      const xs = v.map(it => clamp(it.tx, half(it), W - half(it)));
+      for (let i = 1; i < v.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + half(v[i - 1]) + half(v[i]));
+      for (let i = v.length - 1; i >= 0; i--) xs[i] = Math.min(xs[i], i === v.length - 1 ? W - half(v[i]) : xs[i + 1] - half(v[i]) - half(v[i + 1]));
+      v.forEach((it, i) => put(it, xs[i], y, 'c', xs[i], k === 't' ? y + 8 : y - 8));
+    }
+    return '<div class="wbd-skrow"><div class="wbd-sk wbd-dg" data-pic="' + esc(b.key) + '" style="aspect-ratio:' + W + ' / ' + H + ';--skr:' + (W / H).toFixed(3) + ';width:min(100%, 600px, calc(46vh / var(--kz, 1) * var(--skr)))"><svg class="wbd-skv" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><g transform="translate(' + r(fx) + ' ' + r(fy) + ') scale(' + r(fs) + ')">' + svg + '</g>' + lines + '</svg>' + labels + '</div></div>';
+  }
   // Labels sit where Knox put them (starting at, ending at or centered on the point),
   // nudged in so none hangs off the picture.
   function fitLabels(root) {
@@ -363,6 +460,7 @@
     if (b.t === 'title') return '<div class="wbd-title"><span class="wbd-tx"' + U(b.tx, b.s, 'text') + '>' + esc(b.text) + '</span>' + ink(MARK.underline, b.ul, b.s, 'wbd-ul', '0 0 100 10', 380) + '</div>';
     if (b.t === 'line') return lineHtml(b);
     if (b.t === 'sketch') return sketchHtml(b);
+    if (b.t === 'diagram') return diagramHtml(b);
     if (b.t === 'box') return '<div class="wbd-boxrow"><div class="wbd-box"><span class="wbd-tx"' + U(b.tx, b.s, 'text') + '>' + esc(b.text) + '</span>' + ink(FRAME, b.fr, b.s, 'wbd-frame', '0 0 100 100', 560) + '</div></div>';
     if (b.t === 'answer') return '<div class="wbd-boxrow"><div class="wbd-box wbd-ans"><span class="wbd-tx"' + U(b.tx, b.s, 'text') + '><b>Answer:</b> ' + esc(b.text) + '</span>' + ink(FRAME, b.fr, b.s, 'wbd-frame', '0 0 100 100', 620) + '</div></div>';
     if (b.t === 'arrow') return '<div class="wbd-arrow">' + ink(ARROW_DOWN, b.id, b.s, 'wbd-darr', '0 0 30 40', 380) + '</div>';
@@ -387,7 +485,10 @@
   // The words on the picture, so Knox's bubble can color them like the part they name.
   function sayKeys(blocks) {
     const keys = [];
-    blocks.forEach(bl => { if (bl.t === 'sketch') bl.items.forEach(it => { if ((it.k === 'label' || it.k === 'pointer') && it.text.length >= 3) keys.push({ text: it.text.toLowerCase(), kc: it.kc || '', ref: it.id }); }); });
+    blocks.forEach(bl => {
+      if (bl.t === 'sketch') bl.items.forEach(it => { if ((it.k === 'label' || it.k === 'pointer') && it.text.length >= 3) keys.push({ text: it.text.toLowerCase(), kc: it.kc || '', ref: it.id }); });
+      if (bl.t === 'diagram') bl.labels.forEach(l => { for (const t of [l.text, ...(bl.pic.parts[l.i].also || [])]) if (t.length >= 3) keys.push({ text: t.toLowerCase(), kc: l.kc, ref: l.id }); });
+    });
     return keys.sort((a, b) => b.text.length - a.text.length);
   }
   const wordChar = c => !!c && /[\p{L}\p{N}]/u.test(c);
@@ -493,6 +594,7 @@
       st.draw.forEach(raw => {
         const c = command(raw); if (!c || !c.a) return;
         if (c.sketch) { if (c.k === 'label' || c.k === 'pointer') { const t = args(c.a, c.k).text; if (t) out.push('   (picture) ' + t); } return; }
+        if (c.dg) { out.push('   (picture) ' + (c.k === 'diagram' ? findPic(c.a)?.pic.name || c.a : c.a)); return; }
         if (['write', 'note', 'box', 'list', 'compare', 'timeline'].includes(c.k)) out.push('   ' + c.a);
         else if (c.k === 'flow' || c.k === 'cycle') out.push('   ' + c.a.split(/\s*(?:->|→|>)\s*/).join(' → ') + (c.k === 'cycle' ? ' → (back to the start)' : ''));
         else if (c.k === 'graph') out.push('   Graph: ' + c.a);
@@ -512,7 +614,7 @@
     const segs = [...fig.querySelectorAll('.wbd-seg')], says = segs.map((_, s) => fig.querySelector('.wbd-pg[data-say="' + s + '"]'));
     const P = {
       fig, wrap: fig.closest('.wbx') || fig, surface: fig.querySelector('.wbd-surface'), pen: fig.querySelector('.wbd-pen'),
-      units: [...fig.querySelectorAll('.wbd-surface [data-u]')].map(el => ({ el, id: +el.dataset.u, s: +el.dataset.s, k: el.dataset.k, d: +el.dataset.d || 0 })).sort((a, b) => a.id - b.id),
+      units: [...fig.querySelectorAll('.wbd-surface [data-u]')].map(el => ({ el, id: +el.dataset.u, s: +el.dataset.s, k: el.dataset.k, d: +el.dataset.d || 0, lit: (el.dataset.lit || '').split(',').filter(Boolean).map(Number) })).sort((a, b) => a.id - b.id),
       segs, says, pages: [...fig.querySelectorAll('.wbd-pg')], steps: says.map(el => ({ say: el?.textContent || '' })), go: fig.querySelector('.wbd-go'),
       q: fig.querySelector('.wbd-q'), time: 0, total: 0, cur: -1, playing: false, follow: true, hold: null,
     };
@@ -597,7 +699,7 @@
     if (fwd) fwd.disabled = i < 0 || i >= P.pages.length - 1;
   }
   // The parts of the board Knox is talking about stay bright; the rest fades back.
-  const lightStep = (P, s) => P.units.forEach(u => u.el.classList.toggle('wbd-now', u.s === s));
+  const lightStep = (P, s) => P.units.forEach(u => u.el.classList.toggle('wbd-now', u.s === s || u.lit.includes(s))); // (a part of a real picture lights up again when he names it)
   // Where Knox's pen is: along the words he's writing, or on the line he's drawing.
   function penAt(P, u, p) {
     const sr = P.surface.getBoundingClientRect(), k = sr.width / (P.surface.offsetWidth || 1) || 1;
@@ -609,6 +711,7 @@
       if (path && vb && vb.width) {
         const r = svg.getBoundingClientRect(); if (!r.width && !r.height) return null; // not shown (a phone's compare divider)
         const pt = path.getPointAtLength(path.getTotalLength() * q);
+        if (path.closest('.wbd-dg') && path.getScreenCTM()) { const o = new DOMPoint(pt.x, pt.y).matrixTransform(path.getScreenCTM()); return rel(o.x, o.y); } // a real picture is scaled to fit
         return rel(r.left + (pt.x - vb.x) / vb.width * r.width, r.top + (pt.y - vb.y) / vb.height * r.height);
       }
     }
@@ -1012,7 +1115,7 @@
     });
   }
 
-  window.knoxWhiteboard = { render, text, parse, model, play: autoplay, thinking, mode };
+  window.knoxWhiteboard = { render, text, parse, model, play: autoplay, thinking, mode, fitLabels };
   addButtons();
   if (window.__knoxOpenBoardWhenReady) { window.__knoxOpenBoardWhenReady = false; window.openWhiteboard(); }
 })();

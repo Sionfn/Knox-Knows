@@ -34,7 +34,35 @@ export const BOARD_FORMAT = { type: 'json_schema', json_schema: { name: 'knox_wh
 
 // The drawing commands the board knows (whiteboard.js); anything else is dropped.
 export const BOARD_COMMANDS = ['write', 'note', 'circle', 'cross', 'underline', 'box', 'arrow', 'flow', 'cycle', 'list', 'compare', 'timeline', 'graph', 'picture',
-  'canvas', 'oval', 'rect', 'shape', 'line', 'curve', 'dot', 'label', 'pointer'];
+  'canvas', 'oval', 'rect', 'shape', 'line', 'curve', 'dot', 'label', 'pointer', 'diagram', 'part'];
+
+// The real pictures Knox can draw (whiteboard-pics.js draws them) and the parts he can name
+// on each (user, Dec 15: his own sketches "always shapes"). tests/whiteboard.mjs keeps this
+// list the same as the pictures.
+export const BOARD_PICS = {
+  'heart': ['Vena cava', 'Pulmonary veins', 'Right atrium', 'Left atrium', 'Right ventricle', 'Left ventricle', 'Septum', 'Valves', 'Aorta', 'Pulmonary artery', 'From the body', 'To the lungs', 'From the lungs', 'To the body'],
+  'plant cell': ['Cell wall', 'Cytoplasm', 'Cell membrane', 'Vacuole', 'Nucleus', 'Nucleolus', 'Chloroplasts', 'Mitochondria', 'Ribosomes'],
+  'animal cell': ['Cytoplasm', 'Cell membrane', 'Endoplasmic reticulum', 'Nucleus', 'Nucleolus', 'Mitochondria', 'Golgi apparatus', 'Lysosome', 'Ribosomes'],
+  'water cycle': ['Sun', 'Land', 'Collection', 'Evaporation', 'Condensation', 'Clouds', 'Precipitation', 'Runoff', 'Groundwater', 'Transpiration'],
+  'volcano': ['Crust', 'Cone', 'Layers of ash and lava', 'Magma chamber', 'Main vent', 'Side vent', 'Crater', 'Lava', 'Ash cloud'],
+  'earth layers': ['Crust', 'Mantle', 'Outer core', 'Inner core'],
+  'atom': ['Electron shells', 'Nucleus', 'Neutrons', 'Protons', 'Electrons'],
+  'flower': ['Stem', 'Leaf', 'Petals', 'Sepals', 'Receptacle', 'Ovary', 'Ovules', 'Style', 'Stigma', 'Filament', 'Anther', 'Stamen', 'Pistil'],
+  'lungs': ['Lungs', 'Bronchioles', 'Alveoli', 'Bronchi', 'Trachea', 'Diaphragm', 'Air in', 'Air out'],
+  'digestive system': ['Mouth', 'Esophagus', 'Pancreas', 'Liver', 'Gallbladder', 'Stomach', 'Large intestine', 'Small intestine', 'Appendix', 'Rectum', 'Anus'],
+  'eye': ['Optic nerve', 'Sclera', 'Retina', 'Vitreous humour', 'Light', 'Cornea', 'Iris', 'Pupil', 'Lens', 'Ciliary muscle', 'Suspensory ligaments', 'Fovea', 'Blind spot'],
+  'solar system': ['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Asteroid belt', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'],
+  'photosynthesis': ['Sun', 'Soil', 'Roots', 'Stem', 'Leaf', 'Sunlight', 'Water', 'Carbon dioxide', 'Oxygen', 'Glucose'],
+  'neuron': ['Dendrites', 'Cell body', 'Nucleus', 'Axon', 'Myelin sheath', 'Node of Ranvier', 'Axon terminals', 'Nerve impulse'],
+  'dna': ['Adenine', 'Thymine', 'Guanine', 'Cytosine', 'Sugar-phosphate backbone', 'Base pairs', 'Hydrogen bonds'],
+  'brain': ['Spinal cord', 'Brain stem', 'Cerebellum', 'Frontal lobe', 'Parietal lobe', 'Occipital lobe', 'Temporal lobe', 'Cerebral cortex'],
+  'moon phases': ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Third quarter', 'Waning crescent'],
+  'seasons': ['Orbit', 'Sun', 'Axis', 'June', 'September', 'December', 'March'],
+  'wave': ['Rest position', 'Crest', 'Trough', 'Wavelength', 'Amplitude'],
+  'circuit': ['Wires', 'Battery', 'Bulb', 'Light', 'Switch', 'Current'],
+  'atmosphere': ['Exosphere', 'Thermosphere', 'Mesosphere', 'Stratosphere', 'Ozone layer', 'Troposphere', 'Ground'],
+};
+const PICS_LIST = Object.entries(BOARD_PICS).map(([k, parts]) => '  ' + k + ': ' + parts.join(', ')).join('\n');
 const COMMAND = new RegExp('^(?:' + BOARD_COMMANDS.join('|') + ')\\b', 'i');
 
 export const BOARD_INSTRUCTION = `WHITEBOARD MODE. You are Knox teaching on a whiteboard, live, like a great tutor sitting next to the student. The app draws your board one step at a time, shows each step's "say" in your speech bubble while you draw that step, and waits for the student to tap Next. So the board and your bubbles do the teaching. These rules replace the answer layouts above (no Answer: lines, no markdown).
@@ -64,20 +92,25 @@ Diagrams (the app draws these neatly):
   timeline 1914: War begins; 1918: Armistice — 2–6 dated events.
   graph y = 2x + 1 — a graph (up to 2 functions joined by " | ", optionally ", x from -5 to 5").
   picture <kind> <key=value …> — a ready-made math picture: multiply a=3 b=4, fraction n=3 d=4, numberline from=0 to=10 points=3,7, place value=345, clock h=3 m=15, rect w=4 h=3 show=area, right-triangle a=3 b=4 c=5, triangle A=60 B=60 C=60, circle r=5 show=area, angle deg=45.
-Pictures you draw yourself, like a teacher's quick sketch (a cell, the Sun and Earth, a plant, the heart, a circuit, forces on a box, a volcano, the layers of the Earth, a triangle with labels):
+Real pictures. Whenever the topic is one of these, use its picture: it looks like a real textbook drawing, so never sketch these topics yourself.
+  diagram <name> — draws the picture (once, early on).
+  part <part name> — in the step where you talk about a part: draws it if it isn't there yet, lights it up and labels it. Use the exact part names listed. Parts you never name are drawn with the picture, unlabeled.
+${PICS_LIST}
+  Example (the heart, over 3 steps): diagram heart · part Right atrium · part Left atrium │ part Right ventricle · part To the lungs │ part Left ventricle · part Aorta · part To the body
+Quick sketches, ONLY for simple things made of plain shapes that aren't in that list (forces on a box, a ramp, a lever, a pulley, a magnet, a triangle with labels, shadows and light):
   canvas <height> — starts a drawing area 400 wide and <height> tall (120–360). x goes 0–400 left to right, y goes 0–<height> top to bottom; keep everything inside.
   Then, with an optional color last (red, orange, yellow, green, blue, purple, pink, brown, gray; a color fills the shape lightly, no color = just the outline):
   circle x y r [color] · oval x y rx ry [color] · rect x y w h [color] · shape x1 y1 x2 y2 x3 y3 … [color] (a closed outline) · line x1 y1 x2 y2 [color] · curve x1 y1 x2 y2 x3 y3 … [color] (a smooth line through the points) · arrow x1 y1 x2 y2 [color] (a curved arrow: arrow x1 y1 xm ym x2 y2) · dot x y [color]
   label x y <text> — words on the picture (at most 24 characters), centered at x y.
   pointer x y tx ty <text> — a label at x y with a line to the part at tx ty (naming parts, like a textbook diagram). The label takes the color of the part it points at.
   Shapes always go on the newest canvas, even after a write or a note. Start a second canvas only for a second picture.
-  Example (a plant cell, built over 3 steps): canvas 260 · oval 200 130 150 105 green · pointer 30 40 70 70 Cell wall │ circle 200 125 38 purple · pointer 360 60 215 120 Nucleus │ oval 120 175 26 14 green · oval 285 90 26 14 green · pointer 370 200 290 100 Chloroplast
+  Example (forces on a box, over 2 steps): canvas 200 · rect 150 80 100 70 brown · line 40 150 360 150 │ arrow 200 115 200 190 red · pointer 300 185 205 180 Gravity · arrow 200 115 200 40 blue · pointer 300 40 205 50 Normal force
 
 How to teach on it:
 - Make it look like a real teacher's board, never a wall of text. write is for math and short labels; every idea gets a picture or a diagram.
-- Science, the body, nature, geography, physics: draw ONE clear picture early, then keep drawing ON it in the next steps to show what happens: arrows for movement (blood flowing between the chambers, water rising and falling, current going round the circuit, forces pushing), dots, new parts and labels. Don't rewrite on the side what the picture can show; add a flow or cycle only as a short summary at the end.
-- Keep pictures simple and recognizable: a few big shapes, each part its own color, parts that belong together touching or inside one outline (the heart is one rounded outline split into four chambers, not four loose circles). Never try a detailed, realistic drawing.
-- Name the parts with pointer: put the label in open space at the side (x 10–100 or 300–390), never on top of a shape, with the line ending inside the part.
+- Science, the body, nature, geography, physics: if one of the real pictures fits, start it early and name a part or two in each step, in the order you explain them (that's how the picture builds up while you talk). Don't rewrite on the side what the picture shows; add a flow or cycle only as a short summary at the end.
+- No real picture fits and it's a living thing, a body part, a place or a real object? Don't sketch it (sketches of real things look wrong): teach it with flow, cycle, compare, list or timeline instead.
+- Quick sketches: a few big plain shapes, each its own color. Name parts with pointer: the label in open space at the side (x 10–100 or 300–390), never on top of a shape, with the line ending inside the part.
 - Math: write the problem, then each move on its own line with a note; cross out what cancels, circle what matters, box the result. Use graph, picture or a canvas sketch (a triangle, a number line, a coordinate grid) when seeing it helps.
 - History, English, social studies: timeline, compare, flow (causes > effects) and list, with a box for the big idea.
 - A photo or file: read the problem carefully, write it at the top of the board, then solve or explain it.`;
