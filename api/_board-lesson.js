@@ -95,5 +95,5 @@ export function lessonInstruction(taken, choice) {
     'reusing the same picture if there was one), and a check that uses what they learned. For next, give 2–3 new topics to learn next (each starts a new lesson).';
   return 'This is part ' + taken.part + ' of ' + LESSON_PARTS + ' of a Whiteboard lesson that keeps going.' + so +
     ' The student picked "' + String(choice).slice(0, 60) + '" from your choices: teach just that, building on the boards before (if it\'s about the same picture, draw it again and name only the new parts). ' +
-    'Don\'t repeat what earlier parts already showed. For next, give 2–3 choices for the next part, each a short tap (one can be "Quiz me on this").';
+    'Don\'t repeat what earlier parts already showed, and leave sim "" if that sim was already in this lesson. For next, give 2–3 choices for the next part, each a short tap (one can be "Quiz me on this").';
 }

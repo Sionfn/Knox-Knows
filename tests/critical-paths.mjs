@@ -3246,7 +3246,7 @@ test('Whiteboard lesson: Keep going parts are free, only Knox’s own offers, on
   r = await ask('Next A1', { lessonTap: 'free' });
   assert.equal(r.code, 200); assert.match(r.body.answer, L(2)); assert.equal(used(), first, 'Keep going is free');
   assert.ok(!/^Sim:/m.test(r.body.answer), 'only real sims');
-  assert.match(prompts[1], /This is part 2 of 5 of a Whiteboard lesson/); assert.match(prompts[1], /The parts so far: 1\. Part 1/); assert.match(prompts[1], /picked "Next A1"/);
+  assert.match(prompts[1], /This is part 2 of 5 of a Whiteboard lesson/); assert.match(prompts[1], /The parts so far: 1\. Part 1/); assert.match(prompts[1], /picked "Next A1"/); assert.match(prompts[1], /leave sim "" if that sim was already in this lesson/);
 
   r = await ask('Next A1', { lessonTap: 'free' }); // the same tap again: it isn't offered any more
   assert.match(r.body.answer, L(2, ' \\+')); const afterReplay = used(); assert.ok(afterReplay > first, 'charged like any question');
