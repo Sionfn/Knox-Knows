@@ -222,7 +222,18 @@
       else if (c.k === 'arrow') blocks.push({ t: 'arrow', s, id: id() });
       else if (c.k === 'flow' || c.k === 'cycle') {
         const items = a.split(/\s*(?:->|→|>)\s*/).map(x => cut(x, 28)).filter(Boolean).slice(0, c.k === 'flow' ? 5 : 6);
-        if (items.length >= (c.k === 'flow' ? 2 : 3)) blocks.push({ t: c.k, s, items: items.map(text => c.k === 'flow' ? { text, fr: id(), tx: id(), ar: id() } : { text, tx: id(), ar: id() }) });
+        // The same process again, a step later, usually with a box or two more (the AI redraws it
+        // that way): grow the flow already on the board instead of drawing a copy under it.
+        const prev = c.k === 'flow' && [...blocks].reverse().find(bl => bl.t === 'flow'), key = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        const have = prev ? prev.items.map(it => key(it.text)) : [];
+        const j = items.map(key).reduce((m, t, i) => have.includes(t) ? i : m, -1), all = items.every(t => have.includes(key(t)));
+        if (prev && (all || (j >= 0 && key(items[j]) === have[have.length - 1]))) { // all of it again, or it carries on from its last box
+          const light = i => { const it = prev.items[have.indexOf(key(items[i]))]; if (it.s !== s && !it.lit.includes(s)) it.lit.push(s); };
+          if (all) items.forEach((_, i) => light(i)); else light(j);
+          for (const text of items.slice(j + 1)) if (prev.items.length < 7 && !prev.items.some(it => key(it.text) === key(text))) prev.items.push({ text, s, lit: [], fr: id(), tx: id(), ar: id() });
+          return;
+        }
+        if (items.length >= (c.k === 'flow' ? 2 : 3)) blocks.push({ t: c.k, s, items: items.map(text => c.k === 'flow' ? { text, s, lit: [], fr: id(), tx: id(), ar: id() } : { text, tx: id(), ar: id() }) });
       } else if (c.k === 'list') {
         const items = a.split(/\s*;\s*/).map(x => cut(x, 60)).filter(Boolean).slice(0, 6);
         if (items.length) blocks.push({ t: 'list', s, items: items.map(text => ({ text, id: id() })) });
@@ -269,10 +280,10 @@
   }
 
   // ── Drawing it (the finished board; the player hides parts and draws them in) ──
-  const U = (id, s, k, ms) => ' data-u="' + id + '" data-s="' + s + '" data-k="' + k + '"' + (ms ? ' data-d="' + Math.round(ms) + '"' : '');
+  const U = (id, s, k, ms, lit) => ' data-u="' + id + '" data-s="' + s + '" data-k="' + k + '"' + (ms ? ' data-d="' + Math.round(ms) + '"' : '') + (lit?.length ? ' data-lit="' + lit.join(',') + '"' : '');
   const MARK = { circle: 'M52 4C80 2 98 11 97 21C96 33 72 38 46 37C18 36 2 29 3 19C4 9 24 3 60 5', cross: 'M6 35L94 5', underline: 'M2 6C30 3 70 8 98 4' };
   const FRAME = 'M4 6C30 3 70 4 96 5C97 35 96 70 95 95C70 97 30 96 5 95C3 70 4 35 6 4';
-  const ink = (d, id, s, cls, vb, ms) => '<svg class="wbd-ink ' + cls + '" viewBox="' + vb + '" preserveAspectRatio="none" aria-hidden="true"' + U(id, s, 'ink', ms) + '><path pathLength="1" d="' + d + '"/></svg>';
+  const ink = (d, id, s, cls, vb, ms, lit) => '<svg class="wbd-ink ' + cls + '" viewBox="' + vb + '" preserveAspectRatio="none" aria-hidden="true"' + U(id, s, 'ink', ms, lit) + '><path pathLength="1" d="' + d + '"/></svg>';
   const ARROW_DOWN = 'M15 3C16 14 14 25 15 36M7 28L15 37L23 28', ARROW_RIGHT = 'M3 10C14 9 26 11 36 10M29 4L37 10L29 16';
   function lineHtml(b) {
     let h = '', i = 0;
@@ -464,8 +475,8 @@
     if (b.t === 'box') return '<div class="wbd-boxrow"><div class="wbd-box"><span class="wbd-tx"' + U(b.tx, b.s, 'text') + '>' + esc(b.text) + '</span>' + ink(FRAME, b.fr, b.s, 'wbd-frame', '0 0 100 100', 560) + '</div></div>';
     if (b.t === 'answer') return '<div class="wbd-boxrow"><div class="wbd-box wbd-ans"><span class="wbd-tx"' + U(b.tx, b.s, 'text') + '><b>Answer:</b> ' + esc(b.text) + '</span>' + ink(FRAME, b.fr, b.s, 'wbd-frame', '0 0 100 100', 620) + '</div></div>';
     if (b.t === 'arrow') return '<div class="wbd-arrow">' + ink(ARROW_DOWN, b.id, b.s, 'wbd-darr', '0 0 30 40', 380) + '</div>';
-    if (b.t === 'flow') return '<div class="wbd-flow">' + b.items.map((it, i) => '<div class="wbd-fbox">' + ink(FRAME, it.fr, b.s, 'wbd-frame', '0 0 100 100', 420) +
-      '<span class="wbd-tx"' + U(it.tx, b.s, 'text') + '>' + esc(it.text) + '</span></div>' + (i < b.items.length - 1 ? ink(ARROW_RIGHT, it.ar, b.s, 'wbd-rarr', '0 0 40 20', 300) : '')).join('') + '</div>';
+    if (b.t === 'flow') return '<div class="wbd-flow">' + b.items.map((it, i) => '<div class="wbd-fbox">' + ink(FRAME, it.fr, it.s, 'wbd-frame', '0 0 100 100', 420, it.lit) +
+      '<span class="wbd-tx"' + U(it.tx, it.s, 'text', 0, it.lit) + '>' + esc(it.text) + '</span></div>' + (i < b.items.length - 1 ? ink(ARROW_RIGHT, it.ar, b.items[i + 1].s, 'wbd-rarr', '0 0 40 20', 300) : '')).join('') + '</div>';
     if (b.t === 'cycle') return cycleHtml(b);
     if (b.t === 'list') return listHtml(b.items, b.s);
     if (b.t === 'compare') return '<div class="wbd-cmp">' + b.cols.map((col, i) => '<div class="wbd-col c' + i + '">' + (col.dv !== null ? ink('M5 2L5 98', col.dv, b.s, 'wbd-dv', '0 0 10 100', 360) : '') + '<div class="wbd-ch"><span class="wbd-tx"' + U(col.ti, b.s, 'text') + '>' + esc(col.title) + '</span>' +
@@ -498,7 +509,7 @@
       for (let at = low.indexOf(k.text); at >= 0; at = low.indexOf(k.text, at + 1)) {
         let end = at + k.text.length;
         if (low[end] === 's' && !wordChar(low[end + 1])) end++; // "chloroplasts"
-        if (wordChar(low[at - 1]) || wordChar(low[end]) || hits.some(h => at < h.end && h.at < end)) continue;
+        if (wordChar(low[at - 1]) || wordChar(low[end]) || (low[end] === '-' && wordChar(low[end + 1])) || (low[at - 1] === '-' && wordChar(low[at - 2])) || hits.some(h => at < h.end && h.at < end)) continue;
         hits.push({ at, end, k });
       }
     }

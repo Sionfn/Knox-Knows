@@ -238,14 +238,39 @@ test('whiteboard.js: real pictures (user, Dec 15: "it always shapes"): drawn fro
   const labels = [...html.matchAll(/<span class="wbd-skl al-(\w)"[^>]*><span class="wbd-tx c-(\w+)" data-u="\d+" data-s="(\d)" data-k="text">([^<]+)</g)].map(m => [m[4], m[2], +m[3], m[1]]);
   assert.deepEqual(labels.sort(), [['Aorta', 'red', 2, 's'], ['From the body', 'blue', 0, 'e'], ['Right atrium', 'blue', 0, 'e'], ['Right ventricle', 'blue', 1, 'e']]);
   assert.ok(!/spaceship/i.test(html.replace(/<div class="wbd-dock">[\s\S]*$/, '')));
-  // His words color like the part they name.
+  // His words color like the part they name, each part on its own ("pulmonary artery to the lungs"
+  // is two parts; "light-sensing" isn't the Light).
   assert.match(html, /into the <b class="wbd-kw c-blue" data-ref="\d+">right atrium<\/b> first/);
+  const two = w.knoxWhiteboard.render('Board: H\nSay: Up the pulmonary artery to the lungs.\nDraw: diagram heart\nDraw: part Pulmonary artery\nDraw: part To the lungs');
+  assert.match(two, /<b class="wbd-kw c-blue" data-ref="\d+">pulmonary artery<\/b> <b class="wbd-kw c-blue" data-ref="\d+">to the lungs<\/b>/);
+  const eye = w.knoxWhiteboard.render('Board: E\nSay: No light-sensing cells, but light gets in.\nDraw: diagram eye\nDraw: part Light');
+  assert.match(eye, /No light-sensing cells, but <b class="wbd-kw c-yellow" data-ref="\d+">light<\/b> gets in/);
   // Copy and Save name the picture and its parts.
   const text = w.knoxWhiteboard.text(HEART);
   assert.match(text, /\(picture\) The heart\n {3}\(picture\) Right atrium/);
   // An unknown picture draws nothing, and its parts are skipped.
   const none = w.knoxWhiteboard.render('Board: X\nSay: Hi\nDraw: diagram spaceship\nDraw: part Engine\nDraw: write E = mc^2');
   assert.ok(!/wbd-dg|Engine/.test(none.replace(/<div class="wbd-dock">[\s\S]*$/, '')) && /E = mc\^2/.test(none));
+});
+
+test('whiteboard.js: a flow drawn again a step later grows the one on the board instead of a copy under it', () => {
+  const { w } = loadBoard();
+  const html = w.knoxWhiteboard.render([
+    'Board: How bees make honey',
+    'Say: One', 'Draw: flow Flower nectar > Honey stomach',
+    'Say: Two', 'Draw: flow Flower nectar > Honey stomach > Nectar + enzymes',
+    'Say: Three', 'Draw: flow Flower nectar > Honey stomach > Nectar + enzymes',
+    'Say: Four', 'Draw: flow Nectar + enzymes > Fanning > Thick honey',
+    'Say: Five', 'Draw: flow Thick honey > Beeswax cap',
+    'Say: Six', 'Draw: flow Wax > Comb',
+  ].join('\n'));
+  const flows = html.split('<div class="wbd-flow">').slice(1);
+  assert.equal(flows.length, 2, 'one honey flow, plus the new one that doesn\'t carry on from it');
+  const boxes = [...flows[0].matchAll(/<span class="wbd-tx" data-u="\d+" data-s="(\d)" data-k="text"(?: data-lit="([\d,]+)")?>([^<]+)</g)].map(m => [m[3], +m[1], m[2] || '']);
+  assert.deepEqual(boxes, [['Flower nectar', 0, '2'], ['Honey stomach', 0, '1,2'], ['Nectar + enzymes', 1, '2,3'], ['Fanning', 3, ''], ['Thick honey', 3, '4'], ['Beeswax cap', 4, '']]);
+  // Each new box's arrow comes with it.
+  assert.deepEqual([...flows[0].matchAll(/wbd-rarr"[^>]*data-s="(\d)"/g)].map(m => +m[1]), [0, 1, 3, 3, 4]);
+  assert.match(BOARD_INSTRUCTION, /draw the flow once and grow it/);
 });
 
 test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI gets the same names', () => {
@@ -282,6 +307,7 @@ test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI g
   assert.ok(BOARD_COMMANDS.includes('diagram') && BOARD_COMMANDS.includes('part'));
   assert.match(BOARD_INSTRUCTION, /diagram <name>[\s\S]*part <part name>[\s\S]*\n {2}heart: Vena cava, Pulmonary veins/);
   assert.match(BOARD_INSTRUCTION, /Don't sketch it \(sketches of real things look wrong\)/);
+  assert.match(BOARD_INSTRUCTION, /The picture is the whole board: draw only diagram and part/);
   assert.equal(decodeBoardOutput(JSON.stringify({ intro: '', title: 'H', steps: [{ say: 'Look.', draw: ['diagram heart', 'part Aorta'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, next: [] })),
     'Board: H\nSay: Look.\nDraw: diagram heart\nDraw: part Aorta');
   // The page loads the pictures before the board.

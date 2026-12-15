@@ -71,9 +71,9 @@
 
   // The heart, from the front (so its right side is on your left), cut open to show the chambers.
   P.heart = { name: 'The heart', also: ['human heart', 'heart chambers', 'how the heart works', 'circulatory system', 'how the heart pumps blood'], parts: [
-    { n: 'Vena cava', also: ['vena cavae', 'superior vena cava', 'inferior vena cava', 'veins from the body'], c: 'blue',
+    { n: 'Vena cava', also: ['vena cavae', 'superior vena cava', 'inferior vena cava'], c: 'blue',
       d: 'M134 28L160 28L160 120L134 120Z M130 214L156 214L156 322L130 322Z', t: [147, 60] },
-    { n: 'Pulmonary veins', also: ['pulmonary vein', 'veins from the lungs'], c: 'red',
+    { n: 'Pulmonary veins', also: ['pulmonary vein'], c: 'red',
       d: 'M282 124L352 116L354 132L284 140Z M286 150L354 150L354 166L286 166Z', t: [330, 158] },
     { n: 'Heart muscle', also: ['heart wall', 'muscle', 'the heart'], c: 'pink', b: 1,
       d: 'M146 108C124 128 114 172 128 212C142 252 184 284 236 304C264 272 294 232 302 190C309 150 300 116 278 102C258 90 236 94 222 104C202 94 168 92 146 108Z' },
@@ -92,7 +92,7 @@
     { n: 'Aorta', c: 'red',
       d: 'M196 132L196 66C196 36 222 20 252 22C282 24 302 44 302 72L302 104L280 104L280 74C280 56 268 46 252 46C234 46 220 56 220 70L220 132Z M232 25L230 6L242 6L244 23Z M254 22L254 3L266 3L264 23Z M276 28L280 9L292 11L286 32Z',
       t: [291, 60] },
-    { n: 'Pulmonary artery', also: ['pulmonary arteries', 'artery to the lungs'], c: 'blue',
+    { n: 'Pulmonary artery', also: ['pulmonary arteries'], c: 'blue',
       d: 'M226 142C228 122 230 108 232 98L118 98L118 84L238 82C242 80 246 80 250 82L340 82L340 96L256 98C254 112 252 126 250 142Z',
       t: [322, 89] },
     // How the blood goes round: in from the body, out to the lungs, back from the lungs, out to the body.
@@ -153,7 +153,7 @@
     { n: 'Runoff', also: ['surface runoff', 'rivers', 'river', 'streams', 'run off'], c: 'blue', a: 1, w: 3, l: 'M300 152C286 172 262 178 236 188C214 196 196 202 182 206M193 199L181 206L192 212', t: [262, 180] },
     { n: 'Groundwater', also: ['infiltration', 'ground water', 'soaks into the ground', 'percolation'], c: 'blue', a: 1, w: 1,
       l: 'M346 226L316 226M304 226L274 226M262 226L232 226M220 226L196 226M206 220L195 226L206 232', t: [290, 226] },
-    { n: 'Transpiration', also: ['transpire', 'water from plants'], c: 'green', a: 1, w: 3, l: 'M362 122C354 110 370 100 362 86M354 96L362 84L370 96', t: [364, 100] },
+    { n: 'Transpiration', also: ['transpire'], c: 'green', a: 1, w: 3, l: 'M362 122C354 110 370 100 362 86M354 96L362 84L370 96', t: [364, 100] },
   ] };
 
   // A volcano, cut open: magma rises from the chamber up the vent and erupts.
@@ -283,7 +283,7 @@
       d: 'M158 168C126 140 86 142 66 164C90 186 130 186 158 174Z M162 124C194 92 244 92 266 112C242 140 194 144 162 132Z M160 90C146 64 152 36 172 22C186 46 182 74 160 90Z',
       l: 'M158 171L76 164M162 128L254 110M160 88L171 32', t: [222, 116] },
     { n: 'Sunlight', also: ['light', 'light energy', 'sunlight energy'], c: 'yellow', a: 1, w: 3, l: arrow(64, 54, 196, 106) + arrow(70, 32, 146, 50), t: [110, 76] },
-    { n: 'Water', also: ['water from the roots', 'h2o'], c: 'blue', a: 1, w: 3, l: arrow(146, 250, 146, 150), t: [146, 214] },
+    { n: 'Water', also: ['h2o'], c: 'blue', a: 1, w: 3, l: arrow(146, 250, 146, 150), t: [146, 214] },
     { n: 'Carbon dioxide', also: ['co2', 'carbon dioxide in'], c: 'gray', a: 1, w: 3, l: arrow(304, 150, 250, 130), t: [286, 144] },
     { n: 'Oxygen', also: ['o2', 'oxygen out'], c: 'purple', a: 1, w: 3, l: arrow(240, 96, 296, 68), t: [282, 75] },
     { n: 'Glucose', also: ['sugar', 'sugars', 'food', 'glucose made'], c: 'orange', a: 1, w: 3, l: arrow(172, 138, 172, 196), t: [172, 176] },
@@ -352,7 +352,7 @@
   const tilt = ([x, y]) => 'M' + at(x - 9.4, y + 21.5) + 'L' + at(x + 9.4, y - 21.5);
   P.seasons = { name: 'The seasons', also: ['seasons', 'why we have seasons', 'what causes the seasons', 'earths tilt', 'earths orbit', 'solstice', 'equinox'], wide: 1, parts: [
     { n: 'Orbit', also: ['earths orbit', 'path around the sun'], c: 'gray', w: 1, l: E(200, 100, 160, 62) + head(118, 154, 160) + head(282, 46, -20), t: [331, 136], s: 'b' },
-    { n: 'Sun', also: ['the sun'], c: 'yellow', d: E(200, 100, 24), l: each([0, 45, 90, 135, 180, 225, 270, 315], a => 'M' + at(200 + 29 * Math.cos(rad(a)), 100 + 29 * Math.sin(rad(a))) + 'L' + at(200 + 37 * Math.cos(rad(a)), 100 + 37 * Math.sin(rad(a)))), t: [200, 100], s: 't' },
+    { n: 'Sun', also: ['the sun'], c: 'yellow', d: E(200, 100, 24), l: each([0, 45, 90, 135, 180, 225, 270, 315], a => 'M' + at(200 + 29 * Math.cos(rad(a)), 100 + 29 * Math.sin(rad(a))) + 'L' + at(200 + 37 * Math.cos(rad(a)), 100 + 37 * Math.sin(rad(a)))), t: [182, 90], s: 't' }, // pointing in from the side, so its line misses the March Earth
     { n: 'Earth', also: ['the earth'], c: 'blue', b: 1, d: each(EARTHS, ([x, y]) => E(x, y, 15)) },
     { n: 'Night side', also: ['night', 'dark side'], c: 'gray', b: 1, o: 0, d: each(EARTHS, night) },
     { n: 'Axis', also: ['tilt', 'axial tilt', 'earths axis', 'earths tilt', 'tilted axis', 'tilt of the earth'], c: 'red', w: 1, l: each(EARTHS, tilt), t: [44, 92], s: 't' },
