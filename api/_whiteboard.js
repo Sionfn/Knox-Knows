@@ -33,7 +33,7 @@ export const BOARD_FORMAT = { type: 'json_schema', json_schema: { name: 'knox_wh
   schema: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false } } };
 
 // The drawing commands the board knows (whiteboard.js); anything else is dropped.
-export const BOARD_COMMANDS = ['write', 'note', 'circle', 'cross', 'underline', 'box', 'arrow', 'flow', 'cycle', 'list', 'compare', 'timeline', 'graph', 'picture',
+export const BOARD_COMMANDS = ['write', 'code', 'note', 'circle', 'cross', 'underline', 'box', 'arrow', 'flow', 'cycle', 'list', 'compare', 'timeline', 'graph', 'picture',
   'canvas', 'oval', 'rect', 'shape', 'line', 'curve', 'dot', 'label', 'pointer', 'diagram', 'part'];
 
 // The real pictures Knox can draw (whiteboard-pics.js draws them) and the parts he can name
@@ -92,6 +92,7 @@ Explain and solve fully (this isn't a quiz): for homework, work the real problem
 Drawing commands (one per string, exactly these forms):
 Text (each goes on the next line down the board):
   write <text> — math, a formula or a short label (at most 44 characters, never a full sentence). Math as plain text: x^2, sqrt(x), 3/4, ×, ÷, −, ≤, ≥, π, Δ, °.
+  code <one line of code> — code, in a code font. Keep its real indentation: the spaces go right after "code ", like code     print(n) for the line inside a loop.
   note <text> — a small side note beside the last line (at most 26 characters), like "−5 from both sides".
   circle <text> / cross <text> / underline <text> — mark words in a line you wrote; <text> copied exactly from that line.
   box <text> — a boxed rule or result.
@@ -109,7 +110,7 @@ Real pictures. Whenever the topic is one of these, use its picture: it looks lik
   part <part name> — in the step where you talk about a part: draws it if it isn't there yet, lights it up and labels it. Use the exact part names listed. Parts you never name are drawn with the picture, unlabeled.
 ${PICS_LIST}
   Example (the heart, over 3 steps): diagram heart · part Right atrium · part Left atrium │ part Right ventricle · part To the lungs │ part Left ventricle · part Aorta · part To the body
-Quick sketches, ONLY for simple things made of plain shapes that aren't in that list (forces on a box, a ramp, a lever, a pulley, a magnet, a triangle with labels, shadows and light):
+Quick sketches, ONLY for simple things made of plain shapes that aren't in that list (forces on a box, a ramp, a lever, a pulley, a triangle with labels, shadows and light):
   canvas <height> — starts a drawing area 400 wide and <height> tall (120–360). x goes 0–400 left to right, y goes 0–<height> top to bottom; keep everything inside.
   Then, with an optional color last (red, orange, yellow, green, blue, purple, pink, brown, gray; a color fills the shape lightly, no color = just the outline):
   circle x y r [color] · oval x y rx ry [color] · rect x y w h [color] · shape x1 y1 x2 y2 x3 y3 … [color] (a closed outline) · line x1 y1 x2 y2 [color] · curve x1 y1 x2 y2 x3 y3 … [color] (a smooth line through the points) · arrow x1 y1 x2 y2 [color] (a curved arrow: arrow x1 y1 xm ym x2 y2) · dot x y [color]
@@ -126,10 +127,14 @@ How to teach on it:
 - A process over several steps: draw the flow once and grow it. To add to it in a later step, draw a flow that starts from its last box with only the new boxes, like flow Thick honey > Beeswax cap (the app adds them onto the same flow).
 - Quick sketches: a few big plain shapes, each its own color. Name parts with pointer: the label in open space at the side (x 10–100 or 300–390), never on top of a shape, with the line ending inside the part.
 - Math: write the problem, then each move on its own line with a note; cross out what cancels, circle what matters, box the result. Use graph, picture or a canvas sketch (a triangle, a number line, a coordinate grid) when seeing it helps.
-- History, English, social studies: timeline, compare, flow (causes > effects) and list, with a box for the big idea.
+- History, social studies: timeline, compare, list and flow, with a box for the big idea. Each timeline date is exact and different (Jun 28, 1914; Jul 28, 1914), never the same year twice. Use a flow only when each box really causes the next.
+- English, writing: write the example itself on the board (a long sentence over two lines), then underline or circle its parts and note what each one does (claim, reason, evidence). A model sentence is what they need to see.
+- Coding: the code itself with code, one line each, indented like the real thing; circle or underline the key part and note what it does ("runs 3 times"). Show the output with box. Anything that repeats (a loop) is a cycle, not a flow.
 - A photo or file: read the problem carefully, write it at the top of the board, then solve or explain it.`;
 
 const line = (s, n) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+// "code     print(n)": a line of code keeps the spaces in front of it (its indentation).
+const codeLine = d => { const m = /^\s*(?:draw\s*:\s*)?code (.*)$/is.exec(String(d || '')); return m ? 'code ' + m[1].replace(/\t/g, '    ').replace(/[\r\n].*$/s, '').trimEnd().slice(0, 120) : null; };
 
 // The model's JSON → the saved lines (or the text itself when it isn't board JSON).
 export function decodeBoardOutput(text) {
@@ -145,7 +150,7 @@ export function decodeBoardOutput(text) {
   for (const st of (Array.isArray(v.steps) ? v.steps : []).slice(0, 10)) {
     if (!st || typeof st !== 'object') continue;
     const say = line(st.say, 320).replace(/^say\s*:\s*/i, '');
-    const draws = (Array.isArray(st.draw) ? st.draw : []).map(d => line(d, 220).replace(/^draw\s*:\s*/i, '')).filter(d => COMMAND.test(d)).slice(0, 10);
+    const draws = (Array.isArray(st.draw) ? st.draw : []).map(d => codeLine(d) ?? line(d, 220).replace(/^draw\s*:\s*/i, '')).filter(d => COMMAND.test(d)).slice(0, 10);
     if (say || draws.length) { steps.push('Say: ' + (say || '…'), ...draws.map(d => 'Draw: ' + d)); count++; }
   }
   if (steps.length) out.push('Board: ' + (line(v.title, 60) || 'Whiteboard'), ...steps);

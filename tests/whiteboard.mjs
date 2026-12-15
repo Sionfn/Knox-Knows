@@ -288,6 +288,27 @@ test('whiteboard.js: the result is boxed once, "Think first" comes before its an
   assert.match(full, /viewBox="0 0 400 240"/, 'nothing to cut');
 });
 
+test('whiteboard.js: code keeps its indentation and its ** and ^, and a written result boxed again is boxed once', () => {
+  const { w } = loadBoard();
+  const html = w.knoxWhiteboard.render(['Board: Loops', 'Say: One', 'Draw: code for n in range(3):', 'Draw: code print(n ** 2)', 'Draw: code print("done")',
+    'Draw: code if x:', 'Draw: code         y = x ^ 1', 'Draw: underline range(3)', 'Draw: note runs 3 times', 'Say: Two', 'Draw: write Output: 0, 1, 4', 'Draw: box Output: 0, 1, 4'].join('\n'));
+  const lines = [...html.matchAll(/<div class="wbd-line code"><span class="wbd-w"[^>]*>([\s\S]*?)<\/span>(?:<span class="wbd-note|<\/div>)/g)].map(m => m[1].replace(/<span class="wbd-mk[^>]*>([^<]*)<svg[\s\S]*?<\/svg><\/span>/g, '$1'));
+  assert.deepEqual(lines, ['for n in range(3):', '    print(n ** 2)', 'print(&quot;done&quot;)', 'if x:', '        y = x ^ 1'], 'a line after ":" is indented even when he forgets; ** and ^ stay');
+  assert.match(html, /wbd-mk-underline">range\(3\)/);
+  assert.match(html, /class="wbd-note"[^>]*>runs 3 times/);
+  assert.equal((html.match(/Output: 0, 1, 4/g) || []).length, 1, 'boxed once');
+  assert.match(html, /<div class="wbd-box"><span class="wbd-tx" data-u="\d+" data-s="1" data-k="text">Output: 0, 1, 4/);
+  assert.match(w.knoxWhiteboard.text(['Board: L', 'Say: S', 'Draw: code for n in range(3):'].join('\n')), /for n in range\(3\):/);
+  // The server keeps the spaces in front of a line of code (it squeezes them everywhere else).
+  const out = decodeBoardOutput(JSON.stringify({ intro: '', title: 'L', steps: [{ say: 'S', draw: ['code for n in range(3):', 'code     print(n)', 'write a   b'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, next: [] }));
+  assert.match(out, /Draw: code for n in range\(3\):\nDraw: code     print\(n\)\nDraw: write a b/);
+  assert.match(BOARD_INSTRUCTION, /code <one line of code> — code, in a code font\. Keep its real indentation/);
+  assert.match(BOARD_INSTRUCTION, /Each timeline date is exact and different/);
+  assert.match(BOARD_INSTRUCTION, /English, writing: write the example itself on the board/);
+  assert.match(BOARD_INSTRUCTION, /Anything that repeats \(a loop\) is a cycle, not a flow/);
+  assert.ok(!/a pulley, a magnet/.test(BOARD_INSTRUCTION), 'the magnet is a real picture now');
+});
+
 test('whiteboard.js: a flow drawn again a step later grows the one on the board instead of a copy under it', () => {
   const { w } = loadBoard();
   const html = w.knoxWhiteboard.render([

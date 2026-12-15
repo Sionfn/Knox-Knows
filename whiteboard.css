@@ -52,6 +52,9 @@ html[data-theme="dark"]:not(.knox-seasonal) .board-thinking .thinking-note { col
 .wbd-line.small .wbd-w, .wbd-note { font-size:15px; font-weight:800; color:var(--blue-dark); }
 html[data-theme="dark"] .wbd-line.small .wbd-w, html[data-theme="dark"] .wbd-note { color:#5CC8FF; }
 .wbd-note { display:inline-block; }
+/* Code: a code font on a light strip, its indentation kept. */
+.wbd-line.code { margin:0 0 5px; }
+.wbd-line.code .wbd-w { min-width:min(100%, 300px); padding:3px 12px; border:2px solid var(--border); border-radius:9px; background:color-mix(in srgb, var(--text) 5%, var(--surface)); font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:16.5px; font-weight:600; white-space:pre-wrap; }
 .wbd-note::before { content:'← '; }
 .wbd-mk { position:relative; }
 .wbd-ink { overflow:visible; pointer-events:none; }
@@ -138,6 +141,8 @@ html[data-theme="dark"] .c-yellow { --sk:var(--yellow); --skt:var(--yellow); --s
 html[data-theme="dark"] .c-green { --skt:var(--green); } html[data-theme="dark"] .c-blue { --skt:#5CC8FF; } html[data-theme="dark"] .c-purple { --skt:var(--purple); }
 html[data-theme="dark"] .c-pink { --skt:#FF9CC8; } html[data-theme="dark"] .c-brown { --sk:#C9935F; --skt:#D9A877; } html[data-theme="dark"] .c-gray { --sk:#ADB5BD; --skt:#ADB5BD; }
 html[data-theme="dark"] .c-black { --sk:#E8E8E8; --skt:#E8E8E8; --skf:#E8E8E8; }
+/* White things (clouds, enamel, the white of the eye) stay light at night instead of turning into holes. */
+html[data-theme="dark"] .c-white { --sk:#C9C3D1; --skt:#C9C3D1; --skf:color-mix(in srgb, #EEEAF2 40%, var(--surface)); }
 /* Real pictures (whiteboard-pics.js): a darker outline round a richer flat fill, like a textbook. */
 .wbd-dg .sk-l { vector-effect:non-scaling-stroke; }
 .wbd-dg .sk:not(.sk-ptr) .sk-l { stroke:var(--skt, var(--wb-ink)); stroke-width:2; }

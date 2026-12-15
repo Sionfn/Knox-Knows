@@ -57,7 +57,7 @@
     const ck = { q: '', choices: [], correct: -1, why: '', at: -1 };
     let on = false;
     for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
-      const line = raw.replace(/\*\*/g, '').trim(); if (!line) continue;
+      const line = (/^\s*draw\s*:\s*code\b/i.test(raw) ? raw : raw.replace(/\*\*/g, '')).trim(); if (!line) continue; // ** is markdown bold, but code means it
       const m = KEY.exec(line);
       if (!m || (!on && m[1].toLowerCase() !== 'board')) { if (!on) out.intro.push(line); continue; }
       const k = m[1].toLowerCase(), v = m[2].trim();
@@ -85,13 +85,14 @@
   }
 
   // ── Commands → blocks (each drawn part gets its turn, in order) ──
-  const TEXT = ['write', 'note', 'circle', 'cross', 'underline', 'box', 'arrow', 'flow', 'cycle', 'list', 'compare', 'timeline', 'graph', 'picture'];
+  const TEXT = ['write', 'code', 'note', 'circle', 'cross', 'underline', 'box', 'arrow', 'flow', 'cycle', 'list', 'compare', 'timeline', 'graph', 'picture'];
   const SHAPE = ['circle', 'oval', 'rect', 'shape', 'line', 'curve', 'arrow', 'dot', 'label', 'pointer'];
   const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'gray', 'grey', 'black', 'white'];
   function command(raw) {
     const m = /^\s*([a-z-]+)\b\s*(.*)$/i.exec(String(raw || ''));
     if (!m) return null;
     const k = m[1].toLowerCase(), a = m[2].trim();
+    if (k === 'code') return a ? { k, a: String(raw).replace(/^\s*code ?/i, '').replace(/\t/g, '    ').trimEnd() } : null; // keeps its indentation
     if (k === 'canvas') return { k, a, sketch: true };
     if (k === 'diagram' || k === 'part') return a ? { k, a, dg: true } : null;
     // "circle 200 120 60" is a shape; "circle 2x = 8" marks words on the board.
@@ -177,7 +178,7 @@
     blocks.push({ t: 'title', text: b.title, s: 0, tx: id(), ul: id() });
     b.steps.forEach((st, s) => (st.draw || []).forEach(raw => {
       const c = command(raw); if (!c) return;
-      const a = ['graph', 'picture'].includes(c.k) ? c.a : pow(c.a); // cm^2 → cm² (graphs read the ^ themselves)
+      const a = ['graph', 'picture', 'code'].includes(c.k) ? c.a : pow(c.a); // cm^2 → cm² (graphs and code read the ^ themselves)
       if (c.dg) {
         if (c.k === 'diagram') {
           const f = findPic(a), later = named[dgs++];
@@ -203,6 +204,13 @@
         return;
       }
       if (c.k === 'write') { if (a) blocks.push(last = { t: 'line', text: cut(a, 64), s, id: id(), marks: [], note: null }); return; }
+      if (c.k === 'code') { // one line of code: a code font, its indentation kept (and a line after a ":" is always indented)
+        let ind = Math.min(a.length - a.trimStart().length, 24);
+        const prev = last && last.code ? last : null, pi = prev ? prev.text.length - prev.text.trimStart().length : 0;
+        if (prev && /:\s*(#.*)?$/.test(prev.text) && ind <= pi) ind = pi + 4;
+        if (a.trim()) blocks.push(last = { t: 'line', code: true, text: ' '.repeat(ind) + cut(a, 80 - ind), s, id: id(), marks: [], note: null });
+        return;
+      }
       if (c.k === 'note') {
         if (!a) return;
         if (last && !last.note) last.note = { text: cut(a, 40), s, id: id() };
@@ -218,6 +226,9 @@
         }
         return;
       }
+      // "write Output: 0, 1, 2" then "box Output: 0, 1, 2": box the line he wrote, not a copy under it.
+      const same = t => t.toLowerCase().replace(/\s+/g, '').replace(/\.$/, '');
+      if (c.k === 'box' && a && last && last.t === 'line' && !last.code && !last.small && same(last.text) === same(a)) { blocks[blocks.indexOf(last)] = { t: 'box', text: cut(a, 64), s: last.s, tx: id(), fr: id() }; last = null; return; }
       last = null;
       if (c.k === 'box') { if (a) blocks.push({ t: 'box', text: cut(a, 64), s, tx: id(), fr: id() }); }
       else if (c.k === 'arrow') blocks.push({ t: 'arrow', s, id: id() });
@@ -313,7 +324,7 @@
       i = m.at + m.len;
     }
     h += esc(b.text.slice(i));
-    return '<div class="wbd-line' + (b.small ? ' small' : '') + '"><span class="wbd-w"' + U(b.id, b.s, 'text') + '>' + h + '</span>' +
+    return '<div class="wbd-line' + (b.small ? ' small' : '') + (b.code ? ' code' : '') + '"><span class="wbd-w"' + U(b.id, b.s, 'text') + '>' + h + '</span>' +
       (b.note ? '<span class="wbd-note"' + U(b.note.id, b.note.s, 'text') + '>' + esc(b.note.text) + '</span>' : '') + '</div>';
   }
   function cycleHtml(b) {
@@ -635,7 +646,7 @@
         const c = command(raw); if (!c || !c.a) return;
         if (c.sketch) { if (c.k === 'label' || c.k === 'pointer') { const t = args(c.a, c.k).text; if (t) out.push('   (picture) ' + t); } return; }
         if (c.dg) { out.push('   (picture) ' + (c.k === 'diagram' ? findPic(c.a)?.pic.name || c.a : c.a)); return; }
-        if (['write', 'note', 'box', 'list', 'compare', 'timeline'].includes(c.k)) out.push('   ' + c.a);
+        if (['write', 'code', 'note', 'box', 'list', 'compare', 'timeline'].includes(c.k)) out.push('   ' + c.a);
         else if (c.k === 'flow' || c.k === 'cycle') out.push('   ' + c.a.split(/\s*(?:->|→|>)\s*/).join(' → ') + (c.k === 'cycle' ? ' → (back to the start)' : ''));
         else if (c.k === 'graph') out.push('   Graph: ' + c.a);
       });
