@@ -340,6 +340,7 @@ test('whiteboard.js: a lesson that keeps going shows its part, Keep going (free)
   assert.match(app, /window\._boardLessonId = boardChat \? \(snaps\.docs\.map\(s => \/\^Lesson: \\d\.\*#\(\[0-9a-f-\]\{36\}\)\\s\*\$\/m\.exec/);
   const rules = src('firestore.rules'); assert.ok(!/boardLessons/.test(rules) && !/=\*\*/.test(rules), 'lesson records stay server-only (no rule lets the browser write them)');
   assert.match(app, /data\.boardLessonExpired/);
+  assert.match(app, /if \(lessonTap && input\?\.value === q\) \{ input\.value = '';/, 'a tapped step that ran out doesn\'t leave its text in the box');
   // The server keeps only real sims.
   const dec = v => decodeBoardOutput(JSON.stringify({ intro: '', title: 'T', steps: [{ say: 'S', draw: ['write x'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, sim: v, next: [] }));
   assert.match(dec('wave | wavelength=2'), /^Sim: wave \| wavelength=2$/m);

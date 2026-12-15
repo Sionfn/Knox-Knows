@@ -8066,6 +8066,7 @@ window.appHandleAsk = async function() {
       } else if (data.boardLessonExpired) {
         // A Whiteboard lesson ran out of time: start this step as a new lesson (it counts like any question), or not.
         window._boardLessonRenew = q ? { q, userRow } : null;
+        if (lessonTap && input?.value === q) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); } // a tapped step: the card's button sends it, the box stays clear
         replaceThinking(thinkId,
           '<div class="wbx-ended"><p>' + (window.KI ? window.KI('clock', { tint: false }) : '') + '<span>' + escHtml(data.error || 'This lesson has ended.') + '</span></p>' +
           (q ? '<button type="button" class="wbx-ended-go" onclick="window.boardLessonRenew(this)">Start a new lesson</button>' : '') +
