@@ -82,6 +82,16 @@ export async function saveLessonPart(db, uid, id, taken, answer, now = Date.now(
   });
 }
 
+// The admin dashboard's lesson counter for this board (api/ask.js adds 1 to it on
+// stats/{day}): a new lesson, the part a Keep going tap reached, or a typed question
+// mid-lesson. Only totals: never who, or what was asked.
+export function lessonStatField(taken) {
+  if (!taken) return null;
+  if (taken.fresh) return 'lessonStarts';
+  if (taken.free) return 'lessonPart' + Math.min(Math.max(Number(taken.part) || 2, 2), LESSON_PARTS);
+  return 'lessonTyped';
+}
+
 // What Knox hears about the lesson (api/ask.js adds it to a board's prompt).
 export function lessonInstruction(taken, choice) {
   if (!taken) return '';

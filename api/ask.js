@@ -11,7 +11,7 @@ import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLea
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
 import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput } from './_whiteboard.js';
-import { takeLessonPart, refundLessonPart, saveLessonPart, lessonInstruction, LESSON_ID, LESSON_PARTS } from './_board-lesson.js';
+import { takeLessonPart, refundLessonPart, saveLessonPart, lessonInstruction, lessonStatField, LESSON_ID, LESSON_PARTS } from './_board-lesson.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
 import crypto from "crypto";
@@ -251,6 +251,15 @@ async function recordDailyUsage(uid) {
     }
     await Promise.all(writes);
   } catch (e) { console.warn('Usage analytics write failed:', e.message); }
+}
+
+// Whiteboard lessons on the admin dashboard: stats/{YYYY-MM-DD}.lessonStarts,
+// .lessonPart2…5 (how far Keep going got) and .lessonTyped. Counts only.
+async function recordLessonStat(taken) {
+  const field = lessonStatField(taken);
+  if (!field) return;
+  try { await db.collection("stats").doc(new Date().toISOString().slice(0, 10)).set({ [field]: FieldValue.increment(1) }, { merge: true }); }
+  catch (e) { console.warn('Lesson analytics write failed:', e.message); }
 }
 
 // Stable tutoring contract shared across plans. The model does not control billing.
@@ -1816,7 +1825,7 @@ export default async function handler(req, res) {
     // Whiteboard lesson: remember this board's next steps (the free ones) and mark which part it is.
     if (lesson && boardMode && !casual) {
       if (/^Board:/m.test(answer)) {
-        try { await saveLessonPart(db, uid, boardLessonId, lesson, answer); answer = answer.trimEnd() + '\nLesson: ' + Math.max(1, lesson.part) + '/' + LESSON_PARTS + (lesson.free || lesson.fresh ? '' : ' +') + ' #' + boardLessonId.toLowerCase(); } // the id rides in the saved answer, so a reopened chat carries on
+        try { await saveLessonPart(db, uid, boardLessonId, lesson, answer); await recordLessonStat(lesson); answer = answer.trimEnd() + '\nLesson: ' + Math.max(1, lesson.part) + '/' + LESSON_PARTS + (lesson.free || lesson.fresh ? '' : ' +') + ' #' + boardLessonId.toLowerCase(); } // the id rides in the saved answer, so a reopened chat carries on
         catch (err) { console.error('Whiteboard lesson save failed:', err?.message); }
       } else if (lessonFree) { // no board came back (small talk): the part isn't used up
         try { await refundLessonPart(db, uid, boardLessonId, lesson.offered); } catch (err) { console.error('Whiteboard lesson refund failed:', err?.message); }

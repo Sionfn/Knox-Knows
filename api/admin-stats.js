@@ -309,10 +309,15 @@ async function getUsageStats() {
   }
   const trendSnaps = await Promise.all(trendDays.map(date => db.collection("stats").doc(date).get()));
   const questionsThisWeek = trendSnaps.reduce((sum, s) => sum + (s.exists ? (s.data().questions || 0) : 0), 0);
+  // Whiteboard lessons this week (api/ask.js recordLessonStat): how many started, how
+  // far Keep going got (parts 2–5 are the free ones), and questions typed mid-lesson.
+  const weekSum = field => trendSnaps.reduce((sum, s) => sum + (s.exists ? (Number(s.data()[field]) || 0) : 0), 0);
+  const lessons = { started: weekSum('lessonStarts'), parts: [2, 3, 4, 5].map(p => weekSum('lessonPart' + p)), typed: weekSum('lessonTyped') };
 
   return {
     questionsToday,
     questionsThisWeek,
+    lessons,
     usersWithActivityToday,
     avgQuestionsPerActiveUser:
       usersWithActivityToday > 0

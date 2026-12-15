@@ -725,6 +725,23 @@ test('Admin stats list free trials with their outcome and keep trials out of pay
   assert.equal(trials.startedThisWeek, 2);
 });
 
+test('Admin stats: Whiteboard lessons this week (started, how far Keep going got, typed)', async () => {
+  const docs = { size: 0, docs: [], forEach() {} };
+  const empty = { async get() { return docs; } };
+  const giftCodes = { limit: () => ({ async get() { return { forEach() {} }; } }) };
+  const day = { questions: 9, lessonStarts: 4, lessonPart2: 3, lessonPart3: 2, lessonPart5: 1, lessonTyped: 2 };
+  const db = { collection: name => name === 'feedback' ? { orderBy: () => ({ limit: () => empty }) } : name === 'users' ? empty : name === 'giftCodes' ? giftCodes
+    : { doc: () => ({ async get() { return { exists: true, data: () => day }; }, collection: () => empty }) } };
+  const stripe = { subscriptions: { list: async () => ({ data: [], has_more: false }) } };
+  const handler = await load('api/admin-stats.js', { db, stripe, adminUid: 'u1' });
+  const res = response(); await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
+  assert.equal(res.code, 200);
+  assert.deepEqual(plain(res.body.usage.lessons), { started: 28, parts: [21, 14, 0, 7], typed: 14 }); // 7 days of the same day
+  const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  assert.match(admin, /usageHtml \+ lessonsHtml;/);
+  assert.match(admin, /const lessonsHtml = L \?/, 'an older server without lessons still loads the page');
+});
+
 test('Admin stats still load when Stripe is unreachable', async () => {
   const docs = { size: 0, docs: [], forEach() {} };
   const empty = { async get() { return docs; } };
@@ -3277,4 +3294,9 @@ test('Whiteboard lesson: Keep going parts are free, only Knox’s own offers, on
   // Bad fields are refused; Ask Knox ignores a lesson id.
   r = response(); await handler(askRequest({ question: 'hi there friend', board: true, lessonTap: 'gift' }), r); assert.equal(r.code, 400);
   r = response(); await handler(askRequest({ question: 'What is a heart?', history: [], boardLessonId: id }), r); assert.equal(r.code, 200); assert.ok(!/Lesson:/.test(r.body.answer));
+
+  // The admin dashboard counts lessons: started, each part Keep going reached, typed mid-lesson. Totals only.
+  const day = store.get('stats/' + new Date().toISOString().slice(0, 10)) || {};
+  for (const f of ['lessonStarts', 'lessonPart2', 'lessonPart3', 'lessonPart4', 'lessonPart5', 'lessonTyped']) assert.ok(day[f] >= 1, f);
+  assert.ok(!JSON.stringify(day).includes('Next A') && !JSON.stringify(day).includes('heart'), 'never what was asked');
 });
