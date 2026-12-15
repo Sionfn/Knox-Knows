@@ -254,19 +254,19 @@
       if (box) { box.t = 'answer'; box.text = b.answer; } else blocks.push({ t: 'answer', text: b.answer, s: b.steps.length - 1, tx: id(), fr: id() });
     }
     // "Think first" comes before the step that shows its answer: if the right choice names a part
-    // of the picture that's already labeled before then, ask it before that part instead (or after
-    // the board, if the answer is up from the start).
+    // of the picture that's labeled before then, ask it just before that part. (Parts labeled
+    // from the start are just the setting, like the chromosomes in mitosis: they don't count.)
     const ck = b.check;
     if (ck && ck.at > 0) {
       const right = (ck.choices[ck.correct] || '').toLowerCase();
-      let first = Infinity;
+      let last = -1;
       for (const bl of blocks) if (bl.t === 'diagram') for (const l of bl.labels) {
         for (const t of [l.text, ...(bl.pic.parts[l.i].also || [])]) {
           const k = t.toLowerCase(), at = right.indexOf(k);
-          if (k.length >= 3 && at >= 0 && !/[\p{L}\p{N}]/u.test(right[at - 1] || '') && !/[\p{L}\p{N}]/u.test(right[at + k.length] || '')) { first = Math.min(first, l.s); break; }
+          if (k.length >= 3 && at >= 0 && !/[\p{L}\p{N}]/u.test(right[at - 1] || '') && !/[\p{L}\p{N}]/u.test(right[at + k.length] || '')) { last = Math.max(last, l.s); break; }
         }
       }
-      if (first < ck.at) ck.at = first >= 1 ? first : -1;
+      if (last >= 1 && last < ck.at) ck.at = last;
     }
     const out = blocks.filter(bl => (bl.t !== 'sketch' || bl.items.length));
     out.forEach(bl => { if (bl.t === 'sketch') layout(bl); });

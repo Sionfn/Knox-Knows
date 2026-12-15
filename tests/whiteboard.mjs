@@ -271,8 +271,11 @@ test('whiteboard.js: the result is boxed once, "Think first" comes before its an
   const pages = h => [...h.matchAll(/class="wbd-pg[^"]*" data-(say|think)/g)].map(m => m[1]);
   assert.deepEqual(pages(w.knoxWhiteboard.render(volcano)), ['say', 'say', 'think', 'say', 'say'], 'asked before step 3, where the lava and ash appear');
   assert.deepEqual(pages(w.knoxWhiteboard.render(volcano.replace('Check step: 4', 'Check step: 3'))), ['say', 'say', 'think', 'say', 'say'], 'already right: stays');
-  const early = volcano.replace("'Draw: part Magma chamber'", '').replace('Draw: part Magma chamber', 'Draw: part Lava');
-  assert.ok(!/data-think/.test(w.knoxWhiteboard.render(early)) && /wbx-check/.test(w.knoxWhiteboard.render(early)), 'answer up from the start: a quick check after the board');
+  // Parts labeled from the start are the setting, not the answer (the real mitosis board).
+  const mitosis = ['Board: Mitosis', 'Say: One', 'Draw: diagram mitosis', 'Draw: part Chromosomes', 'Draw: part Prophase', 'Say: Two', 'Draw: part Metaphase',
+    'Say: Three', 'Draw: part Spindle fibers', 'Say: Four', 'Draw: part Anaphase',
+    'Check: What happens during anaphase?', 'Choices: They line up | Chromosome copies move to opposite ends', 'Check answer: 1', 'Check step: 4'].join('\n');
+  assert.deepEqual(pages(w.knoxWhiteboard.render(mitosis)), ['say', 'say', 'say', 'think', 'say']);
   // A triangle drawn low on a 240 canvas: the blank top is cut off.
   const tri = w.knoxWhiteboard.render('Board: T\nSay: S\nDraw: canvas 240\nDraw: shape 90 190 310 190 190 70 blue\nDraw: label 200 210 base = 8 cm');
   const vb = tri.match(/class="wbd-skv" viewBox="0 (\d+) 400 (\d+)"/);
