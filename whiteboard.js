@@ -26,6 +26,7 @@
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+  const pow = t => String(t || '').replace(/([\p{L}\p{N})\]])\^([23])(?![\d.])/gu, (m, x, d) => x + (d === '2' ? '²' : '³'));
   const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
   const motionOK = () => !document.documentElement.classList.contains('knox-reduce-motion'); // Knox's own Reduce motion setting, not the computer's (like the rest of the app)
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
@@ -66,7 +67,7 @@
         if (!out.steps.length) out.steps.push({ say: '', draw: [] });
         const st = out.steps[out.steps.length - 1]; if (st.draw.length < 10) st.draw.push(v.slice(0, 220));
       }
-      else if (k === 'answer') out.answer = cut(v, 120);
+      else if (k === 'answer') out.answer = cut(pow(v), 120);
       else if (k === 'check') ck.q = cut(v, 300);
       else if (k === 'choices') ck.choices = v.split('|').map(x => cut(x, 80)).filter(Boolean).slice(0, 4);
       else if (k === 'check answer') ck.correct = parseInt(v, 10);
@@ -176,7 +177,7 @@
     blocks.push({ t: 'title', text: b.title, s: 0, tx: id(), ul: id() });
     b.steps.forEach((st, s) => (st.draw || []).forEach(raw => {
       const c = command(raw); if (!c) return;
-      const a = c.a;
+      const a = ['graph', 'picture'].includes(c.k) ? c.a : pow(c.a); // cm^2 → cm² (graphs read the ^ themselves)
       if (c.dg) {
         if (c.k === 'diagram') {
           const f = findPic(a), later = named[dgs++];

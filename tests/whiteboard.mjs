@@ -250,7 +250,7 @@ test('whiteboard.js: real pictures (user, Dec 15: "it always shapes"): drawn fro
   assert.match(text, /\(picture\) The heart\n {3}\(picture\) Right atrium/);
   // An unknown picture draws nothing, and its parts are skipped.
   const none = w.knoxWhiteboard.render('Board: X\nSay: Hi\nDraw: diagram spaceship\nDraw: part Engine\nDraw: write E = mc^2');
-  assert.ok(!/wbd-dg|Engine/.test(none.replace(/<div class="wbd-dock">[\s\S]*$/, '')) && /E = mc\^2/.test(none));
+  assert.ok(!/wbd-dg|Engine/.test(none.replace(/<div class="wbd-dock">[\s\S]*$/, '')) && /E = mc²/.test(none));
 });
 
 test('whiteboard.js: the result is boxed once, "Think first" comes before its answer is on the board, and sketches lose their empty top', () => {
@@ -262,6 +262,9 @@ test('whiteboard.js: the result is boxed once, "Think first" comes before its an
     assert.match(html, /<div class="wbd-box wbd-ans"><span class="wbd-tx" data-u="\d+" data-s="1" data-k="text"><b>Answer:<\/b> /);
     assert.ok(html.indexOf('wbd-ans') < html.indexOf('>check<'), 'in its place, before what comes after it');
   }
+  const pw = w.knoxWhiteboard.render('Board: P\nSay: S\nDraw: write A = 20 cm^2\nDraw: write (x+1)^2 = x^2 + 2x + 1\nDraw: write 2^10 = 1024\nDraw: graph y = x^2');
+  assert.match(pw, />A = 20 cm²</); assert.match(pw, />\(x\+1\)² = x² \+ 2x \+ 1</); assert.match(pw, />2\^10 = 1024</, 'other powers stay as written');
+  assert.match(pw, /<figure class="learn-graph">y = x\^2<\/figure>/, 'graphs keep the ^');
   const other = w.knoxWhiteboard.render('Board: Solve\nSay: One\nDraw: box Area = base × height ÷ 2\nAnswer: 20 cm²');
   assert.equal((other.match(/class="wbd-box[ "]/g) || []).length, 2, 'a boxed rule stays, and the answer gets its own box');
   // The volcano board asked "what bursts out?" after the lava and ash were already labeled.
