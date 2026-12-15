@@ -241,6 +241,12 @@ html[data-theme="dark"] .wbd-lassoing .wbd-surface::after { background:rgba(255,
 .wbd-pop-go svg { width:16px; height:16px; }
 .wbd-pop-go:active { transform:translateY(2px); box-shadow:0 1px 0 #C62828; }
 .wbd-pop-x { flex-shrink:0; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--text-light); font-size:20px; line-height:1; cursor:pointer; }
+/* Tap a part of a real picture: its name in its color, one line about it, then Ask Knox. */
+.wbd-pop-fact { flex-wrap:wrap; align-items:flex-start; width:min(94%, 320px); padding:10px 8px 10px 14px; }
+.wbd-pop-f { flex:1; min-width:0; margin:2px 0 0; color:var(--text); font-weight:700; font-size:14px; line-height:1.4; }
+.wbd-pop-f b { display:block; margin-bottom:2px; font-size:15px; font-weight:900; color:var(--text); }
+.wbd-pop-f b[class*="c-"] { color:var(--skt); }
+.wbd-pop-row { flex-basis:100%; display:flex; }
 
 /* ── The controls along the bottom of the board ── */
 .wbd-bar { padding:8px 12px 9px; }

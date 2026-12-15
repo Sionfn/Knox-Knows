@@ -248,7 +248,26 @@
       } else if (c.k === 'graph') { if (a && window.learnGraphHtml) blocks.push({ t: 'graph', s, spec: a.slice(0, 200), id: id() }); }
       else if (c.k === 'picture') { const spec = pictureSpec(a); if (spec) blocks.push({ t: 'picture', s, spec, id: id() }); }
     }));
-    if (b.answer) blocks.push({ t: 'answer', text: b.answer, s: b.steps.length - 1, tx: id(), fr: id() });
+    if (b.answer) { // boxed once: if he already boxed the result, that box becomes the Answer
+      const same = t => t.toLowerCase().replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\s+/g, '').replace(/\.$/, ''), want = same(b.answer);
+      const box = [...blocks].reverse().find(bl => bl.t === 'box' && (same(bl.text) === want || same(bl.text).endsWith('=' + want)));
+      if (box) { box.t = 'answer'; box.text = b.answer; } else blocks.push({ t: 'answer', text: b.answer, s: b.steps.length - 1, tx: id(), fr: id() });
+    }
+    // "Think first" comes before the step that shows its answer: if the right choice names a part
+    // of the picture that's already labeled before then, ask it before that part instead (or after
+    // the board, if the answer is up from the start).
+    const ck = b.check;
+    if (ck && ck.at > 0) {
+      const right = (ck.choices[ck.correct] || '').toLowerCase();
+      let first = Infinity;
+      for (const bl of blocks) if (bl.t === 'diagram') for (const l of bl.labels) {
+        for (const t of [l.text, ...(bl.pic.parts[l.i].also || [])]) {
+          const k = t.toLowerCase(), at = right.indexOf(k);
+          if (k.length >= 3 && at >= 0 && !/[\p{L}\p{N}]/u.test(right[at - 1] || '') && !/[\p{L}\p{N}]/u.test(right[at + k.length] || '')) { first = Math.min(first, l.s); break; }
+        }
+      }
+      if (first < ck.at) ck.at = first >= 1 ? first : -1;
+    }
     const out = blocks.filter(bl => (bl.t !== 'sketch' || bl.items.length));
     out.forEach(bl => { if (bl.t === 'sketch') layout(bl); });
     return out;
@@ -360,12 +379,20 @@
     }
     const H = Math.round(clamp(Math.max(b.h, maxY + 12), 100, 480));
     const X = v => clamp(v, 3, W - 3), Y = v => clamp(v, 3, H - 3), pt = p => [X(p[0]), Y(p[1])];
+    // Empty space above the drawing is trimmed off, so the board stays short (Dec 15: a triangle
+    // drawn low on its canvas left a third of it blank).
+    let minY = H;
+    for (const it of b.items) {
+      const ys = it.pts ? it.pts.map(p => p[1]) : it.k === 'rect' ? [it.y] : it.k === 'pointer' ? [it.y - 12, it.ty] : it.k === 'label' ? [it.y - 12] : [it.y - (it.ry || 6)];
+      for (const y of ys) minY = Math.min(minY, Y(y));
+    }
+    const top = minY - 14 > 24 ? Math.round(Math.min(minY - 14, H - 100)) : 0, Hv = H - top;
     let svg = '', labels = '';
     const g = (it, line, fill, ms) => '<g class="sk' + (it.color ? ' c-' + it.color : '') + '"' + U(it.id, it.s, 'shape', ms) + '>' +
       (fill && it.color ? '<path class="sk-f" d="' + fill + '"/>' : '') + '<path class="sk-l" pathLength="1" d="' + line + '"/></g>';
     const label = (it, x, y) => {
       const pct = (v, of) => (clamp(v, 0, of) / of * 100).toFixed(2) + '%';
-      labels += '<span class="wbd-skl al-' + (it.al || 'c') + '" data-x="' + f1(X(x)) + '" style="left:' + pct(X(x), W) + ';top:' + pct(Y(y), H) + '"><span class="wbd-tx' + (it.kc ? ' c-' + it.kc : '') + '"' + U(it.id, it.s, 'text') + '>' + esc(it.text) + '</span></span>';
+      labels += '<span class="wbd-skl al-' + (it.al || 'c') + '" data-x="' + f1(X(x)) + '" style="left:' + pct(X(x), W) + ';top:' + pct(Y(y) - top, Hv) + '"><span class="wbd-tx' + (it.kc ? ' c-' + it.kc : '') + '"' + U(it.id, it.s, 'text') + '>' + esc(it.text) + '</span></span>';
     };
     for (const it of b.items) {
       if (it.k === 'circle' || it.k === 'oval') {
@@ -395,7 +422,7 @@
       }
     }
     // Sized so the picture and Knox's bubble fit on one screen together (at most ~46% of the window's height).
-    return '<div class="wbd-skrow"><div class="wbd-sk" style="aspect-ratio:' + W + ' / ' + H + ';--skr:' + (W / H).toFixed(3) + ';width:min(100%, 600px, calc(46vh / var(--kz, 1) * var(--skr)))"><svg class="wbd-skv" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>' + labels + '</div></div>';
+    return '<div class="wbd-skrow"><div class="wbd-sk" style="aspect-ratio:' + W + ' / ' + Hv + ';--skr:' + (W / Hv).toFixed(3) + ';width:min(100%, 600px, calc(46vh / var(--kz, 1) * var(--skr)))"><svg class="wbd-skv" viewBox="0 ' + top + ' ' + W + ' ' + Hv + '" aria-hidden="true">' + svg + '</svg>' + labels + '</div></div>';
   }
   // A real picture: scaled into the middle of the board, its parts in drawing order (back to
   // front), and the labels Knox has named stacked at the sides (or above and below a wide
@@ -417,7 +444,7 @@
   }
   function diagramHtml(b) {
     const pic = b.pic, W = 400, wide = !!pic.wide, [x0, y0, x1, y1] = picBox(pic), dw = (x1 - x0) || 1, dh = (y1 - y0) || 1;
-    const fs = wide ? Math.min(350 / dw, 230 / dh) : Math.min(212 / dw, 290 / dh), pad = wide ? 34 : 14;
+    const [mw, mh] = pic.fit || (wide ? [350, 230] : [212, 290]), fs = Math.min(mw / dw, mh / dh), pad = wide ? 34 : 14; // (fit: its own size, for a long, low one)
     const H = Math.round(dh * fs + pad * 2), fx = 200 - (x0 + dw / 2) * fs, fy = pad - y0 * fs, r = v => Math.round(v * 1000) / 1000;
     const L = 200 - dw * fs / 2 - 8, R = 200 + dw * fs / 2 + 8;
     let svg = '', lines = '', labels = '';
@@ -436,7 +463,8 @@
     const put = (it, x, y, al, sx, sy) => {
       lines += '<g class="sk sk-ptr"' + U(it.l.ln, it.l.s, 'shape', clamp(220 + Math.hypot(sx - it.tx, sy - it.ty) * 1.2, 300, 800)) + '><path class="sk-l" pathLength="1" d="M' + P2(sx, sy) + 'L' + P2(it.tx, it.ty) +
         'M' + P2(it.tx + 3, it.ty) + 'a3 3 0 1 0 -6 0a3 3 0 1 0 6 0"/></g>';
-      labels += '<span class="wbd-skl al-' + al + '" data-x="' + f1(x) + '" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + (y / H * 100).toFixed(2) + '%"><span class="wbd-tx' + (it.l.kc ? ' c-' + it.l.kc : '') + '"' + U(it.l.id, it.l.s, 'text') + '>' + esc(it.l.text) + '</span></span>';
+      const fact = b.pic.parts[it.l.i].f; // tap the label on a finished board: a line about that part
+      labels += '<span class="wbd-skl al-' + al + '" data-x="' + f1(x) + '"' + (fact ? ' data-fact="' + esc(fact) + '"' : '') + ' style="left:' + (x / W * 100).toFixed(2) + '%;top:' + (y / H * 100).toFixed(2) + '%"><span class="wbd-tx' + (it.l.kc ? ' c-' + it.l.kc : '') + '"' + U(it.l.id, it.l.s, 'text') + '>' + esc(it.l.text) + '</span></span>';
     };
     for (const k of ['l', 'r']) {
       const v = sides[k].sort((a, c) => a.ty - c.ty), ys = spread(v.map(it => it.ty), 19, 9, H - 9);
@@ -966,13 +994,16 @@
     svg.addEventListener('pointerup', done); svg.addEventListener('pointercancel', done);
   }
   // "Ask Knox about this" under what was circled or tapped.
-  function ask(P, what, [x, y]) {
+  function ask(P, what, [x, y], el) {
     P.fig.querySelector('.wbd-pop')?.remove();
     const pop = document.createElement('div');
     pop.className = 'wbd-pop';
-    const shown = cut(what, 90);
-    pop.innerHTML = (shown ? '<span class="wbd-pop-t">“' + esc(shown) + '”</span>' : '<span class="wbd-pop-t">This part of the picture</span>') +
-      '<button type="button" class="wbd-pop-go" data-a="ask">' + I.ask + 'Ask Knox about this</button><button type="button" class="wbd-pop-x" data-a="unpop" aria-label="Close">×</button>';
+    const shown = cut(what, 90), fact = el?.closest('.wbd-skl')?.dataset.fact, kc = (el?.className.match(/\bc-\w+/) || [''])[0];
+    const go = '<button type="button" class="wbd-pop-go" data-a="ask">' + I.ask + 'Ask Knox about this</button>', x_ = '<button type="button" class="wbd-pop-x" data-a="unpop" aria-label="Close">×</button>';
+    if (fact) { // a part of a real picture: what it is, then ask more
+      pop.classList.add('wbd-pop-fact');
+      pop.innerHTML = '<p class="wbd-pop-f"><b class="' + kc + '">' + esc(shown) + '</b>' + esc(fact) + '</p>' + x_ + '<div class="wbd-pop-row">' + go + '</div>';
+    } else pop.innerHTML = (shown ? '<span class="wbd-pop-t">“' + esc(shown) + '”</span>' : '<span class="wbd-pop-t">This part of the picture</span>') + go + x_;
     pop.dataset.what = cut(what, 240);
     P.surface.append(pop);
     const w = pop.offsetWidth, W = P.surface.clientWidth;
@@ -1033,7 +1064,7 @@
       const t = !fig.classList.contains('wbd-on') && !fig.classList.contains('wbd-lassoing') && e.target.closest('.wbd-surface [data-k="text"]');
       if (t) {
         const sr = P.surface.getBoundingClientRect(), r = t.getBoundingClientRect(), k = sr.width / (P.surface.offsetWidth || 1) || 1;
-        ask(P, t.textContent.replace(/\s+/g, ' ').trim(), [(r.left + r.width / 2 - sr.left) / k, (r.bottom - sr.top) / k]);
+        ask(P, t.textContent.replace(/\s+/g, ' ').trim(), [(r.left + r.width / 2 - sr.left) / k, (r.bottom - sr.top) / k], t);
       } else if (!e.target.closest('.wbd-pop, .wbd-lasso')) P.fig.querySelector('.wbd-pop')?.remove();
       return;
     }

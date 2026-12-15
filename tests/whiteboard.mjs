@@ -253,6 +253,35 @@ test('whiteboard.js: real pictures (user, Dec 15: "it always shapes"): drawn fro
   assert.ok(!/wbd-dg|Engine/.test(none.replace(/<div class="wbd-dock">[\s\S]*$/, '')) && /E = mc\^2/.test(none));
 });
 
+test('whiteboard.js: the result is boxed once, "Think first" comes before its answer is on the board, and sketches lose their empty top', () => {
+  const { w } = loadBoard();
+  // The AI often boxes the result and also sends it as the answer: one Answer box, where he boxed it.
+  for (const [box, answer] of [['x = 5', 'x = 5'], ['20 cm^2', '20 cm²'], ['A = 20 cm^2', '20 cm²']]) {
+    const html = w.knoxWhiteboard.render('Board: Solve\nSay: One\nDraw: write 3x = 15\nSay: Two\nDraw: box ' + box + '\nDraw: write check\nAnswer: ' + answer);
+    assert.equal((html.match(/class="wbd-box[ "]/g) || []).length, 1, box);
+    assert.match(html, /<div class="wbd-box wbd-ans"><span class="wbd-tx" data-u="\d+" data-s="1" data-k="text"><b>Answer:<\/b> /);
+    assert.ok(html.indexOf('wbd-ans') < html.indexOf('>check<'), 'in its place, before what comes after it');
+  }
+  const other = w.knoxWhiteboard.render('Board: Solve\nSay: One\nDraw: box Area = base × height ÷ 2\nAnswer: 20 cm²');
+  assert.equal((other.match(/class="wbd-box[ "]/g) || []).length, 2, 'a boxed rule stays, and the answer gets its own box');
+  // The volcano board asked "what bursts out?" after the lava and ash were already labeled.
+  const volcano = ['Board: How volcanoes erupt', 'Say: One', 'Draw: diagram volcano', 'Draw: part Magma chamber', 'Say: Two', 'Draw: part Main vent',
+    'Say: Three', 'Draw: part Lava', 'Draw: part Ash cloud', 'Say: Four', 'Draw: part Layers of ash and lava',
+    'Check: What can burst out?', 'Choices: Only water | Lava, gases, and ash', 'Check answer: 1', 'Check why: Gas pushes it out.', 'Check step: 4'].join('\n');
+  const pages = h => [...h.matchAll(/class="wbd-pg[^"]*" data-(say|think)/g)].map(m => m[1]);
+  assert.deepEqual(pages(w.knoxWhiteboard.render(volcano)), ['say', 'say', 'think', 'say', 'say'], 'asked before step 3, where the lava and ash appear');
+  assert.deepEqual(pages(w.knoxWhiteboard.render(volcano.replace('Check step: 4', 'Check step: 3'))), ['say', 'say', 'think', 'say', 'say'], 'already right: stays');
+  const early = volcano.replace("'Draw: part Magma chamber'", '').replace('Draw: part Magma chamber', 'Draw: part Lava');
+  assert.ok(!/data-think/.test(w.knoxWhiteboard.render(early)) && /wbx-check/.test(w.knoxWhiteboard.render(early)), 'answer up from the start: a quick check after the board');
+  // A triangle drawn low on a 240 canvas: the blank top is cut off.
+  const tri = w.knoxWhiteboard.render('Board: T\nSay: S\nDraw: canvas 240\nDraw: shape 90 190 310 190 190 70 blue\nDraw: label 200 210 base = 8 cm');
+  const vb = tri.match(/class="wbd-skv" viewBox="0 (\d+) 400 (\d+)"/);
+  assert.ok(vb && +vb[1] >= 50 && +vb[1] + +vb[2] === 240, 'viewBox starts near the drawing: ' + (vb && vb[0]));
+  assert.match(tri, /aspect-ratio:400 \/ \d+;--skr:/);
+  const full = w.knoxWhiteboard.render('Board: T\nSay: S\nDraw: canvas 240\nDraw: circle 200 40 30 red\nDraw: circle 200 190 30 blue');
+  assert.match(full, /viewBox="0 0 400 240"/, 'nothing to cut');
+});
+
 test('whiteboard.js: a flow drawn again a step later grows the one on the board instead of a copy under it', () => {
   const { w } = loadBoard();
   const html = w.knoxWhiteboard.render([
@@ -308,10 +337,17 @@ test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI g
     assert.deepEqual(parts, [...P[key].parts.filter(pt => pt.t).map(pt => pt.n)], name);
   }
   assert.deepEqual([...seen].sort(), Object.keys(P).sort(), 'every picture is offered to the AI');
+  // Tap a labeled part on a finished board: one line about it (Dec 15).
+  for (const [key, pic] of Object.entries(P)) for (const pt of pic.parts) if (pt.t) assert.ok(pt.f && pt.f.length <= 110, key + ': ' + pt.n + ' has a short fact');
+  const tap = w.knoxWhiteboard.render('Board: H\nSay: S\nDraw: diagram heart\nDraw: part Left ventricle');
+  assert.match(tap, /<span class="wbd-skl al-\w" data-x="[\d.]+" data-fact="Pumps blood to the whole body, so it has the thickest, strongest wall\."/);
+  assert.match(src('whiteboard.js'), /if \(fact\) \{ \/\/ a part of a real picture: what it is, then ask more/);
+  assert.match(src('whiteboard.css'), /\.wbd-pop-fact \{/);
   assert.ok(BOARD_COMMANDS.includes('diagram') && BOARD_COMMANDS.includes('part'));
   assert.match(BOARD_INSTRUCTION, /diagram <name>[\s\S]*part <part name>[\s\S]*\n {2}heart: Vena cava, Pulmonary veins/);
   assert.match(BOARD_INSTRUCTION, /Don't sketch it \(sketches of real things look wrong\)/);
   assert.match(BOARD_INSTRUCTION, /The picture is the whole board: draw only diagram and part/);
+  assert.match(BOARD_INSTRUCTION, /A follow-up about a picture you already drew [^\n]*draw that picture again \(diagram heart\) and name only the parts you're talking about now/);
   assert.equal(decodeBoardOutput(JSON.stringify({ intro: '', title: 'H', steps: [{ say: 'Look.', draw: ['diagram heart', 'part Aorta'] }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, next: [] })),
     'Board: H\nSay: Look.\nDraw: diagram heart\nDraw: part Aorta');
   // The page loads the pictures before the board.

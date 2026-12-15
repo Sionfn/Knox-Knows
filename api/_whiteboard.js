@@ -40,27 +40,39 @@ export const BOARD_COMMANDS = ['write', 'note', 'circle', 'cross', 'underline', 
 // on each (user, Dec 15: his own sketches "always shapes"). tests/whiteboard.mjs keeps this
 // list the same as the pictures.
 export const BOARD_PICS = {
-  'heart': ['Vena cava', 'Pulmonary veins', 'Right atrium', 'Left atrium', 'Right ventricle', 'Left ventricle', 'Septum', 'Valves', 'Aorta', 'Pulmonary artery', 'From the body', 'To the lungs', 'From the lungs', 'To the body'],
+  heart: ['Vena cava', 'Pulmonary veins', 'Right atrium', 'Left atrium', 'Right ventricle', 'Left ventricle', 'Septum', 'Valves', 'Aorta', 'Pulmonary artery', 'From the body', 'To the lungs', 'From the lungs', 'To the body'],
   'plant cell': ['Cell wall', 'Cytoplasm', 'Cell membrane', 'Vacuole', 'Nucleus', 'Nucleolus', 'Chloroplasts', 'Mitochondria', 'Ribosomes'],
   'animal cell': ['Cytoplasm', 'Cell membrane', 'Endoplasmic reticulum', 'Nucleus', 'Nucleolus', 'Mitochondria', 'Golgi apparatus', 'Lysosome', 'Ribosomes'],
   'water cycle': ['Sun', 'Land', 'Collection', 'Evaporation', 'Condensation', 'Clouds', 'Precipitation', 'Runoff', 'Groundwater', 'Transpiration'],
-  'volcano': ['Crust', 'Cone', 'Layers of ash and lava', 'Magma chamber', 'Main vent', 'Side vent', 'Crater', 'Lava', 'Ash cloud'],
+  volcano: ['Crust', 'Cone', 'Layers of ash and lava', 'Magma chamber', 'Main vent', 'Side vent', 'Crater', 'Lava', 'Ash cloud'],
   'earth layers': ['Crust', 'Mantle', 'Outer core', 'Inner core'],
-  'atom': ['Electron shells', 'Nucleus', 'Neutrons', 'Protons', 'Electrons'],
-  'flower': ['Stem', 'Leaf', 'Petals', 'Sepals', 'Receptacle', 'Ovary', 'Ovules', 'Style', 'Stigma', 'Filament', 'Anther', 'Stamen', 'Pistil'],
-  'lungs': ['Lungs', 'Bronchioles', 'Alveoli', 'Bronchi', 'Trachea', 'Diaphragm', 'Air in', 'Air out'],
+  atom: ['Electron shells', 'Nucleus', 'Neutrons', 'Protons', 'Electrons'],
+  flower: ['Stem', 'Leaf', 'Petals', 'Sepals', 'Receptacle', 'Ovary', 'Ovules', 'Style', 'Stigma', 'Filament', 'Anther', 'Stamen', 'Pistil'],
+  lungs: ['Lungs', 'Bronchioles', 'Alveoli', 'Bronchi', 'Trachea', 'Diaphragm', 'Air in', 'Air out'],
   'digestive system': ['Mouth', 'Esophagus', 'Pancreas', 'Liver', 'Gallbladder', 'Stomach', 'Large intestine', 'Small intestine', 'Appendix', 'Rectum', 'Anus'],
-  'eye': ['Optic nerve', 'Sclera', 'Retina', 'Vitreous humour', 'Light', 'Cornea', 'Iris', 'Pupil', 'Lens', 'Ciliary muscle', 'Suspensory ligaments', 'Fovea', 'Blind spot'],
+  eye: ['Optic nerve', 'Sclera', 'Retina', 'Vitreous humour', 'Light', 'Cornea', 'Iris', 'Pupil', 'Lens', 'Ciliary muscle', 'Suspensory ligaments', 'Fovea', 'Blind spot'],
   'solar system': ['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Asteroid belt', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'],
-  'photosynthesis': ['Sun', 'Soil', 'Roots', 'Stem', 'Leaf', 'Sunlight', 'Water', 'Carbon dioxide', 'Oxygen', 'Glucose'],
-  'neuron': ['Dendrites', 'Cell body', 'Nucleus', 'Axon', 'Myelin sheath', 'Node of Ranvier', 'Axon terminals', 'Nerve impulse'],
-  'dna': ['Adenine', 'Thymine', 'Guanine', 'Cytosine', 'Sugar-phosphate backbone', 'Base pairs', 'Hydrogen bonds'],
-  'brain': ['Spinal cord', 'Brain stem', 'Cerebellum', 'Frontal lobe', 'Parietal lobe', 'Occipital lobe', 'Temporal lobe', 'Cerebral cortex'],
+  photosynthesis: ['Sun', 'Soil', 'Roots', 'Stem', 'Leaf', 'Sunlight', 'Water', 'Carbon dioxide', 'Oxygen', 'Glucose'],
+  neuron: ['Dendrites', 'Cell body', 'Nucleus', 'Axon', 'Myelin sheath', 'Node of Ranvier', 'Axon terminals', 'Nerve impulse'],
+  dna: ['Adenine', 'Thymine', 'Guanine', 'Cytosine', 'Sugar-phosphate backbone', 'Base pairs', 'Hydrogen bonds'],
+  brain: ['Spinal cord', 'Brain stem', 'Cerebellum', 'Frontal lobe', 'Parietal lobe', 'Occipital lobe', 'Temporal lobe', 'Cerebral cortex'],
   'moon phases': ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Third quarter', 'Waning crescent'],
-  'seasons': ['Orbit', 'Sun', 'Axis', 'June', 'September', 'December', 'March'],
-  'wave': ['Rest position', 'Crest', 'Trough', 'Wavelength', 'Amplitude'],
-  'circuit': ['Wires', 'Battery', 'Bulb', 'Light', 'Switch', 'Current'],
-  'atmosphere': ['Exosphere', 'Thermosphere', 'Mesosphere', 'Stratosphere', 'Ozone layer', 'Troposphere', 'Ground'],
+  seasons: ['Orbit', 'Sun', 'Axis', 'June', 'September', 'December', 'March'],
+  wave: ['Rest position', 'Crest', 'Trough', 'Wavelength', 'Amplitude'],
+  circuit: ['Wires', 'Battery', 'Bulb', 'Light', 'Switch', 'Current'],
+  atmosphere: ['Exosphere', 'Thermosphere', 'Mesosphere', 'Stratosphere', 'Ozone layer', 'Troposphere', 'Ground'],
+  'butterfly life cycle': ['Egg', 'Caterpillar', 'Chrysalis', 'Butterfly', 'Lays eggs'],
+  'frog life cycle': ['Frogspawn', 'Tadpole', 'Tadpole with legs', 'Froglet', 'Frog', 'Lays eggs'],
+  'food chain': ['Tertiary consumer', 'Secondary consumer', 'Primary consumer', 'Producer', 'Sun', 'Decomposers', 'Energy flow'],
+  tooth: ['Jawbone', 'Gum', 'Enamel', 'Dentin', 'Pulp', 'Nerves', 'Crown', 'Root', 'Root canal'],
+  ear: ['Sound waves', 'Outer ear', 'Ear canal', 'Eardrum', 'Ear bones', 'Semicircular canals', 'Cochlea', 'Auditory nerve', 'Eustachian tube'],
+  mitosis: ['Interphase', 'Prophase', 'Spindle fibers', 'Metaphase', 'Anaphase', 'Telophase', 'Chromosomes', 'Daughter cells'],
+  'states of matter': ['Gas', 'Particles', 'Liquid', 'Solid', 'Evaporation', 'Condensation', 'Melting', 'Freezing'],
+  'plate tectonics': ['Mantle', 'Convection currents', 'Oceanic plate', 'Continental plate', 'Mid-ocean ridge', 'Volcano', 'Trench', 'Subduction zone'],
+  bacterium: ['Pili', 'Flagellum', 'Capsule', 'Cell wall', 'Cytoplasm', 'Cell membrane', 'Nucleoid', 'Plasmid', 'Ribosomes'],
+  'bar magnet': ['Magnetic field', 'North pole', 'South pole', 'Compass'],
+  prism: ['White light', 'Prism', 'Refraction', 'Red', 'Violet', 'Spectrum'],
+  leaf: ['Cuticle', 'Upper epidermis', 'Palisade layer', 'Spongy layer', 'Air spaces', 'Vein', 'Xylem', 'Phloem', 'Lower epidermis', 'Guard cells', 'Stoma', 'Carbon dioxide', 'Oxygen'],
 };
 const PICS_LIST = Object.entries(BOARD_PICS).map(([k, parts]) => '  ' + k + ': ' + parts.join(', ')).join('\n');
 const COMMAND = new RegExp('^(?:' + BOARD_COMMANDS.join('|') + ')\\b', 'i');
@@ -109,6 +121,7 @@ Quick sketches, ONLY for simple things made of plain shapes that aren't in that 
 How to teach on it:
 - Make it look like a real teacher's board, never a wall of text. write is for math and short labels; every idea gets a picture or a diagram.
 - Science, the body, nature, geography, physics: if one of the real pictures fits, start it early and name a part or two in each step, in the order you explain them (that's how the picture builds up while you talk). The picture is the whole board: draw only diagram and part (and at most one box with a key equation, like the one for photosynthesis). No write, note, list, flow or cycle beside it; they push the picture off the screen, and your bubble already says it.
+- A follow-up about a picture you already drew ("why is the left side thicker?"): draw that picture again (diagram heart) and name only the parts you're talking about now, so they're the ones that light up.
 - No real picture fits and it's a living thing, a body part, a place or a real object? Don't sketch it (sketches of real things look wrong): teach it with flow, cycle, compare, list or timeline instead.
 - A process over several steps: draw the flow once and grow it. To add to it in a later step, draw a flow that starts from its last box with only the new boxes, like flow Thick honey > Beeswax cap (the app adds them onto the same flow).
 - Quick sketches: a few big plain shapes, each its own color. Name parts with pointer: the label in open space at the side (x 10–100 or 300–390), never on top of a shape, with the line ending inside the part.

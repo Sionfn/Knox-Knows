@@ -10,8 +10,9 @@
 //   l  extra lines drawn with it           o: 0  fill only, no outline
 //   t  [x, y] where its label points        s  'l' | 'r' | 't' | 'b': which side its label goes
 //   b: 1  always drawn with the picture    w: 1 | 3  thin or thick lines   a: 1  an arrow
+//   f  one line about it, shown when it's tapped (FACTS, at the end)
 // The board scales each picture into its middle and stacks the labels at the sides (wide: 1
-// puts them above and below instead). Paths use only absolute M L C Q Z.
+// puts them above and below instead; fit: [w, h] sets how big it's drawn). Paths use only absolute M L C Q Z.
 // api/_whiteboard.js lists the same names for the AI (tests/whiteboard.mjs keeps them matched).
 (function () {
   const P = {};
@@ -392,6 +393,529 @@
     { n: 'Troposphere', c: 'blue', b: 1, d: R(30, 230, 240, 60), l: 'M74 270C66 270 64 262 72 260C72 252 82 250 86 256C90 248 102 250 102 258C110 258 110 270 102 270ZM180 246L214 246M196 238L204 254M212 242L214 250', t: [270, 260], s: 'r' },
     { n: 'Ground', also: ['earths surface', 'surface', 'earth'], c: 'green', b: 1, d: R(30, 290, 240, 16), t: [270, 298], s: 'r' },
   ] };
+
+  // ── Added Dec 15 (user: more pictures; the next most-asked school science topics) ──
+
+  // A butterfly's life cycle: egg, caterpillar, chrysalis, butterfly, and round again.
+  P.butterfly = { name: 'Butterfly life cycle', also: ['life cycle of a butterfly', 'butterfly', 'butterflies', 'metamorphosis', 'complete metamorphosis', 'insect life cycle', 'butterfly lifecycle', 'life cycle of an insect'], wide: 1, parts: [
+    { n: 'Leaf', c: 'green', b: 1, d: 'M8 92C20 70 52 64 78 78C62 98 32 102 8 92Z', l: 'M12 90L72 79' },
+    { n: 'Egg', also: ['eggs', 'egg stage'], c: 'white', d: E(30, 82, 4.5, 6) + E(42, 79, 4.5, 6) + E(54, 82, 4.5, 6), t: [42, 79], s: 'b' },
+    { n: 'Caterpillar', also: ['larva', 'larvae', 'caterpillar stage', 'larval stage', 'caterpillars'], c: 'yellow',
+      d: each([[104, 86], [116, 82], [128, 80], [140, 80], [152, 82], [164, 86]], ([x, y]) => E(x, y, 7.5)) + E(176, 88, 8.5),
+      l: each([[104, 86], [116, 82], [128, 80], [140, 80], [152, 82], [164, 86]], ([x, y]) => 'M' + at(x, y - 6) + 'L' + at(x, y + 6) + 'M' + at(x, y + 8) + 'L' + at(x, y + 12)) + 'M178 80L182 71M174 80L171 71', t: [140, 80], s: 't' },
+    { n: 'Chrysalis', also: ['pupa', 'pupae', 'cocoon', 'pupal stage', 'chrysalides'], c: 'green', d: 'M247 42C258 52 262 76 256 96C252 108 242 108 238 96C232 76 236 52 247 42Z',
+      l: 'M218 38L278 34M247 36L247 42M238 70C244 73 250 73 256 70', t: [247, 84], s: 'b' },
+    { n: 'Butterfly', also: ['adult', 'adult butterfly', 'imago', 'adult stage'], c: 'orange',
+      d: 'M343 74C328 52 304 50 300 64C296 78 314 90 343 84Z M343 86C326 88 312 100 318 112C324 122 340 110 344 94Z M347 74C362 52 386 50 390 64C394 78 376 90 347 84Z M347 86C364 88 378 100 372 112C366 122 350 110 346 94Z' + E(345, 84, 3.5, 17),
+      l: 'M344 68C342 60 338 54 333 52M346 68C348 60 352 54 357 52M341 78L312 62M349 78L378 62', t: [320, 70], s: 't' },
+    { n: 'Growth', c: 'gray', b: 1, w: 1, l: arrow(76, 60, 96, 66, 6) + arrow(190, 72, 228, 62, 6) + arrow(266, 64, 298, 70, 6) },
+    { n: 'Lays eggs', also: ['lays its eggs', 'laying eggs', 'starts again'], c: 'gray', a: 1, w: 3, l: 'M345 120C330 150 70 150 46 104' + head(46, 104, -117.6, 8), t: [199, 140], s: 'b' },
+  ] };
+
+  // A frog's life cycle, in the pond: frogspawn, tadpole, tadpole with legs, froglet, frog.
+  P.frog = { name: 'Frog life cycle', also: ['life cycle of a frog', 'frog', 'frogs', 'amphibian life cycle', 'tadpole', 'tadpoles', 'frog lifecycle', 'life cycle of an amphibian'], wide: 1, parts: [
+    { n: 'Pond', also: ['water'], c: 'blue', o: 0, b: 1, d: R(0, 40, 400, 82, 12) },
+    { n: 'Frogspawn', also: ['frog spawn', 'spawn', 'frog eggs', 'eggs', 'egg'], c: 'white',
+      d: each([[24, 70], [38, 66], [52, 72], [30, 84], [44, 84], [58, 86], [36, 98], [50, 98]], ([x, y]) => E(x, y, 7)),
+      l: each([[24, 70], [38, 66], [52, 72], [30, 84], [44, 84], [58, 86], [36, 98], [50, 98]], ([x, y]) => E(x, y, 1.6)), t: [44, 84], s: 't' },
+    { n: 'Tadpole', also: ['tadpoles', 'larva'], c: 'brown', d: E(124, 80, 11, 9) + 'M114 77C106 71 98 73 90 77C84 80 78 79 72 76C76 84 84 87 90 85C98 83 106 87 114 84Z', l: E(129, 77, 1.4), t: [124, 82], s: 'b' },
+    { n: 'Tadpole with legs', also: ['back legs', 'legs grow'], c: 'brown', d: E(204, 80, 12, 10) + 'M193 77C185 71 177 73 169 77C163 80 157 79 151 76C155 84 163 87 169 85C177 83 185 87 193 84Z' + 'M198 88C195 96 189 99 182 99L180 102L191 102C197 101 202 96 204 90Z', l: E(210, 76, 1.4), t: [204, 78], s: 't' },
+    { n: 'Froglet', also: ['young frog', 'froglets'], c: 'green', d: 'M263 88C257 85 252 87 247 90C252 93 257 92 263 91Z' + 'M262 88C262 78 271 70 281 70C289 70 294 76 294 83C294 90 287 94 277 94C270 94 264 94 262 88Z' + E(288, 72, 3.5) + 'M267 89C260 93 262 99 270 99L282 99C278 96 274 94 272 91Z', l: E(289, 72, 1.1) + 'M286 90L287 98L291 98', t: [278, 84], s: 'b' },
+    { n: 'Frog', also: ['adult frog', 'adult', 'frogs'], c: 'green', d: 'M326 92C326 74 340 60 358 60C372 60 382 70 382 82C382 94 370 100 352 100C340 100 328 100 326 92Z' + E(372, 62, 5.5) + 'M332 90C320 95 320 107 335 107L360 107C353 102 346 99 342 94Z', l: E(373, 62, 1.6) + 'M369 95L371 107L378 107M382 83C375 86 367 86 362 83', t: [352, 82], s: 't' },
+    { n: 'Growth', c: 'gray', b: 1, w: 1, l: arrow(64, 54, 90, 58, 6) + arrow(136, 58, 162, 58, 6) + arrow(216, 58, 244, 58, 6) + arrow(294, 58, 322, 58, 6) },
+    { n: 'Lays eggs', also: ['lays its eggs', 'laying eggs', 'starts again'], c: 'gray', a: 1, w: 3, l: 'M352 104C336 150 72 150 46 106' + head(46, 106, -121.3, 8), t: [198, 140], s: 'b' },
+  ] };
+
+  // A food chain, bottom to top: the Sun's energy goes into grass, then a rabbit, a snake and a hawk.
+  const SNAKE = (() => { const f = x => 104 + 7 * Math.sin((x - 50) * Math.PI / 20), w = x => 2 + 7 * (x - 50) / 74, up = [], dn = [];
+    for (let x = 50; x <= 124; x += 2) { up.push([x, f(x) - w(x) / 2]); dn.unshift([x, f(x) + w(x) / 2]); }
+    return 'M' + [...up, ...dn].map(p => at(...p)).join('L') + 'Z'; })();
+  const blade = (x, h, lean) => 'M' + at(x - 3, 262) + 'C' + at(x - 3, 262 - h * 0.5) + ' ' + at(x + lean - 2, 262 - h * 0.8) + ' ' + at(x + lean, 262 - h) + 'C' + at(x + lean + 1, 262 - h * 0.7) + ' ' + at(x + 3, 262 - h * 0.4) + ' ' + at(x + 3, 262) + 'Z';
+  P.foodchain = { name: 'A food chain', also: ['food chain', 'food chains', 'food web', 'food webs', 'energy flow', 'producers and consumers', 'trophic levels', 'predator and prey'], parts: [
+    { n: 'Ground', c: 'brown', b: 1, l: 'M30 262L184 262' },
+    { n: 'Tertiary consumer', also: ['hawk', 'top predator', 'apex predator', 'tertiary consumers', 'eagle', 'bird of prey'], c: 'brown',
+      d: 'M86 26C74 12 56 8 40 12C52 22 68 32 86 38Z M94 26C106 12 124 8 140 12C128 22 112 32 94 38Z M86 42L90 56L94 42Z' + E(90, 30, 5, 14) + E(90, 14, 5.5) + 'M87.5 10L90 4L92.5 10Z', t: [64, 20], s: 'l' },
+    { n: 'Secondary consumer', also: ['snake', 'carnivore', 'secondary consumers', 'carnivores', 'predator'], c: 'orange', d: SNAKE + E(131, 98, 8, 5.5), l: E(134, 96, 1.2) + 'M139 98L145 96M139 98L145 101', t: [80, 104], s: 'l' },
+    { n: 'Primary consumer', also: ['rabbit', 'herbivore', 'primary consumers', 'herbivores', 'prey'], c: 'gray',
+      d: E(64, 172, 5.5) + E(84, 176, 20, 14) + E(104, 142, 3.8, 11, -8) + E(111, 143, 3.8, 11, 12) + E(106, 162, 10, 9) + E(76, 190, 9, 3.5) + E(100, 189, 5, 3), l: E(110, 160, 1.4), t: [84, 176], s: 'l' },
+    { n: 'Producer', also: ['grass', 'plants', 'producers', 'plant'], c: 'green', d: blade(70, 32, -6) + blade(78, 40, 3) + blade(86, 30, -3) + blade(94, 44, 5) + blade(102, 34, -2) + blade(110, 38, 6), t: [90, 246], s: 'l' },
+    { n: 'Sun', also: ['the sun', 'sunlight'], c: 'yellow', d: E(158, 212, 13), l: each([0, 45, 90, 135, 180, 225, 270, 315], a => 'M' + at(158 + 17 * Math.cos(rad(a)), 212 + 17 * Math.sin(rad(a))) + 'L' + at(158 + 23 * Math.cos(rad(a)), 212 + 23 * Math.sin(rad(a)))), t: [158, 212], s: 'r' },
+    { n: 'Decomposers', also: ['decomposer', 'fungi', 'mushrooms', 'bacteria', 'decomposition'], c: 'red', d: 'M140 252C140 240 162 240 162 252Z M162 256C162 248 176 248 176 256Z' + R(147, 252, 8, 10, 2) + R(166, 256, 6, 6, 2), t: [151, 248], s: 'r' },
+    { n: 'Energy flow', also: ['arrows', 'energy', 'flow of energy', 'energy transfer', 'eaten by'], c: 'orange', a: 1, w: 3,
+      l: arrow(90, 214, 90, 196, 7) + arrow(78, 158, 78, 118, 7) + arrow(90, 94, 90, 60, 7) + arrow(140, 222, 116, 236, 7), t: [78, 138], s: 'r' },
+  ] };
+
+  // A tooth (a molar), cut in half: enamel, dentin and pulp, in the gum and jawbone.
+  P.tooth = { name: 'A tooth', also: ['teeth', 'tooth structure', 'parts of a tooth', 'molar', 'inside a tooth', 'human tooth'], parts: [
+    { n: 'Jawbone', also: ['jaw', 'bone', 'jaw bone'], c: 'gray', d: R(20, 196, 260, 104, 6), l: dots([[44, 224], [60, 250], [40, 276], [236, 222], [256, 248], [244, 280], [150, 292]], 1.5), t: [44, 262], s: 'l' },
+    { n: 'Gum', also: ['gums', 'gum tissue', 'gingiva'], c: 'pink', d: 'M20 150C40 140 64 134 84 138C90 160 92 180 96 196L20 196Z M280 150C260 140 236 134 216 138C210 160 208 180 204 196L280 196Z', t: [250, 168], s: 'r' },
+    { n: 'Enamel', also: ['tooth enamel'], c: 'white', d: 'M80 140C70 110 64 72 76 52C86 36 104 36 114 48C124 38 140 34 150 42C160 34 176 38 186 48C196 36 214 36 224 52C236 72 230 110 220 140Z', t: [74, 96], s: 'l' },
+    { n: 'Dentin', also: ['dentine'], c: 'yellow', d: 'M92 140C84 112 80 80 88 64C96 52 108 52 116 62C126 54 140 50 150 56C160 50 174 54 184 62C192 52 204 52 212 64C220 80 216 112 208 140C206 180 204 220 196 262C192 278 178 280 172 264C166 236 162 206 158 186L142 186C138 206 134 236 128 264C122 280 108 278 104 262C96 220 94 180 92 140Z', t: [104, 170], s: 'l' },
+    { n: 'Pulp', also: ['pulp cavity', 'pulp chamber', 'dental pulp'], c: 'red', d: 'M118 104C126 94 140 92 150 98C160 92 174 94 182 104C186 124 182 146 176 162C178 196 184 230 186 262L182 263C174 232 166 200 164 172L136 172C134 200 126 232 118 263L114 262C116 230 122 196 124 162C118 146 114 124 118 104Z', t: [150, 130], s: 'r' },
+    { n: 'Nerves', also: ['nerve', 'blood vessels', 'nerves and blood vessels', 'blood supply'], c: 'blue', w: 1, l: 'M140 118C134 160 124 220 116 262L112 298M160 118C166 160 176 220 184 262L188 298', t: [188, 290], s: 'r' },
+    { n: 'Crown', also: ['the crown'], c: 'white', t: [226, 92], s: 'r' },
+    { n: 'Root', also: ['roots', 'the root'], c: 'yellow', t: [108, 236], s: 'l' },
+    { n: 'Root canal', also: ['root canals', 'canal'], c: 'red', t: [179, 230], s: 'r' },
+  ] };
+
+  // The ear, cut open: sound goes down the ear canal, shakes the eardrum and three tiny bones,
+  // and the cochlea turns it into nerve signals.
+  const SPIRAL = thru(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 4 * Math.PI, r = 22 - 1.55 * a; return [230 + r * Math.cos(a), 120 + r * Math.sin(a)]; }));
+  P.ear = { name: 'The ear', also: ['ear', 'ears', 'human ear', 'parts of the ear', 'how we hear', 'hearing', 'inside the ear', 'structure of the ear'], wide: 1, parts: [
+    { n: 'Sound waves', also: ['sound', 'sound wave', 'vibrations'], c: 'gray', a: 1, w: 3, l: 'M-14 92C-6 104 -6 120 -14 132M-26 84C-16 100 -16 124 -26 140M0 112L16 112' + head(16, 112, 0, 7), t: [-14, 112], s: 't' },
+    { n: 'Outer ear', also: ['pinna', 'auricle', 'ear flap'], c: 'pink', d: 'M70 40C50 30 26 40 22 66C18 92 24 122 30 146C36 168 48 186 62 188C72 190 76 180 72 168C68 154 72 140 82 128L82 100C68 94 58 82 60 68C62 56 72 52 82 56L84 44C80 42 76 41 70 40Z', l: 'M40 70C36 92 40 120 48 140', t: [32, 150], s: 'b' },
+    { n: 'Ear canal', also: ['auditory canal', 'canal'], c: 'orange', d: 'M82 100L140 98L140 122L82 128Z', t: [110, 112], s: 'b' },
+    { n: 'Middle ear space', c: 'gray', b: 1, w: 1, l: E(170, 110, 26, 24) },
+    { n: 'Eardrum', also: ['ear drum', 'tympanic membrane', 'tympanum'], c: 'gray', d: E(142, 110, 3.5, 16), t: [142, 120], s: 'b' },
+    { n: 'Ear bones', also: ['ossicles', 'hammer', 'anvil', 'stirrup', 'malleus', 'incus', 'stapes', 'middle ear bones', 'three tiny bones', 'bones'], c: 'yellow',
+      d: 'M144 98C148 92 156 90 160 94C162 98 158 104 154 106L146 112Z M160 94C166 88 176 90 176 98C176 104 172 108 168 108L164 118L160 116L162 106C158 102 158 98 160 94Z M164 116C168 110 178 110 182 112L190 106L194 122L184 118C178 122 170 122 164 116Z', t: [168, 98], s: 't' },
+    { n: 'Semicircular canals', also: ['semicircular canal', 'balance organ', 'balance'], c: 'green', w: 3, l: E(202, 72, 11, 15, -15) + E(222, 64, 15, 10) + E(218, 88, 10, 13, 35), t: [222, 54], s: 't' },
+    { n: 'Cochlea', also: ['the cochlea', 'inner ear', 'snail'], c: 'blue', d: 'M192 106L206 100L214 104L208 126L192 124Z' + E(230, 120, 28, 26), l: SPIRAL, t: [240, 132], s: 'b' },
+    { n: 'Auditory nerve', also: ['nerve', 'hearing nerve', 'cochlear nerve'], c: 'purple', d: 'M254 106C270 98 286 94 308 92L308 104C288 106 272 112 258 122Z', t: [290, 98], s: 't' },
+    { n: 'Eustachian tube', also: ['eustachian tubes', 'auditory tube'], c: 'pink', d: 'M174 132L184 128C192 154 206 178 226 196L218 204C198 184 182 160 174 132Z', t: [200, 166], s: 'b' },
+  ] };
+
+  // Mitosis, one cell becoming two, left to right.
+  const X = (x, y) => 'M' + at(x - 4, y - 5) + 'L' + at(x + 4, y + 5) + 'M' + at(x + 4, y - 5) + 'L' + at(x - 4, y + 5);
+  P.mitosis = { name: 'Mitosis', also: ['cell division', 'stages of mitosis', 'phases of mitosis', 'how cells divide', 'cell cycle', 'the cell cycle'], wide: 1, parts: [
+    { n: 'Cell membrane', also: ['cells', 'cell'], c: 'pink', b: 1, d: E(40, 70, 30) + E(120, 70, 30) + E(200, 70, 30) + E(280, 70, 30) + 'M360 48C350 40 330 46 328 70C330 94 350 100 360 92C370 100 390 94 392 70C390 46 370 40 360 48Z' },
+    { n: 'Interphase', also: ['interphase stage'], c: 'purple', d: E(40, 70, 14), l: 'M32 66C36 62 40 72 44 66M34 76C38 72 42 80 46 74', t: [40, 58], s: 't' },
+    { n: 'Prophase', c: 'purple', w: 3, l: X(110, 62) + X(128, 60) + X(114, 80) + X(131, 78), t: [128, 60], s: 't' },
+    { n: 'Spindle fibers', also: ['spindle', 'spindle fibres', 'spindle fiber'], c: 'gray', w: 1, l: 'M172 70L200 54M172 70L200 70M172 70L200 86M228 70L200 54M228 70L200 70M228 70L200 86M252 70L263 54M252 70L263 70M252 70L263 86M308 70L297 54M308 70L297 70M308 70L297 86', t: [186, 63], s: 'b' },
+    { n: 'Metaphase', c: 'purple', w: 3, l: X(200, 54) + X(200, 70) + X(200, 86), t: [200, 54], s: 't' },
+    { n: 'Anaphase', c: 'purple', w: 3, l: each([54, 70, 86], y => 'M' + at(273, y - 4) + 'L' + at(263, y) + 'L' + at(273, y + 4) + 'M' + at(287, y - 4) + 'L' + at(297, y) + 'L' + at(287, y + 4)), t: [297, 86], s: 'b' },
+    { n: 'Telophase', c: 'purple', d: E(346, 70, 9) + E(376, 70, 9), l: 'M342 68C345 65 347 72 350 68M372 68C375 65 377 72 380 68', t: [376, 70], s: 't' },
+    { n: 'Chromosomes', also: ['chromosome', 'chromatids', 'sister chromatids', 'chromatid'], c: 'purple', t: [114, 80], s: 'b' },
+    { n: 'Daughter cells', also: ['two new cells', 'new cells', 'cytokinesis', 'daughter cell'], c: 'pink', t: [346, 92], s: 'b' },
+  ] };
+
+  // Solid, liquid and gas: the same particles, packed differently, and how heat changes one into another.
+  P.states = { name: 'States of matter', also: ['states of matter', 'solids liquids and gases', 'solid liquid gas', 'particle model', 'changes of state', 'phases of matter', 'states of water'], parts: [
+    { n: 'Containers', c: 'gray', b: 1, w: 1, l: R(60, 10, 120, 80, 6) + R(60, 120, 120, 80, 6) + R(60, 230, 120, 80, 6) },
+    { n: 'Gas', also: ['gases', 'a gas', 'water vapor', 'steam'], c: 'orange', d: each([[78, 30], [130, 24], [164, 48], [100, 62], [148, 74], [74, 76]], ([x, y]) => E(x, y, 8)),
+      l: each([[78, 30, 1, 0.5], [130, 24, -1, 0.4], [164, 48, -0.6, -1], [100, 62, 1, -0.4], [148, 74, 1, 0.6], [74, 76, 0.5, -1]], ([x, y, u, v]) => { const k = Math.hypot(u, v); u /= k; v /= k; return 'M' + at(x - u * 12 - v * 3, y - v * 12 + u * 3) + 'L' + at(x - u * 18 - v * 3, y - v * 18 + u * 3) + 'M' + at(x - u * 12 + v * 3, y - v * 12 - u * 3) + 'L' + at(x - u * 18 + v * 3, y - v * 18 - u * 3); }), t: [60, 46], s: 'l' },
+    { n: 'Particles', also: ['particle', 'molecules', 'atoms', 'molecule'], c: 'orange', t: [130, 24], s: 'r' },
+    { n: 'Liquid', also: ['liquids', 'a liquid', 'water'], c: 'blue', d: each([[74, 186], [92, 188], [110, 186], [128, 189], [146, 186], [164, 188], [82, 170], [101, 169], [120, 171], [139, 168], [158, 171], [90, 153], [112, 152], [150, 154]], ([x, y]) => E(x, y, 8)), t: [60, 160], s: 'l' },
+    { n: 'Solid', also: ['solids', 'a solid', 'ice'], c: 'purple', d: each([0, 1, 2], r => each([84, 102, 120, 138, 156], x => E(x, 254 + r * 18, 8))), t: [60, 270], s: 'l' },
+    { n: 'Evaporation', also: ['evaporates', 'boiling', 'boils', 'evaporate'], c: 'red', a: 1, w: 3, l: arrow(90, 118, 90, 94, 7), t: [90, 106], s: 'l' },
+    { n: 'Condensation', also: ['condenses', 'condense'], c: 'blue', a: 1, w: 3, l: arrow(150, 94, 150, 118, 7), t: [150, 106], s: 'r' },
+    { n: 'Melting', also: ['melts', 'melt'], c: 'red', a: 1, w: 3, l: arrow(90, 228, 90, 204, 7), t: [90, 216], s: 'l' },
+    { n: 'Freezing', also: ['freezes', 'freeze', 'solidifying'], c: 'blue', a: 1, w: 3, l: arrow(150, 204, 150, 228, 7), t: [150, 216], s: 'r' },
+  ] };
+
+  // Plate tectonics: plates pulling apart at a ridge, and one sliding under another at a trench.
+  P.plates = { name: 'Plate tectonics', also: ['tectonic plates', 'plate boundaries', 'plate boundary', 'subduction', 'continental drift', 'how mountains form', 'plates', 'earths plates', 'convection currents'], wide: 1, parts: [
+    { n: 'Mantle', also: ['the mantle', 'magma', 'upper mantle'], c: 'orange', d: R(0, 118, 400, 82), t: [40, 186], s: 'b' },
+    { n: 'Ocean', also: ['sea', 'seawater'], c: 'blue', b: 1, d: 'M0 64L262 64C254 74 246 88 238 104C228 96 216 91 200 90L72 90L64 84L56 84L48 90L0 90Z' },
+    { n: 'Convection currents', also: ['convection current', 'convection', 'currents in the mantle'], c: 'red', w: 1, l: E(130, 160, 60, 24) + head(130, 136, 0, 7) + head(130, 184, 180, 7) + E(352, 170, 38, 16) + head(352, 154, 180, 7) + head(352, 186, 0, 7), t: [190, 162], s: 'b' },
+    { n: 'Oceanic plate', also: ['ocean plate', 'oceanic crust', 'ocean floor', 'sea floor', 'seafloor'], c: 'gray', d: 'M0 90L48 90L56 84L64 84L72 90L200 90C216 91 228 96 238 104C258 120 280 140 304 172L292 182C270 152 248 132 228 120C216 112 206 108 196 108L0 108Z', t: [110, 104], s: 'b' },
+    { n: 'Continental plate', also: ['continental crust', 'continent', 'land', 'continents'], c: 'green', d: 'M238 104C246 88 254 74 262 64C280 58 296 48 310 46C326 44 340 56 360 56C376 54 388 58 400 58L400 132L320 132C300 128 270 116 246 108Z', t: [360, 60], s: 't' },
+    { n: 'Plate movement', c: 'black', b: 1, a: 1, w: 3, l: arrow(110, 99, 150, 99, 6) + arrow(42, 99, 14, 99, 6) + arrow(380, 76, 344, 76, 6) },
+    { n: 'Mid-ocean ridge', also: ['ridge', 'mid ocean ridge', 'divergent boundary', 'spreading ridge', 'seafloor spreading'], c: 'red', w: 3, l: 'M60 150C60 130 60 114 60 86', t: [60, 86], s: 't' },
+    { n: 'Volcano', also: ['volcanoes', 'volcanic mountains', 'mountains'], c: 'red', d: 'M290 47L300 30L308 30L320 45Z', l: 'M292 160C296 120 300 80 304 32', t: [304, 30], s: 't' },
+    { n: 'Trench', also: ['ocean trench', 'deep sea trench', 'oceanic trench'], c: 'blue', t: [238, 98], s: 't' },
+    { n: 'Subduction zone', also: ['subduction', 'convergent boundary', 'subducting plate', 'plate sinks'], c: 'gray', t: [272, 146], s: 'b' },
+  ] };
+
+  // A bacterium: no nucleus, its DNA loose inside, a tail to swim with.
+  P.bacterium = { name: 'A bacterium', also: ['bacteria', 'bacterial cell', 'bacteria cell', 'prokaryotic cell', 'prokaryote', 'prokaryotes', 'bacterium cell', 'microbe'], wide: 1, parts: [
+    { n: 'Pili', also: ['pilus', 'hairs', 'fimbriae'], c: 'gray', w: 1, l: 'M80 40L76 28M120 40L120 27M160 40L164 28M200 40L206 29M80 160L76 172M120 160L120 173M160 160L164 172M200 160L206 171M34 76L22 70M34 124L22 130', t: [120, 33], s: 't' },
+    { n: 'Flagellum', also: ['flagella', 'tail'], c: 'gray', w: 3, l: sine(260, 395, 100, 9, 45), t: [339, 100], s: 't' },
+    { n: 'Capsule', also: ['slime layer', 'slime capsule'], c: 'green', d: R(20, 40, 240, 120, 60), t: [62, 52], s: 't' },
+    { n: 'Cell wall', also: ['wall'], c: 'orange', d: R(28, 48, 224, 104, 52), t: [200, 52], s: 't' },
+    { n: 'Cytoplasm', c: 'blue', o: 0, b: 1, d: R(36, 56, 208, 88, 44), t: [84, 128], s: 'b' },
+    { n: 'Cell membrane', also: ['membrane', 'plasma membrane'], c: 'yellow', w: 1, l: R(36, 56, 208, 88, 44), t: [236, 76], s: 't' },
+    { n: 'Nucleoid', also: ['dna', 'bacterial dna', 'chromosome', 'genetic material', 'loop of dna', 'circular dna'], c: 'purple', w: 1, l: thru([[110, 92], [126, 78], [146, 90], [160, 78], [178, 92], [168, 112], [150, 104], [134, 118], [116, 108], [110, 92]]), t: [168, 112], s: 'b' },
+    { n: 'Plasmid', also: ['plasmids'], c: 'red', w: 1, l: E(212, 116, 9, 6) + E(70, 94, 7, 5), t: [212, 122], s: 'b' },
+    { n: 'Ribosomes', also: ['ribosome'], c: 'brown', w: 1, d: dots([[92, 118], [102, 126], [182, 68], [194, 74], [222, 92], [58, 110], [150, 130], [164, 124]]), t: [150, 130], s: 'b' },
+  ] };
+
+  // A bar magnet and its magnetic field.
+  const FIELD = k => { // nested loops out of the north pole and into the south pole; they never cross
+    const y = 104 - 4 * k, top = 56 - 34 * k, o = 40 + 30 * k, half = (Y, T) => 'M' + at(140, Y) + 'C' + at(140 - o, Y) + ' ' + at(130 - o, T) + ' ' + at(200, T) + 'C' + at(270 + o, T) + ' ' + at(260 + o, Y) + ' ' + at(260, Y);
+    return half(y, top) + head(200, top, 0, 7) + half(220 - y, 220 - top) + head(200, 220 - top, 0, 7); };
+  P.magnet = { name: 'A bar magnet', also: ['magnet', 'magnets', 'bar magnet', 'magnetism', 'magnetic field', 'magnetic fields', 'magnetic field lines', 'field lines', 'how magnets work'], wide: 1, parts: [
+    { n: 'Magnetic field', also: ['field lines', 'magnetic field lines', 'field', 'field line', 'magnetic force'], c: 'gray', w: 1,
+      l: FIELD(0) + FIELD(1) + FIELD(2) + 'M140 110L70 110' + head(84, 110, 180, 7) + 'M330 110L260 110' + head(274, 110, 180, 7), t: [99, 61], s: 't' },
+    { n: 'North pole', also: ['north', 'n pole', 'north end'], c: 'red', d: R(140, 90, 60, 40, 3), l: 'M162 119L162 101L178 119L178 101', t: [160, 124], s: 'b' },
+    { n: 'South pole', also: ['south', 's pole', 'south end'], c: 'blue', d: R(200, 90, 60, 40, 3), l: 'M239 103C236 98 223 98 223 104C223 110 238 108 238 115C238 122 224 122 221 116', t: [240, 124], s: 'b' },
+    { n: 'Compass', also: ['compasses', 'compass needle', 'needle'], c: 'gray', d: E(200, -12, 10) + E(50, 110, 10), l: 'M190 -12L210 -12' + head(210, -12, 0, 6) + 'M60 110L40 110' + head(40, 110, 180, 6), t: [200, -12], s: 't' },
+  ] };
+
+  // White light through a prism, split into a spectrum.
+  const RAYS = [['Red', 'red'], ['Orange', 'orange'], ['Yellow', 'yellow'], ['Green', 'green'], ['Blue', 'blue'], ['Violet', 'purple']];
+  P.prism = { name: 'Light through a prism', also: ['prism', 'prisms', 'dispersion', 'spectrum', 'rainbow', 'colors of light', 'white light', 'visible spectrum', 'refraction of light', 'how rainbows form'], fit: [260, 200], parts: [
+    { n: 'Screen', c: 'white', b: 1, d: R(372, 72, 8, 108, 2) },
+    { n: 'White light', also: ['sunlight', 'light', 'beam of light', 'light ray'], c: 'gray', a: 1, w: 3, l: arrow(20, 128, 179, 112, 8), t: [96, 120], s: 'l' },
+    { n: 'Prism', also: ['glass prism', 'glass'], c: 'blue', d: 'M160 150L200 70L240 150Z', t: [184, 136], s: 'l' },
+    { n: 'Refraction', also: ['bends', 'bending', 'light bends', 'refracts', 'refracted'], c: 'white', o: 0, d: 'M179 112L215 100L227.5 125Z', t: [190, 112], s: 'l' },
+    ...RAYS.map(([n, c], i) => ({ n, also: n === 'Violet' ? ['purple', 'violet light'] : [n.toLowerCase() + ' light'], c, a: 1, w: 3, ...(i === 0 || i === 5 ? { t: [372, 80 + i * 17] , s: 'r' } : { b: 1 }),
+      l: 'M' + at(215 + i * 2.5, 100 + i * 5) + 'L' + at(372, 80 + i * 17) })),
+    { n: 'Spectrum', also: ['rainbow', 'colors', 'colours', 'visible spectrum', 'band of colors'], c: 'gray', t: [372, 122], s: 'r' },
+  ] };
+
+  // A leaf, cut across: the layers, and the tiny pores underneath.
+  const SPONGY = [[18, 98, 14, 10], [50, 96, 12, 9], [82, 100, 14, 10], [200, 98, 13, 9], [232, 100, 14, 10], [262, 96, 12, 9], [24, 128, 13, 10], [60, 132, 14, 9], [96, 124, 12, 10], [188, 132, 13, 10], [222, 126, 14, 10], [256, 132, 13, 9]];
+  P.leaf = { name: 'Inside a leaf', also: ['leaf', 'leaves', 'leaf structure', 'leaf cross section', 'cross section of a leaf', 'parts of a leaf', 'structure of a leaf', 'stomata'], fit: [196, 290], parts: [
+    { n: 'Cuticle', also: ['waxy cuticle', 'wax', 'waxy layer'], c: 'yellow', d: R(0, 0, 280, 6) + R(0, 166, 280, 4), t: [252, 3], s: 'r' },
+    { n: 'Upper epidermis', also: ['epidermis', 'top layer'], c: 'white', d: each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], i => R(i * 28, 6, 28, 20, 3)), t: [42, 16], s: 'l' },
+    { n: 'Palisade layer', also: ['palisade mesophyll', 'palisade cells', 'palisade', 'palisade cell'], c: 'green', d: each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], i => R(2 + i * 23, 28, 21, 56, 8)),
+      l: each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], i => E(12.5 + i * 23, 42, 3, 2.2) + E(12.5 + i * 23, 56, 3, 2.2) + E(12.5 + i * 23, 70, 3, 2.2)), t: [58, 56], s: 'l' },
+    { n: 'Spongy layer', also: ['spongy mesophyll', 'spongy cells', 'spongy', 'spongy cell'], c: 'green', d: each(SPONGY, ([x, y, rx, ry]) => E(x, y, rx, ry)), l: each(SPONGY, ([x, y]) => E(x - 3, y - 2, 2.4, 1.8)), t: [60, 132], s: 'l' },
+    { n: 'Air spaces', also: ['air space', 'air gaps'], c: 'blue', t: [36, 113], s: 'l' },
+    { n: 'Vein', also: ['vascular bundle', 'veins'], c: 'yellow', d: E(140, 118, 28, 25), t: [168, 118], s: 'r' },
+    { n: 'Xylem', also: ['xylem vessels', 'xylem tubes'], c: 'blue', d: E(128, 108, 6) + E(140, 104, 6) + E(152, 108, 6) + E(134, 118, 5) + E(146, 118, 5), t: [152, 108], s: 'r' },
+    { n: 'Phloem', also: ['phloem tubes', 'phloem vessels'], c: 'orange', d: E(130, 129, 4) + E(140, 132, 4) + E(150, 129, 4) + E(135, 139, 3) + E(145, 139, 3), t: [150, 129], s: 'r' },
+    { n: 'Lower epidermis', also: ['bottom layer'], c: 'white', d: each([0, 1, 2, 3, 4, 5, 6, 8, 9], i => R(i * 28, 146, 28, 20, 3)), t: [42, 156], s: 'l' },
+    { n: 'Guard cells', also: ['guard cell'], c: 'purple', d: E(203, 156, 7, 9) + E(217, 156, 7, 9), t: [218, 153], s: 'r' },
+    { n: 'Stoma', also: ['stomata', 'stomates', 'pore', 'pores', 'stomate'], c: 'purple', t: [210, 164], s: 'r' },
+    { n: 'Carbon dioxide', also: ['co2', 'carbon dioxide in'], c: 'gray', a: 1, w: 3, l: arrow(236, 198, 214, 172, 7), t: [228, 190], s: 'r' },
+    { n: 'Oxygen', also: ['o2', 'oxygen out', 'water vapor', 'water vapour'], c: 'blue', a: 1, w: 3, l: arrow(206, 172, 184, 198, 7), t: [192, 190], s: 'l' },
+  ] };
+
+  // One line about each labeled part, shown when you tap its label on a finished board.
+  const FACTS = {
+    heart: {
+      'Vena cava': 'The biggest veins: they bring used, low-oxygen blood from the body back to the heart.',
+      'Pulmonary veins': 'Bring fresh, oxygen-rich blood from the lungs into the left atrium.',
+      'Right atrium': 'Collects blood coming back from the body, then passes it down to the right ventricle.',
+      'Left atrium': 'Collects oxygen-rich blood from the lungs, then passes it down to the left ventricle.',
+      'Right ventricle': 'Pumps blood out to the lungs to pick up oxygen.',
+      'Left ventricle': 'Pumps blood to the whole body, so it has the thickest, strongest wall.',
+      'Septum': 'The wall down the middle that keeps low-oxygen and oxygen-rich blood apart.',
+      'Valves': 'Flaps that open one way only, so blood can’t flow backward. Their closing is the “lub-dub”.',
+      'Aorta': 'The biggest artery in the body: it carries blood from the left ventricle out to the body.',
+      'Pulmonary artery': 'Carries blood from the right ventricle to the lungs. The only artery with low-oxygen blood.',
+      'From the body': 'Blood that has given its oxygen to the body comes back to the right side of the heart.',
+      'To the lungs': 'The right side sends blood to the lungs to drop off carbon dioxide and pick up oxygen.',
+      'From the lungs': 'Blood full of fresh oxygen comes back from the lungs to the left side of the heart.',
+      'To the body': 'The left side pumps oxygen-rich blood out to every part of the body.',
+    },
+    plantcell: {
+      'Cell wall': 'A stiff layer of cellulose outside the membrane that gives the cell its box shape and support.',
+      'Cytoplasm': 'The jelly that fills the cell, where most of its chemical reactions happen.',
+      'Cell membrane': 'A thin layer that controls what goes in and out of the cell.',
+      'Vacuole': 'A big sac of watery cell sap that keeps the cell firm, so the plant doesn’t wilt.',
+      'Nucleus': 'Holds the cell’s DNA and controls what the cell does.',
+      'Nucleolus': 'A spot inside the nucleus that makes ribosomes.',
+      'Chloroplasts': 'Contain green chlorophyll and use light to make food (glucose) by photosynthesis.',
+      'Mitochondria': 'Release energy from glucose by respiration, to power the cell.',
+      'Ribosomes': 'Tiny parts that build proteins.',
+    },
+    animalcell: {
+      'Cytoplasm': 'The jelly that fills the cell, where most of its chemical reactions happen.',
+      'Cell membrane': 'A thin, flexible layer that controls what goes in and out. Animal cells have no wall.',
+      'Endoplasmic reticulum': 'Folded tubes that carry materials around the cell. Rough ER is covered in ribosomes.',
+      'Nucleus': 'Holds the cell’s DNA and controls what the cell does.',
+      'Nucleolus': 'A spot inside the nucleus that makes ribosomes.',
+      'Mitochondria': 'The “powerhouse”: they release energy from glucose by respiration.',
+      'Golgi apparatus': 'Packs proteins into little bubbles and sends them where they’re needed.',
+      'Lysosome': 'A sac of enzymes that breaks down waste and worn-out parts.',
+      'Ribosomes': 'Tiny parts that build proteins.',
+    },
+    watercycle: {
+      'Sun': 'Its heat powers the whole water cycle.',
+      'Land': 'Rain and snow that fall on land run off or soak into the ground.',
+      'Collection': 'Water gathers in oceans, lakes and rivers. The oceans hold about 97% of Earth’s water.',
+      'Evaporation': 'The Sun heats water so it turns into water vapor, an invisible gas, and rises.',
+      'Condensation': 'Rising vapor cools and turns back into tiny droplets, which make clouds.',
+      'Clouds': 'Billions of tiny water droplets or ice crystals floating in the air.',
+      'Precipitation': 'When droplets join and get heavy, they fall as rain, snow, sleet or hail.',
+      'Runoff': 'Water that flows over the ground into streams, rivers and the sea.',
+      'Groundwater': 'Water that soaks into the ground and slowly flows through soil and rock.',
+      'Transpiration': 'Plants give off water vapor from their leaves.',
+    },
+    volcano: {
+      'Crust': 'Earth’s solid outer layer of rock.',
+      'Cone': 'The mountain itself, built up from cooled lava and ash over many eruptions.',
+      'Layers of ash and lava': 'Each eruption adds a new layer, so the volcano grows taller over time.',
+      'Magma chamber': 'A huge pool of melted rock (magma) underground.',
+      'Main vent': 'The main pipe that magma rises up through.',
+      'Side vent': 'A smaller pipe where magma escapes out the side.',
+      'Crater': 'The bowl-shaped opening at the top.',
+      'Lava': 'Magma is called lava once it reaches the surface. It can be over 1,000 °C.',
+      'Ash cloud': 'Tiny bits of rock and glass blasted high into the air.',
+    },
+    earthlayers: {
+      'Crust': 'The thin rocky layer we live on, 5 to 70 km thick.',
+      'Mantle': 'The thickest layer: hot rock that flows very slowly, about 2,900 km thick.',
+      'Outer core': 'Liquid iron and nickel. Its swirling makes Earth’s magnetic field.',
+      'Inner core': 'A solid ball of iron and nickel, about as hot as the surface of the Sun.',
+    },
+    atom: {
+      'Electron shells': 'The energy levels electrons move in around the nucleus.',
+      'Nucleus': 'The tiny, heavy center of the atom, made of protons and neutrons.',
+      'Neutrons': 'Particles in the nucleus with no charge.',
+      'Protons': 'Positive particles in the nucleus. Their number tells you which element it is.',
+      'Electrons': 'Tiny negative particles moving around the nucleus.',
+    },
+    flower: {
+      'Stem': 'Holds the flower up and carries water and food through the plant.',
+      'Leaf': 'Makes food for the plant by photosynthesis.',
+      'Petals': 'Brightly colored to attract insects that carry pollen.',
+      'Sepals': 'Small green leaves that protected the flower when it was a bud.',
+      'Receptacle': 'The top of the stem, where the flower’s parts attach.',
+      'Ovary': 'Holds the ovules. After pollination it grows into the fruit.',
+      'Ovules': 'Become seeds after they are fertilized.',
+      'Style': 'The stalk that holds up the stigma.',
+      'Stigma': 'The sticky top that catches pollen.',
+      'Filament': 'The stalk that holds up the anther.',
+      'Anther': 'Makes pollen.',
+      'Stamen': 'The male part: an anther on a filament.',
+      'Pistil': 'The female part: the stigma, style and ovary (also called the carpel).',
+    },
+    lungs: {
+      'Lungs': 'Two spongy organs where oxygen goes into the blood and carbon dioxide comes out.',
+      'Bronchioles': 'Tiny branching tubes that carry air deep into the lungs.',
+      'Alveoli': 'Tiny air sacs where oxygen passes into the blood. There are about 480 million.',
+      'Bronchi': 'The two tubes that branch off the trachea, one into each lung.',
+      'Trachea': 'The windpipe: a tube with rings of cartilage that keep it open.',
+      'Diaphragm': 'A dome of muscle under the lungs. It moves down to pull air in.',
+      'Air in': 'Breathing in brings oxygen-rich air into the lungs.',
+      'Air out': 'Breathing out gets rid of carbon dioxide.',
+    },
+    digestion: {
+      'Mouth': 'Teeth chew food and saliva starts to break down starch.',
+      'Esophagus': 'A muscle tube that squeezes food down to the stomach.',
+      'Pancreas': 'Makes enzymes that digest food, plus insulin to control blood sugar.',
+      'Liver': 'Makes bile, which helps break down fats, and cleans the blood.',
+      'Gallbladder': 'Stores bile from the liver until it’s needed.',
+      'Stomach': 'Churns food with acid and enzymes that start digesting protein.',
+      'Large intestine': 'Takes water back out of what’s left, turning it into solid waste.',
+      'Small intestine': 'About 6 m long: most digestion happens here, and nutrients pass into the blood.',
+      'Appendix': 'A small pouch off the large intestine.',
+      'Rectum': 'Stores waste until it’s time to go to the bathroom.',
+      'Anus': 'Where waste leaves the body.',
+    },
+    eye: {
+      'Optic nerve': 'Carries signals from the retina to the brain.',
+      'Sclera': 'The tough white outer layer that protects the eye.',
+      'Retina': 'The layer at the back with light-sensing cells (rods and cones).',
+      'Vitreous humour': 'Clear jelly that fills the eye and keeps its round shape.',
+      'Light': 'Light from what you’re looking at enters the front of the eye.',
+      'Cornea': 'The clear front window. It does most of the bending of light.',
+      'Iris': 'The colored ring. Its muscles make the pupil bigger or smaller.',
+      'Pupil': 'The hole in the iris that lets light in.',
+      'Lens': 'Changes shape to focus light on the retina.',
+      'Ciliary muscle': 'Squeezes or relaxes to change the lens’s shape, for near or far things.',
+      'Suspensory ligaments': 'Fibers that hold the lens in place.',
+      'Fovea': 'A small spot packed with cones, where you see sharpest detail and color.',
+      'Blind spot': 'Where the optic nerve leaves the eye. There are no light-sensing cells here.',
+    },
+    solarsystem: {
+      'Sun': 'A star. It holds 99.8% of the solar system’s mass.',
+      'Mercury': 'The smallest planet and the closest to the Sun.',
+      'Venus': 'The hottest planet, because its thick atmosphere traps heat.',
+      'Earth': 'The only planet we know has life and liquid water on its surface.',
+      'Mars': 'The red planet: its dust is rich in iron oxide (rust).',
+      'Asteroid belt': 'Millions of rocky chunks orbiting between Mars and Jupiter.',
+      'Jupiter': 'The biggest planet, a gas giant. Its Great Red Spot is a giant storm.',
+      'Saturn': 'A gas giant famous for its rings of ice and rock.',
+      'Uranus': 'An ice giant that spins tipped on its side.',
+      'Neptune': 'The farthest planet, with the fastest winds in the solar system.',
+    },
+    photosynthesis: {
+      'Sun': 'Gives the light energy plants need.',
+      'Soil': 'Holds water and minerals for the roots.',
+      'Roots': 'Take in water and minerals from the soil.',
+      'Stem': 'Carries water up to the leaves and food around the plant.',
+      'Leaf': 'Where photosynthesis happens, in chloroplasts full of chlorophyll.',
+      'Sunlight': 'Chlorophyll absorbs light energy to power photosynthesis.',
+      'Water': 'Goes in through the roots: carbon dioxide + water → glucose + oxygen.',
+      'Carbon dioxide': 'A gas from the air that enters the leaf through tiny holes called stomata.',
+      'Oxygen': 'Given off into the air as a by-product.',
+      'Glucose': 'The sugar the plant makes, to use for energy and growth.',
+    },
+    neuron: {
+      'Dendrites': 'Short branches that pick up signals from other neurons.',
+      'Cell body': 'The main part of the neuron, with the nucleus.',
+      'Nucleus': 'Holds the neuron’s DNA and controls the cell.',
+      'Axon': 'A long fiber that carries the signal away from the cell body.',
+      'Myelin sheath': 'A fatty coat around the axon that makes signals travel faster.',
+      'Node of Ranvier': 'Gaps in the myelin where the signal jumps along.',
+      'Axon terminals': 'The ends, which pass the signal on to the next cell.',
+      'Nerve impulse': 'An electrical signal that can travel at up to 120 m/s.',
+    },
+    dna: {
+      'Adenine': 'One of the four bases (A). It always pairs with thymine.',
+      'Thymine': 'One of the four bases (T). It always pairs with adenine.',
+      'Guanine': 'One of the four bases (G). It always pairs with cytosine.',
+      'Cytosine': 'One of the four bases (C). It always pairs with guanine.',
+      'Sugar-phosphate backbone': 'The two sides of the ladder, made of sugar and phosphate.',
+      'Base pairs': 'The rungs of the ladder. Their order is the genetic code.',
+      'Hydrogen bonds': 'Weak bonds that hold each base pair together, so the strands can unzip.',
+    },
+    brain: {
+      'Spinal cord': 'Carries messages between the brain and the rest of the body.',
+      'Brain stem': 'Controls automatic things like breathing and heartbeat.',
+      'Cerebellum': 'Controls balance and coordination.',
+      'Frontal lobe': 'Thinking, planning, decisions, personality and movement.',
+      'Parietal lobe': 'Touch, temperature and pain, and knowing where your body is.',
+      'Occipital lobe': 'Vision: it makes sense of what your eyes see.',
+      'Temporal lobe': 'Hearing, language and memory.',
+      'Cerebral cortex': 'The wrinkly outer layer, where most thinking happens.',
+    },
+    moonphases: {
+      'New moon': 'The Moon is between Earth and the Sun, so its lit side faces away from us.',
+      'Waxing crescent': 'A thin sliver of light that grows each night.',
+      'First quarter': 'Half the Moon is lit, about a week after the new moon.',
+      'Waxing gibbous': 'More than half lit and still growing.',
+      'Full moon': 'Earth is between the Sun and Moon, so we see the whole lit side.',
+      'Waning gibbous': 'More than half lit, but shrinking.',
+      'Third quarter': 'The other half is lit, about three weeks in.',
+      'Waning crescent': 'A thin sliver before the next new moon. A full cycle takes about 29.5 days.',
+    },
+    seasons: {
+      'Orbit': 'Earth’s path around the Sun takes one year (365¼ days).',
+      'Sun': 'Seasons come from how directly its light hits each half of Earth, not from distance.',
+      'Axis': 'Earth is tilted 23.5° and always points the same way as it goes around the Sun.',
+      'June': 'The north tilts toward the Sun: summer in the north, winter in the south.',
+      'September': 'Neither half tilts toward the Sun: day and night are about equal (an equinox).',
+      'December': 'The north tilts away from the Sun: winter in the north, summer in the south.',
+      'March': 'Another equinox: day and night are about equal everywhere.',
+    },
+    wave: {
+      'Rest position': 'Where the wave would be with no energy passing through.',
+      'Crest': 'The highest point of a wave.',
+      'Trough': 'The lowest point of a wave.',
+      'Wavelength': 'The distance from one crest to the next (or one trough to the next).',
+      'Amplitude': 'The height from the rest position to a crest. Bigger means more energy.',
+    },
+    circuit: {
+      'Wires': 'Metal (usually copper) that lets current flow around the circuit.',
+      'Battery': 'Pushes the current around the circuit. Its voltage is how hard it pushes.',
+      'Bulb': 'Turns electrical energy into light (and some heat).',
+      'Light': 'The bulb only glows when the circuit is a complete loop.',
+      'Switch': 'Opens or closes the gap in the circuit to turn it off or on.',
+      'Current': 'The flow of charge around the circuit, measured in amps.',
+    },
+    atmosphere: {
+      'Exosphere': 'The outermost layer, fading into space. Many satellites orbit here.',
+      'Thermosphere': 'Very thin air that gets very hot. The space station orbits here, and auroras glow here.',
+      'Mesosphere': 'The coldest layer. Most meteors burn up here.',
+      'Stratosphere': 'Calm air above the weather, where big planes sometimes fly.',
+      'Ozone layer': 'Ozone in the stratosphere that blocks much of the Sun’s harmful UV light.',
+      'Troposphere': 'The lowest layer, where we live and where all the weather happens.',
+      'Ground': 'Earth’s surface, where the atmosphere starts.',
+    },
+    butterfly: {
+      'Egg': 'A butterfly lays tiny eggs on a leaf that the caterpillar will eat.',
+      'Caterpillar': 'The larva: it eats and grows fast, shedding its skin several times.',
+      'Chrysalis': 'The pupa: inside this case, the caterpillar’s body is rebuilt into a butterfly.',
+      'Butterfly': 'The adult drinks nectar and lays eggs. This big change is called metamorphosis.',
+      'Lays eggs': 'The adult lays eggs, and the cycle starts again.',
+    },
+    frog: {
+      'Frogspawn': 'Frogs lay hundreds of eggs in water, each wrapped in protective jelly.',
+      'Tadpole': 'Hatches from the egg and lives in water, breathing with gills.',
+      'Tadpole with legs': 'Back legs grow first, then front legs, while lungs start to form.',
+      'Froglet': 'A tiny frog with a shrinking tail. It can now leave the water.',
+      'Frog': 'The adult breathes with lungs and through its skin, and lives on land and in water.',
+      'Lays eggs': 'The adult frog lays eggs in water, and the cycle starts again.',
+    },
+    foodchain: {
+      'Tertiary consumer': 'A top predator that eats secondary consumers, like a hawk eating a snake.',
+      'Secondary consumer': 'A carnivore that eats primary consumers, like a snake eating a rabbit.',
+      'Primary consumer': 'A herbivore that eats producers, like a rabbit eating grass.',
+      'Producer': 'Plants make their own food from sunlight, so they’re called producers.',
+      'Sun': 'Almost every food chain starts with energy from the Sun.',
+      'Decomposers': 'Fungi and bacteria break down dead things and return nutrients to the soil.',
+      'Energy flow': 'Arrows show energy moving from food to eater. Only about 10% passes on at each step.',
+    },
+    tooth: {
+      'Jawbone': 'Holds the roots of the teeth firmly in place.',
+      'Gum': 'Soft tissue that covers the jawbone and seals around the tooth.',
+      'Enamel': 'The hardest substance in your body. It protects the tooth from wear and acid.',
+      'Dentin': 'The yellowish layer under the enamel: softer, and full of tiny tubes.',
+      'Pulp': 'The soft center, with the nerves and blood vessels that keep the tooth alive.',
+      'Nerves': 'Blood vessels feed the tooth, and nerves feel heat, cold and pain.',
+      'Crown': 'The part of the tooth you can see above the gum.',
+      'Root': 'The part hidden in the jawbone that anchors the tooth.',
+      'Root canal': 'The channel of pulp running down through each root.',
+    },
+    ear: {
+      'Sound waves': 'Vibrations traveling through the air.',
+      'Outer ear': 'The flap you can see. Its shape funnels sound into the ear canal.',
+      'Ear canal': 'A tube about 2.5 cm long that carries sound to the eardrum.',
+      'Eardrum': 'A thin skin that vibrates when sound waves hit it.',
+      'Ear bones': 'The hammer, anvil and stirrup pass vibrations inward. The stirrup is your smallest bone.',
+      'Semicircular canals': 'Three loops of liquid that sense head movement and help you balance.',
+      'Cochlea': 'A snail-shaped tube of liquid. Tiny hairs inside turn vibrations into nerve signals.',
+      'Auditory nerve': 'Carries signals from the cochlea to the brain.',
+      'Eustachian tube': 'Joins the middle ear to the throat and evens out air pressure (ears popping).',
+    },
+    mitosis: {
+      'Interphase': 'The cell grows and copies its DNA, getting ready to divide.',
+      'Prophase': 'The DNA coils up into chromosomes you can see, and the nucleus breaks down.',
+      'Spindle fibers': 'Thin fibers that line the chromosomes up and pull them apart.',
+      'Metaphase': 'The chromosomes line up across the middle of the cell.',
+      'Anaphase': 'Each chromosome is pulled apart, and the copies move to opposite ends.',
+      'Telophase': 'A new nucleus forms at each end, and the cell starts to pinch in two.',
+      'Chromosomes': 'Coiled-up DNA. Each X is two identical copies joined in the middle.',
+      'Daughter cells': 'Two new cells with the same DNA as the first one. The split is called cytokinesis.',
+    },
+    states: {
+      'Gas': 'Particles are far apart and move fast in every direction, so a gas fills any space.',
+      'Particles': 'Everything is made of tiny particles (atoms and molecules) that are always moving.',
+      'Liquid': 'Particles touch but slide past each other, so a liquid flows and takes its container’s shape.',
+      'Solid': 'Particles are packed in rows and only vibrate, so a solid keeps its shape.',
+      'Evaporation': 'Heated particles escape from the liquid as a gas. Boiling is fast evaporation.',
+      'Condensation': 'Cooling a gas brings its particles close together into a liquid.',
+      'Melting': 'Heat makes the particles vibrate free of their rows. Ice melts at 0 °C.',
+      'Freezing': 'Cooling a liquid slows its particles until they lock into place.',
+    },
+    plates: {
+      'Mantle': 'Hot rock below the plates that flows very slowly, carrying them along.',
+      'Convection currents': 'Hot rock rises, cools and sinks again, slowly dragging the plates along.',
+      'Oceanic plate': 'A thin, heavy plate under the ocean, made of dense rock (basalt).',
+      'Continental plate': 'A thicker but lighter plate that carries the continents.',
+      'Mid-ocean ridge': 'Where two plates pull apart and magma rises to make new ocean floor.',
+      'Volcano': 'Rock melted from the sinking plate rises and erupts, making volcanoes.',
+      'Trench': 'A deep valley where one plate dives under another. The deepest is about 11 km.',
+      'Subduction zone': 'Where the heavier oceanic plate sinks under the other plate and melts.',
+    },
+    bacterium: {
+      'Pili': 'Tiny hairs that help it stick to surfaces and to other bacteria.',
+      'Flagellum': 'A whip-like tail that spins to move the bacterium.',
+      'Capsule': 'A slimy outer layer that protects the bacterium and helps it stick to things.',
+      'Cell wall': 'A tough layer that gives the bacterium its shape.',
+      'Cytoplasm': 'The jelly inside, where the cell’s chemical reactions happen.',
+      'Cell membrane': 'Controls what goes in and out of the cell.',
+      'Nucleoid': 'Bacteria have no nucleus: their DNA is one loop, loose in the cytoplasm.',
+      'Plasmid': 'Small extra rings of DNA, which can carry genes like antibiotic resistance.',
+      'Ribosomes': 'Tiny parts that build proteins.',
+    },
+    magnet: {
+      'Magnetic field': 'The space around a magnet where it pushes or pulls. Closer lines mean a stronger field.',
+      'North pole': 'Field lines come out of the north pole. Opposite poles attract; like poles repel.',
+      'South pole': 'Field lines go back into the south pole.',
+      'Compass': 'Its needle is a tiny magnet that lines up with the field.',
+    },
+    prism: {
+      'White light': 'Sunlight looks white, but it’s really a mix of all the colors.',
+      'Prism': 'A block of glass. Each color bends a different amount going in and out.',
+      'Refraction': 'Light bends when it goes from air into glass, because it slows down.',
+      'Red': 'Red has the longest wavelength, so it bends the least.',
+      'Violet': 'Violet has the shortest wavelength, so it bends the most.',
+      'Spectrum': 'The band of colors: red, orange, yellow, green, blue, indigo and violet.',
+    },
+    leaf: {
+      'Cuticle': 'A waxy, waterproof coating that stops the leaf drying out.',
+      'Upper epidermis': 'A clear layer of cells that lets light through to the cells below.',
+      'Palisade layer': 'Tall cells packed with chloroplasts near the top, where most photosynthesis happens.',
+      'Spongy layer': 'Loosely packed cells with air spaces, so gases can move through the leaf.',
+      'Air spaces': 'Let carbon dioxide reach the cells, and oxygen and water vapor get out.',
+      'Vein': 'A bundle of tubes: xylem brings water in, phloem takes sugar away.',
+      'Xylem': 'Tubes that carry water and minerals up from the roots.',
+      'Phloem': 'Tubes that carry the sugar made in the leaf to the rest of the plant.',
+      'Lower epidermis': 'The bottom layer of cells, with tiny pores called stomata.',
+      'Guard cells': 'Two cells that open and close the stoma.',
+      'Stoma': 'A tiny pore that lets gases in and out. More than one are called stomata.',
+      'Carbon dioxide': 'Comes in through the stomata to be used in photosynthesis.',
+      'Oxygen': 'Made in photosynthesis, it goes out through the stomata, along with water vapor.',
+    },
+  };
+  for (const [key, m] of Object.entries(FACTS)) for (const pt of P[key]?.parts || []) if (m[pt.n]) pt.f = m[pt.n];
 
   globalThis.KnoxPics = P;
 })();
