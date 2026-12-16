@@ -365,7 +365,7 @@
   function frame(mode) {
     const all = [...new Set([GUEST_HI[mode], LAST[mode], ...FUN, ...TIPS[mode]])];
     return '<div class="kmem-hello-body"><div class="kmem-hello-label">' +
-      '<span class="kmem-avatar"><img src="/knox-logo-square.jpg" alt="" onerror="this.style.display=\'none\'"></span>Knox</div>' +
+      '<span class="kmem-avatar"><img src="/knox-logo-square.jpg?v=fox2" alt="" onerror="this.style.display=\'none\'"></span>Knox</div>' +
       '<div class="kmem-stage"><div class="kmem-hello-bubble kmem-sizer" aria-hidden="true">' +
         all.map(t => '<p class="kmem-hello-text">' + esc(t) + '</p>').join('') + '</div>' +
       '<div class="kmem-hello-bubble kmem-say typing">' + DOTS + '<p class="kmem-hello-text"></p></div></div></div>';

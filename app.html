@@ -87,11 +87,11 @@
   </script>
   <!-- No home-screen web app any more (Dec 2026): there's a real iPhone app, so Add to Home Screen just makes a bookmark. -->
   <!-- Standard favicons -->
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=4">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=5">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=5">
   <!-- The bookmark icon (iOS). Knox is not a Home Screen web app any more: no-webapp.js
        shows "open Knox in your browser" if it is opened from a Home Screen icon. -->
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -3076,7 +3076,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   <div id="appLoading" role="status" aria-live="polite">
     <div class="app-loading-flakes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="app-loading-content">
-      <img class="app-loading-logo" src="/knox-logo-square.jpg" alt="" aria-hidden="true">
+      <img class="app-loading-logo" src="/knox-logo-square.jpg?v=fox2" alt="" aria-hidden="true">
       <div class="app-loading-title">Knox Knows</div>
       <div class="app-loading-spinner" aria-hidden="true"></div>
       <p id="appLoadingStatus" class="app-loading-status">Getting your study space ready…</p>
@@ -3130,7 +3130,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       <!-- Logo + collapse toggle -->
       <div class="sidebar-top">
         <a href="/about" class="sidebar-logo-link sidebar-collapsible" title="About Knox Knows">
-          <img src="/knox-logo-square.jpg" alt="Knox" draggable="false" onerror="this.style.display='none'">
+          <img src="/knox-logo-square.jpg?v=fox2" alt="Knox" draggable="false" onerror="this.style.display='none'">
           <span class="sidebar-logo-text">Knox Knows</span>
         </a>
         <button class="sidebar-collapse-btn" onclick="toggleAppSidebar()" aria-label="Collapse sidebar" title="Collapse sidebar">
@@ -3182,7 +3182,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
         </a>
         <a class="sidebar-extension-card" tabindex="-1" aria-hidden="true" href="https://chromewebstore.google.com/detail/knox-knows-%E2%80%94-ai-homework/pjhciemclfgmgfapnecoageieniegfnp" target="_blank" rel="noopener noreferrer" aria-label="Get the Knox Knows Chrome extension from the Chrome Web Store">
-          <img src="/knox-logo-square.jpg" alt="" loading="lazy">
+          <img src="/knox-logo-square.jpg?v=fox2" alt="" loading="lazy">
           <span class="sidebar-extension-copy"><strong>Knox in your browser</strong><span>Get the Chrome extension</span></span>
           <span class="sidebar-extension-arrow" aria-hidden="true">↗</span>
         </a>
@@ -3323,7 +3323,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
       <a href="/about" class="app-logo-link" title="About Knox Knows">
-        <img src="/knox-logo-square.jpg" alt="Knox" class="app-logo-img" draggable="false" onerror="this.style.display='none'">
+        <img src="/knox-logo-square.jpg?v=fox2" alt="Knox" class="app-logo-img" draggable="false" onerror="this.style.display='none'">
         <span class="app-logo-text">Knox Knows</span>
       </a>
     </div>
@@ -3535,7 +3535,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
     <div class="drawer-panel">
       <div class="sidebar-top">
         <a href="/about" class="sidebar-logo-link" title="About Knox Knows">
-          <img src="/knox-logo-square.jpg" alt="Knox" draggable="false" onerror="this.style.display='none'">
+          <img src="/knox-logo-square.jpg?v=fox2" alt="Knox" draggable="false" onerror="this.style.display='none'">
           <span class="sidebar-logo-text">Knox Knows</span>
         </a>
         <button class="sidebar-collapse-btn drawer-close" onclick="closeMobileHistory()" aria-label="Close menu">
@@ -3594,7 +3594,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authHeaderTitle">
     <div class="auth-header">
       <button type="button" class="auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
-      <img src="/knox-logo-square.jpg" alt="Knox" draggable="false" onerror="this.style.display='none'">
+      <img src="/knox-logo-square.jpg?v=fox2" alt="Knox" draggable="false" onerror="this.style.display='none'">
       <h2 id="authHeaderTitle">Welcome to Knox</h2>
       <p id="authHeaderSubtitle">Sign in or create your free account</p>
     </div>
@@ -5800,7 +5800,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         window._fbPayloads[historyFbId] = { question: d.question || '', answer: historyBoard ? window.knoxWhiteboard?.text(d.answer || '') || d.answer || '' : historyLearn ? (window.knoxLearnClean?.(d.answer || '') ?? (d.answer || '')) : (window.knoxNoVideoLines?.(d.answer || '') ?? (d.answer || '')), mode: historyLearn ? 'learn' : 'ask' };
         knoxRow.innerHTML =
           '<div class="msg-knox">' +
-            '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
+            '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
             '<div class="msg-knox-content">' +
               '<div class="msg-knox-label">Knox</div>' +
               '<div class="msg-knox-bubble">' + window.renderAnswerHtml(d.answer || '', historyLearn ? 'learn' : historyBoard ? 'board' : 'answer') + '</div>' +
@@ -6000,7 +6000,7 @@ window.appCopyAnswer = function(fbId, btn) {
       const prev = document.activeElement;
       const wrap = document.createElement('div');
       wrap.className = 'fc-modal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'kclTitle');
-      wrap.innerHTML = '<div class="fc-modal-card"><img src="/knox-logo-square.jpg" alt=""><h2 id="kclTitle">Your link is ready</h2><input class="kcl-box" readonly aria-label="Share link"><div class="fc-modal-actions"><button type="button" class="fc-btn" data-r="0">Close</button><button type="button" class="fc-btn primary" data-r="1">Copy link</button></div></div>';
+      wrap.innerHTML = '<div class="fc-modal-card"><img src="/knox-logo-square.jpg?v=fox2" alt=""><h2 id="kclTitle">Your link is ready</h2><input class="kcl-box" readonly aria-label="Share link"><div class="fc-modal-actions"><button type="button" class="fc-btn" data-r="0">Close</button><button type="button" class="fc-btn primary" data-r="1">Copy link</button></div></div>';
       const box = wrap.querySelector('.kcl-box'); box.value = url;
       const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); } };
       const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); prev?.focus?.({ preventScroll: true }); resolve(v); };
@@ -6267,7 +6267,7 @@ window.appCopyAnswer = function(fbId, btn) {
     modal.innerHTML =
       '<div class="auth-card">' +
         '<div class="auth-header">' +
-          '<img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'">' +
+          '<img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'">' +
           '<h2>Welcome, <span id="welcomeName"></span>!</h2>' +
           '<p>Your Knox Knows account is ready.</p>' +
         '</div>' +
@@ -6386,7 +6386,7 @@ window.appCopyAnswer = function(fbId, btn) {
       try { sessionStorage.removeItem('knoxFamilyInvite'); } catch (e) {}
       code = null; busy = false;
       const modal = document.createElement('div'); modal.className = 'modal-backdrop';
-      modal.innerHTML = '<div class="auth-card"><div class="auth-header"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"><h2></h2></div><div class="auth-body"><p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;margin-bottom:18px;"></p><button class="auth-submit">Got it</button></div></div>';
+      modal.innerHTML = '<div class="auth-card"><div class="auth-header"><img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'"><h2></h2></div><div class="auth-body"><p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;margin-bottom:18px;"></p><button class="auth-submit">Got it</button></div></div>';
       modal.querySelector('h2').textContent = title; modal.querySelector('p').textContent = message;
       modal.querySelector('button').onclick = () => modal.remove();
       modal.onclick = e => { if (e.target === modal) modal.remove(); };
@@ -7977,7 +7977,7 @@ window.appHandleAsk = async function() {
   thinkRow.id        = thinkId;
   thinkRow.innerHTML =
     '<div class="msg-knox">' +
-      '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
+      '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
       '<div class="msg-knox-content">' +
         '<div class="msg-knox-label">Knox</div>' +
         '<div class="msg-knox-bubble">' + (requestBoard && window.knoxWhiteboard?.thinking() || '<div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>') + '</div>' +
@@ -8250,7 +8250,7 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
   row.className = 'msg-wrap';
   row.innerHTML =
     '<div class="msg-knox">' +
-      '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
+      '<div class="msg-knox-avatar"><img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'"></div>' +
       '<div class="msg-knox-content">' +
         '<div class="msg-knox-label">Knox' + (modelLabel ? '<span class="knox-model-reply"> · ' + modelLabel + '</span>' : '') + '</div>' +
         '<div class="msg-knox-bubble">' + html + '</div>' +
@@ -8987,7 +8987,7 @@ if (savedQuestion) {
     modal.className = 'modal-backdrop';
     modal.innerHTML =
       '<div class="auth-card">' +
-        '<div class="auth-header"><img src="/knox-logo-square.jpg" alt="Knox" onerror="this.style.display=\'none\'"><h2></h2></div>' +
+        '<div class="auth-header"><img src="/knox-logo-square.jpg?v=fox2" alt="Knox" onerror="this.style.display=\'none\'"><h2></h2></div>' +
         '<div class="auth-body"><p style="font-size:14px;font-weight:700;color:var(--text);line-height:1.6;margin-bottom:18px;"></p>' +
         '<button class="auth-submit">Got it</button></div>' +
       '</div>';

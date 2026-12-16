@@ -30,7 +30,7 @@
   const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
   const motionOK = () => !document.documentElement.classList.contains('knox-reduce-motion'); // Knox's own Reduce motion setting, not the computer's (like the rest of the app)
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
-  const FOX = '/knox-logo-square.jpg';
+  const FOX = '/knox-logo-square.jpg?v=fox2';
   const ki = name => (window.KI ? window.KI(name, { tint: false }) : '');
 
   // Knox's math drawings (card-draw.js, the same as flashcards) load when a board needs one.

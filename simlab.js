@@ -1130,7 +1130,7 @@
   const accentLast = t => { const w = esc(t).trim().split(/\s+/); return w.length > 1 ? `${w.slice(0, -1).join(' ')} <span class="accent">${w[w.length - 1]}</span>` : `<span class="accent">${w[0]}</span>`; };
   const pick = (attrs, flavor, icon, title, sub, extra = '', tags = '') => `<button type="button" class="sl-pick" data-flavor="${flavor}" ${attrs}><span class="sl-pick-circle" aria-hidden="true">${ki(icon, false)}</span><span class="sl-pick-text"><b>${title}</b><small>${sub}</small>${tags ? `<span class="sl-pick-tags">${tags}</span>` : ''}</span>${extra}</button>`;
   // Knox's own simulations wear this sticker in Community (student ones say "By a Knox student").
-  const KNOX_STICKER = '<span class="sl-knox"><img src="/knox-logo-square.jpg" alt="">Made by Knox</span>';
+  const KNOX_STICKER = '<span class="sl-knox"><img src="/knox-logo-square.jpg?v=fox2" alt="">Made by Knox</span>';
   const chipB = (label, attrs, on) => `<button type="button" class="fc-chip${on ? ' on' : ''}" ${attrs}>${label}</button>`;
   const searchBox = (id, label, ph, val) => `<div class="fc-search-wrap sl-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="sl-input" id="${id}" type="search" aria-label="${label}" placeholder="${ph}" value="${esc(val)}"></div>`;
   const empty = (title, text, btn = '') => `<div class="fc-empty"><h2>${title}</h2><p class="fc-sub">${text}</p>${btn ? `<div class="fc-toolbar" style="margin-top:14px">${btn}</div>` : ''}</div>`;
@@ -1140,7 +1140,7 @@
     return new Promise(resolve => {
       const prev = document.activeElement, wrap = document.createElement('div');
       wrap.className = 'fc-modal sl-modal'; wrap.dataset.way = host?.closest('#simsPanel')?.dataset.way || ''; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'slModalTitle');
-      wrap.innerHTML = `<div class="fc-modal-card"><img src="/knox-logo-square.jpg" alt=""><h2 id="slModalTitle">${esc(title)}</h2>${body ? `<p>${esc(body)}</p>` : ''}
+      wrap.innerHTML = `<div class="fc-modal-card"><img src="/knox-logo-square.jpg?v=fox2" alt=""><h2 id="slModalTitle">${esc(title)}</h2>${body ? `<p>${esc(body)}</p>` : ''}
         ${input != null ? `<input class="sl-input sl-modal-input" type="text" maxlength="40" value="${esc(input)}" aria-label="Name">` : ''}
         <div class="fc-modal-actions"><button type="button" class="fc-btn" data-r="0">${esc(cancel)}</button><button type="button" class="fc-btn ${danger ? 'danger-solid' : 'primary'}" data-r="1">${esc(ok)}</button></div></div>`;
       const field = wrap.querySelector('.sl-modal-input');
@@ -1162,7 +1162,7 @@
     if (!['home', 'build', 'community'].includes(tab)) tab = tab === 'play' ? 'community' : 'home';
     let html;
     if (tab === 'build' && buildBusy) {
-      html = `<div class="fc-wrap center sl-wrap"><div class="fc-loading"><img src="/knox-logo-square.jpg" alt=""><h2>Knox is building your simulation…</h2><p class="fc-sub">This usually takes 5–20 seconds.</p><div class="fc-dots"><span></span><span></span><span></span></div><div class="fc-toolbar" style="margin-top:18px">${B('Cancel', 'data-build-cancel', 'ghost small')}</div></div></div>`;
+      html = `<div class="fc-wrap center sl-wrap"><div class="fc-loading"><img src="/knox-logo-square.jpg?v=fox2" alt=""><h2>Knox is building your simulation…</h2><p class="fc-sub">This usually takes 5–20 seconds.</p><div class="fc-dots"><span></span><span></span><span></span></div><div class="fc-toolbar" style="margin-top:18px">${B('Cancel', 'data-build-cancel', 'ghost small')}</div></div></div>`;
     } else if (tab === 'build') {
       html = `<div class="fc-wrap sl-wrap">${head(`${ki('spark', false)} Knox builds it`, `Tell Knox what you want to <span class="accent">see.</span>`, 'Knox picks the right simulation and fills in your numbers. You can change everything after.')}
         ${topbar(backBtn)}
@@ -1223,7 +1223,7 @@
         ${saved.length ? `<section class="sl-cm-sec sl-mine"><div class="sl-sec-head"><h2>My sims</h2><span class="fc-pill">${saved.length}</span></div>
             <div class="sl-picks">${saved.map((x, i) => `<div class="sl-card-wrap">${pick(`data-saved="${i}"`, flavorOf(x.type), iconOf(x.type), esc(x.title), `${esc(kindOf(x.type))} · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)}
               <span class="sl-menu-wrap sl-dots-wrap"><button type="button" class="sl-dots" data-menu="saved" data-i="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(x.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></span></div>`).join('')}</div></section>`
-          : `<div class="fc-empty fc-empty-start sl-start"><img src="/knox-logo-square.jpg" alt=""><div><h2>Your next “Whoa!” starts here.</h2><p class="fc-sub">Pick a way to make your first simulation above, or tap Surprise me to see one in action.</p></div></div>`}
+          : `<div class="fc-empty fc-empty-start sl-start"><img src="/knox-logo-square.jpg?v=fox2" alt=""><div><h2>Your next “Whoa!” starts here.</h2><p class="fc-sub">Pick a way to make your first simulation above, or tap Surprise me to see one in action.</p></div></div>`}
         <p class="fc-note">Sims stay in this browser. Copy a link or publish one to Community to keep it somewhere else too.</p>
         </div>`;
     }

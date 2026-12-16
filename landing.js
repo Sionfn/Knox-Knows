@@ -495,7 +495,7 @@
     // The real iPhone widget (the orange Streak widget), with the same galaxy flame as the
     // Home screen in the phone beside it (18 days).
     var galaxy = document.querySelector('.kl-flamecard .galaxy-flame');
-    widget.innerHTML = '<span class="kw-brand"><img src="/knox-logo-square.jpg" alt="">Knox Knows</span>' +
+    widget.innerHTML = '<span class="kw-brand"><img src="/knox-logo-square.jpg?v=fox2" alt="">Knox Knows</span>' +
       '<span class="kw-row"><span class="kw-tile"><span class="kl-emoji-flame kl-widget-flame" aria-hidden="true"></span></span><span class="kw-count"><b>18</b><small>day streak</small></span></span>' +
       '<span class="kw-note">Done today ✓</span>';
     if (galaxy) $('.kl-widget-flame', widget).appendChild(galaxy.cloneNode(true)); else $('.kl-widget-flame', widget).textContent = '🔥';

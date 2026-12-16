@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Knox Support Desk</title>
-<link rel="icon" href="/knox-logo-square.jpg">
+<link rel="icon" href="/knox-logo-square.jpg?v=fox2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <!-- Knox Support Desk: where the Knox team answers students who wrote to
@@ -194,7 +194,7 @@
 
 <div id="gate">
   <div class="gate-card">
-    <img src="/knox-logo-square.jpg" alt="">
+    <img src="/knox-logo-square.jpg?v=fox2" alt="">
     <h1>Knox Support Desk</h1>
     <p id="gateText">For the Knox support team. Sign in with the account Sion added to the team.</p>
     <div id="gateForms">
@@ -213,7 +213,7 @@
 
 <div id="desk" hidden>
   <header class="top">
-    <img src="/knox-logo-square.jpg" alt="">
+    <img src="/knox-logo-square.jpg?v=fox2" alt="">
     <h1>Support Desk <span>Knox Knows</span></h1>
     <span class="sp"></span>
     <span class="who" id="whoAmI"></span>
@@ -636,7 +636,7 @@
       const fresh = S.chats.filter(c => c.status === 'waiting' && !S.seenWaiting.has(c.id + ':' + c.updatedAt));
       if (fresh.length) {
         beep();
-        try { const c = fresh[0]; const n = new Notification(c.kind === 'refund' ? 'Refund request' : 'New message', { body: `${c.name || c.email || 'A student'}: ${c.last?.text || ''}`, icon: '/knox-logo-square.jpg' }); n.onclick = () => { window.focus(); openChat(c.id); }; } catch {}
+        try { const c = fresh[0]; const n = new Notification(c.kind === 'refund' ? 'Refund request' : 'New message', { body: `${c.name || c.email || 'A student'}: ${c.last?.text || ''}`, icon: '/knox-logo-square.jpg?v=fox2' }); n.onclick = () => { window.focus(); openChat(c.id); }; } catch {}
       }
     }
     S.seenWaiting = waiting;

@@ -132,8 +132,8 @@
   }
   function html() {
     // Until the calendar arrives: the same boxed loading card as the app.
-    if (loading && !state) return '<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>' + (active() ? 'Flame Fest' : 'Your flame') + '</b><span class="ff-loading-spinner" aria-hidden="true"></span><span>Lighting your calendar…</span></div>';
-    if (error && !state) return `<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>${active() ? 'Flame Fest' : 'Your flame'}</b><span>${esc(error)}</span><button type="button" class="ff-claim" data-retry>Try again</button></div>`;
+    if (loading && !state) return '<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg?v=fox2" alt=""><b>' + (active() ? 'Flame Fest' : 'Your flame') + '</b><span class="ff-loading-spinner" aria-hidden="true"></span><span>Lighting your calendar…</span></div>';
+    if (error && !state) return `<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg?v=fox2" alt=""><b>${active() ? 'Flame Fest' : 'Your flame'}</b><span>${esc(error)}</span><button type="button" class="ff-claim" data-retry>Try again</button></div>`;
     const t = today(), lit = state.days.length;
     const before = t < START, after = t > END;
     const daysLeft = Math.round((Date.parse(START) - Date.parse(t)) / 86400000);

@@ -6,7 +6,7 @@
   if (!links.length) {
     const link = document.createElement('link');
     link.rel = 'icon';
-    link.href = '/favicon-32.png?v=4';
+    link.href = '/favicon-32.png?v=5';
     link.type = 'image/png';
     document.head.appendChild(link);
     links.push(link);

@@ -35,7 +35,7 @@
     el.id = 'knoxNoWebapp';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-labelledby', 'nwTitle');
-    el.innerHTML = '<div class="nw-card"><img src="/knox-logo-square.jpg" alt="">' +
+    el.innerHTML = '<div class="nw-card"><img src="/knox-logo-square.jpg?v=fox2" alt="">' +
       '<h1 id="nwTitle">Knox lives in your <span>browser</span> now</h1>' +
       '<p>The Home Screen version of Knox Knows has been retired. Open Knox in Safari or Chrome to keep studying &mdash; your chats, decks and streak are all there.</p>' +
       '<a class="nw-btn" href="https://www.knoxknowsapp.com/app" target="_blank" rel="noopener">Open Knox Knows</a>' +
