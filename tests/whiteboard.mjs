@@ -155,7 +155,8 @@ test('whiteboard.js: the reply becomes a board drawn in order, with pictures, ma
   // The player bar: a segment per step, Auto, and the controls. No speed, no caption, no voice.
   assert.equal((html.match(/class="wbd-seg"/g) || []).length, 5);
   for (const a of ['play', 'auto', 'skip', 'lasso', 'full', 'pdf', 'follow']) assert.match(html, new RegExp('data-a="' + a + '"'), a);
-  assert.ok(!/data-a="(voice|speed)"|wbd-cap|wbd-st\b|wbd-said/.test(html), 'no voice, speed, caption or "What Knox said" list (that\'s only in the PDF)');
+  assert.ok(!/data-a="voice"|wbd-cap|wbd-st\b|wbd-said/.test(html), 'no voice, caption or "What Knox said" list (that\'s only in the PDF)');
+  assert.match(html, /data-a="speed"/, 'speed is back (user, Dec 15: "1x 1.5x 2x")');
   // The quick check and what to ask next.
   assert.match(html, /<div class="wbx-check" data-correct="0">/);
   assert.match(html, /<button type="button" data-ch="2"><span class="wbx-ch-l">C<\/span>&lt;i&gt;13&lt;\/i&gt;<\/button>/);
@@ -487,7 +488,7 @@ test('the page: Whiteboard is under More, asks with board: true, saves its own c
   // No voice (user, Dec 14: the browser's voice sounds like AI, and Knox doesn't have one yet),
   // and no caption under the board: Knox talks in his speech bubble, waits for Next (or Auto), and
   // stops once a board to ask what comes next.
-  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|knoxBoardVoice|SPEEDS|knoxBoardSpeed/.test(wb));
+  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|knoxBoardVoice/.test(wb));
   const reminder = src('api/ask.js').match(/const BOARD_REMINDER = [^\n]+/)[0];
   assert.ok(!/out loud|spoken|caption/i.test(BOARD_INSTRUCTION + reminder));
   assert.match(BOARD_INSTRUCTION, /shows each step's "say" in your speech bubble while you draw that step/);
@@ -525,4 +526,17 @@ test('a picture stays above Knox\'s bubble: followed as one thing, and again whe
   assert.match(js, /new ResizeObserver\(\(\) => \{ if \(fig\.classList\.contains\('wbd-on'\) && P\.seen\) follow\(P, P\.seen\); \}\)\.observe\(dock\)/);
   assert.match(js, /if \(P\.seen\) follow\(P, P\.seen\); \/\/ what he asks about stays in view/);
   assert.match(js, /P\.follow = true; P\.seen = null;/);
+});
+
+// User, Dec 15: "prob have a faster option like 1x 1.5x 2x etc".
+test('Whiteboard speed: one button cycles 1×, 1.5×, 2×, kept on the device, and speeds up the drawing', () => {
+  const js = readFileSync(new URL('../whiteboard.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../whiteboard.css', import.meta.url), 'utf8');
+  assert.match(js, /const SPEEDS = \[1, 1\.5, 2\];/);
+  assert.match(js, /let speed = SPEEDS\.includes\(\+store\('knoxBoardSpeed'\)\) \? \+store\('knoxBoardSpeed'\) : 1;/);
+  assert.match(js, /<\/i>Auto<\/button>' \+ speedBtn\(\) \+/);
+  assert.match(js, /const dt = \(P\.last \? Math\.min\(80, now - P\.last\) : 16\) \* speed;/);
+  assert.match(js, /3000 \/ speed\);/, "Auto's wait on Think first goes faster too");
+  assert.match(js, /speed = SPEEDS\[\(SPEEDS\.indexOf\(speed\) \+ 1\) % SPEEDS\.length\];\n\s+store\('knoxBoardSpeed', String\(speed\)\);/);
+  assert.match(css, /\.wbd-speed \{ width:auto; min-width:40px;/);
 });

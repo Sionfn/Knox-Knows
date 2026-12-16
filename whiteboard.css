@@ -275,6 +275,10 @@ html[data-theme="dark"] .wbd-lassoing .wbd-surface::after { background:rgba(255,
 .wbd-auto[aria-pressed="true"] i { background:var(--red); }
 .wbd-auto[aria-pressed="true"] i::after { transform:translateX(10px); }
 html[data-theme="dark"] .wbd-auto[aria-pressed="true"] { color:#FF8A8A; }
+/* Speed: 1×, 1.5×, 2× (one button, tap for the next). Red like Auto while it's faster than normal. */
+.wbd-speed { width:auto; min-width:40px; padding:0 8px; font-size:13px; font-weight:900; font-variant-numeric:tabular-nums; }
+.wbd-speed[aria-pressed="true"] { color:#C62828; border-color:var(--red); }
+html[data-theme="dark"] .wbd-speed[aria-pressed="true"] { color:#FF8A8A; }
 .wbd-prog { flex:1; min-width:60px; display:flex; gap:4px; }
 .wbd-seg { flex:1; height:22px; padding:0; display:flex; align-items:center; border:0; background:transparent; cursor:pointer; }
 .wbd-seg i { position:relative; display:block; width:100%; height:7px; border-radius:999px; overflow:hidden; background:var(--border); }

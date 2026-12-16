@@ -585,6 +585,11 @@
   };
   // Auto: Knox keeps going on his own instead of waiting for Next (remembered on this device).
   const autoOn = () => store('knoxBoardAuto') === '1';
+  // Speed (user, Dec 15: "a faster option like 1x 1.5x 2x"): one button, tap for the next speed.
+  // Kept on this device. The drawing, Knox's lines and Auto's waits all go that much faster.
+  const SPEEDS = [1, 1.5, 2];
+  let speed = SPEEDS.includes(+store('knoxBoardSpeed')) ? +store('knoxBoardSpeed') : 1;
+  const speedBtn = () => '<button type="button" class="wbd-b wbd-speed" data-a="speed" aria-pressed="' + (speed !== 1) + '" aria-label="Speed ' + speed + 'x" title="Speed: tap to go faster or back to normal">' + speed + '×</button>';
 
   // "Think first": one page of Knox's bubble, just before the step that shows the answer.
   function thinkHtml(c) {
@@ -630,7 +635,7 @@
         '<div class="wbd-surface">' + body + '<span class="wbd-pen" aria-hidden="true">' + I.pen + '</span></div>' +
         '<div class="wbd-dock">' + talk + '<div class="wbd-bar"><div class="wbd-row">' + btn('play', 'Play it again', I.replay) +
           '<div class="wbd-prog">' + b.steps.map((st, i) => '<button type="button" class="wbd-seg" data-step="' + i + '" aria-label="Step ' + (i + 1) + ' of ' + N + '" title="Step ' + (i + 1) + (st.say ? ': ' + esc(cut(st.say, 90)) : '') + '"><i></i></button>').join('') + '</div>' +
-          '<button type="button" class="wbd-b wbd-auto" data-a="auto" aria-pressed="' + autoOn() + '" title="Auto: Knox keeps going without waiting for Next"><i></i>Auto</button>' +
+          '<button type="button" class="wbd-b wbd-auto" data-a="auto" aria-pressed="' + autoOn() + '" title="Auto: Knox keeps going without waiting for Next"><i></i>Auto</button>' + speedBtn() +
           btn('skip', 'Show the whole board', I.skip) +
           btn('lasso', 'Circle a part to ask about it', I.lasso, ' aria-pressed="false"') +
           btn('full', 'Full screen', I.full) + btn('pdf', 'Save as PDF', I.pdf) +
@@ -885,7 +890,7 @@
     P.raf = 0;
     if (!P.playing) return;
     if (!P.fig.isConnected) { finish(P); return; }
-    const dt = P.last ? Math.min(80, now - P.last) : 16; P.last = now;
+    const dt = (P.last ? Math.min(80, now - P.last) : 16) * speed; P.last = now;
     const to = Math.min(P.total, P.time + dt), stop = stopAt(P, P.time, to);
     P.time = stop ? stop.t : to;
     render_(P);
@@ -978,7 +983,7 @@
     if (P.hold !== 'think') return;
     if (!btn) { release(P); return; }
     talk(P); setPlayButton(P); // Next lights up once you've read why
-    if (P.auto) setTimeout(() => { if (P.hold === 'think') release(P); }, 3000);
+    if (P.auto) setTimeout(() => { if (P.hold === 'think') release(P); }, 3000 / speed);
   }
 
   // A new reply: Knox draws it (old boards and reduced motion show it finished).
@@ -1134,6 +1139,11 @@
       store('knoxBoardAuto', on ? '1' : '0');
       document.querySelectorAll('.wbd-auto').forEach(x => x.setAttribute('aria-pressed', String(on)));
       if (current) { current.auto = on; if (on && canGo(current)) release(current); }
+    }
+    else if (a === 'speed') {
+      speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      store('knoxBoardSpeed', String(speed));
+      document.querySelectorAll('.wbd-speed').forEach(x => { x.textContent = speed + '×'; x.setAttribute('aria-label', 'Speed ' + speed + 'x'); x.setAttribute('aria-pressed', String(speed !== 1)); });
     }
     else if (a === 'skip') finish(P);
     else if (a === 'lasso') lasso(P, !fig.classList.contains('wbd-lassoing'));
