@@ -1,5 +1,8 @@
 /* Interactive simulations (sims.js): a Knox card with a blue border and edge. */
 .knox-sim { margin: 14px 0 4px; padding: 14px; border: 2px solid var(--blue, #1CB0F6); border-radius: 20px; background: var(--surface, #fff); box-shadow: 0 4px 0 var(--blue-dark, #1899D6); font-family: Nunito, sans-serif; color: var(--text); }
+/* A Check or Answer box right under a sim/graph card: room for the card's 4px darker edge (user, Dec 16:
+   "sims is blocking check a bit"). */
+.knox-response-body .knox-sim + :is(.knox-check, .knox-final-answer, .knox-why, .knox-all-answers, .knox-citation) { margin-top: 16px; }
 .knox-sim:not([data-ready]) { display: none; }
 /* January: the Lab is still loading (a second at most) — hold its place. */
 .knox-sim.ksim-wait { min-height: 220px; display: grid; place-items: center; }

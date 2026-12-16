@@ -209,3 +209,18 @@ test('the website asks for up to 3 graphs and the equation graph draws up to 3 e
   assert.match(lab, /cols = \[c\.blue, c\.red, c\.purple\]/);
   assert.match(lab, /for \(const e of \[s\.eq, s\.eq2, s\.eq3\]\)/);
 });
+
+test('Check and Answer stay together: a note between them moves above the Check box (user, Dec 16)', () => {
+  const html = context.renderAnswerHtml('Step 1: Each parent passes B or b.\n\nCheck: 1 ÷ 4 = 0.25 = 25% ✓\n\nThis assumes the simple school model where B is dominant.\n\nAnswer: **25%**', 'answer');
+  const note = html.indexOf('This assumes'), check = html.indexOf('knox-check'), answer = html.indexOf('knox-final-answer');
+  assert.ok(note > 0 && note < check && check < answer, 'note, then Check, then Answer');
+  // Lists, cards and other boxes between them stay where Knox put them.
+  const kept = context.renderAnswerHtml('Work.\n\nCheck: 2 + 3 = 5 ✓\n\nWhy it works: adding is adding.\n\nAnswer: **5**', 'answer');
+  assert.ok(kept.indexOf('knox-check') < kept.indexOf('knox-why'));
+  const listed = context.renderAnswerHtml('Work.\n\nCheck: 2 + 3 = 5 ✓\n- a list item\n\nAnswer: **5**', 'answer');
+  assert.ok(listed.indexOf('knox-check') < listed.indexOf('a list item'));
+  // Knox is told the order too, and a box under a sim card clears the card's darker edge.
+  assert.match(readFileSync(new URL('../api/ask.js', import.meta.url), 'utf8'), /The Check line goes right before the Answer line: put any note or caveat/);
+  assert.match(readFileSync(new URL('../sims.css', import.meta.url), 'utf8'), /\.knox-response-body \.knox-sim \+ :is\(\.knox-check, \.knox-final-answer, \.knox-why, \.knox-all-answers, \.knox-citation\) \{ margin-top: 16px; \}/);
+  assert.match(readFileSync(new URL('../app.html', import.meta.url), 'utf8'), /href="\/sims\.css\?v=2"/);
+});
