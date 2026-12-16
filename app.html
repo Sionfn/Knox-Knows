@@ -859,22 +859,23 @@
       display: flex; align-items: center; justify-content: space-between;
       flex-shrink: 0;
     }
+    /* New chat (user, Dec 15: "it feels not Knox Knows"): a real Knox button, solid orange with
+       the darker edge underneath and a chunky plus, like Review due and Try it. */
     .sidebar-new-btn {
-      background: var(--orange-cream);
-      color: var(--orange);
-      border: 1px solid var(--orange-light);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 11px; font-weight: 900;
-      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
-      text-transform: none;
-      letter-spacing: 0;
-      /* Tiny sticker shadow so it reads like every other Knox button. */
-      box-shadow: 0 2px 0 var(--orange-light);
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--orange); color: #fff;
+      border: 2px solid var(--orange-dark); border-radius: 10px;
+      padding: 4px 10px 4px 7px;
+      font: inherit; font-size: 12px; font-weight: 900; line-height: 1.2;
+      text-transform: none; letter-spacing: 0;
+      box-shadow: 0 3px 0 var(--orange-dark);
+      transition: transform 0.15s, box-shadow 0.15s;
       cursor: pointer;
     }
-    .sidebar-new-btn:hover { background: var(--orange-light); transform: translateY(-1px); box-shadow: 0 3px 0 var(--orange); }
-    .sidebar-new-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--orange-light); }
+    .sidebar-new-btn svg { width: 13px; height: 13px; flex: none; }
+    .sidebar-new-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--orange-dark); }
+    .sidebar-new-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--orange-dark); }
+    .sidebar-new-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
     #sidebarHistoryList {
       flex: 1;
@@ -3129,7 +3130,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
       <div class="sidebar-section-header sidebar-collapsible">
         <span>Recent chats</span>
-        <button class="sidebar-new-btn" onclick="appStartNewChat()" aria-label="New chat">+ New chat</button>
+        <button class="sidebar-new-btn" onclick="appStartNewChat()" aria-label="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
       </div>
       <div id="sidebarHistoryList" class="sidebar-collapsible">
         <div id="sidebarHistoryEmpty">
@@ -3532,7 +3533,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
       <div class="sidebar-section-header">
         <span>Recent chats</span>
-        <button class="sidebar-new-btn" onclick="window.appStartNewChat();closeMobileHistory();" aria-label="New chat">+ New chat</button>
+        <button class="sidebar-new-btn" onclick="window.appStartNewChat();closeMobileHistory();" aria-label="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
       </div>
       <div class="drawer-body" id="mobileHistoryList">
         <div id="mobileHistoryEmpty" style="padding:24px 10px;text-align:center;font-size:13px;font-weight:700;color:var(--text-light);line-height:1.6;">
