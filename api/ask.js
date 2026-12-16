@@ -1805,9 +1805,13 @@ export default async function handler(req, res) {
     // Knox's video search → one real, checked YouTube video (api/_video.js), or nothing.
     // Learn keeps a search it couldn't fill as its old "search YouTube" link; other apps
     // don't ask for videos, so their Learn keeps the search line as before.
+    // Ask Knox (user, Dec 16): the search stays in the answer as an offer, a "Watch a video
+    // on this" button that finds it only when tapped, so the answer never waits on YouTube.
+    // A student who asked for a video still gets it right away.
     if (videosOn) {
+      const videoNow = learnMode || askedForVideo(question);
       const left = 55000 - (Date.now() - startedAt);
-      const found = await resolveVideos(answer, q => left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode });
+      const found = await resolveVideos(answer, q => videoNow && left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode || !videoNow });
       answer = found.answer;
       // Guests only get videos someone already found (api/_video.js), so "try again" wouldn't help them.
       if (!found.video && !learnMode && askedForVideo(question)) answer += uid
