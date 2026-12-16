@@ -443,7 +443,6 @@
 
   // ── EVERY GRADE ────────────────────────────────────────────────────────
   var GRADES = {
-    elementary: [['Math', 'orange', 'How do I add 3/8 + 1/4?'], ['Science', 'green', 'Why does the moon change shape?'], ['Reading', 'purple', 'What is the main idea of a story?'], ['Social studies', 'blue', 'What are the three branches of government?']],
     middle: [['Math', 'orange', 'What is 3/4 + 2/3?'], ['Science', 'green', 'What’s the difference between weather and climate?'], ['English', 'purple', 'What is a metaphor? Give me an example.'], ['History', 'blue', 'Why did the colonies want independence from Britain?']],
     high: [['Algebra', 'orange', 'How do I solve x² − 5x + 6 = 0?'], ['Chemistry', 'green', 'How do I balance H₂ + O₂ → H₂O?'], ['English', 'purple', 'Help me write a thesis about The Great Gatsby.'], ['Spanish', 'blue', 'When do I use ser and when do I use estar?']],
     ap: [['AP Calculus', 'orange', 'Find the derivative of sin(x²).'], ['AP Biology', 'green', 'How does the electron transport chain make ATP?'], ['AP US History', 'blue', 'What were the causes and effects of the New Deal?'], ['AP Lang', 'purple', 'How do I analyze rhetorical choices in a speech?']],
