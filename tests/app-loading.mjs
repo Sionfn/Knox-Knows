@@ -49,29 +49,42 @@ test('landing and extension auth hide incomplete first paint, with a retry state
   assert.match(extension, /window\.finishExtensionLoading\(\)/);
 });
 
-test('entry routing opens the app and preserves logo visits and existing deep links', () => {
+test('entry routing: new devices see the landing first, members open the app, deep links keep their place (Jan 2027)', () => {
   const source = landing.match(/<script id="knox-entry-route">([\s\S]*?)<\/script>/)[1];
+  // [path, where a device that has never signed in goes, where a member's device goes]
   const cases = [
-    ['/', '/app'],
-    ['/?utm_source=search', '/app?utm_source=search'],
-    ['/index.html', '/app'],
-    ['/about', null],
-    ['/about#pricing', null],
-    ['/?from=app', '/about?from=app'],
-    ['/#pricing', '/about#pricing'],
-    ['/?payment=success', '/about?payment=success'],
-    ['/?payment=cancelled', '/about?payment=cancelled'],
-    ['/?action=login', '/about?action=login'],
+    ['/', '/about', '/app'],
+    ['/?utm_source=search', '/about?utm_source=search', '/app?utm_source=search'],
+    ['/?utm_source=tiktok&fbclid=x', '/about?utm_source=tiktok&fbclid=x', '/app?utm_source=tiktok&fbclid=x'],
+    ['/index.html', '/about', '/app'],
+    ['/about', null, null],
+    ['/about#pricing', null, null],
+    ['/?invite=AbCd1234', '/app?invite=AbCd1234', '/app?invite=AbCd1234'],
+    ['/?from=app', '/about?from=app', '/about?from=app'],
+    ['/#pricing', '/about#pricing', '/about#pricing'],
+    ['/?payment=success', '/about?payment=success', '/about?payment=success'],
+    ['/?payment=cancelled', '/about?payment=cancelled', '/about?payment=cancelled'],
+    ['/?action=login', '/about?action=login', '/about?action=login'],
   ];
-  for (const [path, expected] of cases) {
-    const url = new URL(path, 'https://knox.example');
-    let destination = null;
-    runInNewContext(source, {
-      URLSearchParams,
-      location: { pathname: url.pathname, search: url.search, hash: url.hash, replace(value) { destination = value; } },
-    });
-    assert.equal(destination, expected, path);
+  const store = init => { const m = new Map(Object.entries(init)); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
+  for (const [path, fresh, member] of cases) {
+    for (const [who, expected] of [['new', fresh], ['member', member]]) {
+      const url = new URL(path, 'https://knox.example');
+      let destination = null;
+      const session = store({});
+      runInNewContext(source, {
+        URLSearchParams, sessionStorage: session,
+        localStorage: store(who === 'member' ? { knoxSignedInHere: '1' } : {}),
+        location: { pathname: url.pathname, search: url.search, hash: url.hash, replace(value) { destination = value; } },
+      });
+      assert.equal(destination, expected, who + ' ' + path);
+      // Only a plain home visit by a new device is marked, so a signed-in member from before the update is handed on.
+      assert.equal(session.m.get('knoxFromHome') === '1', who === 'new' && fresh === '/about' + url.search && !url.hash && !/from=|payment=|action=/.test(url.search), who + ' mark ' + path);
+    }
   }
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  assert.match(app, /onAuthStateChanged\(auth, async \(user\) => \{\n    const loadVersion = \+\+authLoadVersion;\n[^\n]*\n    if \(user\) try \{ localStorage\.setItem\('knoxSignedInHere', '1'\); \} catch \(e\) \{\}/);
+  assert.match(landing, /if \(user && fromHome && !sessionStorage\.getItem\('pendingCheckout'\)\) \{\n\s+setTimeout\(\(\) => location\.replace\('\/app'\), Math\.max\(0, MIN_LOADING_MS - /);
 });
 
 test('January loading screens: Knox card (orange border, darker edge, no glow), a flat loading bar, winter flakes behind the card only', () => {

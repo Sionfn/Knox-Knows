@@ -267,6 +267,7 @@ html[data-theme="dark"] .wbd-lassoing .wbd-surface::after { background:rgba(255,
 .wbd-b[data-a="play"] { color:#fff; background:var(--red); border-color:#C62828; box-shadow:0 2px 0 #C62828; }
 .wbd-b[data-a="skip"] { display:none; }
 .wbd.wbd-on .wbd-b[data-a="skip"] { display:grid; }
+.wbd-ask { width:auto; display:inline-flex; align-items:center; gap:5px; padding:0 10px 0 8px; font-size:13px; font-weight:900; white-space:nowrap; }
 .wbd-b[data-a="lasso"][aria-pressed="true"] { color:#fff; background:var(--red); border-color:#C62828; box-shadow:0 2px 0 #C62828; }
 .wbd-auto { width:auto; display:inline-flex; align-items:center; gap:6px; padding:0 10px 0 8px; font-size:13px; font-weight:900; }
 .wbd-auto i { position:relative; width:24px; height:14px; border-radius:999px; background:var(--border); transition:background .15s; }

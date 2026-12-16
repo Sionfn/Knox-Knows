@@ -2966,9 +2966,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=12">
+<link rel="stylesheet" href="/whiteboard.css?v=13">
 <script src="/whiteboard-pics.js?v=3" defer></script>
-<script src="/whiteboard.js?v=18" defer></script>
+<script src="/whiteboard.js?v=19" defer></script>
 <script src="/sims.js" defer></script>
 <script>
   // January: the Simulation Lab (simlab.js + simbuilder.js + simlab.css, the
@@ -4754,6 +4754,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let resolvedAuthUid;
   onAuthStateChanged(auth, async (user) => {
     const loadVersion = ++authLoadVersion;
+    // knoxknowsapp.com sends devices that have signed in here straight to the app (index.html).
+    if (user) try { localStorage.setItem('knoxSignedInHere', '1'); } catch (e) {}
     if (document.body.classList.contains('app-auth-pending') || resolvedAuthUid !== (user?.uid || null)) {
       window.showAppLoading();
     }

@@ -637,7 +637,8 @@
           '<div class="wbd-prog">' + b.steps.map((st, i) => '<button type="button" class="wbd-seg" data-step="' + i + '" aria-label="Step ' + (i + 1) + ' of ' + N + '" title="Step ' + (i + 1) + (st.say ? ': ' + esc(cut(st.say, 90)) : '') + '"><i></i></button>').join('') + '</div>' +
           '<button type="button" class="wbd-b wbd-auto" data-a="auto" aria-pressed="' + autoOn() + '" title="Auto: Knox keeps going without waiting for Next"><i></i>Auto</button>' + speedBtn() +
           btn('skip', 'Show the whole board', I.skip) +
-          btn('lasso', 'Circle a part to ask about it', I.lasso, ' aria-pressed="false"') +
+          // The best button had no words, so students missed it (user, Dec 16): it says what it does.
+          '<button type="button" class="wbd-b wbd-ask" data-a="lasso" aria-pressed="false" title="Circle a part of the board to ask about it">' + I.lasso + '<span>Circle to ask</span></button>' +
           btn('full', 'Full screen', I.full) + btn('pdf', 'Save as PDF', I.pdf) +
         '</div></div><button type="button" class="wbd-follow" data-a="follow" hidden>' + I.follow + 'Follow Knox</button></div>' +
       '</figure>' + check + simHtml(b.sim) + moreHtml(b) +

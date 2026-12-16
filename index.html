@@ -10,7 +10,14 @@
       if (!['/', '/index.html', ''].includes(location.pathname)) return;
       const params = new URLSearchParams(location.search);
       const landingIntent = params.get('from') === 'app' || params.has('payment') || params.has('action') || location.hash;
-      location.replace((landingIntent ? '/about' : '/app') + location.search + location.hash);
+      // January 2027 (user): a plain visit from a device that has never signed in gets the
+      // landing page first; members go straight to the app. Links with their own job (invites,
+      // extension sign-in, checkout) still go where they always went.
+      let member = false; try { member = localStorage.getItem('knoxSignedInHere') === '1'; } catch (e) {}
+      const plain = [...params.keys()].every(k => /^(utm_\w+|fbclid|gclid|ttclid|igshid|msclkid)$/.test(k));
+      const toLanding = landingIntent || (plain && !member);
+      if (toLanding && !landingIntent) try { sessionStorage.setItem('knoxFromHome', '1'); } catch (e) {}
+      location.replace((toLanding ? '/about' : '/app') + location.search + location.hash);
     })();
   </script>
   <script>
@@ -3774,6 +3781,15 @@ html.knox-fit-short #home h1 + p + div { margin-top: 18px !important; }
     try {
     window.currentUser = user || null;
     window.dispatchEvent(new Event('knox-landing-auth')); // only private-gate.js (the private version) listens
+    // Members who signed in before the January update don't have the "signed in here" note
+    // yet, so knoxknowsapp.com shows them the landing once: the loading screen hands them on
+    // to the app instead. Only when they came from the home address, never on /about itself.
+    let fromHome = false; try { fromHome = sessionStorage.getItem('knoxFromHome') === '1'; sessionStorage.removeItem('knoxFromHome'); } catch (e) {}
+    if (user) try { localStorage.setItem('knoxSignedInHere', '1'); } catch (e) {}
+    if (user && fromHome && !sessionStorage.getItem('pendingCheckout')) {
+      setTimeout(() => location.replace('/app'), Math.max(0, MIN_LOADING_MS - (performance.now() - (window._landingLoadingShownAt || 0))));
+      return;
+    }
     if (user) {
       // At most 5s on the loading screen for the plan (Dec 9 2026): a stalled
       // read on a phone connection used to keep it up for good. The plan still

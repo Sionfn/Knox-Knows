@@ -540,3 +540,9 @@ test('Whiteboard speed: one button cycles 1×, 1.5×, 2×, kept on the device, a
   assert.match(js, /speed = SPEEDS\[\(SPEEDS\.indexOf\(speed\) \+ 1\) % SPEEDS\.length\];\n\s+store\('knoxBoardSpeed', String\(speed\)\);/);
   assert.match(css, /\.wbd-speed \{ width:auto; min-width:40px;/);
 });
+
+test('the circle-to-ask button says what it does (user, Dec 16)', () => {
+  const js = readFileSync(new URL('../whiteboard.js', import.meta.url), 'utf8');
+  assert.match(js, /class="wbd-b wbd-ask" data-a="lasso" aria-pressed="false" title="Circle a part of the board to ask about it">' \+ I\.lasso \+ '<span>Circle to ask<\/span><\/button>/);
+  assert.match(readFileSync(new URL('../whiteboard.css', import.meta.url), 'utf8'), /\.wbd-ask \{ width:auto; display:inline-flex;/);
+});
