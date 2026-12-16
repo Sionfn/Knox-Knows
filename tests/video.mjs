@@ -147,3 +147,16 @@ test('wiring: only the website asks for videos; Learn keeps its link when nothin
   assert.match(app, /window\.knoxNoVideoLines\(answer\.replace/, 'Copy leaves the video line out');
   assert.doesNotMatch(app, /renderVideoCard|knox-video-card/, 'the old unused card is gone');
 });
+
+test('the video card is easy to click and easy to close (user, Dec 16)', () => {
+  assert.match(app, /return '<button type="button" class="kv-video' \+ \(learn \? ' kv-learn' : ''\) \+ '"/, 'the whole card is one button');
+  assert.doesNotMatch(app, /<button type="button" class="kv-video-thumb"/, 'no button inside the button');
+  assert.match(app, /const card = e\.target\.closest\?\.\('\.kv-video'\); if \(!card\) return;/, 'a click anywhere on the card plays it');
+  assert.match(app, /pop\.className = 'kv-pop';/, 'it plays big, in a popup');
+  assert.match(app, /aria-label="Close video"/, 'a ✕ button');
+  assert.match(app, /if \(!ev\.target\.closest\('\.kv-pop-card'\) \|\| ev\.target\.closest\('\.kv-pop-close'\)\) window\.closeVideoPopup\(\);/, '✕ or a click outside the video closes it');
+  assert.match(app, /if \(e\.key === 'Escape'\) \{\s*if \(window\.closeVideoPopup\?\.\(\)\) return;/, 'Esc closes it first');
+  assert.match(app, /const pop = document\.querySelector\('\.kv-pop'\); if \(!pop\) return false;\s*pop\.remove\(\);/, 'closing removes the player, so the video stops');
+  assert.match(app, /\.kv-pop-card \{ width: min\(960px, 100%, calc\(\(100dvh \/ var\(--kz, 1\) - 170px\) \* 16 \/ 9\)\);/, 'the player always fits the screen, zoomed laptops too');
+  assert.doesNotMatch(app, /kv-video\.playing|kv-video-frame/, 'the old in-answer player is gone');
+});
