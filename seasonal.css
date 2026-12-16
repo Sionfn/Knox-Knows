@@ -214,3 +214,6 @@ html[data-theme="dark"]:not(.knox-seasonal) .app-loading-content { box-shadow: 0
 html[data-theme="dark"]:not(.knox-seasonal) #home { background-image: none !important; }
 html[data-theme="dark"]:not(.knox-seasonal) .hero-badge { box-shadow: 0 3px 0 var(--orange-dark); }
 html[data-theme="dark"]:not(.knox-seasonal) .hero-mascot { filter: none !important; }
+
+/* "Fall mode is resting" note after the season (moved from harvest.css, which no longer loads). */
+.fall-rest-note { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:10060; display:inline-flex !important; }

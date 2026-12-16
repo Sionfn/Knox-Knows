@@ -253,3 +253,17 @@ test('January: small sidebar shows the study bar (rings above it for Boosts / Ru
   assert.ok(!/mitten/i.test(theme + w), 'no mittens');
   assert.match(theme, /const W_CLOUDS = /);
 });
+
+// Audit, Dec 15: Fall is off (fallSeason() is false), so its hidden scenery isn't built on every
+// visit any more, and the Fall-only files don't load. The "Fall is resting" note still works.
+test('the hidden Fall scenery is only built in Fall, and its files no longer load', () => {
+  const theme = src('theme.js');
+  assert.match(theme, /const fallSeason = \(\) => false;/);
+  assert.match(theme, /if \(fallSeason\(\)\) \{ decorate\(\); arrangeHarvest\(\); \} winterDecorate\(\);/);
+  for (const page of ['app.html', 'index.html']) {
+    const h = src(page);
+    assert.ok(!/pumpkin-patch\.(js|css)|\/harvest\.css/.test(h), page + ' loads a Fall-only file');
+    assert.match(h, /\/seasonal\.css\?v=flat-dark-2/, page + ' still loads seasonal.css (theme menu)');
+  }
+  assert.match(src('seasonal.css'), /\.fall-rest-note \{ position:fixed;/);
+});

@@ -376,6 +376,6 @@
     el.querySelector('.ft-x').addEventListener('click', hide);
     badge.before(el);
   }
-  function ready() { fallResting(); christmasResting(); winterResting(); syncIcons(); decorate(); arrangeHarvest(); winterDecorate(); if (fallSeason()) tip(); else if (winterSeason()) winterTip(); }
+  function ready() { fallResting(); christmasResting(); winterResting(); syncIcons(); if (fallSeason()) { decorate(); arrangeHarvest(); } winterDecorate(); if (fallSeason()) tip(); else if (winterSeason()) winterTip(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
