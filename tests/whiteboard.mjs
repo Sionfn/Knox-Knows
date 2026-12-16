@@ -518,3 +518,11 @@ test('the page: Whiteboard is under More, asks with board: true, saves its own c
   assert.match(wb, /if \(next && !window\._currentConversationId\) window\.knoxMemory\?\.home\(\);/);
   assert.match(app, /if \(window\._boardModeActive && !window\._learnModeActive\) return \[\['pencil', 'Planning the board…'\]/);
 });
+
+test('a picture stays above Knox\'s bubble: followed as one thing, and again when the bubble grows', () => {
+  const js = readFileSync(new URL('../whiteboard.js', import.meta.url), 'utf8');
+  assert.match(js, /el = el\?\.closest\?\.\('\.wbd-sk'\) \|\| el;\n    if \(el\) P\.seen = el;/);
+  assert.match(js, /new ResizeObserver\(\(\) => \{ if \(fig\.classList\.contains\('wbd-on'\) && P\.seen\) follow\(P, P\.seen\); \}\)\.observe\(dock\)/);
+  assert.match(js, /if \(P\.seen\) follow\(P, P\.seen\); \/\/ what he asks about stays in view/);
+  assert.match(js, /P\.follow = true; P\.seen = null;/);
+});

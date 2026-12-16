@@ -692,6 +692,9 @@
       q: fig.querySelector('.wbd-q'), time: 0, total: 0, cur: -1, playing: false, follow: true, hold: null,
     };
     P.qAt = P.q ? +P.q.dataset.think : -1;
+    // His bubble got taller (the Think-first question, a longer line): keep the picture above it.
+    const dock = fig.querySelector('.wbd-dock');
+    if (dock && window.ResizeObserver) new ResizeObserver(() => { if (fig.classList.contains('wbd-on') && P.seen) follow(P, P.seen); }).observe(dock);
     return (fig._wbd = P);
   }
   function schedule(P) {
@@ -854,8 +857,13 @@
     }
     return document.scrollingElement;
   }
+  // A picture counts as one thing: all of it stays above the bubble, not just the part being drawn
+  // (user, Dec 15: his bubble and the Think-first question covered the bottom of the heart). It's at
+  // most 46% of the window tall (.wbd-sk), so it fits above the bubble.
   function follow(P, el, force) {
     if (!P.follow && !force) return;
+    el = el?.closest?.('.wbd-sk') || el;
+    if (el) P.seen = el;
     const sc = P.scroller || (P.scroller = scroller(P.fig)); if (!sc || !el) return;
     const z = (sc.getBoundingClientRect().height / (sc.clientHeight || 1)) || 1;
     const isDoc = sc === document.scrollingElement, sr = isDoc ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
@@ -893,6 +901,7 @@
     P.pen.classList.remove('on');
     P.fig.classList.add('wbd-hold');
     talk(P); setPlayButton(P);
+    if (P.seen) follow(P, P.seen); // what he asks about stays in view
   }
   // Next goes on after a step, or after you've answered "Think first".
   const canGo = P => P.hold === 'step' || (P.hold === 'think' && P.q.classList.contains('done'));
@@ -924,7 +933,7 @@
     lasso(P, false);
     P.auto = autoOn();
     schedule(P);
-    P.time = P.steps[from]?.start || 0; P.cur = -1; P.drawing = null; P.playing = true; P.hold = null; P.last = 0; P.follow = true;
+    P.time = P.steps[from]?.start || 0; P.cur = -1; P.drawing = null; P.playing = true; P.hold = null; P.last = 0; P.follow = true; P.seen = null;
     P.fig.querySelector('.wbd-follow').hidden = true;
     P.pen.style.removeProperty('--pen');
     P.units.forEach(u => { u.p = undefined; });
