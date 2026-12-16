@@ -21,7 +21,7 @@ html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScree
   width: auto !important; height: auto !important; pointer-events: none; overflow: hidden;
   --kx-book: #1CB0F6; --kx-book-edge: #0A85C2;
 }
-html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco) { position: relative; z-index: 1; }
+html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco):not(.fall-tip) { position: relative; z-index: 1; } /* the Winter tip keeps its own place (seasonal.css) */
 body.knox-learn-mode .kx-deco { --kx-book: #A560F2 !important; --kx-book-edge: #7C3AED !important; }
 body.knox-board-mode .kx-deco { --kx-book: #FF4B4B !important; --kx-book-edge: #C62828 !important; }
 .kx-deco svg { display: block; position: absolute; }

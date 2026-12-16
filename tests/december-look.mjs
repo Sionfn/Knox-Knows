@@ -77,6 +77,7 @@ test('Knox look (user, Dec 16): Light and Dark get Knox\'s world on the home scr
   assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\[data-mb="classic"\] #welcomeScreen > \.kx-deco \{/);
   assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\.knox-home\[data-mb="classic"\] \{ --mb-paint: none; \}/);
   assert.match(css, /body\.knox-learn-mode \.kx-deco \{ --kx-book: #A560F2/);
+  assert.match(css, /#welcomeScreen > :not\(\.kx-deco\):not\(\.fall-tip\) \{ position: relative; z-index: 1; \}/, 'the Winter tip stays at the top');
   assert.match(css, /\.kx-knox \{ right: calc\(2% \+ 150px\);/, 'clear of Knox Support\'s button');
   // Knox look: flat, no glows, gradients or bobbing.
   assert.doesNotMatch(js + css, /gradient|blur\(|drop-shadow|@keyframes|animation/);
