@@ -108,9 +108,10 @@ test('welcome questions: a new account answers once (grade and subjects fill Abo
   assert.equal((await call({ action: 'signup', grade: 'phd' })).code, 400);
   assert.equal((await call({ action: 'signup', heard: 'my mom' })).code, 400);
   assert.equal((await call({ action: 'signup', subjects: ['math', 'hacking'] })).code, 400);
-  let r = await call({ action: 'signup', grade: '9', subjects: ['math', 'science'], heard: 'tiktok' });
+  assert.equal((await call({ action: 'signup', name: 'http://x.co' })).code, 400);
+  let r = await call({ action: 'signup', name: 'Mia', grade: '9', subjects: ['math', 'science'], heard: 'tiktok' });
   assert.equal(r.code, 200);
-  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual'], subjects: ['math', 'science'] });
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual'], subjects: ['math', 'science'] }, 'the name only fills an empty About me');
   assert.equal(store.get('users/u1').signupAnswers.heard, 'tiktok');
   assert.equal(store.get('users/u1').plan, 'free', 'the rest of the account is untouched');
   assert.deepEqual(plain(store.get('stats/signupAnswers')), { answered: 1, heard_tiktok: 1, grade_9: 1, subject_math: 1, subject_science: 1 }, 'totals only: no name, email or account');
@@ -135,13 +136,26 @@ test('welcome questions: a new account answers once (grade and subjects fill Abo
   assert.equal(r2.code, 200); assert.equal(old.store.get('users/u1').signupAnswers, undefined); assert.equal(old.store.get('stats/signupAnswers'), undefined);
 });
 
-test('the welcome tour asks the quick questions once, for new accounts, with Skip, and About me has subjects', () => {
-  const tour = readFileSync('tour.js', 'utf8'), mem = readFileSync('knox-memory.js', 'utf8'), privacy = readFileSync('privacy.html', 'utf8');
-  assert.match(tour, /next: 'Show me around', skip: 'Skip for now' \},\n      \.\.\.ask,\n      \.\.\.vid,/, 'right after the hello, before the video');
-  assert.match(tour, /First a few quick questions, then ' \+ \(vid\.length \? 'a short video and ' : ''\) \+ 'I’ll show you where everything is\./);
-  assert.match(tour, /const askStep = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\)/);
+test('the welcome tour asks the quick questions once, for new accounts, one per screen, with Skip, and About me has subjects', () => {
+  const tour = readFileSync('tour.js', 'utf8'), css = readFileSync('tour.css', 'utf8'), mem = readFileSync('knox-memory.js', 'utf8'), privacy = readFileSync('privacy.html', 'utf8');
+  // One question per screen (user, Dec 16: like Knowunity, "make it personally too", "keep the questions simple"):
+  // a brand-new account meets Knox on the first one, then the video.
+  assert.match(tour, /\.\.\.\(ask\.length \? ask : \[\{ color: 'orange', icon: '<img src="\/knox-logo-square\.jpg\?v=fox3" alt="">', title: `Hi \$\{esc\(name\)\}! I’m Knox`,[^]*?next: 'Show me around', skip: 'Skip for now' \}\]\),\n      \.\.\.vid,/);
+  assert.match(tour, /\{ color: 'orange', q: 'name', skip: 'Skip for now' \},\n    \{ color: 'orange', q: 'grade' \},\n    \{ color: 'orange', q: 'subjects' \},\n    \{ color: 'orange', q: 'heard' \},/);
+  assert.match(tour, /const askSteps = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\)/);
+  // Knox asks in a bubble, says your name back as you type it, uses it and reacts to your answer.
+  assert.match(tour, /big: you \? `Nice to meet you, \$\{you\}!` : 'What should I call you\?'/);
+  assert.match(tour, /big: you \? `What grade are you in, \$\{you\}\?` : 'What grade are you in\?'/);
+  assert.match(tour, /`\$\{g\[1\]\} grade, nice!`/);
+  assert.match(tour, /\{ small: 'Last one!', big: 'How did you hear about Knox\?' \}/);
+  assert.match(tour, /card\.querySelector\('\.kt-bubble h2'\)\.innerHTML = says\('name'\)\.big;/);
+  assert.match(tour, /if \(g\.one && answers\[g\.k\]\) \{ const at = i; setTimeout\(\(\) => \{ if \(running && i === at\) advance\(\); \}, 280\); \}/, 'one answer moves on by itself');
+  assert.match(tour, /<img class="kt-knox" src="\/knox-face\.webp\?v=1" alt="">/);
+  assert.match(css, /\.kt-bubble \{ position: relative;/);
   assert.match(tour, /data-act="skipq">Skip<\/button>/);
-  assert.match(tour, /if \(list\[i\]\.ask\) sendAnswers\(\); go\(i \+ 1\);/);
+  // Saved once, after the last question; the name only if it's a real name.
+  assert.match(tour, /if \(list\[i\]\.q && !list\[i \+ 1\]\?\.q\) sendAnswers\(\);/);
+  assert.match(tour, /const nm = answers\.name\.trim\(\), name = okName\(nm\) \? nm : '';/);
   assert.match(tour, /window\.knoxMemory\?\.signup\?\./);
   for (const v of ["'6', '6th'", "'12', '12th'", "'college', 'College'", "'tiktok', 'TikTok'", "'friend', 'A friend'", "'coding', 'Coding'"]) assert.ok(tour.includes(v), v);
   assert.match(mem, /signup, get: mine \};/);

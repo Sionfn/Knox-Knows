@@ -14,7 +14,7 @@
 // Served by api/me.js (?route=memory) to stay within Vercel's function limit.
 //   POST { action: 'get' }                      → { memory }
 //   POST { action: 'about', name, grade, learn[, subjects] } → { memory }
-//   POST { action: 'signup', grade, subjects, heard } → { memory }  (the welcome tour's
+//   POST { action: 'signup', name, grade, subjects, heard } → { memory }  (the welcome tour's
 //        optional questions, tour.js: once per new account; fills About me if empty, keeps
 //        where they heard about Knox on the account, and counts the answers on
 //        stats/signupAnswers for the admin dashboard)
@@ -220,8 +220,9 @@ export default async function memoryRoute(req, res, { db, auth }) {
       return done(await update(db, uid, mem => { mem.about = { ...about, subjects: body.subjects != null ? [...new Set(body.subjects)] : mem.about.subjects }; return true; }));
     }
     if (action === "signup") {
-      const grade = body.grade || "", heard = body.heard || "", subjects = body.subjects ?? [];
+      const grade = body.grade || "", heard = body.heard || "", subjects = body.subjects ?? [], name = clean(body.name, 60);
       if ((grade && !Object.hasOwn(GRADES, grade)) || (heard && !Object.hasOwn(HEARD, heard)) || !okSubjects(subjects)) return res.status(400).json({ error: "Pick from the list." });
+      if (name && !cleanName(name)) return res.status(400).json({ error: `Use letters only, up to ${NAME_MAX}.` });
       // Only new accounts, once: an old account (or a second try) changes nothing and counts nothing.
       let made = 0;
       try { made = Date.parse((await auth.getUser(uid)).metadata?.creationTime || "") || 0; } catch { /* treated as not new */ }
@@ -230,6 +231,7 @@ export default async function memoryRoute(req, res, { db, auth }) {
         const data = (await tx.get(ref)).data() || {};
         const mem = memoryOf(data);
         if (data.signupAnswers || !made || Date.now() - made > NEW_ACCOUNT_MS) return { memory: mem, fresh: false };
+        if (name && !mem.about.name) mem.about.name = cleanName(name); // what Knox calls them (never counted)
         if (grade && !mem.about.grade) mem.about.grade = grade;
         if (subjects.length && !mem.about.subjects.length) mem.about.subjects = [...new Set(subjects)];
         tx.set(ref, { memory: mem, signupAnswers: { heard, at: Date.now() } }, { merge: true });

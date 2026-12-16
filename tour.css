@@ -48,11 +48,26 @@
 .kt-foot.kt-wide .kt-btns { width: 100%; margin-left: 0; }
 .kt-foot.kt-wide .kt-btn { flex: 1; }
 @media (max-width: 420px) { .kt-foot { flex-wrap: wrap; } .kt-btns { width: 100%; } .kt-btns .kt-btn { flex: 1; } }
-/* The welcome's quick questions (new accounts): tap chips, Knox look. */
-.kt-card.kt-has-ask { width: min(420px, calc(100vw - 24px)); }
-.kt-ask { display: grid; gap: 13px; margin-top: 14px; max-height: calc(100dvh / var(--kz, 1) - 250px); overflow-y: auto; padding: 2px 2px 4px; }
-.kt-q-h { display: flex; align-items: baseline; gap: 7px; margin-bottom: 7px; font-size: 14px; font-weight: 900; color: var(--text); }
-.kt-q-h small { font-size: 12px; font-weight: 700; color: var(--text-light); }
+/* The welcome's quick questions (new accounts): one per screen, Knox asking in a speech bubble
+   (it says your name back as you type it), big tap answers. Knox look: borders with a darker
+   edge, flat colors. */
+.kt-card.kt-has-q { width: min(480px, calc(100vw - 24px)); padding: 22px 22px 18px; }
+.kt-say { display: flex; align-items: center; gap: 14px; margin: 4px 30px 18px 0; }
+.kt-knox { flex: 0 0 auto; width: 66px; height: auto; }
+.kt-bubble { position: relative; flex: 1; min-width: 0; padding: 12px 16px; border-radius: 18px; background: var(--cream); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
+.kt-bubble::before { content: ''; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: var(--cream); border-left: 2px solid var(--border); border-bottom: 2px solid var(--border); border-radius: 0 0 0 4px; transform: rotate(45deg); }
+.kt-bubble small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 800; color: var(--text-light); }
+.kt-card .kt-bubble h2 { font-size: 21px; }
+.kt-you { color: var(--kt); }
+.kt-name-in { display: block; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 16px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 18px; font-weight: 800; text-align: center; box-shadow: 0 3px 0 var(--border); outline: none; }
+.kt-name-in:focus { border-color: var(--kt); box-shadow: 0 3px 0 var(--kt-dark); }
+.kt-card.kt-has-q p.kt-fine { text-align: center; }
+.kt-card p.kt-name-note.kt-bad { color: #D9363E; }
+.kt-chips.kt-big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.kt-chips.kt-big.kt-multi { grid-template-columns: repeat(3, 1fr); }
+.kt-chips.kt-big .kt-chip { padding: 11px 8px; border-radius: 14px; font-size: 15px; box-shadow: 0 3px 0 var(--border); }
+.kt-chips.kt-big .kt-chip[aria-pressed="true"] { box-shadow: 0 3px 0 var(--kt-dark); }
+@media (max-width: 420px) { .kt-chips.kt-big { grid-template-columns: repeat(2, 1fr); } .kt-knox { width: 50px; } .kt-card .kt-bubble h2 { font-size: 18px; } }
 .kt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .kt-chip { padding: 6px 11px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 var(--border); transition: transform .1s; }
 .kt-chip:hover { border-color: var(--kt); }

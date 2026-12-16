@@ -3043,8 +3043,8 @@ test('Ambassador Update Center: Knox\'s Board Game plays there early on its own 
   assert.match(app, /data-uc-guide="new">👋 New member<\/button><button type="button" data-uc-guide="qs">❓ Quick questions<\/button><button type="button" data-uc-guide="jan">❄️ January guide/);
   assert.match(app, /g === 'new' \? tour\.start\(\{ welcomeEmail: true, tryNew: true \}\) : g === 'qs' \? tour\.start\(\{ onlyAsk: true \}\) : tour\.january\(\)/);
   const tour = readFileSync('tour.js', 'utf8');
-  assert.match(tour, /const askStep = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\) \? \[/);
-  assert.match(tour, /function sendAnswers\(\) \{\n      if \(trying\) return;/, 'trying it never saves or counts answers');
+  assert.match(tour, /const askSteps = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\) \? \[/);
+  assert.match(tour, /function sendAnswers\(early\) \{\n      if \(trying \|\| sent\) return;/, 'trying it never saves or counts answers');
   assert.match(board, /const active = \(\) => demo \|\| onPreview \|\| onNext \|\|/);
   assert.match(app, /on = on \|\| \/preview\|localhost\|127\\\.0\\\.0\\\.1\|\^next\\\.knoxknowsapp\\\.com\$\/\.test\(location\.hostname\)/);
   assert.match(app, /window\.knoxUserDoc\?\.\[location\.hostname === 'next\.knoxknowsapp\.com' \? 'boardNext' : 'board'\]/);

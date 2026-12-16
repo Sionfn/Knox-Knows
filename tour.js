@@ -33,9 +33,11 @@
   const janKey = () => 'knoxWhatsNewJan2027.' + (window.currentUser?.uid || 'guest');
   const janSeen = () => { try { return localStorage.getItem(janKey()) === '1'; } catch (e) { return false; } };
   const onPreview = /preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname);
-  // The welcome's quick questions (January 2027): new accounts, once, all optional. Grade and
-  // subjects fill About me; where they heard about Knox is counted for the admin dashboard
-  // (api/_memory.js, action 'signup'). Grades match About me (Knox Knows is 13+, terms.html).
+  // The welcome's quick questions (January 2027): new accounts, once, all optional. The name Knox
+  // calls you, grade and subjects fill About me when it's empty; where they heard about Knox is
+  // counted for the admin dashboard (api/_memory.js, action 'signup'). Grades match About me
+  // (Knox Knows is 13+, terms.html). One question per screen, Knox asking in a speech bubble
+  // (user, Dec 16: "make it personally too" and "keep the questions simple").
   const askKey = () => 'knoxSignupQs.' + (window.currentUser?.uid || 'guest');
   const asked = () => { try { return localStorage.getItem(askKey()) === '1'; } catch (e) { return false; } };
   const markAsked = () => { try { localStorage.setItem(askKey(), '1'); } catch (e) {} };
@@ -45,9 +47,16 @@
     { k: 'subjects', q: 'What do you want help with most?', hint: 'Pick any', opts: [['math', 'Math'], ['science', 'Science'], ['english', 'English'], ['history', 'History'], ['languages', 'Languages'], ['coding', 'Coding']] },
     { k: 'heard', one: true, q: 'How did you hear about Knox?', opts: [['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['friend', 'A friend'], ['google', 'Google'], ['discord', 'Discord'], ['teacher', 'A teacher'], ['other', 'Other']] },
   ];
+  const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}' .-]*$/u; // the same rule as About me (api/_memory.js)
+  const okName = n => n.length <= 24 && NAME_OK.test(n);
   // force: the Update Center's "New member" and "Quick questions" buttons (try it on any account).
-  const askStep = force => (window.currentUser && (force || (newAccount() && !asked())) ? [{ color: 'orange', ask: true, icon: kIcon('cap'), title: 'A few quick questions',
-    text: 'So Knox can help you the right way. Skip any you like.', next: 'Next' }] : []);
+  // The name screen replaces the hello card, so its "Skip for now" skips the whole welcome.
+  const askSteps = force => (window.currentUser && (force || (newAccount() && !asked())) ? [
+    { color: 'orange', q: 'name', skip: 'Skip for now' },
+    { color: 'orange', q: 'grade' },
+    { color: 'orange', q: 'subjects' },
+    { color: 'orange', q: 'heard' },
+  ] : []);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pad2 = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
@@ -79,13 +88,12 @@
     const paid = tier === 'plus' || tier === 'mega' || tier === 'paid';
     const plan = tier === 'mega' ? '💎 Mega Knox' : '⚡ Knox Plus';
     const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
-    const vid = videoStep(false), ask = askStep(opts.tryNew);
+    const vid = videoStep(false), ask = askSteps(opts.tryNew);
     return [
-      { color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox3" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
-        text: ask.length ? 'Your study buddy for every subject. First a few quick questions, then ' + (vid.length ? 'a short video and ' : '') + 'I’ll show you where everything is.'
-          : vid.length ? 'Your study buddy for every subject. Watch a quick video, then I’ll show you where everything is.' : 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
-        next: 'Show me around', skip: 'Skip for now' },
-      ...ask,
+      // A brand-new account meets Knox on the first question ("Nice to meet you, …!") instead.
+      ...(ask.length ? ask : [{ color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox3" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
+        text: vid.length ? 'Your study buddy for every subject. Watch a quick video, then I’ll show you where everything is.' : 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
+        next: 'Show me around', skip: 'Skip for now' }]),
       ...vid,
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Ask Knox',
         text: 'Ask about any subject. Type it, snap a photo of your homework, or upload a PDF or Word file. Knox walks you through it step by step, and adds a simulation you can play with when it helps.' },
@@ -228,14 +236,37 @@
     else if (news) { try { localStorage.setItem(newsKey(), '1'); } catch (e) {} } else if (!opts.onlyAsk) markSeen();
     // Trying it from the Update Center: shown just like a brand-new member sees it, but nothing is saved.
     const trying = !!(opts.tryNew || opts.onlyAsk);
-    const list = jan ? janSteps(first, opts) : news ? whatsNewSteps(first) : opts.onlyAsk ? askStep(true).map(st => ({ ...st, next: 'Done' })) : steps(first, opts);
+    const list = jan ? janSteps(first, opts) : news ? whatsNewSteps(first) : opts.onlyAsk ? askSteps(true).map((st, k, all) => k === all.length - 1 ? { ...st, next: 'Done' } : st) : steps(first, opts);
     let i = 0, spot = null, hit = null, gen = 0, dir = 1, curTarget = null;
-    const answers = { grade: '', subjects: [], heard: '' }; // the quick questions (kept while going back and forth)
+    // The quick questions (kept while going back and forth). The name starts as what Knox calls them now.
+    const prefill = window.knoxMemory?.name?.() || (first === 'there' ? '' : first);
+    const answers = { name: prefill, grade: '', subjects: [], heard: '' };
     const picked = (g, v) => (g.one ? answers[g.k] === v : answers[g.k].includes(v));
-    function sendAnswers() {
-      if (trying) return;
+    // Saved once, after the last question (or when the welcome closes early with real answers).
+    let sent = false;
+    function sendAnswers(early) {
+      if (trying || sent) return;
+      const nm = answers.name.trim(), name = okName(nm) ? nm : '';
+      if (early && !(answers.grade || answers.heard || answers.subjects.length || (name && name !== prefill))) return;
+      sent = true;
       markAsked();
-      if (answers.grade || answers.heard || answers.subjects.length) window.knoxMemory?.signup?.({ ...answers, subjects: [...answers.subjects] })?.catch?.(() => {});
+      if (name || answers.grade || answers.heard || answers.subjects.length) window.knoxMemory?.signup?.({ ...answers, name, subjects: [...answers.subjects] })?.catch?.(() => {});
+    }
+    // What Knox says on each question screen: it uses your name and reacts to your last answer.
+    function says(k) {
+      const nm = answers.name.trim(), you = nm && okName(nm) ? `<span class="kt-you">${esc(nm)}</span>` : '';
+      if (k === 'name') return { small: 'Hi, I’m Knox!', big: you ? `Nice to meet you, ${you}!` : 'What should I call you?' };
+      if (k === 'grade') return { big: you ? `What grade are you in, ${you}?` : 'What grade are you in?' };
+      if (k === 'subjects') {
+        const g = QS[0].opts.find(o => o[0] === answers.grade);
+        return { small: g ? (g[0] === 'college' ? 'College, nice!' : `${g[1]} grade, nice!`) : '', big: 'What do you want help with most?', hint: 'Pick as many as you like.' };
+      }
+      return { small: 'Last one!', big: 'How did you hear about Knox?' };
+    }
+    // Next, Skip, a pick or Enter on a question: on to the next screen.
+    function advance() {
+      if (list[i].q && !list[i + 1]?.q) sendAnswers();
+      if (i < list.length - 1) go(i + 1); else end(list[i].finish || true);
     }
     const layer = document.createElement('div');
     layer.className = 'kt-layer';
@@ -348,34 +379,43 @@
       show('paused');
       if (!document.documentElement.classList.contains('knox-reduce-motion')) play();
     }
+    // A question screen: Knox's face, what he says in a bubble, then the name box or the answers.
+    function question(k) {
+      const say = says(k), g = QS.find(x => x.k === k);
+      return `<div class="kt-say"><img class="kt-knox" src="/knox-face.webp?v=1" alt="">
+          <div class="kt-bubble">${say.small ? `<small>${say.small}</small>` : ''}<h2 id="ktTitle">${say.big}</h2></div></div>
+        ${k === 'name' ? `<input type="text" class="kt-name-in" value="${esc(answers.name)}" maxlength="24" autocomplete="given-name" spellcheck="false" aria-labelledby="ktTitle">
+          <p class="kt-fine kt-name-note">This is what I’ll call you. You can change it any time in Account &amp; Plan.</p>`
+        : `<div class="kt-chips kt-big${g.one ? '' : ' kt-multi'}" role="group" aria-labelledby="ktTitle" data-q="${g.k}">${g.opts.map(([v, l]) => `<button type="button" class="kt-chip" data-v="${v}" aria-pressed="${picked(g, v)}">${esc(l)}</button>`).join('')}</div>
+          ${say.hint ? `<p class="kt-fine">${say.hint}</p>` : ''}`}`;
+    }
     function draw() {
       const s = list[i], last = i === list.length - 1;
       stopVideo();
       layer.dataset.color = s.color;
       card.classList.toggle('kt-has-vid', !!s.video);
-      card.classList.toggle('kt-has-ask', !!s.ask);
+      card.classList.toggle('kt-has-q', !!s.q);
       const dots = list.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
       card.innerHTML = `<button type="button" class="kt-x" aria-label="Close the tour">×</button>
         ${s.where ? `<div class="kt-where">${window.KI ? window.KI('pin') : ''}${esc(s.where)}</div>` : ''}
-        <div class="kt-head"><span class="kt-icon">${s.icon || ''}</span><h2 id="ktTitle">${s.title}</h2></div>
-        <p>${esc(s.text)}</p>
+        ${s.q ? question(s.q) : `<div class="kt-head"><span class="kt-icon">${s.icon || ''}</span><h2 id="ktTitle">${s.title}</h2></div>
+        <p>${esc(s.text)}</p>`}
         ${s.video ? `<div class="kt-vid" data-state="paused">
           <video muted playsinline preload="auto" poster="/media/guides/${s.video}.jpg" src="/media/guides/${s.video}.mp4" aria-label="${esc(s.label || s.title)}"></video>
           <button type="button" class="kt-vid-play" aria-label="Play the video"><span aria-hidden="true"></span></button>
           <div class="kt-vid-bar" aria-hidden="true"><i></i></div></div>` : ''}
-        ${s.ask ? `<div class="kt-ask">${QS.map(g => `<div class="kt-q"><div class="kt-q-h"><b>${esc(g.q)}</b>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
-          <div class="kt-chips" role="group" aria-label="${esc(g.q)}" data-q="${g.k}">${g.opts.map(([v, l]) => `<button type="button" class="kt-chip" data-v="${v}" aria-pressed="${picked(g, v)}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
-        ${s.ask && trying ? '<p class="kt-fine">Just trying it: your answers aren’t saved.</p>' : ''}
-        ${i === 0 && opts.welcomeEmail ? '<p class="kt-fine">We also sent a welcome email from support@knoxknowsapp.com.</p>' : ''}
+        ${s.q && trying ? '<p class="kt-fine">Just trying it: your answers aren’t saved.</p>' : ''}
+        ${s === list.find(x => !x.q) && opts.welcomeEmail ? '<p class="kt-fine">We also sent a welcome email from support@knoxknowsapp.com.</p>' : ''}
         <div class="kt-foot${s.next ? ' kt-wide' : ''}"><div class="kt-dots" aria-label="Step ${i + 1} of ${list.length}">${dots}</div>
-          <div class="kt-btns">${s.ask ? '<button type="button" class="kt-btn kt-ghost" data-act="skipq">Skip</button>' : s.skip ? `<button type="button" class="kt-btn kt-ghost" data-act="end">${s.skip}</button>` : s.extra ? `<button type="button" class="kt-btn kt-ghost" data-act="extra">${esc(s.extra.label)}</button>` : s.tap && !s.tapOnly ? '<button type="button" class="kt-btn kt-ghost" data-act="next">Next</button>' : i > 0 && !last ? '<button type="button" class="kt-btn kt-ghost" data-act="back">Back</button>' : ''}
+          <div class="kt-btns">${s.q && !s.skip ? '<button type="button" class="kt-btn kt-ghost" data-act="skipq">Skip</button>' : s.skip ? `<button type="button" class="kt-btn kt-ghost" data-act="end">${s.skip}</button>` : s.extra ? `<button type="button" class="kt-btn kt-ghost" data-act="extra">${esc(s.extra.label)}</button>` : s.tap && !s.tapOnly ? '<button type="button" class="kt-btn kt-ghost" data-act="next">Next</button>' : i > 0 && !last ? '<button type="button" class="kt-btn kt-ghost" data-act="back">Back</button>' : ''}
           ${s.tap ? `<button type="button" class="kt-btn kt-main" data-act="tap"><span class="kt-tap-ic" aria-hidden="true"></span>${esc(s.tap)}</button>` : `<button type="button" class="kt-btn kt-main" data-act="${last ? 'finish' : 'next'}">${s.next || 'Next'}</button>`}</div></div>`;
       // Long tours (many dots) + two buttons don't fit on one row: dots on top, buttons below.
       const foot = card.querySelector('.kt-foot'), fd = foot.querySelector('.kt-dots'), fb = foot.querySelector('.kt-btns');
       if (!foot.classList.contains('kt-wide') && fd.offsetWidth + fb.offsetWidth + 10 > foot.clientWidth) foot.classList.add('kt-wide');
       wireVideo();
       place();
-      card.focus({ preventScroll: true });
+      const nameIn = card.querySelector('.kt-name-in');
+      if (nameIn) { nameIn.focus({ preventScroll: true }); nameIn.select(); } else card.focus({ preventScroll: true });
       // Reached the Flame Fest step: the separate Flame Fest popup would repeat it.
       if (s.id === 'fest') { try { localStorage.setItem('knoxFlameFestIntro2026.' + (window.currentUser?.uid || 'guest'), '1'); } catch (e) {} }
       if (s.cheer) cheer();
@@ -393,6 +433,7 @@
     function end(finish) {
       gen++;
       stopVideo();
+      if (list.some(x => x.q)) sendAnswers(true);
       removeEventListener('scroll', onScroll, true);
       const s = list[i];
       try { s?.leave?.(); } catch (e) {}
@@ -408,11 +449,12 @@
     }
     function key(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
-      else if (e.key === 'ArrowRight' && i < list.length - 1) { if (list[i].tapOnly) tapIt(); else { if (list[i].ask) sendAnswers(); go(i + 1); } }
+      else if (e.target.classList?.contains('kt-name-in')) { if (e.key === 'Enter') { e.preventDefault(); nameNext(); } } // typing a name: arrows move in the box
+      else if (e.key === 'ArrowRight' && i < list.length - 1) { if (list[i].tapOnly) tapIt(); else advance(); }
       else if (e.key === 'ArrowLeft' && i > 0) go(i - 1);
       else if (e.key === ' ' && list[i].video && !e.target.closest?.('button')) { e.preventDefault(); card.querySelector('.kt-vid')?.click(); } // Space: play / pause
       else if (e.key === 'Tab') { // keep focus inside the card
-        const b = [...card.querySelectorAll('button')], f = b[0], l = b[b.length - 1];
+        const b = [...card.querySelectorAll('button, input')], f = b[0], l = b[b.length - 1];
         if (e.shiftKey && (document.activeElement === f || document.activeElement === card)) { e.preventDefault(); l.focus(); }
         else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); }
       }
@@ -424,16 +466,33 @@
         const g = QS.find(q => q.k === b.parentElement.dataset.q), v = b.dataset.v;
         if (g.one) answers[g.k] = answers[g.k] === v ? '' : v; else answers[g.k] = picked(g, v) ? answers[g.k].filter(x => x !== v) : [...answers[g.k], v];
         b.parentElement.querySelectorAll('.kt-chip').forEach(c => c.setAttribute('aria-pressed', String(picked(g, c.dataset.v))));
+        // One answer (grade, where you heard): picking it moves on by itself.
+        if (g.one && answers[g.k]) { const at = i; setTimeout(() => { if (running && i === at) advance(); }, 280); }
         return;
       }
       if (b.classList.contains('kt-x') || b.dataset.act === 'end') end(false);
       else if (b.dataset.act === 'back') go(i - 1);
-      else if (b.dataset.act === 'skipq') { if (!trying) markAsked(); if (i < list.length - 1) go(i + 1); else end(true); }
-      else if (b.dataset.act === 'next') { if (list[i].ask) sendAnswers(); go(i + 1); }
+      else if (b.dataset.act === 'skipq') { const k = list[i].q; answers[k] = k === 'subjects' ? [] : ''; advance(); }
+      else if (b.dataset.act === 'next') { if (list[i].q === 'name') nameNext(); else advance(); }
       else if (b.dataset.act === 'tap') tapIt();
       else if (b.dataset.act === 'extra') end(list[i].extra.run);
-      else if (b.dataset.act === 'finish') end(list[i].finish || true);
+      else if (b.dataset.act === 'finish') { if (list[i].q) sendAnswers(); end(list[i].finish || true); }
     });
+    // The name box: Knox's bubble says it back as you type ("Nice to meet you, …!").
+    card.addEventListener('input', e => {
+      if (!e.target.classList.contains('kt-name-in')) return;
+      answers.name = e.target.value;
+      const nm = answers.name.trim(), bad = !!nm && !okName(nm);
+      card.querySelector('.kt-bubble h2').innerHTML = says('name').big;
+      const note = card.querySelector('.kt-name-note');
+      note.classList.toggle('kt-bad', bad);
+      note.textContent = bad ? 'Just letters, please (spaces, - and ’ are fine too).' : 'This is what I’ll call you. You can change it any time in Account & Plan.';
+    });
+    function nameNext() {
+      const nm = answers.name.trim();
+      if (nm && !okName(nm)) { card.querySelector('.kt-name-in')?.focus(); return; }
+      advance();
+    }
     addEventListener('resize', place);
     addEventListener('scroll', onScroll, true); // the lit-up part moved (the bar panel scrolled)
     document.addEventListener('keydown', key, true);
