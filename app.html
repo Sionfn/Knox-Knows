@@ -8287,6 +8287,20 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
   return row;
 }
 
+// Faster first answer (Dec 16): an idle server takes a second or two to start, and the first
+// question used to pay for it. The page wakes it when the app opens and when the student clicks
+// into the ask box (at most every 4 minutes), so it's already up when they press send.
+(function wakeKnox() {
+  let last = 0;
+  const wake = () => {
+    if (Date.now() - last < 240000 || document.visibilityState === 'hidden') return;
+    last = Date.now();
+    fetch('/api/ask?warm=1', { cache: 'no-store', keepalive: true }).catch(() => {});
+  };
+  wake();
+  document.addEventListener('focusin', e => { if (e.target?.id === 'appChatInput') wake(); });
+})();
+
 // Faster answers (Dec 16): Ask Knox's reply can come in pieces while Knox writes it (one JSON
 // object per line, api/_stream.js). Either way this gives back { ok, status, data }, where data is
 // the same finished reply as before; the pieces go to the preview as they arrive.
