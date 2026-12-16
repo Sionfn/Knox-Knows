@@ -1,9 +1,9 @@
 import './card-draw.js'; // sets globalThis.KnoxDraw
 export const DAY = 86400000;
-// Card pictures: freely licensed Wikimedia or Openverse (museums, NASA,
-// libraries) images added by Make with Knox, or the student's own photo,
+// Card pictures: freely licensed Wikimedia images added by Make with Knox,
+// or the student's own photo,
 // shrunk and stored inline. Anything else is dropped.
-export const LIBRARY_IMAGE = /^https:\/\/((upload|thumb)\.wikimedia\.org\/[^\s"'<>]+|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/;
+export const LIBRARY_IMAGE = /^https:\/\/(upload|thumb)\.wikimedia\.org\/[^\s"'<>]+$/;
 const IMAGE_URL = LIBRARY_IMAGE;
 const IMAGE_DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 export function cleanImage(card) {

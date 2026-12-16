@@ -89,17 +89,15 @@ test('Commons search skips unsafe names, other-language copies, unrelated files 
  await h.ctx.addPictures([card]);
  assert.equal(card.image,'https://upload.wikimedia.org/ppf.png');
  assert.deepEqual(h.checked,['https://upload.wikimedia.org/flagged.png','https://upload.wikimedia.org/ppf.png']);
- assert.equal(h.calls.filter(u=>u.hostname==='api.openverse.org').length,0,'Openverse only when Commons has nothing');
+ assert.equal(h.calls.filter(u=>u.hostname==='api.openverse.org').length,0,'no Openverse');
 });
-test('Openverse is the last resort: museum and NASA collections only, credited, never Flickr',async()=>{
+test('Openverse is gone (user, Dec 15): a card Commons can\'t picture has none, and Openverse is never called',async()=>{
  const card={front:'What happened when Apollo 11 landed?',back:'Armstrong and Aldrin walked on the Moon in 1969.',imageTitle:'Apollo 11'};
- const good=ov('Apollo 11 astronauts Armstrong and Aldrin on the Moon');
- const h=harness({},{openverse:{'apollo':[ov('Armstrong Aldrin Apollo Moon snapshot','flickr',{thumbnail:'https://api.openverse.org/v1/images/11111111-1111-1111-1111-111111111111/thumb/'}),ov('Armstrong Aldrin Apollo Moon','nasa',{mature:true}),ov('Armstrong Aldrin Apollo Moon link','nasa',{thumbnail:'https://evil.example/apollo.png'}),good]}});
+ const h=harness({},{openverse:{'apollo':[ov('Apollo 11 astronauts Armstrong and Aldrin on the Moon')]}});
  await h.ctx.addPictures([card]);
- assert.equal(card.image,good.thumbnail);
- assert.equal(card.imageCredit,'NASA via Openverse · Goddard Photo · CC BY 2.0');
- const q=h.calls.find(u=>u.hostname==='api.openverse.org');
- assert.equal(q.searchParams.get('license_type'),'commercial');assert.ok(!q.searchParams.get('source').includes('flickr'));
+ assert.equal(card.image,undefined);
+ assert.equal(h.calls.filter(u=>u.hostname==='api.openverse.org').length,0);
+ assert.ok(!/openverse/i.test(readFileSync(new URL('../api/generate-flashcards.js',import.meta.url),'utf8').replace('Openverse was taken out','')));
 });
 test('one shared word is not a match unless it is the whole name',async()=>{
  const card={front:'How can Congress override a veto?',back:'With a two-thirds vote in both the House and the Senate.',imageTitle:'Veto'};
@@ -141,23 +139,19 @@ test('searched things named after a topic (a trophy, a ship) are skipped unless 
  await h.ctx.addPictures([chief,navy]);
  assert.equal(chief.image,undefined,'a football trophy');assert.equal(navy.image,'https://upload.wikimedia.org/ship.jpg','the card is about the ship');
 });
-test('no moderation answer means no searched picture, and Openverse searches are capped per deck',async()=>{
+test('no moderation answer means no searched picture',async()=>{
  const card={front:'What is a thylakoid?',back:'A membrane sac inside a chloroplast.',imageTitle:'Thylakoid'};
  const h=harness({},{commons:{thylakoid:[['File:Thylakoid membrane.svg','https://upload.wikimedia.org/thylakoid.png']]},moderation:'down'});
  await h.ctx.addPictures([card]);assert.equal(card.image,undefined);
- const many=Array.from({length:20},(_,i)=>({front:'Question about topic'+'abcdefghijklmnopqrst'[i]+'x',back:'Answer',imageTitle:'Topic '+'abcdefghijklmnopqrst'[i]+'x'}));
- const ovh=harness();await ovh.ctx.addPictures(many);
- assert.ok(ovh.calls.filter(u=>u.hostname==='api.openverse.org').length<=8);
 });
-test('decks, share links, Community and the deck page accept Openverse pictures but nothing else new',async()=>{
+test('decks, share links, Community and the deck page accept Wikimedia pictures only (no Openverse)',async()=>{
  const {cleanImage}=await import('../flashcards-core.js');
- const thumb='https://api.openverse.org/v1/images/3008df5c-244c-4840-9b29-7e543c7fab1f/thumb/';
- assert.equal(cleanImage({image:thumb}).image,thumb);
- for(const bad of ['https://api.openverse.org/v1/images/?q=x','https://api.openverse.org/v1/images/3008df5c-244c-4840-9b29-7e543c7fab1f/thumb/x','https://live.staticflickr.com/a.jpg'])assert.deepEqual(cleanImage({image:bad}),{});
+ const wiki='https://upload.wikimedia.org/wikipedia/commons/a/ab/Heart.png';
+ assert.equal(cleanImage({image:wiki}).image,wiki);
+ for(const bad of ['https://api.openverse.org/v1/images/3008df5c-244c-4840-9b29-7e543c7fab1f/thumb/','https://live.staticflickr.com/a.jpg'])assert.deepEqual(cleanImage({image:bad}),{});
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- for(const p of ['api/_share-deck.js','api/_deck-community.js','deck.html'])assert.match(read(p),/api\\.openverse\\.org\\\/v1\\\/images\\\/\[0-9a-f-\]\{36\}\\\/thumb\\\//,p);
+ for(const p of ['api/_share-deck.js','api/_deck-community.js','deck.html','flashcards-core.js','privacy.html'])assert.ok(!/openverse/i.test(read(p)),p);
  assert.match(read('flashcards.js'),/LIBRARY_IMAGE\.test\(c\.image\)/);
- assert.match(read('privacy.html'),/Openverse/);
 });
 test('record labels, logos and pop stars are skipped, even as the article’s main picture, unless the card is about music',async()=>{
  const single={...file('File:Madonna-like-a-virgin-sire-6.jpg','https://upload.wikimedia.org/single.jpg',true),tags:'Text logos|Like a Virgin (song)|Music in 1984|With trademark|Vinyl singles'};
