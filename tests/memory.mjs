@@ -509,8 +509,8 @@ test('home lines up: "Pick up" is as wide as the bubble and the box, and old cut
   assert.match(css, /\.kmem-pick-in \{ padding-left: 0; padding-right: 0; \}\n\.kmem-pick-pill \{ display: flex; flex: 1; \}/);
   assert.match(js, /return window\.knoxShowTitle \? window\.knoxShowTitle\(s\) : s; \};/);
   // New titles: at most 60 characters, cut at a word.
-  const m = /window\.knoxShortTitle = (\(t, n = 60\) => \{[^\n]*\});\n/.exec(app); assert.ok(m);
-  const short = eval(m[1]);
+  const m = /function shortTitle\(t, n = 60\) (\{[^\n]*\})\n/.exec(app); assert.ok(m);
+  const short = new Function('t', 'n = 60', m[1].slice(1, -1));
   assert.equal(short('Explain the quadratic formula and solve 3x² - 5x + 2 = 0 step by step please'), 'Explain the quadratic formula and solve 3x² - 5x + 2 = 0…');
   assert.equal(short('Solve 3x + 5 = 20'), 'Solve 3x + 5 = 20');
   assert.ok(short('x'.repeat(90)).length <= 60);
@@ -518,5 +518,5 @@ test('home lines up: "Pick up" is as wide as the bubble and the box, and old cut
   const show = eval(m2[1]);
   assert.equal(show('Explain the quadratic formula and solve 3x² - 5x + 2 = 0 ste'), 'Explain the quadratic formula and solve 3x² - 5x + 2 = 0…');
   assert.equal(show('What is a covalent bond?'), 'What is a covalent bond?');
-  assert.match(app, /title: window\.knoxShortTitle\(question \|\| 'Untitled'\)/);
+  assert.match(app, /title: shortTitle\(question \|\| 'Untitled'\)/);
 });

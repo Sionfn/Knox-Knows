@@ -3773,9 +3773,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // pick (privateTestPlan, api/_tester-plan.js); their real plan and billing don't change.
   const KNOX_PRIVATE_SITE = location.hostname === 'next.knoxknowsapp.com';
   window.knoxPrivatePlans = () => KNOX_PRIVATE_SITE && !!window.currentUser;
-  // Chat titles: at most 60 characters, cut at a word with "…", never mid-word (user, Dec 15:
-  // "…= 0 ste" on Pick up). Old titles were cut at exactly 60: knoxShowTitle tidies those.
-  window.knoxShortTitle = (t, n = 60) => { t = String(t || '').replace(/\s+/g, ' ').trim(); if (t.length <= n) return t; const cut = t.slice(0, n - 1); return (/\s/.test(cut) ? cut.replace(/\s+\S*$/, '') : cut).replace(/[\s,;:–-]+$/, '') + '…'; };
+  // Old chat titles were cut at exactly 60 characters, sometimes mid-word ("…= 0 ste" on Pick up,
+  // user Dec 15): show those with a "…". New ones are cut at a word (shortTitle, by saveHistory).
   window.knoxShowTitle = t => { t = String(t || ''); return t.length === 60 && !/[.?!…)\]"”]$/.test(t) && /\s/.test(t) ? t.replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '') + '…' : t; };
   if (!KNOX_PRIVATE_SITE) fetch('/api/me?route=tester-plan').then(r => r.ok ? r.json() : {}).then(d => {
     window._testerPlans = d.available === true;
@@ -5568,7 +5567,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         if (originalId && !parent.exists()) throw new Error('Conversation was deleted.');
         if (existingMessage.exists()) return;
         if (!parent.exists()) tx.set(convRef, {
-          title: window.knoxShortTitle(question || 'Untitled'), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
+          title: shortTitle(question || 'Untitled'), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
           type: isLearn ? 'learn' : context.board ? 'board' : 'chat',
           ...(isLearn && context.sessionId ? { learnSessionId: context.sessionId } : {}),
           createdAt: now, updatedAt: now,
@@ -5641,6 +5640,9 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       return false;
     }
   }
+  // Chat titles: at most 60 characters, cut at a word with "…", never mid-word (user, Dec 15).
+  function shortTitle(t, n = 60) { t = String(t || '').replace(/\s+/g, ' ').trim(); if (t.length <= n) return t; const cut = t.slice(0, n - 1); return (/\s/.test(cut) ? cut.replace(/\s+\S*$/, '') : cut).replace(/[\s,;:–-]+$/, '') + '…'; }
+  window.knoxShortTitle = shortTitle;
   window.saveHistory = saveHistory;
 
   // ── Reopen a saved conversation — replays every message in order so it
