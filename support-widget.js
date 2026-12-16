@@ -22,16 +22,16 @@
     ['How does Learn mode work?', 'Learn teaches you step by step instead of handing over the answer: a small piece at a time, with tap-to-answer questions, hints, and a recap at the end. On the free plan, starting a lesson uses 1 question and everything after that in the lesson is free. Lessons run up to 20 replies on Free, 30 on Knox Plus and 50 on Mega Knox.', 'learn mode lesson teach'],
     ['How do I connect the Knox Discord?', 'Join from the Discord card in the sidebar, then type <b>/link</b> in the server to connect your Knox account — Knox Plus and Mega Knox members get their perks there automatically, and you unlock a special flame for your streak (the Candy Cane Flame from Dec 11; the Slime Flame before that — linked members keep it and get the Candy Cane too). Use <b>/ask</b> to ask Knox or <b>/learn</b> for a step-by-step lesson.', 'discord link server role'],
     ['How do I get the Chrome extension?', 'Get <a href="https://chromewebstore.google.com/detail/knox-knows-%E2%80%94-ai-homework/pjhciemclfgmgfapnecoageieniegfnp" target="_blank" rel="noopener">Knox Knows for Chrome</a>, then sign in with the same account to ask Knox from any website.', 'chrome extension browser'],
-    ['What is Flame Fest?', 'All November, every day you study lights a flame on your calendar. Hit each week’s goal for rewards and light 20 flames for a free week of Mega Knox. Open it from your 🔥 streak.', 'flame fest streak november rewards'],
+    ['What is Knox’s Board Game?', 'The January event, through February 7: race Rook the raccoon to space 50. Anything you study with Knox’s AI earns dice rolls (a question, a deck, Quiz Me or a sim Knox builds). Beat Rook to the finish for 3 days of Mega Knox. Open it from the dice button in the sidebar.', 'board game rook raccoon dice rolls january event'],
     ['Does Knox save my chats?', 'Yes — when you’re signed in, your chats are saved in Recent chats on any device.', 'history chats saved'],
-    ['What if Knox gets something wrong?', 'Knox is AI and can make mistakes, so check important answers. Tap 👎 under a reply to tell us — it helps Knox get better.', 'wrong mistake incorrect report'],
+    ['What if Knox gets something wrong?', 'Knox is AI and can make mistakes, so check important answers. Tap the thumbs-down under a reply to tell us — it helps Knox get better.', 'wrong mistake incorrect report'],
     ['How do I delete my account?', 'Tap your profile → <b>Account &amp; Plan</b> → <b>Delete my account</b>. We’ll confirm it’s you and delete your account and data.', 'delete account remove data privacy'],
   ];
   const STARTERS = [
-    ['💸', 'Can I get a refund?'],
-    ['✋', 'How do I cancel my plan?'],
-    ['🔎', 'My plan isn’t showing'],
-    ['🙋', 'Talk to a person', 'human'],
+    ['coin', 'Can I get a refund?'],
+    ['xcircle', 'How do I cancel my plan?'],
+    ['search', 'My plan isn’t showing'],
+    ['person', 'Talk to a person', 'human'],
   ];
   const ICON = {
     chat: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 2.8c-5.3 0-9.5 3.7-9.5 8.4 0 2.5 1.2 4.7 3.1 6.2-.2 1.3-.8 2.6-1.8 3.6-.3.3-.1.8.3.8 2 0 3.8-.7 5.1-1.7.9.2 1.8.4 2.8.4 5.3 0 9.5-3.7 9.5-8.3S17.3 2.8 12 2.8Z"/><circle cx="7.8" cy="11.3" r="1.5" fill="var(--orange)"/><circle cx="12" cy="11.3" r="1.5" fill="var(--orange)"/><circle cx="16.2" cy="11.3" r="1.5" fill="var(--orange)"/></svg>',
@@ -47,6 +47,8 @@
     out: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   };
   const LOGO = '<img src="/knox-logo-square.jpg?v=fox3" alt="" draggable="false">';
+  // Knox's own icons (knox-icons.js), never system emoji (the Knox look).
+  const ki = name => window.KI ? window.KI(name, { tint: false }) : '';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const linkify = s => esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
@@ -178,7 +180,7 @@
   function chatView() {
     const c = st.chat, msgs = c?.messages || [];
     const withTeam = withTeamOf(c);
-    const greet = `<div class="ks-msg them">${LOGO}<div><span class="ks-who">Knox Support</span><div class="ks-bubble">Hi${firstName() ? ' ' + esc(firstName()) : ''}! I'm Knox Support 🦊 I can help with your plan, billing, refunds, gift codes and more. What's up?</div></div></div>`;
+    const greet = `<div class="ks-msg them">${LOGO}<div><span class="ks-who">Knox Support</span><div class="ks-bubble">Hi${firstName() ? ' ' + esc(firstName()) : ''}! I'm Knox Support. I can help with your plan, billing, refunds, gift codes and more. What's up?</div></div></div>`;
     if (c?.loading) {
       return `<header class="ks-head chat">
           <button type="button" class="ks-x" data-back aria-label="Back">${ICON.back}</button>
@@ -186,7 +188,7 @@
           <button type="button" class="ks-x" data-close aria-label="Close">${ICON.close}</button>
         </header><div class="ks-thread" id="ksThread"><div class="ks-loading"><i></i><i></i><i></i></div>${st.error ? `<div class="ks-err">${esc(st.error)}</div>` : ''}</div>`;
     }
-    const starters = !msgs.length ? `<div class="ks-starters">${STARTERS.map(([e, t, k]) => `<button type="button" data-starter="${esc(t)}"${k ? ` data-kind="${k}"` : ''}><span aria-hidden="true">${e}</span>${esc(t)}</button>`).join('')}</div>` : '';
+    const starters = !msgs.length ? `<div class="ks-starters">${STARTERS.map(([e, t, k]) => `<button type="button" data-starter="${esc(t)}"${k ? ` data-kind="${k}"` : ''}><span class="ks-st-ic" aria-hidden="true">${ki(e)}</span>${esc(t)}</button>`).join('')}</div>` : '';
     const act = st.action && !withTeam ? `<div class="ks-action"><b>${st.action === 'refund' ? 'Send your refund request to the Knox team?' : 'Send this to the Knox team?'}</b><span>A person reads it and replies here and by email.</span>
         <div><button type="button" class="ks-btn" data-handoff="${st.action}">${st.action === 'refund' ? 'Send refund request' : 'Send to the Knox team'}</button><button type="button" class="ks-btn ghost" data-dismiss>Not now</button></div></div>` : '';
     const typing = st.busy && !withTeam ? `<div class="ks-msg them">${LOGO}<div><div class="ks-bubble ks-typing"><i></i><i></i><i></i></div></div></div>` : '';
@@ -197,7 +199,7 @@
       </header>
       <div class="ks-thread" id="ksThread">${greet}${msgs.map(msgHtml).join('')}${typing}${act}${starters}
         ${st.error ? `<div class="ks-err">${esc(st.error)}</div>` : ''}</div>
-      ${c && !withTeam && msgs.length && !st.action ? `<button type="button" class="ks-person" data-handoff="human">🙋 Talk to the Knox team</button>` : ''}
+      ${c && !withTeam && msgs.length && !st.action ? `<button type="button" class="ks-person" data-handoff="human">${ki('person')}Talk to the Knox team</button>` : ''}
       <form class="ks-compose" id="ksCompose">
         <textarea id="ksInput" rows="1" maxlength="1500" placeholder="${withTeam ? 'Message the Knox team…' : 'Ask a question…'}" aria-label="Message"></textarea>
         <button type="submit" aria-label="Send"${st.busy ? ' disabled' : ''}>${ICON.send}</button>

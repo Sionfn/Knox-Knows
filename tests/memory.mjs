@@ -521,9 +521,11 @@ test('home lines up: "Pick up" is as wide as the bubble and the box, and old cut
   assert.match(app, /title: shortTitle\(question \|\| 'Untitled'\)/);
 });
 
-test('New chat is a real Knox button: solid orange, darker edge, chunky plus (user, Dec 15)', () => {
+test('New chat: a white Knox button in the mode\'s color, darker edge, chunky plus (user, Dec 16: look A)', () => {
   const app = readFileSync('app.html', 'utf8');
-  assert.match(app, /\.sidebar-new-btn \{\n\s+display: inline-flex;[^}]*background: var\(--orange\); color: #fff;\n\s+border: 2px solid var\(--orange-dark\);[^}]*box-shadow: 0 3px 0 var\(--orange-dark\);/);
+  assert.match(app, /\.sidebar-new-btn \{\n\s+--nb: var\(--orange\); --nb-edge: var\(--orange-dark\);[^}]*background: var\(--surface\); color: var\(--nb\);\n\s+border: 2px solid var\(--nb\);[^}]*box-shadow: 0 3px 0 var\(--nb-edge\);/);
+  assert.match(app, /body\.knox-learn-mode \.sidebar-new-btn \{ --nb: var\(--purple\); --nb-edge: var\(--purple-dark\); \}/);
+  assert.match(app, /body\.knox-board-mode \.sidebar-new-btn \{ --nb: var\(--red\); --nb-edge: #C62828; \}/);
   assert.equal((app.match(/class="sidebar-new-btn"[^>]*><svg viewBox="0 0 24 24"[^>]*stroke-width="4"[^>]*><path d="M12 5v14M5 12h14"\/><\/svg>New chat<\/button>/g) || []).length, 2, 'sidebar and phone history');
 });
 
@@ -531,4 +533,15 @@ test('History titles use the whole row: rename and delete float over the end onl
   const app = readFileSync('app.html', 'utf8');
   assert.match(app, /@media \(hover: hover\) and \(pointer: fine\) \{\n\s+\.sidebar-history-item:not\(\.shi-renaming\) \.shi-delete \{ position: absolute; top: 50%; right: 8px;/);
   assert.match(app, /\.sidebar-history-item:not\(\.shi-renaming\):is\(:hover, :focus-within\) \.shi-main \{ padding-right: 48px; \}/);
+});
+
+test('Knox Support has the Knox look: flat edges (no glow or blurry shadow), the shared X, Knox icons instead of emoji, Knox thinking dots (user, Dec 16)', () => {
+  const css = readFileSync('support-widget.css', 'utf8'), js = readFileSync('support-widget.js', 'utf8');
+  assert.doesNotMatch(css, /rgba\(255,107,0|0 24px 60px|0 10px 24px|0 14px 28px/, 'no glow, no blurry shadow');
+  assert.match(css, /\.ks-x \{[^}]*border: 2px solid var\(--border\); border-radius: 12px; background: var\(--surface\); box-shadow: 0 3px 0 var\(--border\);/);
+  assert.match(css, /\.ks-typing i:nth-child\(2\) \{ background: var\(--blue\); \}/);
+  assert.doesNotMatch(js, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'no system emoji');
+  assert.match(js, /\['coin', 'Can I get a refund\?'\]/);
+  assert.match(js, /What is Knox’s Board Game\?/);
+  assert.doesNotMatch(js, /What is Flame Fest\?/);
 });

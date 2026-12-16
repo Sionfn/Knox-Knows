@@ -859,23 +859,27 @@
       display: flex; align-items: center; justify-content: space-between;
       flex-shrink: 0;
     }
-    /* New chat (user, Dec 15: "it feels not Knox Knows"): a real Knox button, solid orange with
-       the darker edge underneath and a chunky plus, like Review due and Try it. */
+    /* New chat (user, Dec 16, look A): a white Knox button with the mode's color — its border,
+       plus and words, with the darker edge underneath, like "Watch a video on this". Ask Knox is
+       orange, Learn purple, the Whiteboard red (user: "whatever color the mode you're in"). */
     .sidebar-new-btn {
+      --nb: var(--orange); --nb-edge: var(--orange-dark);
       display: inline-flex; align-items: center; gap: 5px;
-      background: var(--orange); color: #fff;
-      border: 2px solid var(--orange-dark); border-radius: 10px;
+      background: var(--surface); color: var(--nb);
+      border: 2px solid var(--nb); border-radius: 10px;
       padding: 4px 10px 4px 7px;
       font: inherit; font-size: 12px; font-weight: 900; line-height: 1.2;
       text-transform: none; letter-spacing: 0;
-      box-shadow: 0 3px 0 var(--orange-dark);
+      box-shadow: 0 3px 0 var(--nb-edge);
       transition: transform 0.15s, box-shadow 0.15s;
       cursor: pointer;
     }
+    body.knox-learn-mode .sidebar-new-btn { --nb: var(--purple); --nb-edge: var(--purple-dark); }
+    body.knox-board-mode .sidebar-new-btn { --nb: var(--red); --nb-edge: #C62828; }
     .sidebar-new-btn svg { width: 13px; height: 13px; flex: none; }
-    .sidebar-new-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--orange-dark); }
-    .sidebar-new-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--orange-dark); }
-    .sidebar-new-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+    .sidebar-new-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--nb-edge); }
+    .sidebar-new-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--nb-edge); }
+    .sidebar-new-btn:focus-visible { outline: 3px solid var(--nb); outline-offset: 2px; }
 
     #sidebarHistoryList {
       flex: 1;
@@ -9374,8 +9378,8 @@ window.addEventListener('pagehide', () => {
 <script src="/doc-extract.js"></script>
 <script type="module" src="/flashcards.js"></script>
 <script type="module" src="/notes.js"></script>
-<link rel="stylesheet" href="/support-widget.css?v=2">
-<script src="/support-widget.js?v=2"></script>
+<link rel="stylesheet" href="/support-widget.css?v=3">
+<script src="/support-widget.js?v=3"></script>
 <script>
 // Calculator backdrop layer (the circles are drawn by .calc-decor in CSS).
 (function () {

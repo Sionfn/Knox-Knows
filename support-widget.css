@@ -10,11 +10,11 @@
 #ksLauncher {
   display: none; position: absolute; right: 22px; bottom: 31px;
   width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
-  background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-dark), 0 10px 24px rgba(255,107,0,.28);
+  background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-dark); /* flat: the darker edge, no glow */
   align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; z-index: 60;
 }
 #ksLauncher.ks-room { display: flex; }
-#ksLauncher:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--orange-dark), 0 14px 28px rgba(255,107,0,.32); }
+#ksLauncher:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--orange-dark); }
 #ksLauncher:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--orange-dark); }
 #ksLauncher:focus-visible { outline: 3px solid var(--orange-light); outline-offset: 3px; }
 @media (max-width: 768px), (max-width: 900px) and (hover: none), (max-width: 900px) and (pointer: coarse) { #ksLauncher.ks-room { display: none; } }
@@ -38,7 +38,7 @@
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--ks-bg); color: var(--text);
   border: 2px solid var(--border); border-radius: 24px;
-  box-shadow: 0 6px 0 var(--border), 0 24px 60px rgba(0,0,0,.18);
+  box-shadow: 0 6px 0 var(--border); /* the Knox edge, no blurry shadow */
   opacity: 0; transform: translateY(14px) scale(.98); transform-origin: bottom right;
   transition: opacity .18s ease, transform .18s ease;
   font-family: 'Nunito', system-ui, -apple-system, sans-serif;
@@ -99,8 +99,9 @@ button.ks-card:hover, a.ks-card:hover { border-color: var(--orange); }
 .ks-head-who > span { display: flex; flex-direction: column; min-width: 0; }
 .ks-head-who b { font-size: 15.5px; font-weight: 900; }
 .ks-head-who b + span { font-size: 12.5px; font-weight: 700; color: var(--text-light); }
-.ks-x { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border: none; border-radius: 12px; background: transparent; color: var(--text-light); cursor: pointer; }
-.ks-x:hover { background: var(--gray); color: var(--text); }
+.ks-x { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 3px 0 var(--border); color: var(--text-light); cursor: pointer; transition: transform .15s, box-shadow .15s, color .15s; } /* the same X as Knox's other pop-ups */
+.ks-x:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--border); color: var(--orange); }
+.ks-x:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
 
 /* Messages list */
 .ks-convs { display: flex; flex-direction: column; padding: 6px 8px; }
@@ -133,6 +134,8 @@ button.ks-card:hover, a.ks-card:hover { border-color: var(--orange); }
 .ks-btn:disabled { opacity: .6; cursor: default; }
 .ks-loading { display: flex; justify-content: center; gap: 6px; padding: 40px; }
 .ks-loading i, .ks-typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); opacity: .35; animation: ksDot 1s infinite; }
+.ks-loading i:nth-child(2), .ks-typing i:nth-child(2) { background: var(--blue); }
+.ks-loading i:nth-child(3), .ks-typing i:nth-child(3) { background: var(--green); } /* Knox's thinking dots, like Ask Knox */
 .ks-loading i:nth-child(2), .ks-typing i:nth-child(2) { animation-delay: .15s; }
 .ks-loading i:nth-child(3), .ks-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes ksDot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
@@ -156,7 +159,10 @@ button.ks-card:hover, a.ks-card:hover { border-color: var(--orange); }
 .ks-starters button {
   display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; cursor: pointer;
   border: 2px solid var(--orange); background: var(--ks-card); color: var(--orange-dark); font-size: 13.5px; font-weight: 800;
+  box-shadow: 0 2px 0 var(--orange-dark);
 }
+.ks-st-ic { display: inline-flex; } .ks-st-ic .kk-ic, .ks-person .kk-ic { width: 16px; height: 16px; }
+.ks-person { display: inline-flex; align-items: center; gap: 6px; }
 .ks-starters button:hover { background: var(--orange); color: #fff; }
 .ks-action { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; background: var(--ks-card); border: 2px solid var(--orange); box-shadow: 0 3px 0 var(--orange-dark); }
 .ks-action b { font-size: 14.5px; font-weight: 900; }
@@ -196,8 +202,8 @@ button.ks-card:hover, a.ks-card:hover { border-color: var(--orange); }
 .ks-dot { position: absolute; top: 7px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid var(--ks-card); }
 .ks-dot[hidden] { display: none; }
 
-/* Dark + fall */
-html[data-theme="dark"] #ksPanel { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 24px 60px rgba(0,0,0,.5); }
+/* Dark */
+html[data-theme="dark"] #ksPanel { box-shadow: 0 6px 0 rgba(0,0,0,.35); }
 html[data-theme="dark"] .ks-search-btn, html[data-theme="dark"] .ks-row:hover { background: rgba(255,255,255,.06); }
 html[data-theme="dark"] .ks-starters button { color: #FFB074; }
 html[data-theme="dark"] .ks-tag.wait { color: #FFB074; }
