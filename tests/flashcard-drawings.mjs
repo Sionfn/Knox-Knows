@@ -150,7 +150,8 @@ test('Quiz me says whether the quiz is made, and what making it costs', () => {
   assert.match(js, /tag\('new',`Made for \$\{total-need\} of \$\{total\}`,cost\?`New ones use \$\{cost\}`:'Knox makes the rest once'\)/, 'no bar (Mega): no "new ones use free"');
   assert.match(js, /<span class="fc-way-text">\$\{ok\?text:why\}<\/span>\$\{ok\?status:''\}<\/button>/, 'the status is its own strip at the bottom of the card');
   assert.match(css, /\.fc-quiz-ways \.fc-quiz-status \{ align-self:stretch;/);
-  assert.match(css, /\.fc-deck-top \{ align-items: flex-start; \}\n\.fc-deck-actions \{ margin-top: auto; \}/, 'deck buttons line up across a row');
+  assert.match(css, /\.fc-deck-name \{ max-height: 2\.5em; overflow-y: auto;/, 'long deck names scroll inside two lines');
+  assert.match(css, /\.fc-deck-actions \{ margin-top: auto; \}/, 'deck buttons line up across a row');
   assert.match(js, /b\.tier==='plus'\?'under 1% of your bar':`about \$\{3\*Math\.ceil\(Math\.min\(need,quizCount\)\/QUIZ_CHUNK\)\}% of your bar`/);
   assert.match(js, /if\(st\)st\.outerHTML=quizStatus\(quizDeck\(\)\);/); // the cost follows the question count
   assert.match(css, /\.fc-quiz-status\.ready \{/);

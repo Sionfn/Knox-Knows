@@ -505,10 +505,13 @@ html[data-theme="dark"] .fc-match.ans.sel { color:var(--green); }
   .fc-toolbar-quiet .fc-cm-entry { grid-column: 1 / -1; margin-right: 0; width: 100%; }
 }
 
-/* Every deck in a row lines up (user, Dec 15: "the buttons are up and down on each one"): a long
-   name no longer pushes its buttons lower. The buttons sit at the bottom of the card (the cards
-   in a row are the same height), and the icon sits at the top, next to the name's first line. */
-.fc-deck-top { align-items: flex-start; }
+/* Every deck in a row lines up (user, Dec 15: "the buttons are up and down on each one"; then
+   "scroll down for the rest of the title so the small titles don't look weird"): a name shows
+   two lines at most and you scroll inside it for the rest, so long names don't stretch the cards
+   and short ones don't leave a gap. The buttons sit at the bottom of the card. */
+.fc-deck-name { max-height: 2.5em; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--chip) transparent; padding-right: 2px; }
+.fc-deck-name::-webkit-scrollbar { width: 5px; }
+.fc-deck-name::-webkit-scrollbar-thumb { background: var(--chip); border-radius: 9px; }
 .fc-deck-actions { margin-top: auto; }
 
 /* Is the quiz made? Its own strip along the bottom of the Multiple choice card, the card's full

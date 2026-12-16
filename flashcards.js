@@ -286,7 +286,7 @@ function renderDecks(query){
     const due=d.cards.filter(c=>!c.due||c.due<=Date.now()).length;
     return `<article class="fc-deck" data-flavor="${FLAVORS[i%4]}">
       <div class="fc-deck-top"><div class="fc-deck-icon" aria-hidden="true">${ICONS[i%4]}</div>
-        <div style="min-width:0"><h2 class="fc-deck-name">${esc(d.title)}</h2>
+        <div style="min-width:0"><h2 class="fc-deck-name" title="${esc(d.title)}">${esc(d.title)}</h2>
         <div class="fc-pills"><span class="fc-pill">${d.cards.length} card${d.cards.length===1?'':'s'}</span>${due?`<span class="fc-pill due">${due} due</span>`:'<span class="fc-pill done">✓ Caught up</span>'}</div></div></div>
       <div class="fc-deck-actions">${btn('Review due','due',{cls:'primary small',attrs:`data-id="${esc(d.id)}" ${due?'':'disabled'}`})}${btn('Practice all','practice',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}${btn('❓ Quiz me'+(quizReady(d)?'<span class="fc-ready-tag">Ready</span>':''),'quiz',{cls:'small fc-quiz-btn',attrs:`data-id="${esc(d.id)}"${quizReady(d)?' aria-label="Quiz me, ready"':''}`})}</div>
       <div class="fc-deck-more">${btn('Edit','edit',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Share','share',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Export','export',{cls:'ghost small',attrs:`data-id="${esc(d.id)}"`})}${btn('Delete','delete',{cls:'ghost small danger',attrs:`data-id="${esc(d.id)}"`})}</div>
@@ -1021,7 +1021,7 @@ function cmHome(){
    </div>
    ${cm.err&&!cm.busy?`<div class="fc-empty"><h2>Community decks didn’t load</h2><p class="fc-sub">${esc(cm.err)}</p><div class="fc-toolbar">${btn('Try again','cm-retry',{cls:'primary small'})}</div></div>`
     :cm.list.length?`<div class="fc-grid">${cm.list.map((d,i)=>`<article class="fc-deck" data-flavor="${FLAVORS[i%4]}">
-      <div class="fc-deck-top"><div class="fc-deck-icon" aria-hidden="true">${ICONS[i%4]}</div><div style="min-width:0"><h2 class="fc-deck-name">${esc(d.title)}</h2>
+      <div class="fc-deck-top"><div class="fc-deck-icon" aria-hidden="true">${ICONS[i%4]}</div><div style="min-width:0"><h2 class="fc-deck-name" title="${esc(d.title)}">${esc(d.title)}</h2>
       <div class="fc-pills"><span class="fc-pill">${d.cardCount} cards</span><span class="fc-pill">${esc(d.subject)}</span>${d.checked?'<span class="fc-pill done">✓ Checked</span>':''}</div></div></div>
       <p class="fc-cm-desc">${esc(d.desc||d.preview?.join(' · ')||'')}</p>
       <div class="fc-deck-actions">${btn('Open','cm-open',{cls:'primary small',attrs:`data-id="${esc(d.id)}"`})}${btn('Add to my decks','cm-quick-add',{cls:'small',attrs:`data-id="${esc(d.id)}"`})}</div>
