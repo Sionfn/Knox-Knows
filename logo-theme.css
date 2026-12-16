@@ -8,13 +8,13 @@
 /* Light mode: every logo shows knox-logo-original.jpg (the original square
    art, full resolution) with object-fit:cover, matching the pages' inline styles. */
 html:where(:not([data-knox-logo-only])):not([data-theme="dark"]) img[src*="knox-logo"] {
-  content:url('/knox-logo-original.jpg?v=fox2');
+  content:url('/knox-logo-original.jpg?v=fox3');
   object-fit:cover !important;
   object-position:center !important;
 }
 
 /* Dark and Fall modes: the same Knox fox (knox-logo-square.jpg /
-   knox-logo.jpg?v=fox2), framed like the light logo, so it uses cover too. */
+   knox-logo.jpg?v=fox3), framed like the light logo, so it uses cover too. */
 html:where(:not([data-knox-logo-only]))[data-theme="dark"] img[src*="knox-logo"] {
   object-fit:cover !important;
   object-position:center !important;

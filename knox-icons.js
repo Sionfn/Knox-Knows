@@ -99,7 +99,7 @@
     flameFrost: flame('#8CCFFF', '#FFFFFF', '#4BA6E0'),
     flameRuby: flame('#E8333F', '#FFB347', '#A3141E'),
     // Knox himself, wherever the app used the phone's fox emoji.
-    fox: '<img class="kk-ic kk-fox" src="/knox-logo-square.jpg?v=fox2" alt="" aria-hidden="true">',
+    fox: '<img class="kk-ic kk-fox" src="/knox-logo-square.jpg?v=fox3" alt="" aria-hidden="true">',
     gem: FILL('<path d="M6.5 3h11l4.5 6-10 12L2 9Z" fill="#FFD45C" stroke="#E07800" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6" fill="none" stroke="#E07800" stroke-width="1.4" stroke-linejoin="round"/>', 'kk-gem'),
     // The credits coin: the same yellow as the credits dot, with a rim.
     coin: FILL('<circle cx="12" cy="12" r="9.5" fill="#FFD900" stroke="#B38600" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="none" stroke="#E0A100" stroke-width="1.4"/><path d="M12 8.6v6.8" stroke="#B38600" stroke-width="1.8" stroke-linecap="round"/><path d="M7.6 8.4a5.6 5.6 0 0 1 2.6-2.2" stroke="#FFF6B8" stroke-width="1.4" stroke-linecap="round" fill="none"/>', 'kk-coin'),

@@ -81,7 +81,7 @@
     const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
     const vid = videoStep(false), ask = askStep(opts.tryNew);
     return [
-      { color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox2" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
+      { color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox3" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
         text: ask.length ? 'Your study buddy for every subject. First a few quick questions, then ' + (vid.length ? 'a short video and ' : '') + 'I’ll show you where everything is.'
           : vid.length ? 'Your study buddy for every subject. Watch a quick video, then I’ll show you where everything is.' : 'Your study buddy for every subject. Let me show you around. It takes about 30 seconds.',
         next: 'Show me around', skip: 'Skip for now' },
@@ -115,7 +115,7 @@
   // The December 1 update, for students who already use Knox (shown once, Dec 1–31).
   function whatsNewSteps(name) {
     return [
-      { color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox2" alt="">', title: name === 'there' ? 'The December update is here!' : `The December update is here, ${esc(name)}!`,
+      { color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox3" alt="">', title: name === 'there' ? 'The December update is here!' : `The December update is here, ${esc(name)}!`,
         text: 'Simulations, a graphing calculator, better math and a lot more. It takes about 30 seconds.',
         next: 'Show me', skip: 'Later' },
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Answers you can play with',
@@ -195,7 +195,7 @@
     const b = myBar();
     const list = [];
     const vid = opts.barOnly ? [] : videoStep(true);
-    if (!opts.barOnly) list.push({ color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox2" alt="">',
+    if (!opts.barOnly) list.push({ color: 'orange', icon: '<img src="/knox-logo-square.jpg?v=fox3" alt="">',
       title: name === 'there' ? 'Happy New Year! 🎉' : `Happy New Year, ${esc(name)}! 🎉`,
       text: 'The January update is here: a new study bar, Boosts, Rush Hours, Knox’s Board Game and a snowy new look. ' + (vid.length ? 'Watch a quick video, then I’ll take you to each one.' : 'Let me take you to each one. It takes about a minute.'),
       next: 'Show me', skip: 'Later' }, ...vid);

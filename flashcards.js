@@ -30,7 +30,7 @@ const key=()=>`knox.flashcards.v1.${window.currentUser?.uid || 'guest'}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Deck stickers cycle through the same four colors as the topic chips.
 const FLAVORS=['orange','green','blue','purple'], ICONS=['🧠','📚','💡','⭐'];
-const FOX='/knox-logo-square.jpg?v=fox2';
+const FOX='/knox-logo-square.jpg?v=fox3';
 // A deck keeps its color/emoji even when others are added, edited or deleted.
 const flavorOf=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return h%4;};
 let pendingMessage='';

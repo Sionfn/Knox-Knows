@@ -15,7 +15,7 @@
   <meta property="og:description" content="Add it to your decks and study it free on Knox Knows.">
   <meta property="og:image" content="https://www.knoxknowsapp.com/knox-share.jpg?v=fox2">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="/favicon-32.png?v=5">
+  <link rel="icon" href="/favicon-32.png?v=6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900;1000&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@
 <script src="/logo-theme.js" defer data-use-saved-theme></script>
 </head>
 <body>
-  <header><a href="/about"><img src="/knox-logo-square.jpg?v=fox2" alt="">Knox Knows</a></header>
+  <header><a href="/about"><img src="/knox-logo-square.jpg?v=fox3" alt="">Knox Knows</a></header>
   <main id="deck"><div class="card state"><p>Opening the deck…</p></div></main>
   <script>
     (function () {
@@ -77,7 +77,7 @@
       var safeImg = function (u) { return /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u || '') || /^data:image\/(jpeg|png|webp);base64,/.test(u || '') ? u : ''; };
       var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var problem = function (title, text) {
-        main.innerHTML = '<div class="card state"><img src="/knox-logo-square.jpg?v=fox2" alt=""><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p><a class="btn btn-green" href="/app">Make your own decks, free</a></div>';
+        main.innerHTML = '<div class="card state"><img src="/knox-logo-square.jpg?v=fox3" alt=""><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p><a class="btn btn-green" href="/app">Make your own decks, free</a></div>';
       };
       if (!id) return problem('That link isn’t right', 'Ask for the deck link again.');
       fetch('/api/me?route=share-deck&id=' + encodeURIComponent(id)).then(function (r) {

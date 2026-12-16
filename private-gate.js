@@ -48,7 +48,7 @@
     if (!document.body) { document.addEventListener('DOMContentLoaded', () => show(html), { once: true }); return; }
     if (!cover) { cover = document.createElement('div'); cover.id = 'kpvCover'; cover.setAttribute('role', 'dialog'); cover.setAttribute('aria-modal', 'true'); document.body.appendChild(cover); }
     cover.classList.remove('kpv-hidden');
-    cover.innerHTML = `<div class="kpv-card"><img src="/knox-logo-square.jpg?v=fox2" alt=""><div><span class="kpv-tag">🦊 ${NAME}</span></div>${html}</div>`;
+    cover.innerHTML = `<div class="kpv-card"><img src="/knox-logo-square.jpg?v=fox3" alt=""><div><span class="kpv-tag">🦊 ${NAME}</span></div>${html}</div>`;
   }
 
   function letIn(uid) {
