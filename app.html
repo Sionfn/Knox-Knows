@@ -2048,11 +2048,12 @@
     html[data-theme="dark"]:not(.knox-seasonal) .thinking-note { color: #FF9A4D; }
     html[data-theme="dark"]:not(.knox-seasonal) .learn-thinking .thinking-note { color: var(--purple-on-tint); }
     .msg-knox-bubble > .thinking-row { flex-wrap: wrap; row-gap: calc(8px * var(--kz, 1)); }
-    /* While Knox writes (askPreview, Dec 16): new words fade in, Knox's orange pen sits after the
-       last word, and "Writing…" shows beside KNOX. Flat colors, a darker edge, no glow, no bounce. */
+    /* While Knox writes (askPreview, Dec 16): new words fade in, Knox's orange pencil sits after the
+       last word (user: a pencil, not a dot), and "Writing…" shows beside KNOX. Flat colors, no glow, no bounce. */
     .kx-new { animation: kxNew .28s ease-out both; }
     @keyframes kxNew { from { opacity: .2; } }
-    .kx-pen { display: inline-block; width: .5em; height: .5em; margin-left: .3em; border-radius: 50%; background: var(--orange); box-shadow: 0 2px 0 var(--orange-dark); vertical-align: .05em; animation: kxPen .9s ease-in-out infinite alternate; }
+    .kx-pen { display: inline-flex; margin-left: .25em; vertical-align: -.15em; color: var(--orange); animation: kxPen .9s ease-in-out infinite alternate; }
+    .kx-pen .kk-ic { width: 1.05em; height: 1.05em; }
     @keyframes kxPen { to { opacity: .45; } }
     .kx-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; color: var(--orange-dark); background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--orange) 35%, var(--border)); }
     .kx-tag .kk-ic { width: 1.1em; height: 1.1em; flex: none; }
@@ -8274,11 +8275,15 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
         actionsHtml +
       '</div>' +
     '</div>';
-  // An answer that showed while Knox wrote it is already in place: stay where the student is reading.
-  const wrote = thinking.classList.contains('kx-writing');
+  // An answer that showed while Knox wrote it is already in place. If you were following it at the
+  // bottom, go all the way down so its end shows (the Answer box, the buttons; user, Dec 16: "it
+  // doesn't go down all the way"); if you'd scrolled up to read, stay there.
+  const wrote = thinking.classList.contains('kx-writing'), t = $('chatThread');
+  const following = wrote && t && t.scrollHeight - t.scrollTop - t.clientHeight < 120;
   thinking.replaceWith(row);
   settleLearnActions();
   if (!wrote) scrollToAnswer(row);
+  else if (following) setTimeout(() => { t.scrollTop = t.scrollHeight; }, 50);
   return row;
 }
 
@@ -8312,7 +8317,8 @@ async function readAskReply(res, live) {
 
 // The answer so far, drawn like the finished one in the thinking bubble. Cards wait for the
 // whole answer (sims, a video, the sources), and so does a line that could still become one.
-// The page follows the new words down until your question reaches the top, unless you scroll.
+// The page follows the new words down while you're at the bottom; scroll up and it stays put
+// (scroll back down and it follows again).
 // Knox's text arrives in uneven bursts; the words here flow in at a steady pace instead, whole
 // words at a time, never more than about a third of a second behind (user, Dec 16: "smoother",
 // with a Knox look): new words fade in, Knox's orange pen sits after the last one, and
@@ -8321,8 +8327,7 @@ function askPreview(thinkId) {
   const thread = $('chatThread');
   const FADE = 280, CATCH_UP = .3, MIN_RATE = 140; // ms a word fades in; s behind at most; characters a second at least
   let target = '', shown = 0, budget = 0, raf = 0, lastTick = 0, lastPaint = 0, painted = -1, lastLen = 0, fades = [];
-  let started = false, follow = true;
-  const stop = () => { follow = false; };
+  let started = false;
   const special = /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?(?:Sim|Video):.*$/gim;
   const clean = all => {
     let s = all.replace(/\r\n?/g, '\n');
@@ -8340,6 +8345,7 @@ function askPreview(thinkId) {
   const calm = () => document.documentElement.classList.contains('knox-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const paint = (row, bubble, now) => {
     lastPaint = now; painted = shown;
+    const following = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
     const html = shown ? renderAnswerHtml(clean(target.slice(0, shown)), 'answer') : '';
     if (!html) {
       if (started) { bubble.innerHTML = dots; row.querySelector('.kx-tag')?.remove(); started = false; lastLen = 0; fades = []; }
@@ -8351,8 +8357,6 @@ function askPreview(thinkId) {
       row.classList.add('kx-writing');
       const label = row.querySelector('.msg-knox-label');
       if (label && !label.querySelector('.kx-tag')) label.insertAdjacentHTML('beforeend', '<span class="kx-tag" role="status">' + (window.KI ? window.KI('pencil', { tint: false }) : '') + '<span>Writing…</span></span>');
-      thread?.addEventListener('wheel', stop, { passive: true });
-      thread?.addEventListener('touchmove', stop, { passive: true });
     }
     // The words in order; the ones added in the last moment fade in (each picks up its fade where
     // it was, since the answer is drawn again as it grows).
@@ -8363,7 +8367,8 @@ function askPreview(thinkId) {
     lastLen = len;
     fades = fades.filter(f => now - f.at < FADE && f.from < len);
     const pen = document.createElement('span'); pen.className = 'kx-pen'; pen.setAttribute('aria-hidden', 'true');
-    nodes.at(-1)?.after(pen);
+    pen.innerHTML = window.KI ? window.KI('pencil', { tint: false }) : '';
+    nodes.at(-1)?.after('\u2060', pen); // a word joiner: the pencil never wraps onto a line by itself
     if (fades.length && !calm()) {
       let at = 0;
       for (let node of nodes) {
@@ -8386,13 +8391,7 @@ function askPreview(thinkId) {
         }
       }
     }
-    if (follow && thread) {
-      const ask = row.previousElementSibling?.classList.contains('msg-wrap') ? row.previousElementSibling : row;
-      const z = window.knoxZoom || 1;
-      const top = thread.scrollTop + (ask.getBoundingClientRect().top - thread.getBoundingClientRect().top) / z - 12;
-      const want = Math.min(top, thread.scrollHeight - thread.clientHeight);
-      if (want > thread.scrollTop) thread.scrollTop = want;
-    }
+    if (following) thread.scrollTop = thread.scrollHeight;
   };
   const tick = now => {
     raf = 0;
@@ -8437,8 +8436,6 @@ function askPreview(thinkId) {
     done() {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      thread?.removeEventListener('wheel', stop);
-      thread?.removeEventListener('touchmove', stop);
     },
   };
 }

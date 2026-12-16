@@ -3529,8 +3529,9 @@ test('Faster answers: the page reads the answer as it comes (Ask Knox only) and 
   assert.match(app, /const reply = await readAskReply\(res, live\);\s*const data = reply\.data;/);
   const ask = app.slice(app.indexOf('window.appHandleAsk = '), app.indexOf('window.boardLessonRenew = '));
   assert.doesNotMatch(ask, /\bres\.(?:ok|status|json)\b/, 'every answer goes through readAskReply');
-  // A streamed answer already on screen keeps the reader's place when the finished one replaces it.
-  assert.match(app, /const wrote = thinking\.classList\.contains\('kx-writing'\);[^]*if \(!wrote\) scrollToAnswer\(row\);/);
+  // A streamed answer: the page follows it down while you're at the bottom, and the finished one goes
+  // all the way down (user, Dec 16: "it doesn't go down all the way"); scrolled up, it stays put.
+  assert.match(app, /const following = wrote && t && t\.scrollHeight - t\.scrollTop - t\.clientHeight < 120;[^]*if \(!wrote\) scrollToAnswer\(row\);\s*else if \(following\) setTimeout\(\(\) => \{ t\.scrollTop = t\.scrollHeight; \}, 50\);/);
   // The preview never draws cards (they need the whole answer, and sims build themselves).
   const preview = app.slice(app.indexOf('function askPreview('), app.indexOf('\n}\n', app.indexOf('function askPreview(')));
   assert.match(preview, /\(\?:Sim\|Video\):/);
@@ -3541,9 +3542,13 @@ test('Faster answers: the page reads the answer as it comes (Ask Knox only) and 
   assert.match(preview, /Math\.max\(MIN_RATE, waiting \/ CATCH_UP\)/);
   assert.match(preview, /if \(sp < 0\) break; \/\/ the word is still coming/);
   assert.match(preview, /pen\.className = 'kx-pen'/);
+  assert.match(preview, /nodes\.at\(-1\)\?\.after\('\\u2060', pen\);/);
+  assert.match(preview, /const following = thread && thread\.scrollHeight - thread\.scrollTop - thread\.clientHeight < 120;/);
+  assert.match(preview, /if \(following\) thread\.scrollTop = thread\.scrollHeight;/);
   assert.match(preview, /<span class="kx-tag" role="status">' \+ \(window\.KI \? window\.KI\('pencil'/);
   assert.match(preview, /span\.className = 'kx-new'; span\.style\.animationDelay = -\(now - f\.at\) \+ 'ms';/);
-  assert.match(app, /\.kx-pen \{[^}]*background: var\(--orange\); box-shadow: 0 2px 0 var\(--orange-dark\);/);
+  assert.match(preview, /pen\.innerHTML = window\.KI \? window\.KI\('pencil', \{ tint: false \}\) : '';/); // a pencil, not a dot (user)
+  assert.match(app, /\.kx-pen \{[^}]*color: var\(--orange\);/);
   assert.match(app, /html\.knox-reduce-motion :is\(\.kx-new, \.kx-pen\) \{ animation: none; \}/);
   assert.doesNotMatch(app.match(/\.kx-(?:pen|tag|new) \{[^}]*\}/g).join(''), /glow|gradient|text-shadow|translate/);
 
