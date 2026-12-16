@@ -523,11 +523,14 @@ const quizReady=d=>!!window.currentUser&&d.cards.length>0&&quizNeed(d)===0;
 function quizStatus(d){
   if(!window.currentUser||!d)return '';
   const need=quizNeed(d),total=d.cards.filter(c=>!isTF(c)).length;
-  if(!need)return '<i class="fc-quiz-status ready">✓ Ready: free to play</i>';
+  // Its own strip along the bottom of the card (user, Dec 15: "there needs to be an easier way to
+  // know, or an area for this"): a word to look for on the left, what it means after it.
+  const tag=(cls,word,text)=>`<i class="fc-quiz-status ${cls}"><span class="fc-qs-word">${word}</span><span>${text}</span></i>`;
+  if(!need)return tag('ready','✓ Ready','Free to play, starts right away');
   // No study bar (Mega, or the bar hasn't loaded): no cost to show (preview, Dec 13: "new ones use free").
   const b=window._knoxBar,cost=!b?'':b.tier==='plus'?'under 1% of your bar':`about ${3*Math.ceil(Math.min(need,quizCount)/QUIZ_CHUNK)}% of your bar`;
-  return need===total?`<i class="fc-quiz-status new">Not made yet: Knox makes it once${cost?` (${cost})`:''}</i>`
-    :`<i class="fc-quiz-status new">Made for ${total-need} of ${total} cards: ${cost?`new ones use ${cost}`:'Knox makes the rest once'}</i>`;
+  return need===total?tag('new','Not made yet',`Knox makes it once${cost?` (${cost})`:''}`)
+    :tag('new',`Made for ${total-need} of ${total}`,cost?`New ones use ${cost}`:'Knox makes the rest once');
 }
 // The answer as a choice: True/False, the word that fills the blank, or the whole back.
 function shortAnswer(c){
@@ -546,7 +549,7 @@ function quizMenu(id){
   generationVersion++;stopQuiz();session=null;editing=null;dirty=false;quizFor=id;
   const d=quizDeck();if(!d){home();return;}
   const canMc=d.cards.length>=4||!!window.currentUser, canMatch=matchable(d).length>=3, n=d.cards.length;
-  const choice=(action,flavor,icon,title,text,ok,why,status='')=>`<button type="button" class="fc-way" data-action="${action}" data-flavor="${flavor}"${ok?'':' disabled'}><span class="fc-way-icon" aria-hidden="true">${icon}</span><b>${title}</b>${ok?status:''}<span>${ok?text:why}</span></button>`;
+  const choice=(action,flavor,icon,title,text,ok,why,status='')=>`<button type="button" class="fc-way" data-action="${action}" data-flavor="${flavor}"${ok?'':' disabled'}><span class="fc-way-icon" aria-hidden="true">${icon}</span><b>${title}</b><span class="fc-way-text">${ok?text:why}</span>${ok?status:''}</button>`;
   frame({badge:'<span class="fc-badge">❓ Quiz me</span>',title:`Quiz me on <span class="accent">${esc(d.title)}</span>`,
     sub:'Pick a game. Quizzes are just for practice: your Review due schedule stays the same.'},
    `<div class="fc-topbar">${btn('← Decks','back',{cls:'ghost'})}</div>

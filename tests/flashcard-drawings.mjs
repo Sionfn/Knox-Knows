@@ -145,9 +145,12 @@ test('Quiz me says whether the quiz is made, and what making it costs', () => {
   const css = readFileSync(new URL('../flashcards.css', import.meta.url), 'utf8');
   assert.match(js, /const quizNeed=d=>d\.cards\.filter\(c=>!isTF\(c\)&&!\(Array\.isArray\(c\.wrong\)&&c\.wrong\.length>=3\)\)\.length;/);
   assert.match(js, /'❓ Quiz me'\+\(quizReady\(d\)\?'<span class="fc-ready-tag">Ready<\/span>':''\)/);
-  assert.match(js, /✓ Ready: free to play/);
-  assert.match(js, /Not made yet: Knox makes it once\$\{cost\?` \(\$\{cost\}\)`:''\}/);
-  assert.match(js, /Made for \$\{total-need\} of \$\{total\} cards: \$\{cost\?`new ones use \$\{cost\}`:'Knox makes the rest once'\}/, 'no bar (Mega): no "new ones use free"');
+  assert.match(js, /tag\('ready','✓ Ready','Free to play, starts right away'\)/);
+  assert.match(js, /tag\('new','Not made yet',`Knox makes it once\$\{cost\?` \(\$\{cost\}\)`:''\}`\)/);
+  assert.match(js, /tag\('new',`Made for \$\{total-need\} of \$\{total\}`,cost\?`New ones use \$\{cost\}`:'Knox makes the rest once'\)/, 'no bar (Mega): no "new ones use free"');
+  assert.match(js, /<span class="fc-way-text">\$\{ok\?text:why\}<\/span>\$\{ok\?status:''\}<\/button>/, 'the status is its own strip at the bottom of the card');
+  assert.match(css, /\.fc-quiz-ways \.fc-quiz-status \{ align-self:stretch;/);
+  assert.match(css, /\.fc-deck-top \{ align-items: flex-start; \}\n\.fc-deck-actions \{ margin-top: auto; \}/, 'deck buttons line up across a row');
   assert.match(js, /b\.tier==='plus'\?'under 1% of your bar':`about \$\{3\*Math\.ceil\(Math\.min\(need,quizCount\)\/QUIZ_CHUNK\)\}% of your bar`/);
   assert.match(js, /if\(st\)st\.outerHTML=quizStatus\(quizDeck\(\)\);/); // the cost follows the question count
   assert.match(css, /\.fc-quiz-status\.ready \{/);
