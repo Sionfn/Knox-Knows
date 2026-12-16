@@ -138,10 +138,10 @@ test('Ask Knox bar matches the iPhone app: + · text · mic · send, and + holds
   assert.ok(order.every(i => i > 0) && order.every((v, i) => !i || v > order[i - 1]), 'left to right: + · text · mic · send');
   assert.match(bar, /id="appPlusBtn"[^>]*aria-haspopup="menu" aria-expanded="false" aria-controls="appPlusMenu"/);
   const menu = bar.slice(bar.indexOf('id="appPlusMenu"'), bar.indexOf('<textarea'));
-  assert.deepEqual([...menu.matchAll(/data-cb="(\w+)"/g)].map(m => m[1]), ['camera', 'file', 'calc']);
-  assert.deepEqual([...menu.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Take a photo', 'Photo or file', 'Calculator']);
-  // Each row its own color: camera orange, file gold, calculator blue.
-  assert.deepEqual([...menu.matchAll(/class="cb-ic (cb-\w+)"/g)].map(m => m[1]), ['cb-orange', 'cb-gold', 'cb-blue']);
+  assert.deepEqual([...menu.matchAll(/data-cb="(\w+)"/g)].map(m => m[1]), ['camera', 'file', 'calc', 'review']); // review: Learn only, hidden elsewhere
+  assert.deepEqual([...menu.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Take a photo', 'Photo or file', 'Calculator', 'Review from your lessons']);
+  // Each row its own color: camera orange, file gold, calculator blue, Learn's Review purple.
+  assert.deepEqual([...menu.matchAll(/class="cb-ic (cb-\w+)"/g)].map(m => m[1]), ['cb-orange', 'cb-gold', 'cb-blue', 'cb-purple']);
   // No loose icons left beside the text: the old calculator and upload buttons are gone.
   assert.doesNotMatch(bar, /calc-btn|onclick="openCalc\(\)"|onclick="document\.getElementById\('appFileInput'\)\.click\(\)"/);
   // The mic starts hidden; chatbar.js shows it only where dictation works.
@@ -149,8 +149,8 @@ test('Ask Knox bar matches the iPhone app: + · text · mic · send, and + holds
   // "Take a photo" opens the camera, and both pickers attach the same way.
   assert.match(bar, /<input type="file" id="appCameraInput" accept="image\/\*" capture="environment"/);
   assert.match(html, /\['appFileInput', 'appCameraInput'\]\.forEach\(id => \{\s*\$\(id\)\?\.addEventListener\('change'/);
-  assert.match(html, /<link rel="stylesheet" href="\/chatbar\.css\?v=2">/);
-  assert.match(html, /<script src="\/chatbar\.js\?v=1" defer><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\/chatbar\.css\?v=3">/);
+  assert.match(html, /<script src="\/chatbar\.js\?v=2" defer><\/script>/);
 });
 
 test('Ask Knox bar script: menu works by tap and keyboard, mic only where it works and never keeps listening', () => {
@@ -199,9 +199,9 @@ test('3D peek: Candy Cane and Frost hop like the other flames (whole layer, so t
   assert.match(css, /\.fp-layer \.knox-flame > svg \{ transform-origin: 50% 92%; animation: fpFlicker 1\.1s ease-in-out infinite; \}/);
 });
 
-test('Winter: the Learn review panel never sits on the hills, sled or snowman', () => {
+test('Winter: nothing on the Learn home sits on the hills, sled or snowman (the review card moved to the banner, Dec 16)', () => {
   const css = readFileSync(new URL('../winter.css', import.meta.url), 'utf8'), js = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
-  assert.match(css, /html\.knox-winter #welcomeScreen\.has-learn-review \{ padding-bottom: 164px; \}/);
+  assert.doesNotMatch(css, /has-learn-review/);
   assert.match(css, /html\.knox-winter #welcomeScreen > \.wn-deco \{ bottom: auto !important; height: var\(--wn-page-h, 100%\) !important; \}/);
   assert.match(js, /function fitWinterScene\(\) \{[\s\S]*?ws\.style\.removeProperty\('--wn-page-h'\);[\s\S]*?if \(h > ws\.clientHeight \+ 1\) ws\.style\.setProperty\('--wn-page-h', h \+ 'px'\);/);
   // Every part of the welcome screen (the review panel included) is watched, so the scene follows it.

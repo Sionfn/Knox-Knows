@@ -37,7 +37,6 @@
      greeting), and the snow falls over the whole home. */
   html.knox-winter body.knox-home #welcomeScreen > .wn-deco { height: auto !important; bottom: 0 !important; }
   html.knox-winter body.knox-home #chatColumn:has(> #learnModeBar[style*="flex"]) > #welcomeScreen > .wn-deco { top: 53px !important; } /* below Learn's bar */
-  html.knox-winter body.knox-home #welcomeScreen.has-learn-review { padding-bottom: 22px; }
   html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), 150px); }
 }
 /* Phones and tablets: the ask box stays at the bottom (near the thumbs), and with the
@@ -84,51 +83,13 @@
 /* Knox's thinking dots first, like an answer arriving. */
 .kmem-dots { padding: 4px 2px; }
 
-/* "Pick up": your newest chat, one click back into it, centered just above the ask box.
-   It opens and closes smoothly (rows 0fr ↔ 1fr), so the greeting glides instead of jumping. */
-.kmem-pick { display: grid; grid-template-rows: 1fr; width: 100%; max-width: 720px; margin: 18px auto 0; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1), opacity .3s ease, margin-top .35s cubic-bezier(.2,.8,.2,1); }
-.kmem-pick[hidden] { display: none; }
-.kmem-pick.closed { grid-template-rows: 0fr; opacity: 0; margin-top: 0; }
-.kmem-pick-in { display: flex; justify-content: center; min-height: 0; overflow: hidden; padding: 4px 4px 6px; }
-/* As wide as Knox's bubble and the ask box, so all three line up on both sides (user, Dec 15:
-   "with Pick up or without it, it's all aligned"). The time and arrow sit at the right end. */
-.kmem-pick-in { padding-left: 0; padding-right: 0; }
-.kmem-pick-pill { display: flex; flex: 1; }
-.kmem-pick-go { flex: 1; }
-.kmem-pick-title { flex: 1; }
-.kmem-pick-pill {
-  --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
-  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
-  border: 2px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 3px 0 var(--border);
-  transition: border-color .15s, box-shadow .15s, transform .15s;
-}
-.kmem-pick.learn .kmem-pick-pill { --kmem-c: var(--purple); --kmem-edge: var(--purple-dark); }
-.kmem-pick-pill:has(.kmem-pick-go:hover) { border-color: var(--kmem-c); box-shadow: 0 3px 0 var(--kmem-edge); transform: translateY(-1px); }
-.kmem-pick-pill:has(.kmem-pick-go:active) { transform: translateY(3px); box-shadow: none; }
-.kmem-pick-go {
-  display: inline-flex; align-items: center; gap: 9px; min-width: 0;
-  padding: 10px 6px 10px 16px; border: 0; border-radius: 999px 0 0 999px; background: transparent; color: var(--text);
-  font: inherit; font-size: 15px; text-align: left; cursor: pointer;
-}
-.kmem-pick-go:focus-visible, .kmem-pick-x:focus-visible { outline: 3px solid var(--kmem-c); outline-offset: 1px; }
-.kmem-pick-ic { display: inline-flex; flex: none; color: var(--kmem-c); }
-.kmem-pick-ic svg { width: 18px; height: 18px; }
-.kmem-pick-lead { flex: none; font-weight: 900; color: var(--kmem-c); }
-.kmem-pick.learn .kmem-pick-lead { color: var(--purple-on-tint, var(--purple)); }
-.kmem-pick-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
-.kmem-pick-when { flex: none; font-size: 13px; font-weight: 700; color: var(--text-light); }
-.kmem-pick-go > svg:last-child { flex: none; color: var(--kmem-c); }
-.kmem-pick-x { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin: 0 6px 0 2px; border: 0; border-radius: 50%; background: transparent; color: var(--text-light); cursor: pointer; }
-.kmem-pick-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
-
 @keyframes kmemIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes kmemFade { from { opacity: 0; } to { opacity: 1; } }
 html.knox-reduce-motion :is(.kmem-hello, .kmem-say > .kmem-hello-text) { animation: none; }
-html.knox-reduce-motion :is(.kmem-pick, .kmem-pick-pill, .kmem-say.leaving > .kmem-hello-text) { transition: none; }
+html.knox-reduce-motion .kmem-say.leaving > .kmem-hello-text { transition: none; }
 @media (max-width: 480px) {
   .kmem-hello-bubble { padding: 12px 14px; }
   .kmem-hello-text { font-size: 15.5px; }
-  .kmem-pick-when { display: none; }
 }
 
 /* "Knox will remember: …" under an answer. */

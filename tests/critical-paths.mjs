@@ -3576,7 +3576,7 @@ test('Learn home (user, Dec 16): on a short window the box comes down so the rev
   const js = readFileSync('knox-memory.js', 'utf8'), css = readFileSync('knox-memory.css', 'utf8');
   assert.match(js, /function fitHome\(\)/);
   assert.match(js, /const over = Math\.ceil\(ws\.scrollHeight - ws\.clientHeight\);/);
-  assert.match(js, /\['kmemSays', 'kmemPick', 'learnReviewPanel'\]/);
+  assert.match(js, /\['kmemSays'\]\.forEach/);
   assert.match(css, /#inputOuter\[style\*="--home-give"\] \{ margin-bottom: max\(calc\(max\(calc\(55vh \/ var\(--kz, 1\) - 245px\), calc\(22vh \/ var\(--kz, 1\)\)\) - var\(--home-give, 0px\)\), 16px\); \}/);
 });
 
@@ -3586,27 +3586,26 @@ test('Whiteboard chats in History (user, Dec 16): their rename and delete button
   assert.match(css, /\.sidebar-history-item\.shi-board \.shi-rename-input \{ border-color:var\(--red\); \}/);
 });
 
-test('Learn review is one row like Ask Knox\'s "Pick up" (user, Dec 16); the list opens in a pop-up, with every privacy control', () => {
-  const js = readFileSync('learn-review.js', 'utf8'), css = readFileSync('learn-review.css', 'utf8'), app = readFileSync('app.html', 'utf8');
-  assert.match(js, /el\('div', 'kmem-pick learn lr-row'\)/); // the same pill as Pick up, in purple
-  assert.match(js, /el\('span', 'kmem-pick-lead', 'Review'\)/);
-  assert.match(js, /const next = sorted\(items\)\[0\];/); // the soonest topic
-  assert.match(js, /go\.onclick = \(\) => startReview\(next, user, view, rev\);/); // one tap starts it
-  assert.match(js, /count\.onclick = \(\) => openList\(user, view, rev\);/);
+test('Learn review: off the home screen, a Review button in Learn\'s banner and the + menu open the list, with every privacy control (user, Dec 16)', () => {
+  const js = readFileSync('learn-review.js', 'utf8'), css = readFileSync('learn-review.css', 'utf8'), app = readFileSync('app.html', 'utf8'), bar = readFileSync('chatbar.js', 'utf8');
+  assert.doesNotMatch(app, /id="learnReviewPanel"/);
+  assert.match(app, /<button type="button" id="lrBannerBtn" class="lr-banner-btn" hidden onclick="window\.learnReviewUI\?\.open\(\)">Review<span class="lr-n" hidden><\/span><\/button>/);
+  const lmb = app.indexOf('id="learnModeBar"');
+  assert.ok(app.indexOf('id="lrBannerBtn"') > lmb && app.indexOf('id="lrBannerBtn"') < app.indexOf('Back to Knox', lmb), 'in the banner, before Back to Knox');
+  assert.match(app, /data-cb="review" hidden>.*<b>Review from your lessons<\/b>/);
+  assert.match(bar, /else if \(it\.dataset\.cb === 'review'\) window\.learnReviewUI\?\.open\(\);/);
+  // The banner button hides when there's nothing to review; the + menu always has it in Learn (so memory can be turned off).
+  assert.match(js, /btn\.hidden = !on \|\| \(data\.enabled && !n\);/);
+  assert.match(js, /item\.hidden = !on;/);
+  assert.match(js, /open: \(\) => \{ const u = window\.currentUser; if \(u && window\._learnModeActive\) openList\(u, window\._appViewVersion, revision\); \},/);
   assert.match(js, /if \(!d\.open\) d\.showModal\(\);/);
-  assert.doesNotMatch(js, /createElement\('details'\)|el\('details'/, 'no list that opens downward (it was cut off and would not scroll)');
   // The privacy page promises: remove a topic, turn memory off — both in the pop-up.
   assert.match(readFileSync('privacy.html', 'utf8'), /Remove individual topics or turn off memory and clear the list in Learn's review panel\./);
   assert.match(js, /request\(user, \{ remove: item\.id \}\)/);
   assert.match(js, /request\(user, \{ enabled: !enabled \}\)/);
-  assert.match(js, /'Turn off review memory' : 'Turn on review memory'/);
-  // Nothing to review: no row (like Pick up). Off: the row says so and turns it back on.
-  assert.match(js, /if \(enabled && !items\.length\) \{ p\.hidden = true;/);
-  assert.match(js, /'Review memory is off'/);
+  assert.match(css, /\.lr-banner-btn \{[^}]*border: 2px solid var\(--purple\); background: var\(--surface\);[^}]*box-shadow: 0 3px 0 var\(--purple-dark\);/);
   assert.match(css, /\.lr-dialog \{ position: fixed; inset: 0; margin: auto;/);
-  assert.match(css, /\.lr-dialog::backdrop \{/);
-  assert.match(app, /\/learn-review\.css\?v=2"/);
-  assert.match(app, /\/learn-review\.js\?v=2"/);
+  assert.doesNotMatch(css + js, /kmem-pick|lr-row|has-learn-review/);
 });
 
 test('Faster answers: the page wakes the server before the first question; Knox doesn\'t search to explain textbook history or science', () => {

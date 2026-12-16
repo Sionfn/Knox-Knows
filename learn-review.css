@@ -1,30 +1,17 @@
-#learnReviewPanel { position: relative; z-index: 2; width: 100%; max-width: 720px; margin: 0 auto; text-align: left; flex-shrink: 0; } /* above the fall pumpkin patch */
-#learnReviewPanel[hidden], body:not(.knox-learn-mode) #learnReviewPanel { display: none; }
-#welcomeScreen.has-learn-review { overflow-y: auto; }
-:is(#learnReviewPanel, .lr-dialog) .lr-icon { display: grid; place-items: center; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 10px; color: var(--purple); background: var(--purple-light); border: 1.5px solid var(--purple); box-shadow: 0 2px 0 var(--purple-dark); }
-:is(#learnReviewPanel, .lr-dialog) .lr-icon svg { width: 17px; height: 17px; }
-/* One row, like Ask Knox's "Pick up" (the pill is knox-memory.css's .kmem-pick, in Learn's purple):
-   Review · the next topic · Ready now → · 2 topics · ×. The list opens in a pop-up (.lr-dialog). */
-#kmemPick:not([hidden]) + #learnReviewPanel .kmem-pick { margin-top: 8px; } /* right under a Learn "Pick up" */
-.lr-row .lr-off { color: var(--text-light); }
-.lr-row .lr-loading .kmem-pick-title { animation: lrPulse 1.2s ease-in-out infinite; }
-@keyframes lrPulse { 50% { opacity: .45; } }
-/* Knox setting "Reduce motion" (not the computer's, which gaming tweaks and Low Power Mode turn on) */ html.knox-reduce-motion .lr-row .lr-loading .kmem-pick-title { animation: none; }
-.lr-count { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; color: #fff; background: var(--purple); box-shadow: 0 2px 0 var(--purple-dark); }
-.lr-row .lr-count { align-self: center; margin: 0 2px 0 4px; border: 0; font-family: inherit; cursor: pointer; transition: transform .12s, box-shadow .12s; }
-.lr-row .lr-count:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--purple-dark); }
-.lr-row .lr-count:active { transform: translateY(2px); box-shadow: none; }
-.lr-row .lr-count:focus-visible { outline: 3px solid color-mix(in srgb, var(--purple) 60%, transparent); outline-offset: 2px; }
-html.knox-reduce-motion .lr-row .lr-count { transition: none; }
-/* The panel after ×: one small pill, centered where the card was. */
-#learnReviewPanel:has(> .lr-peek) { display: flex; justify-content: center; }
-.lr-peek { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--purple) 45%, var(--border)); background: var(--surface); color: var(--purple-on-tint); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--purple) 35%, var(--border)); transition: transform .12s, box-shadow .12s; }
-.lr-peek:hover { transform: translateY(-1px); box-shadow: 0 4px 0 color-mix(in srgb, var(--purple) 50%, var(--border)); }
-.lr-peek:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--purple) 35%, var(--border)); }
-.lr-peek:focus-visible { outline: 3px solid color-mix(in srgb, var(--purple) 60%, transparent); outline-offset: 3px; }
-#learnReviewPanel .lr-peek .lr-icon { width: 26px; height: 26px; border-radius: 50%; box-shadow: none; }
-#learnReviewPanel .lr-peek .lr-icon svg { width: 15px; height: 15px; }
-/* The whole list: a pop-up card over the home, Knox's look (a darker edge, one X), nothing behind it moves. */
+.lr-dialog .lr-icon { display: grid; place-items: center; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 10px; color: var(--purple); background: var(--purple-light); border: 1.5px solid var(--purple); box-shadow: 0 2px 0 var(--purple-dark); }
+.lr-dialog .lr-icon svg { width: 17px; height: 17px; }
+/* Review lives in Learn's top banner (user, Dec 16: off the home screen) and the + menu. The banner
+   button is a white Knox button in Learn's purple, with how many topics; the list opens in a pop-up. */
+.lr-banner-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 10px; border-radius: 10px; border: 2px solid var(--purple); background: var(--surface); color: var(--purple-on-tint, var(--purple)); box-shadow: 0 3px 0 var(--purple-dark); font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer; flex-shrink: 0; transition: transform .15s, box-shadow .15s; }
+.lr-banner-btn[hidden] { display: none; }
+.lr-banner-btn .kk-ic { width: 15px; height: 15px; flex: none; }
+.lr-banner-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--purple-dark); }
+.lr-banner-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--purple-dark); }
+.lr-banner-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--purple) 60%, transparent); outline-offset: 2px; }
+.lr-n { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--purple); color: #fff; font-size: 11.5px; text-align: center; }
+.lr-n[hidden] { display: none; }
+html.knox-reduce-motion .lr-banner-btn { transition: none; }
+/* The whole list: a pop-up card over the page, Knox's look (a darker edge, one X), nothing behind it moves. */
 .lr-dialog { position: fixed; inset: 0; margin: auto; width: min(600px, calc(100vw / var(--kz, 1) - 32px)); height: fit-content; max-height: calc(100dvh / var(--kz, 1) - 48px); padding: 0; border: 2px solid color-mix(in srgb, var(--purple) 45%, var(--border)); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 0 5px 0 color-mix(in srgb, var(--purple) 35%, var(--border)); overflow: auto; overscroll-behavior: contain; font-family: inherit; text-align: left; }
 .lr-dialog::backdrop { background: rgba(15, 10, 6, .55); }
 .lr-card { padding: 16px 4px 6px; }

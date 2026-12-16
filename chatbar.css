@@ -38,9 +38,11 @@ body.knox-learn-mode .cb-plus:hover, body.knox-learn-mode .cb-plus[aria-expanded
 /* File is gold (the Simulations yellow), so it never looks like the orange camera. */
 .cb-gold { color: #B98500; background: #FFF4CC; border-color: #F2B705; box-shadow: 0 2px 0 var(--yellow-dark); }
 .cb-blue { color: var(--blue); background: var(--blue-light); border-color: var(--blue); box-shadow: 0 2px 0 var(--blue-dark); }
+.cb-purple { color: var(--purple); background: var(--purple-light); border-color: var(--purple); box-shadow: 0 2px 0 var(--purple-dark); } /* Learn's Review */
 html[data-theme="dark"] .cb-orange { background: color-mix(in srgb, var(--orange) 16%, var(--surface)); }
 html[data-theme="dark"] .cb-gold { color: #FFD45C; background: rgba(242, 183, 5, .16); }
 html[data-theme="dark"] .cb-blue { background: color-mix(in srgb, var(--blue) 16%, var(--surface)); }
+html[data-theme="dark"] .cb-purple { background: color-mix(in srgb, var(--purple) 16%, var(--surface)); }
 .cb-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .cb-txt b { font-size: 14px; font-weight: 800; }
 .cb-txt small { font-size: 12px; font-weight: 700; color: var(--text-light); }

@@ -45,6 +45,7 @@
     if (it.dataset.cb === 'camera') $('appCameraInput')?.click();
     else if (it.dataset.cb === 'file') $('appFileInput')?.click();
     else if (it.dataset.cb === 'calc') window.openCalc?.();
+    else if (it.dataset.cb === 'review') window.learnReviewUI?.open(); // Learn only (learn-review.js)
   });
   menu.addEventListener('keydown', e => {
     const list = items(), i = list.indexOf(document.activeElement);

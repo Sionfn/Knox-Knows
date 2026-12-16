@@ -2971,10 +2971,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css?v=flat-dark-2">
-<link rel="stylesheet" href="/winter.css?v=9">
+<link rel="stylesheet" href="/winter.css?v=10">
 <link rel="stylesheet" href="/mode-bg.css?v=flat-dark-1">
 <link rel="stylesheet" href="/sidebar-tools.css">
-<link rel="stylesheet" href="/chatbar.css?v=2">
+<link rel="stylesheet" href="/chatbar.css?v=3">
 <script>
   // Flame Fest (Nov 1 – Dec 7, 2026, local time): used by the sidebar cards.
   window.knoxFlameFestWindow = function() {
@@ -2989,7 +2989,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/theme.js?v=winter-10" defer></script>
 <script src="/mode-bg.js" defer></script>
 <script src="/sidebar-tools.js" defer></script>
-<script src="/chatbar.js?v=1" defer></script>
+<script src="/chatbar.js?v=2" defer></script>
 <link rel="stylesheet" href="/flamefest.css">
 <link rel="stylesheet" href="/board.css">
 <link rel="stylesheet" href="/sims.css?v=2">
@@ -3002,12 +3002,12 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
-<link rel="stylesheet" href="/knox-memory.css?v=12">
-<script src="/knox-memory.js?v=14" defer></script>
-<link rel="stylesheet" href="/learn-review.css?v=2">
-<script src="/learn-review.js?v=2" defer></script>
+<link rel="stylesheet" href="/knox-memory.css?v=13">
+<script src="/knox-memory.js?v=15" defer></script>
+<link rel="stylesheet" href="/learn-review.css?v=3">
+<script src="/learn-review.js?v=3" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=14">
+<link rel="stylesheet" href="/whiteboard.css?v=15">
 <script src="/whiteboard-pics.js?v=3" defer></script>
 <script src="/whiteboard.js?v=19" defer></script>
 <script src="/sims.js" defer></script>
@@ -3465,6 +3465,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
           <div id="learnModeBar" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--purple-light);border-bottom:2px solid var(--purple-dark);padding:10px 16px;flex-shrink:0;">
             <span class="lmb-text" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--purple-on-tint);">🎓 Learn Mode<span class="lmb-more">&nbsp;— Knox will guide you, not just answer</span></span>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <!-- Review from your lessons (learn-review.js): opens the list; the number is how many topics -->
+              <button type="button" id="lrBannerBtn" class="lr-banner-btn" hidden onclick="window.learnReviewUI?.open()">Review<span class="lr-n" hidden></span></button>
               <button onclick="window.appStartNewChat()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:var(--purple-dark);color:white;border:none;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0;transition:opacity 0.15s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                 Back to Knox
@@ -3480,10 +3482,8 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
             <p class="welcome-sub">Ask anything, snap a photo of your homework, or upload a file.</p>
             <!-- Knox says hi: typing dots, then a couple of messages (knox-memory.js) -->
             <div id="kmemSays" class="kmem-hello" hidden></div>
-            <div id="kmemPick" class="kmem-pick" hidden></div>
 
             <!-- The 4 topic cards were removed (Jan 2027, user): the home screen is the greeting and the ask box together, like ChatGPT and Claude. -->
-            <section id="learnReviewPanel" aria-label="Review from your lessons" hidden></section>
           </div>
 
           <!-- CHAT THREAD -->
@@ -3527,6 +3527,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
               <button type="button" role="menuitem" class="cb-item" data-cb="camera"><span class="cb-ic cb-orange"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="cb-txt"><b>Take a photo</b><small>Snap your homework</small></span></button>
               <button type="button" role="menuitem" class="cb-item" data-cb="file" aria-label="Upload a photo, PDF, Word or PowerPoint file"><span class="cb-ic cb-gold"><svg class="upload-file-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span><span class="cb-txt"><b>Photo or file</b><small>Pictures, PDF, Word, PowerPoint</small></span></button>
               <button type="button" role="menuitem" class="cb-item" data-cb="calc"><span class="cb-ic cb-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg></span><span class="cb-txt"><b>Calculator</b><small>Work it out, then send it to Knox</small></span></button>
+              <button type="button" role="menuitem" class="cb-item" data-cb="review" hidden><span class="cb-ic cb-purple"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></span><span class="cb-txt"><b>Review from your lessons</b><small>Tricky skills show up here</small></span></button>
             </div>
             <textarea id="appChatInput"
               placeholder="Ask Knox anything..."
@@ -6880,7 +6881,7 @@ window.openLearnMode = function() {
   if (sub)   sub.textContent = "I'll guide you to the answer instead of just handing it over — ask about anything you want to actually understand." +
     (window.currentUser ? '' : ' Sign up free to start a lesson.');
   updateSuggestionChipsForMode(true);
-  window.knoxMemory?.home(); // "Hey Maya!" + pick up your last Learn chat
+  window.knoxMemory?.home(); // "Hey Maya!" and Knox says hi
   window.learnReviewUI?.refresh();
 
   document.querySelectorAll('.sidebar-quicknav-link').forEach(el => el.classList.remove('sidebar-nav-active'));

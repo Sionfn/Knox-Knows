@@ -25,17 +25,11 @@
     [/fraction|denominator|numerator|equation|algebra|math|number|percent|ratio|decimal|geometr|angle|triangle|area|slope|integer|multipl|divi|exponent|calculus|derivative|graph/i, 'math'],
   ];
   const topicIcon = item => (SUBJECTS.find(([re]) => re.test(item.label + ' ' + item.focus)) || [, 'brain'])[1];
-  // × hides the panel until a new topic shows up (per account, this device).
-  const hideKey = uid => 'knoxReviewHidden.' + uid;
-  const topicsSig = items => items.map(i => i.id).sort().join(',') || 'none';
-  const hiddenFor = (uid, items) => { try { return localStorage.getItem(hideKey(uid)) === topicsSig(items); } catch { return false; } };
-  const panel = () => document.getElementById('learnReviewPanel');
   const field = () => document.getElementById('appChatInput');
   function hide() {
     revision++; pending = null;
     document.querySelector('dialog.lr-dialog[open]')?.close();
-    const p = panel(); if (p) { p.hidden = true; p.replaceChildren(); }
-    document.getElementById('welcomeScreen')?.classList.remove('has-learn-review');
+    entries(null);
   }
   function same(uid, view, rev) {
     return revision === rev && window.currentUser?.uid === uid && window._appViewVersion === view && window._learnModeActive;
@@ -56,15 +50,31 @@
     tile.innerHTML = window.KI ? window.KI('refresh') : '';
     return tile;
   }
-  // Learn's review card is one row, like Ask Knox's "Pick up" (user, Dec 16: "just do what Ask
-  // Knox does"): Review · the next topic · Ready now → ×. One tap starts that review. "2 topics"
-  // opens the whole list in a pop-up (each topic's Review and remove, and turning review memory
-  // off: the privacy page promises those are here), so the home never grows or needs scrolling.
-  const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  // Where Review lives (user, Dec 16: "remove it, put it somewhere else"): not on the home screen,
+  // but a Review button in Learn's top banner (with how many topics) and "Review from your lessons"
+  // in the + menu, which is there even if the banner was hidden. Both open the list in a pop-up,
+  // where each topic starts a review and review memory turns off (the privacy page promises that).
   const CLOSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const sorted = items => [...items].sort((a, b) => a.dueAt - b.dueAt);
   const whenText = item => item.dueAt <= Date.now() ? 'Ready now' : new Date(item.dueAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const topics = n => n + (n === 1 ? ' topic' : ' topics');
+  function entries(data) {
+    const n = data ? data.items.length : 0, on = !!data && !!window.currentUser && window._learnModeActive;
+    const btn = document.getElementById('lrBannerBtn');
+    if (btn) {
+      if (!btn.dataset.ready && window.KI) { btn.dataset.ready = '1'; btn.insertAdjacentHTML('afterbegin', window.KI('refresh', { tint: false })); }
+      btn.hidden = !on || (data.enabled && !n); // nothing to review: just the + menu has it
+      const count = btn.querySelector('.lr-n'); count.textContent = n ? String(n) : 'Off'; count.hidden = !n && data?.enabled !== false;
+      btn.setAttribute('aria-label', 'Review from your lessons' + (n ? ': ' + topics(n) : data && !data.enabled ? ' (review memory is off)' : ''));
+    }
+    const item = document.querySelector('#appPlusMenu [data-cb="review"]');
+    if (item) {
+      item.hidden = !on;
+      const small = item.querySelector('small');
+      if (small && data) small.textContent = !data.enabled ? 'Review memory is off' : n ? topics(n) + ' to practice' : 'Tricky skills show up here';
+    }
+  }
   function startReview(item, user, view, rev) {
     if (!same(user.uid, view, rev)) return;
     document.querySelector('dialog.lr-dialog[open]')?.close();
@@ -74,72 +84,12 @@
     input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus();
     pending = { uid: user.uid, sessionId: window._learnSessionId, id: item.id, text };
   }
-  // The row's frame: the same pill as Pick up (knox-memory.css), in Learn's purple.
-  function rowFrame(p) {
-    p.replaceChildren(); p.hidden = false;
-    document.getElementById('welcomeScreen')?.classList.add('has-learn-review');
-    const wrap = el('div', 'kmem-pick learn lr-row'), inner = el('div', 'kmem-pick-in'), pill = el('div', 'kmem-pick-pill');
-    inner.append(pill); wrap.append(inner); p.append(wrap);
-    return pill;
-  }
-  const lead = () => { const f = document.createDocumentFragment(); const ic = el('span', 'kmem-pick-ic'); ic.innerHTML = window.KI ? window.KI('refresh', { tint: false }) : ''; f.append(ic, el('span', 'kmem-pick-lead', 'Review')); return f; };
-  // While the topics load: the same row, gently pulsing, nothing to tap yet.
-  function placeholder(user, view, rev) {
-    const p = panel(); if (!p || !same(user.uid, view, rev)) return;
-    const pill = rowFrame(p); pill.classList.add('lr-loading');
-    const go = el('div', 'kmem-pick-go'); go.append(lead(), el('b', 'kmem-pick-title', 'Review from your lessons'));
-    pill.append(go);
-  }
-  // Hidden with ×: a small pill in the same spot brings the row back.
-  function peek(data, user, view, rev) {
-    const p = panel(); if (!p) return;
-    p.replaceChildren(); document.getElementById('welcomeScreen')?.classList.remove('has-learn-review');
-    const n = data.items.length;
-    if (!n) { p.hidden = true; return; }
-    p.hidden = false;
-    const b = el('button', 'lr-peek'); b.type = 'button';
-    b.setAttribute('aria-label', 'Show Review from your lessons');
-    b.append(icon(), el('span', '', n + (n === 1 ? ' review topic' : ' review topics')));
-    b.onclick = () => {
-      if (!same(user.uid, view, rev)) return;
-      try { localStorage.removeItem(hideKey(user.uid)); } catch {}
-      render(data, user, view, rev);
-      panel()?.querySelector('.kmem-pick-go')?.focus({ preventScroll: true });
-    };
-    p.append(b);
-  }
   function render(data, user, view, rev) {
     cache.set(user.uid, data);
-    const { items, enabled } = data;
-    const p = panel(); if (!p || !same(user.uid, view, rev)) return;
-    if (document.querySelector('dialog.lr-dialog[open]')) fillList(document.querySelector('dialog.lr-dialog[open]'), data, user, view, rev);
-    // Nothing to review (like Pick up with no recent chat): no row.
-    if (enabled && !items.length) { p.hidden = true; p.replaceChildren(); document.getElementById('welcomeScreen')?.classList.remove('has-learn-review'); return; }
-    if (hiddenFor(user.uid, items)) { peek(data, user, view, rev); return; }
-    const pill = rowFrame(p);
-    const next = sorted(items)[0];
-    const go = el('button', 'kmem-pick-go'); go.type = 'button';
-    if (next) {
-      go.append(lead(), el('b', 'kmem-pick-title', next.label), el('span', 'kmem-pick-when', whenText(next)));
-      go.insertAdjacentHTML('beforeend', ARROW);
-      go.setAttribute('aria-label', 'Review ' + next.label + ', ' + whenText(next));
-      go.onclick = () => startReview(next, user, view, rev);
-    } else { // review memory is off: the row opens the list, where it turns back on
-      go.append(lead(), el('b', 'kmem-pick-title lr-off', 'Review memory is off'));
-      go.onclick = () => openList(user, view, rev);
-    }
-    const count = el('button', 'lr-count', items.length ? items.length + (items.length === 1 ? ' topic' : ' topics') : 'Turn on');
-    count.type = 'button';
-    count.setAttribute('aria-label', items.length ? 'See all review topics' : 'Turn review memory back on');
-    count.onclick = () => openList(user, view, rev);
-    const x = el('button', 'kmem-pick-x'); x.type = 'button'; x.innerHTML = CLOSE;
-    x.title = 'Hide'; x.setAttribute('aria-label', 'Hide Review from your lessons');
-    x.onclick = () => {
-      try { localStorage.setItem(hideKey(user.uid), topicsSig(items)); } catch {}
-      peek(data, user, view, rev);
-      field()?.focus();
-    };
-    pill.append(go, count, x);
+    if (!same(user.uid, view, rev)) return;
+    entries(data);
+    const d = document.querySelector('dialog.lr-dialog[open]');
+    if (d) fillList(d, data, user, view, rev);
   }
   // The whole list, in a pop-up over the home (Knox's look: a card with a darker edge, one X).
   function openList(user, view, rev) {
@@ -203,10 +153,11 @@
     if (known) render(known, user, view, rev);
     if (fresh) return; // just fetched at sign-in
     try { const data = await request(user); cache.set(user.uid, data); render(data, user, view, rev); }
-    catch { if (same(user.uid,view,rev)) { const p=panel(); if(p) p.hidden=true; document.getElementById('welcomeScreen')?.classList.remove('has-learn-review'); } }
+    catch {} // keeps what it showed
   }
   window.learnReviewUI = {
     refresh, hide,
+    open: () => { const u = window.currentUser; if (u && window._learnModeActive) openList(u, window._appViewVersion, revision); },
     targetFor: (text,uid,sessionId) => pending?.uid === uid && pending.sessionId === sessionId && pending.text === text ? pending.id : undefined,
     used: (id,uid,sessionId) => { if(pending?.id===id && pending.uid===uid && pending.sessionId===sessionId) pending=null; },
   };

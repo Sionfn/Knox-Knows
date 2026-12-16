@@ -237,17 +237,15 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.match(app, /<script src="\/knox-memory.js\?v=\d+" defer><\/script>/);
   assert.match(app, /remember: requestUid \? true : undefined/);
   assert.match(app, /window\.knoxMemory\?\.remembered\(answerRow, data\.remembered\)/);
-  assert.match(app, /<div id="kmemSays" class="kmem-hello" hidden><\/div>\s*<div id="kmemPick" class="kmem-pick" hidden><\/div>/);
+  assert.match(app, /<div id="kmemSays" class="kmem-hello" hidden><\/div>/);
+  assert.doesNotMatch(app, /kmemPick|learnReviewPanel/, 'no Pick up and no review card on the home screens (user, Dec 16)');
   assert.equal((app.match(/window\.knoxMemory\?\.home\(\)/g) || []).length, 2, 'Ask Knox and Learn home screens');
   assert.match(app, /el\.appendChild\(window\.knoxMemory\.section\(\)\)/);
   assert.match(app, /meta\.className = 'shi-meta'/);
   assert.match(app, /\.sidebar-history-item \{ padding: 9px 10px; gap: 10px; font-size: 14px; \}/);
-  assert.match(js, /Date\.now\(\) - c\.at > WEEK/);
-  assert.match(js, /querySelector\('\.kmem-pick-title'\)\.textContent = c\.title/, 'chat titles go in as text, never HTML');
-  assert.match(js, /title: chatTitle\(c\.title\)/);
+  assert.doesNotMatch(js, /kmem-pick|function pickup|showPick/, 'Pick up is gone (user, Dec 16)');
   assert.match(js, /const stageClear = \(\) => !document\.body\.classList\.contains\('app-auth-pending'\) && !document\.body\.classList\.contains\('kt-open'\) && document\.visibilityState === 'visible';/, 'Knox waits for the loading screen and any tour');
-  assert.match(js, /if \(!home && shown\) \{ hideHello\(\);/, 'every time the home screen appears, Knox says hi again');
-  assert.match(js, /c\.at > PAGE_AT \|\| visited\.has\(c\.id\)/, 'no Pick up for a chat you were just in');
+  assert.match(js, /if \(!home && shown\) hideHello\(\);/, 'every time the home screen appears, Knox says hi again');
   assert.ok(js.indexOf("else watchHome();") > js.indexOf('let shown = null'), 'the home watcher starts after Knox’s state exists');
   assert.match(js, /e\.target\?\.id === 'appChatInput'\) finishNow\(\)/, 'typing skips to the end');
   // The pill and the line under the greeting show, like every other tab (user, Dec 14), and
@@ -423,7 +421,6 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   assert.match(gl[0], /In Learn, I guide you step by step/);
   assert.match(gl.at(-1), /Tell me what you want to learn below!$/);
   assert.ok(gl.slice(1, -1).every(t => !tips.slice(0, 5).includes(t)), 'Learn tips in Learn');
-  assert.equal(guest.pickup(false), null, 'guests have no chats to pick up');
 
   const plainUser = await memoryPage();
   const p = plainUser.knoxMemory.lines(false);
@@ -434,16 +431,8 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   assert.deepEqual(plain(about.slice(0, 3)), ['Your Bio quiz is tomorrow. Want to review together?', 'You’re on a 6-day streak. Keep it going!', 'Step by step, just how you like it.'], 'about you first, most important first');
   extras(about, 3);
 
-  // "Pick up": the newest chat of this kind from the last week.
-  const now = Date.now(), chat = { id: 'c1', title: 'Balancing chemical equations practice', type: 'chat', at: now - 864e5 };
-  const learnChat = { id: 'l1', title: '🎓 Two-step equations', type: 'learn', at: now - 2 * 864e5 };
-  const both = (await memoryPage({ chats: { uid: 'u1', list: [chat, learnChat] } })).knoxMemory;
-  assert.deepEqual(plain(both.pickup(false)), { id: 'c1', title: 'Balancing chemical equations practice', at: chat.at });
-  assert.deepEqual(plain(both.pickup(true)), { id: 'l1', title: 'Two-step equations', at: learnChat.at }, 'Learn picks up Learn chats');
-  assert.equal((await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, at: now - 8 * 864e5 }] } })).knoxMemory.pickup(false), null, 'not older than a week');
-  assert.equal((await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, deleting: true }] } })).knoxMemory.pickup(false), null);
-  assert.equal((await memoryPage({ chats: { uid: 'u2', list: [chat] } })).knoxMemory.pickup(false), null, 'only your own chats');
-  assert.equal((await memoryPage({ chats: { uid: 'u1', list: [{ ...chat, title: '[image]' }] } })).knoxMemory.pickup(false).title, 'Photo question');
+  // No "Pick up" any more (user, Dec 16: "just remove pickup"); History has every chat.
+  assert.equal((await memoryPage({ chats: { uid: 'u1', list: [{ id: 'c1', title: 'Balancing', type: 'chat', at: Date.now() - 864e5 }] } })).knoxMemory.pickup, undefined);
 
   assert.match(src, /FIRST_DOTS = 1200, NEXT_DOTS = 1200, HOLD = 8500, FADE = 300/, 'about one message every 10 seconds');
   assert.match(src, /box\._hover \|\| !!document\.getElementById\('appChatInput'\)\?\.value\.trim\(\)/, 'pauses while reading or with something in the box');
@@ -451,12 +440,10 @@ test('Knox says hi: one message at a time — about you or a hello, fun facts, j
   const css = readFileSync('knox-memory.css', 'utf8');
   assert.match(css, /\.kmem-stage > \* \{ grid-area: 1 \/ 1; \}/, 'the space fits the longest line, so nothing moves');
   assert.match(css, /\.kmem-sizer \{ display: grid; visibility: hidden; pointer-events: none; \}/);
-  assert.match(css, /\.kmem-pick-in \{ display: flex; justify-content: center;/, '"Pick up" sits in the middle');
-  assert.match(src, /showPick\(false\); \/\/ "Pick up" is there from the start/, '"Pick up" doesn’t wait for Knox’s first line');
   assert.match(src, /el\.classList\.replace\('leaving', 'typing'\)/, 'one steady card: only the words change');
 });
 
-test('Whiteboard has the same home screen as Ask Knox and Learn, with its own lines and its own "Pick up"', async () => {
+test('Whiteboard has the same home screen as Ask Knox and Learn, with its own lines (no "Pick up" anywhere since Dec 16)', async () => {
   const src = readFileSync('knox-memory.js', 'utf8');
   const quoted = re => [...src.match(re)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   const fun = quoted(/const FUN = \[([\s\S]*?)\];/), tips = quoted(/const TIPS = \{([\s\S]*?)\};/);
@@ -483,17 +470,10 @@ test('Whiteboard has the same home screen as Ask Knox and Learn, with its own li
   assert.equal(askLines[0], 'Hi, I’m Knox! Ask me anything, or snap a photo of your homework.');
   for (const t of [...learnLines, ...askLines]) assert.ok(!boardTips.includes(t), t);
   assert.ok(tips.slice(0, 9).every(t => !boardTips.includes(t)));
-  // "Pick up": Whiteboard picks up Whiteboard chats; Ask Knox doesn't offer one any more.
-  const now = Date.now(), boardChat = { id: 'b1', title: 'What is the Pythagorean theorem?', type: 'board', at: now - 36e5 };
-  const chat = { id: 'c1', title: 'Balancing equations', type: 'chat', at: now - 864e5 }, learnChat = { id: 'l1', title: 'Fractions', type: 'learn', at: now - 2 * 864e5 };
-  const page = (await memoryPage({ chats: { uid: 'u1', list: [boardChat, chat, learnChat] } })).knoxMemory;
-  assert.equal(page.pickup('board').id, 'b1');
-  assert.equal(page.pickup(false).id, 'c1', 'Ask Knox skips the newer Whiteboard chat');
-  assert.equal(page.pickup(true).id, 'l1');
-  assert.equal((await memoryPage({ board: true, chats: { uid: 'u1', list: [chat, learnChat] } })).knoxMemory.pickup(), null, 'no Whiteboard chat: nothing to pick up');
+  assert.equal((await memoryPage({ board: true })).knoxMemory.pickup, undefined, 'no Pick up');
   // Whiteboard red, like Learn's purple.
   const css = readFileSync('whiteboard.css', 'utf8');
-  assert.match(css, /\.kmem-hello\.board \.kmem-hello-bubble, \.kmem-pick\.board \.kmem-pick-pill \{ --kmem-c:var\(--red\); --kmem-edge:#C62828; \}/);
+  assert.match(css, /\.kmem-hello\.board \.kmem-hello-bubble \{ --kmem-c:var\(--red\); --kmem-edge:#C62828; \}/);
   assert.match(css, /body\.knox-board-mode \.welcome-accent \{ color:var\(--red\) !important; \}/);
   assert.match(src, /box\.classList\.toggle\('board', mode === 'board'\);/);
 });
@@ -504,10 +484,8 @@ test('the streak hello says "an" before 8, 11 and 18 ("An 18-day streak!")', () 
   assert.doesNotMatch(src, /`A \$\{days\}-day streak/);
 });
 
-test('home lines up: "Pick up" is as wide as the bubble and the box, and old cut titles get "…"', () => {
-  const css = readFileSync('knox-memory.css', 'utf8'), app = readFileSync('app.html', 'utf8'), js = readFileSync('knox-memory.js', 'utf8');
-  assert.match(css, /\.kmem-pick-in \{ padding-left: 0; padding-right: 0; \}\n\.kmem-pick-pill \{ display: flex; flex: 1; \}/);
-  assert.match(js, /return window\.knoxShowTitle \? window\.knoxShowTitle\(s\) : s; \};/);
+test('chat titles: new ones are cut at a word, and old cut titles get "…"', () => {
+  const app = readFileSync('app.html', 'utf8');
   // New titles: at most 60 characters, cut at a word.
   const m = /function shortTitle\(t, n = 60\) (\{[^\n]*\})\n/.exec(app); assert.ok(m);
   const short = new Function('t', 'n = 60', m[1].slice(1, -1));

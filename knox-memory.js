@@ -2,9 +2,9 @@
 //
 //  - "Hey Maya!" on the Ask Knox, Learn and Whiteboard home screens (About me name,
 //    else the first name on the account).
-//  - Knox says hi on the home screen, one message at a time, and a "Pick up" button
-//    for the newest chat of that kind from the last week (window._knoxRecentChats,
-//    filled by History).
+//  - Knox says hi on the home screen, one message at a time (window._knoxRecentChats,
+//    filled by History, tells him when the chats are known). No "Pick up" button
+//    (user, Dec 16: "just remove pickup"); History in the sidebar has every chat.
 //  - "Knox will remember: …" under an answer when Knox saved a note, with Undo.
 //  - Account & Plan → Knox memory: About me (name, grade, how I learn best, subjects), the
 //    on/off switch, and every note to edit or delete.
@@ -15,8 +15,6 @@
   const WAYS = [['visual', 'Pictures & diagrams'], ['steps', 'Step by step'], ['examples', 'Real-life examples'], ['short', 'Short & simple']];
   const SUBJECTS = [['math', 'Math'], ['science', 'Science'], ['english', 'English'], ['history', 'History'], ['languages', 'Languages'], ['coding', 'Coding']];
   const NOTE_MAX = 140;
-  const WEEK = 7 * 864e5;
-  const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const PENCIL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = n => (window.KI ? window.KI(n) : '');
@@ -159,8 +157,7 @@
     const home = !!ws && ws.style.display !== 'none' && ws.offsetParent !== null;
     document.body.classList.toggle('knox-home', home);
     fitHome();
-    if (!home) noteVisit();
-    if (!home && shown) { hideHello(); setTimeout(noteVisit, 2000); } // next time the home screen appears, Knox says hi again
+    if (!home && shown) hideHello(); // next time the home screen appears, Knox says hi again
   }
   let homeQueued = false;
   const queueHome = () => { if (homeQueued) return; homeQueued = true; requestAnimationFrame(() => { homeQueued = false; syncHome(); }); };
@@ -173,7 +170,7 @@
     addEventListener('resize', queueHome);
     if (window.ResizeObserver) new ResizeObserver(() => { fitAvatar(); fitHome(); }).observe(ws); // the window or the sidebar changed size
     // What's above the box changing size (Knox's hello, Learn's review card opening) fits it again.
-    if (window.ResizeObserver) { const ro = new ResizeObserver(() => queueFit()); ['kmemSays', 'kmemPick', 'learnReviewPanel'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => queueFit()); ['kmemSays'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); }
     syncHome();
   }
   // Short windows: the ask box sits a little above the middle (knox-memory.css); when what's above
@@ -197,16 +194,6 @@
     box.style.transition = glide;
   }
 
-  const ago = ms => {
-    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-    if (m < 1) return 'just now';
-    if (m < 60) return m + ' min ago';
-    const h = Math.round(m / 60);
-    if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
-    const d = Math.round(h / 24);
-    return d === 1 ? 'yesterday' : d + ' days ago';
-  };
-  const chatTitle = t => { const s = (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled'; return window.knoxShowTitle ? window.knoxShowTitle(s) : s; }; // old titles cut mid-word get a "…" (app.html)
 
   // ── Knox says hi (user, Dec 13: "the 3 dots and Knox starts talking… or something
   // funny"; "too many messages"; "I don't wanna think about this again").
@@ -286,13 +273,9 @@
   const LAST = { ask: 'Okay, I’ll stop talking now. Ask me anything below!', learn: 'Okay, I’ll stop talking now. Tell me what you want to learn below!',
     board: 'Okay, I’ll stop talking now. Tell me what to draw below!' };
   const DOTS = '<div class="thinking-row kmem-dots" aria-hidden="true"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>';
-  const HISTORY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
-  const CLOSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const motion = () => !document.documentElement.classList.contains('knox-reduce-motion');
   // The pace (user: "a message once every 10 seconds"): dots, the line, ~8.5s to read it.
   const FIRST_DOTS = 1200, NEXT_DOTS = 1200, HOLD = 8500, FADE = 300, MORE = 7;
-  const PAGE_AT = Date.now();
-  const visited = new Set(); // chats opened on this page load: no "Pick up" for a chat you were just in
   let shown = null; // what's on screen: { key, mode, since, clearAt, started, lines, at }
   let waitTimer = 0;
 
@@ -321,61 +304,11 @@
     return out;
   }
 
-  // The chat to pick up: your newest Ask Knox (or Learn, or Whiteboard) chat from the last
-  // week, unless you were just in it (this visit) or hid it with ×.
-  const hiddenKey = uid => 'knox-pickup-hidden:' + uid;
-  const kindOf = c => (c.type === 'learn' ? 'learn' : c.type === 'board' ? 'board' : 'ask');
-  function pickup(which) {
-    const u = window.currentUser, chats = window._knoxRecentChats, mode = asMode(which);
-    if (!u || !chats || chats.uid !== u.uid) return null;
-    const c = chats.list.find(x => kindOf(x) === mode && !x.deleting && x.at);
-    if (!c || Date.now() - c.at > WEEK || c.at > PAGE_AT || visited.has(c.id)) return null;
-    try { if (localStorage.getItem(hiddenKey(u.uid)) === c.id) return null; } catch (e) {}
-    return { id: c.id, title: chatTitle(c.title), at: c.at };
-  }
-  // Note the chat that's open, if any (so coming back home doesn't offer it again).
-  function noteVisit() { const id = window._currentConversationId; if (id) visited.add(id); }
-
-  function showPick(animate) {
-    const el = document.getElementById('kmemPick');
-    if (!el) return;
-    const s = shown, c = s ? pickup(s.mode) : null;
-    const same = c && !el.hidden && el.dataset.id === c.id && !el.classList.contains('closed');
-    if (same) return;
-    if (!c) return closePick(el, animate);
-    el.dataset.id = c.id;
-    el.classList.toggle('learn', s.mode === 'learn');
-    el.classList.toggle('board', s.mode === 'board');
-    el.innerHTML = '<div class="kmem-pick-in"><div class="kmem-pick-pill"><button type="button" class="kmem-pick-go">' +
-      '<span class="kmem-pick-ic">' + HISTORY + '</span><span class="kmem-pick-lead">Pick up</span>' +
-      '<b class="kmem-pick-title"></b><span class="kmem-pick-when">' + ago(c.at) + '</span>' + ARROW + '</button>' +
-      '<button type="button" class="kmem-pick-x" aria-label="Hide this" title="Hide">' + CLOSE + '</button></div></div>';
-    el.querySelector('.kmem-pick-title').textContent = c.title;
-    el.querySelector('.kmem-pick-go').setAttribute('aria-label', 'Pick up where you left off: ' + c.title + ', ' + ago(c.at));
-    el.querySelector('.kmem-pick-go').onclick = () => { visited.add(c.id); window.openConversation?.(c.id); };
-    el.querySelector('.kmem-pick-x').onclick = () => {
-      try { localStorage.setItem(hiddenKey(window.currentUser?.uid), c.id); } catch (e) {}
-      closePick(el, true);
-      document.getElementById('appChatInput')?.focus();
-    };
-    el.hidden = false;
-    // It opens smoothly, so the greeting above glides up to make room instead of jumping.
-    if (animate && motion()) { el.classList.add('closed'); void el.offsetHeight; }
-    el.classList.remove('closed');
-  }
-  function closePick(el, animate) {
-    if (el.hidden) return;
-    if (!animate || !motion()) { el.hidden = true; el.innerHTML = ''; el.classList.remove('closed'); return; }
-    el.classList.add('closed');
-    setTimeout(() => { if (el.classList.contains('closed')) { el.hidden = true; el.innerHTML = ''; } }, 400);
-  }
-
   function hideHello() {
-    const box = document.getElementById('kmemSays'), pick = document.getElementById('kmemPick');
+    const box = document.getElementById('kmemSays');
     shown = null;
     clearTimeout(waitTimer);
     if (box) { stopTimers(box); box.hidden = true; box.innerHTML = ''; }
-    if (pick) { pick.hidden = true; pick.innerHTML = ''; pick.classList.remove('closed'); }
     document.getElementById('welcomeScreen')?.classList.remove('kmem-says-on');
   }
   function stopTimers(box) { (box._timers || []).forEach(clearTimeout); box._timers = []; }
@@ -476,7 +409,7 @@
     const u = window.currentUser, mode = modeNow();
     const key = (u ? u.uid : 'guest') + ':' + mode;
     if (window._currentConversationId || ws.style.display === 'none') return;
-    if (shown?.key === key) { showPick(stageClear()); return advance(); } // already here (or still typing)
+    if (shown?.key === key) return advance(); // already here (or still typing)
     hideHello();
     shown = { key, mode, since: Date.now(), clearAt: 0, started: false };
     box.hidden = false;
@@ -491,17 +424,15 @@
     // Knox starts typing straight away and talks once he knows what to say.
     box.innerHTML = frame(mode);
     fitAvatar();
-    showPick(false); // "Pick up" is there from the start (if the chats are known already)
     advance();
   }
 
   function home() { greet(); sayHi(); }
 
-  // History loaded (or changed): remember the newest chats for the "Pick up" button.
+  // History loaded (or changed): Knox knows the chats now (he waits for them before saying hi).
   function recent(uid, list) {
     window._knoxRecentChats = { uid, list };
     advance();
-    if (shown) showPick(stageClear()); // glides in if the home screen is already showing
   }
 
   // Under an answer: what Knox just saved, with Undo and a way to see everything.
@@ -659,7 +590,7 @@
 
   // The welcome tour's quick questions (tour.js → api/_memory.js 'signup').
   const signup = answers => call('signup', answers);
-  window.knoxMemory = { load, name, greet, greeting, lines, pickup, home, recent, remembered, section, signup, get: mine };
+  window.knoxMemory = { load, name, greet, greeting, lines, home, recent, remembered, section, signup, get: mine };
   // (started last: the home watcher uses Knox's hello state, declared above.)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
   if (window.currentUser) load(); else home();

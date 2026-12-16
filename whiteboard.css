@@ -22,9 +22,7 @@ html[data-theme="dark"]:not(.knox-seasonal) .sidebar-history-item.shi-board .shi
    hi, "Pick up"), in Whiteboard red the way Learn's is purple ── */
 html:is(*, .knox-seasonal) body.knox-board-mode .welcome-badge { --bdg:var(--red); --bdg-ink:#C62828; --bdg-tint:#FFE6E6; }
 html:is(*, .knox-seasonal) body.knox-board-mode .welcome-accent { color:var(--red) !important; }
-.kmem-hello.board .kmem-hello-bubble, .kmem-pick.board .kmem-pick-pill { --kmem-c:var(--red); --kmem-edge:#C62828; }
-.kmem-pick.board .kmem-pick-lead { color:#C62828; }
-html[data-theme="dark"] .kmem-pick.board .kmem-pick-lead { color:#FF8A8A; }
+.kmem-hello.board .kmem-hello-bubble { --kmem-c:var(--red); --kmem-edge:#C62828; }
 body.knox-board-mode .cb-plus:hover, body.knox-board-mode .cb-plus[aria-expanded="true"] { color:var(--red); border-color:var(--red); box-shadow:0 2px 0 #C62828; }
 body.knox-board-mode .kc-back { color:#C62828; background:#FFE6E6; }
 body.knox-board-mode .kc-back:hover { box-shadow:inset 0 0 0 2px var(--red); }
