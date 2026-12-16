@@ -26,7 +26,7 @@
 .kt-icon .sq-icon { width: 40px; height: 40px; margin: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--kt); color: var(--kt); background: var(--kt-light); box-shadow: 0 3px 0 var(--kt-dark); }
 .kt-icon .sq-icon svg { width: 24px; height: 24px; }
 .kt-emoji { font-size: 22px; line-height: 1; }
-.kt-card h2 { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.2; color: var(--text); }
+.kt-card h2 { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.2; color: var(--text); text-wrap: balance; } /* no lone 🎉 on its own line */
 .kt-card p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--text-light); }
 .kt-card p.kt-fine { margin-top: 8px; font-size: 12px; }
 .kt-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent; color: var(--text-light); font: inherit; font-size: 22px; font-weight: 900; line-height: 1; cursor: pointer; }

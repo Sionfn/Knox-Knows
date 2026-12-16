@@ -229,3 +229,12 @@ test('the big pop-ups share one X, and its hover color is the card\'s own', () =
   assert.match(app, /\.ui-card \.usage-info-close:hover \{ color: var\(--p\); \}/);
   assert.doesNotMatch(app, /class="usage-info-close"[^>]*>✕<\/button>/);
 });
+
+// Audit, Dec 15: after Flame Fest (Nov), the flame window shouldn't say "Flame Fest" while it loads.
+test('the flame window says "Your flame" once Flame Fest is over, and guide titles never leave the 🎉 alone', () => {
+  const ff = readFileSync(new URL('../flamefest.js', import.meta.url), 'utf8');
+  assert.equal((ff.match(/\(active\(\) \? 'Flame Fest' : 'Your flame'\)|\$\{active\(\) \? 'Flame Fest' : 'Your flame'\}/g) || []).length, 2, 'loading and error titles');
+  assert.match(ff, /aria-label="Close">×<\/button>/);
+  assert.match(ff, /data\.error \|\| 'Knox is busy right now\. Please try again\.'/);
+  assert.match(readFileSync(new URL('../tour.css', import.meta.url), 'utf8'), /\.kt-card h2 \{[^}]*text-wrap: balance;/);
+});

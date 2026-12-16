@@ -65,7 +65,7 @@
   const staleAccount = () => Object.assign(new Error('Account changed.'), { name: 'AbortError' });
   async function api(method, body) {
     const user = window.currentUser;
-    if (!user?.getIdToken) throw new Error('Sign in to join Flame Fest.');
+    if (!user?.getIdToken) throw new Error(active() ? 'Sign in to join Flame Fest.' : 'Sign in to see your flame.');
     const generation = accountGeneration;
     try {
     const token = await user.getIdToken();
@@ -76,7 +76,7 @@
     });
     const data = await r.json().catch(() => ({}));
     if (generation !== accountGeneration || window.currentUser?.uid !== user.uid) throw staleAccount();
-    if (!r.ok) throw new Error(data.error || 'Flame Fest is busy right now. Please try again.');
+    if (!r.ok) throw new Error(data.error || 'Knox is busy right now. Please try again.');
     return data;
     } catch (error) {
       if (generation !== accountGeneration || window.currentUser?.uid !== user.uid) throw staleAccount();
@@ -132,8 +132,8 @@
   }
   function html() {
     // Until the calendar arrives: the same boxed loading card as the app.
-    if (loading && !state) return '<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>Flame Fest</b><span class="ff-loading-spinner" aria-hidden="true"></span><span>Lighting your calendar…</span></div>';
-    if (error && !state) return `<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>Flame Fest</b><span>${esc(error)}</span><button type="button" class="ff-claim" data-retry>Try again</button></div>`;
+    if (loading && !state) return '<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>' + (active() ? 'Flame Fest' : 'Your flame') + '</b><span class="ff-loading-spinner" aria-hidden="true"></span><span>Lighting your calendar…</span></div>';
+    if (error && !state) return `<div class="ff-loading" role="status"><img class="ff-loading-logo" src="/knox-logo-square.jpg" alt=""><b>${active() ? 'Flame Fest' : 'Your flame'}</b><span>${esc(error)}</span><button type="button" class="ff-claim" data-retry>Try again</button></div>`;
     const t = today(), lit = state.days.length;
     const before = t < START, after = t > END;
     const daysLeft = Math.round((Date.parse(START) - Date.parse(t)) / 86400000);
@@ -308,7 +308,7 @@
     wrap = document.createElement('div');
     wrap.className = 'ff-modal';
     wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'ffTitle');
-    wrap.innerHTML = '<div class="ff-card"><button type="button" class="ff-x" aria-label="Close Flame Fest">×</button><div class="ff-body"></div><div class="ff-toast" role="status"></div></div>';
+    wrap.innerHTML = '<div class="ff-card"><button type="button" class="ff-x" aria-label="Close">×</button><div class="ff-body"></div><div class="ff-toast" role="status"></div></div>';
     // The ✕ closes on the first touch (no waiting for a click iOS may hold back).
     wrap.addEventListener('pointerup', e => { if (e.target.closest('.ff-x')) { e.preventDefault(); close(); } });
     wrap.addEventListener('click', e => {
