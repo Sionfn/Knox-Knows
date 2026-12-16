@@ -38,6 +38,10 @@ body.knox-board-mode .msg-knox-bubble, .msg-knox-bubble:has(> .wbx), .board-thin
 html[data-theme="dark"]:not(.knox-seasonal) .board-thinking .thinking-note { color:#FF8A8A; background:color-mix(in srgb, var(--red) 14%, var(--surface)); }
 
 .wbx { margin:0; }
+/* The board runs edge to edge, so keep it inside the bubble's round corners: the white strip
+   with the controls covered the bottom corners (user, Dec 15). clip (not hidden) so the strip
+   still sticks to the bottom of the screen while you scroll. */
+.msg-knox-bubble:has(> .wbx) { overflow:clip; }
 .wbx-intro { margin:16px 20px 2px; font-size:15px; font-weight:600; line-height:1.6; color:var(--text); }
 
 /* ── The board (inside Knox's card) ── */
