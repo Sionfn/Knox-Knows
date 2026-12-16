@@ -52,6 +52,10 @@
     .tag-new      { background:#F0FDF4; color:#16A34A; }
     .tag-improved { background:#EFF6FF; color:#1D6FE0; }
     .tag-fixed    { background:#FFF4EC; color:#CC5500; }
+    .tag-changed  { background:#F5EDFF; color:#7C3AED; } /* different, not better or worse */
+    .change-group { margin:22px 0 4px; font-size:12px; font-weight:900; letter-spacing:0.08em; text-transform:uppercase; color:#A1A1AA; }
+    .version-title + .change-group { margin-top:0; }
+    .change-group + .change-row { border-top:none; }
     .change-text { font-size:14.5px; line-height:1.6; color:#3F3F46; font-weight:600; }
     .change-text strong { color:#18181B; font-weight:800; }
     .change-text code { background:#F4F4F5; border:1px solid #E4E4E7; border-radius:5px; padding:1px 6px; font-family:'SFMono-Regular',Consolas,monospace; font-size:12.5px; color:#3F3F46; }
@@ -74,7 +78,7 @@
 <link rel="stylesheet" href="/logo-theme.css">
 <script src="/logo-theme.js" defer></script>
 <link rel="stylesheet" href="/hover-steady.css">
-<link rel="stylesheet" href="/legal-theme.css?v=flat-dark-1">
+<link rel="stylesheet" href="/legal-theme.css?v=flat-dark-2">
 <script src="/knox-icons.js" defer></script>
 </head>
 <body class="page-loading">
@@ -132,10 +136,40 @@
       <span class="version-badge">v1.7</span>
       <span class="version-date">January 1, 2027</span>
     </div>
-    <div class="version-title">The study bar, Boosts, Rush Hours, Knox’s Board Game and Winter ❄️</div>
+    <div class="version-title">Faster answers, Knox remembers you, the study bar, the Whiteboard and Winter ❄️</div>
+    <h3 class="change-group">Ask Knox</h3>
+    <div class="change-row">
+      <span class="tag tag-improved">Improved</span>
+      <span class="change-text"><strong>Faster answers</strong> Knox’s answer now shows up while he writes it, so you start reading in a couple of seconds instead of waiting for the whole thing. A pencil follows his last word, and the page follows the answer all the way down. Knox also skips the web search for things every textbook already covers, so those answers come quicker, and your first question no longer waits for Knox to wake up. If an answer does take a while, Knox tells you what he’s working on, like reading your photo or working through the math.</span>
+    </div>
     <div class="change-row">
       <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Your study bar 🪙</strong> Question credits are gone. Everything Knox does for you now takes a little of one study bar, based on how much work the answer really took, so a quick question barely moves it. It fills all the way back up 5 hours after you start, and if any bar is left, your question always goes through, even a big one. Knox Plus has 5 times the Free bar, and Mega Knox has no bar at all. If you had Knox Plus from before December 1, you still have no limit until your next renewal. Trying Knox without an account? Your free question shows as a bar too.</span>
+      <span class="change-text"><strong>Knox remembers you</strong> Tell Knox the name to call you, your grade and how you learn best in Account &amp; Plan → Knox memory (new accounts can answer three quick questions instead). When you mention a test date or a class, Knox saves a short note so his answers fit you, and shows “Knox will remember” under that answer with Undo. See, edit or delete every note any time, or turn it off.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>A simpler home screen</strong> The topic cards are gone. Knox greets you for the time of day and says one thing at a time: good luck before a test he remembers, your streak, a fun fact or a study tip. Ask Knox, Learn and the Whiteboard all share this home, and every chat is in History.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-new">New</span>
+      <span class="change-text"><strong>Videos in answers</strong> When watching would really help, like how something works or a math method, Knox adds a “Watch a video on this” button under his answer. Tap it and Knox finds one real YouTube video, from safe search and teaching channels first, and it plays right there. Ask “show me a video” and it’s in the answer right away; Learn lessons get one too. On the website for now.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-new">New</span>
+      <span class="change-text"><strong>A new Ask Knox bar 🎤</strong> The box you type in now works like the iPhone app’s. Tap <strong>+</strong> to take a photo (on phones), add a photo or file, or open the Calculator, each with its own label. Tap the microphone to say your question instead of typing it. It stops when you go quiet or tap it again, and Knox only gets the words, never your voice.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-improved">Improved</span>
+      <span class="change-text"><strong>Know before you send 📷</strong> Add a photo or a file and Knox shows about how much of your bar it will use, right on it. Several photos and files now show one by one in the box, in your sent message and in your saved chats.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-improved">Improved</span>
+      <span class="change-text"><strong>More graphs in one answer 📈</strong> Ask Knox to graph a few things and he draws every one, up to 3 in an answer, each right under the problem it goes with. One graph can show three equations at once, with dots where they meet. When there’s just one problem, its graph or simulation now sits under the Answer, like videos.</span>
+    </div>
+    <h3 class="change-group">Your study bar</h3>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>Your study bar 🪙</strong> Question credits are gone. Everything Knox does for you now takes a little of one study bar, based on how much work the answer really took, so a quick question barely moves it. It fills all the way back up 5 hours after you start, and if any bar is left, your question always goes through, even a big one. Knox Plus has 5 times the Free bar, and Mega Knox has no bar at all. If you had Knox Plus from before December 1, you still have no limit until your next renewal. Trying Knox without an account? Your free question shows as a bar too. Knox lets you know when your bar is getting low, when new Boosts arrive, when you earn a Rush Hour or one is almost over, and when a friend joins with your invite.</span>
     </div>
     <div class="change-row">
       <span class="tag tag-new">New</span>
@@ -151,91 +185,66 @@
     </div>
     <div class="change-row">
       <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Knox’s Board Game 🎁</strong> The January event, through February 7: race Rook the raccoon to space 50. Anything you study with Knox’s AI earns dice rolls: a question, a deck, Quiz Me or a sim Knox builds. The first each day earns a roll, and 10 more earn a second. Join any time: Rook starts when you do, late joiners get catch-up rolls and coming back after a break earns a bonus roll. Ride the sleds, watch out for thin ice, and grab Boosts, Rush Hours and Flame Shields on the way. Beat Rook to the finish for 3 days of Mega Knox, but if he wins, he takes back the gifts you haven’t used.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-new">New</span>
       <span class="change-text"><strong>Invite friends 🎉</strong> Share your link from the study bar panel. When a friend joins Knox and asks their first question, you get a Rush Hour and they get a Boost, for up to 5 friends a month.</span>
     </div>
+    <h3 class="change-group">New ways to study</h3>
     <div class="change-row">
       <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Winter looks</strong> Winter and Winter night: icy blue, falling snow and a snowman, in the app and on the home page. Pick one from Appearance. If you were using a Christmas look, you’re moved to the matching Winter look.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Whiteboard</strong> A brand-new mode, in the sidebar under ··· More. Ask anything and Knox explains it by drawing on a whiteboard, live, step by step, talking you through each part in his speech bubble: real textbook pictures (the heart, cells, the water cycle, a volcano and more) built up and labeled part by part, math worked line by line, diagrams, timelines and graphs. Go at your own pace with Next, guess what comes next when he asks you to “Think first”, circle any part you’re stuck on to ask about just that, or save the board as a PDF.</span>
+      <span class="change-text"><strong>Whiteboard</strong> A brand-new mode, in the sidebar under ··· More. Ask anything and Knox explains it by drawing on a whiteboard, live, step by step, talking you through each part in his speech bubble: real textbook pictures (the heart, cells, the water cycle, a volcano and more) built up and labeled part by part, math worked line by line, diagrams, timelines and graphs. Go at your own pace with Next or speed him up to 1.5x or 2x, guess what comes next when he asks you to “Think first”, circle any part you’re stuck on to ask about just that, or save the board as a PDF. When a board ends, the lesson keeps going: a quick check, then pick what to learn next, up to 5 parts.</span>
     </div>
     <div class="change-row">
       <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Knox remembers you</strong> Tell Knox the name to call you, your grade and how you learn best in Account &amp; Plan → Knox memory. When you mention a test date or a class, Knox saves a short note so his answers fit you, and shows “Knox will remember” under that answer with Undo. See, edit or delete every note any time, or turn it off.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>A friendlier home screen</strong> Knox says hi when you open the app: a good luck before your test, your streak, a fun fact or a study tip, one at a time. “Pick up” takes you straight back to your last chat from this week.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Videos in answers</strong> When watching would really help, like how something works or a math method, Knox adds one YouTube video to his answer, and it plays right there. Ask “show me a video” any time. Every video is a real one Knox checked, from safe search and teaching channels first, never a made-up link. On the website for now.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>A new Ask Knox bar 🎤</strong> The box you type in now works like the iPhone app’s. Tap <strong>+</strong> to take a photo (on phones), add a photo or file, or open the Calculator, each with its own label. Tap the microphone to say your question instead of typing it. It stops when you go quiet or tap it again, and Knox only gets the words, never your voice.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>Know before you send 📷</strong> Add a photo or a file and Knox shows about how much of your bar it will use, right on it. Several photos and files now show one by one in the box, in your sent message and in your saved chats.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>A picture on every flashcard</strong> Every card in a deck Knox makes for you now gets a picture, and every card gets a different one. Math cards get a drawing Knox makes itself with the card’s own numbers: dots for 7 × 8, fraction bars, number lines, clocks, shapes and graphs. Other cards get a real photo or diagram from Wikipedia, Wikimedia Commons, or museum, NASA and library collections, free to use and credited. If nothing real fits, the card gets one of Knox’s own icons.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>Know when a quiz is ready</strong> In Quiz me, Multiple choice shows “Ready: free to play” once Knox has written a deck’s quiz, or “Not made yet” with what it will use the first time. Decks with a ready quiz get a green Ready tag.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>More graphs in one answer 📈</strong> Ask Knox to graph a few things and it now draws every one, up to 3 in an answer, each right under the problem it goes with. One graph can also show three equations at once, with dots where they meet.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>Full screen graphing</strong> In the Calculator’s Graph mode, tap the full screen button (or press F) and the graph fills your whole screen. Keep your equations beside it or hide them for just the graph. Esc takes you back.</span>
+      <span class="change-text"><strong>Knox’s Board Game 🎁</strong> The January event, through February 7: race Rook the raccoon to space 50. Anything you study with Knox’s AI earns dice rolls: a question, a deck, Quiz Me or a sim Knox builds. The first each day earns a roll, and 10 more earn a second. Join any time: Rook starts when you do, late joiners get catch-up rolls and coming back after a break earns a bonus roll. Ride the sleds, watch out for thin ice, and grab Boosts, Rush Hours and Flame Shields on the way. Beat Rook to the finish for 3 days of Mega Knox, but if he wins, he takes back the gifts you haven’t used.</span>
     </div>
     <div class="change-row">
       <span class="tag tag-new">New</span>
       <span class="change-text"><strong>3 new simulations 🧬</strong> Punnett squares (cross two parents and breed their babies to see if they match the odds), a bell curve (mean, standard deviation, z-scores and percentiles) and a box on a ramp (gravity, friction and pushing, with every force drawn). They work in the Simulation Lab and in Knox’s answers.</span>
     </div>
     <div class="change-row">
+      <span class="tag tag-new">New</span>
+      <span class="change-text"><strong>Full screen graphing</strong> In the Calculator’s Graph mode, tap the full screen button (or press F) and the graph fills your whole screen. Keep your equations beside it or hide them for just the graph. Esc takes you back.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-improved">Improved</span>
+      <span class="change-text"><strong>A picture on every flashcard</strong> Every card in a deck Knox makes for you now gets a picture, and every card gets a different one. Math cards get a drawing Knox makes with the card’s own numbers: dots for 7 × 8, fraction bars, number lines, clocks, shapes and graphs. Other cards get a real photo or diagram from Wikimedia Commons, free to use and credited, or one of Knox’s own icons. In Quiz me, a deck whose quiz is ready gets a green Ready tag and is free to play.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>Review in Learn</strong> “Review from your lessons” moved off the Learn home: tap Review at the top of Learn, or find it in the <strong>+</strong> menu, to practice a tricky skill or turn review memory off.</span>
+    </div>
+    <h3 class="change-group">Looks</h3>
+    <div class="change-row">
+      <span class="tag tag-new">New</span>
+      <span class="change-text"><strong>Winter looks ❄️</strong> Winter and Winter night: icy blue, falling snow and a snowman, in the app and on the home page. Pick one from Appearance. The snow keeps falling behind your answers too; don’t want it? Turn off “Snow while you chat” in Appearance.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>A new Knox logo</strong> The round fox face, everywhere on the website.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>Dark mode</strong> Dark mode is now Light made dark: the same flat circles and colors, with no glows.</span>
+    </div>
+    <h3 class="change-group">Everything else</h3>
+    <div class="change-row">
       <span class="tag tag-improved">Improved</span>
       <span class="change-text"><strong>Opens faster</strong> Knox Knows loads less before you can start, so it opens quicker on slow Wi-Fi and Chromebooks. The loading screen has a fresh look too, and your flames and study bar show up right away, even after a refresh.</span>
     </div>
     <div class="change-row">
-      <span class="tag tag-new">New</span>
-      <span class="change-text"><strong>Snow while you chat ❄️</strong> In the Winter looks, the snow now keeps falling behind your answers, not just on the welcome screen. Don’t want it? Turn off “Snow while you chat” in Appearance.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>A heads-up when it matters</strong> Knox lets you know when your bar is getting low or empty, when your new Boosts arrive, when you earn a Rush Hour and when one is almost over, and when a friend joins with your invite.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>A January guide and a 1-minute video 🎥</strong> The first time you open Knox in January, a short guide takes you to the study bar, Boosts, Rush Hours, the Board Game and Winter, after a quick video of it all in action. New students get a welcome video too. See the study bar guide again any time from your bar’s How it works.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
-      <span class="change-text"><strong>A calmer Dark mode</strong> Dark mode is now Light made dark: the same flat circles and colors, with no glows.</span>
-    </div>
-    <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
+      <span class="tag tag-changed">Changed</span>
       <span class="change-text"><strong>Knox on Discord uses your bar</strong> If you’ve linked your account with /link, questions you ask the Knox bot use your study bar, and its replies show how much is left.</span>
     </div>
     <div class="change-row">
-      <span class="tag tag-improved">Improved</span>
+      <span class="tag tag-changed">Changed</span>
+      <span class="change-text"><strong>December wrapped up</strong> The Advent Calendar, blind bags and Christmas looks ended with December. If you were using a Christmas look, you’re moved to the matching Winter look.</span>
+    </div>
+    <div class="change-row">
+      <span class="tag tag-changed">Changed</span>
       <span class="change-text"><strong>Updated Terms and Privacy Policy</strong> They now cover the study bar, Boosts, Rush Hours, invites, the Board Game, voice typing, what Knox remembers about you and videos from YouTube.</span>
     </div>
     <div class="change-row">
       <span class="tag tag-fixed">Fixed</span>
-      <span class="change-text"><strong>Fixes</strong> Dropdowns open Knox’s own menu when you tap them, the language menu in Account &amp; Plan opens lined up with its button, flashcard edit boxes grow as you type (no more dragging them bigger), and lots of small fixes to layouts and buttons. The Advent Calendar, blind bags and Christmas looks wrapped up with December.</span>
+      <span class="change-text"><strong>Fixes</strong> Dropdowns open Knox’s own menu when you tap them, the language menu in Account &amp; Plan opens lined up with its button, flashcard edit boxes grow as you type (no more dragging them bigger), the Check and Answer boxes always stay together, and lots of small fixes to layouts and buttons.</span>
     </div>
   </div>
 

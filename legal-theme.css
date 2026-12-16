@@ -59,6 +59,8 @@ html[data-theme="dark"] .change-text code { background:var(--lg-code); border-co
 html[data-theme="dark"] .tag-new      { background:rgba(88,204,2,0.16);  color:#7BE33A; }
 html[data-theme="dark"] .tag-improved { background:rgba(28,176,246,0.16); color:#5CC8FA; }
 html[data-theme="dark"] .tag-fixed    { background:rgba(255,107,0,0.16); color:#FF9A4D; }
+html[data-theme="dark"] .tag-changed  { background:rgba(206,130,255,0.16); color:#D9A6FF; }
+html[data-theme="dark"] .change-group { color:#8B8B93; }
 html[data-theme="dark"] footer { background:var(--lg-hero); }
 
 /* Shared footer bits (same wording as the landing page). */

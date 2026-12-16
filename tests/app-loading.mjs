@@ -350,3 +350,19 @@ test('the slow-answer note says what Knox is doing (with a Knox icon, never emoj
   for (const q of ['What is 7 times 8?', 'solve 2x + 3 = 11', 'x^2 - 4', 'find the area of a circle', '3/4 + 1/2']) assert.ok(MATHY.test(q), q);
   for (const q of ['Who won World War 1?', 'What is photosynthesis?', 'Write a thesis about Hamlet']) assert.ok(!MATHY.test(q), q);
 });
+
+test('January updates card (user, Dec 16): grouped, honest tags (Changed for things that are just different), and it matches what shipped', () => {
+  const page = readFileSync(new URL('../updates.html', import.meta.url), 'utf8');
+  const a = page.indexOf('January 1, 2027'), card = page.slice(a, page.indexOf('<div class="version-card">', a));
+  assert.deepEqual([...card.matchAll(/<h3 class="change-group">([^<]+)<\/h3>/g)].map(m => m[1]), ['Ask Knox', 'Your study bar', 'New ways to study', 'Looks', 'Everything else']);
+  assert.match(page, /\.tag-changed +\{ background:#F5EDFF; color:#7C3AED; \}/);
+  assert.match(readFileSync(new URL('../legal-theme.css', import.meta.url), 'utf8'), /html\[data-theme="dark"\] \.tag-changed/);
+  for (const t of ['Your study bar 🪙', 'A simpler home screen', 'Dark mode', 'Knox on Discord uses your bar', 'December wrapped up', 'Updated Terms and Privacy Policy', 'Review in Learn'])
+    assert.match(card, new RegExp('tag-changed">Changed</span>\\s*<span class="change-text"><strong>' + t.replace(/[.*+?()[\]]/g, '\\$&')), t);
+  assert.match(card, /<strong>Faster answers<\/strong> Knox’s answer now shows up while he writes it/);
+  assert.match(card, /Knox adds a “Watch a video on this” button under his answer/);
+  assert.match(card, /speed him up to 1\.5x or 2x/);
+  assert.match(card, /from Wikimedia Commons, free to use and credited/);
+  assert.doesNotMatch(card, /museum, NASA|Pick up|January guide|Know when a quiz is ready|A heads-up when it matters/);
+  assert.match(readFileSync(new URL('../api/_support.js', import.meta.url), 'utf8'), /Knox puts a "Watch a video on this" button under his answer/);
+});
