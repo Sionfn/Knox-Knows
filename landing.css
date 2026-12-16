@@ -1168,3 +1168,18 @@ html[data-theme="dark"] #study-bar.kl-section::before { background: rgba(226, 61
 /* Phones (Dec 9 2026): a tapped tour step kept a "hover" square behind it after you
    tapped another one (iPhones keep hover on the last thing touched). */
 @media (hover: none) { .kl-step:hover { background: transparent; } }
+
+/* ═══ January 2027: Knox Whiteboard (between Learn and Flashcards) ═════════
+   A colored panel in the Whiteboard red, with flat Knox circles like Ask,
+   Learn and Flashcards around it. */
+#whiteboard.kl-section { background:#FFF2F2; position:relative; overflow:hidden; isolation:isolate; }
+#whiteboard.kl-section::before, #whiteboard.kl-section::after { content:''; position:absolute; z-index:-1; border-radius:50%; pointer-events:none; }
+#whiteboard.kl-section::before { width:520px; height:520px; left:-210px; top:-170px; background:#FFDCDC; }
+#whiteboard.kl-section::after { width:600px; height:600px; right:-250px; bottom:-280px; background:#E3F4FD; }
+@media (max-width:900px) {
+  #whiteboard.kl-section::before { width:300px; height:300px; left:-150px; top:-110px; }
+  #whiteboard.kl-section::after { width:340px; height:340px; right:-170px; bottom:-170px; }
+}
+html[data-theme="dark"] #whiteboard.kl-section { background: color-mix(in srgb, #FF4B4B 10%, var(--cream)); }
+html[data-theme="dark"] #whiteboard.kl-section::before { background: rgba(255, 75, 75, .15); }
+html[data-theme="dark"] #whiteboard.kl-section::after { background: rgba(28, 176, 246, .1); }

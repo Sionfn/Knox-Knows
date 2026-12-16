@@ -497,3 +497,9 @@ test('Whiteboard has the same home screen as Ask Knox and Learn, with its own li
   assert.match(css, /body\.knox-board-mode \.welcome-accent \{ color:var\(--red\) !important; \}/);
   assert.match(src, /box\.classList\.toggle\('board', mode === 'board'\);/);
 });
+
+test('the streak hello says "an" before 8, 11 and 18 ("An 18-day streak!")', () => {
+  const src = readFileSync('knox-memory.js', 'utf8');
+  assert.match(src, /\$\{\[8, 11, 18\]\.includes\(days\) \? 'An' : 'A'\} \$\{days\}-day streak! You’re on a roll\./);
+  assert.doesNotMatch(src, /`A \$\{days\}-day streak/);
+});

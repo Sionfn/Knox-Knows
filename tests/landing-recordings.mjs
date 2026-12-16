@@ -153,7 +153,7 @@ test('late autoplay rejection after leaving the section never displays a preview
 test('all landing recordings use muted inline loops without native controls', () => {
   const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const tags = [...markup.matchAll(/<video class="kl-rec"[^>]*>/g), ...script.matchAll(/<video class="kl-rec"[^>]*>/g)];
-  assert.equal(tags.length, 10);
+  assert.equal(tags.length, 11);
   for (const [tag] of tags) {
     for (const attr of ['muted', 'playsinline', 'loop']) assert.match(tag, new RegExp(' ' + attr + '\\b'));
     assert.doesNotMatch(tag, / controls\b/);
@@ -174,6 +174,18 @@ test('January: the study bar and Board Game sections have real recordings, the w
       assert.ok(statSync(url).size < 2.5e6, file + ' stays small');
     }
   }
+  // The Whiteboard sits between Learn and Flashcards (and in "How Knox works"), with its own recording.
+  assert.ok(markup.indexOf('id="learn"') < markup.indexOf('id="whiteboard"') && markup.indexOf('id="whiteboard"') < markup.indexOf('id="flashcards"'));
+  assert.match(markup, /<section id="whiteboard" class="kl-section kl-feature m-red">[\s\S]*?href="\/app\?open=board"[\s\S]*?<div class="kl-rec-stage">[\s\S]{0,500}poster="\/media\/landing\/web-whiteboard\.jpg" src="\/media\/landing\/web-whiteboard\.mp4"/);
+  assert.match(markup, /href="#whiteboard" onclick="smoothScroll\('whiteboard',event\)"><i><svg><use href="#kli-board"\/><\/svg><\/i>Whiteboard<\/a>/);
+  assert.match(css, /#whiteboard\.kl-section \{ background:#FFF2F2;/);
+  for (const file of ['web-whiteboard.mp4', 'web-whiteboard.jpg', 'previews/web-whiteboard.webp']) {
+    const url = new URL('../media/landing/' + file, import.meta.url);
+    assert.ok(existsSync(url), file);
+    assert.ok(statSync(url).size < 2.5e6, file + ' stays small');
+  }
+  const mp4 = readFileSync(new URL('../media/landing/web-whiteboard.mp4', import.meta.url));
+  assert.ok(mp4.indexOf('moov') > 0 && mp4.indexOf('moov') < mp4.indexOf('mdat'), 'the Whiteboard clip streams (moov first)');
   // The Board Game section only shows during the event (and on the preview / Update Center).
   assert.match(markup, /k >= 20270101 && k <= 20270207/);
   assert.match(markup, /getElementById\('board-game'\)[^;]*;[^}]*remove\(\)/);

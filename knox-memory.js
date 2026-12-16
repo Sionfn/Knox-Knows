@@ -125,7 +125,7 @@
         : test.days === 1 ? `Your ${test.what} is tomorrow. Want to review together?`
         : `Your ${test.what} is on ${test.day}. A little review each day really helps.`);
       if (days >= 30) about.push(`${days} days in a row! That’s seriously impressive.`);
-      else if (days >= 7) about.push(`A ${days}-day streak! You’re on a roll.`);
+      else if (days >= 7) about.push(`${[8, 11, 18].includes(days) ? 'An' : 'A'} ${days}-day streak! You’re on a roll.`); // "an 8", "an 11", "an 18"
       else if (days >= 2) about.push(`You’re on a ${days}-day streak. Keep it going!`);
       if (how.includes('visual')) about.push('I’ll keep it visual, with diagrams, graphs and pictures.');
       else if (how.includes('steps')) about.push('Step by step, just how you like it.');
