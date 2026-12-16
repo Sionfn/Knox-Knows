@@ -33,6 +33,7 @@
   const field = () => document.getElementById('appChatInput');
   function hide() {
     revision++; pending = null;
+    document.querySelector('dialog.lr-dialog[open]')?.close();
     const p = panel(); if (p) { p.hidden = true; p.replaceChildren(); }
     document.getElementById('welcomeScreen')?.classList.remove('has-learn-review');
   }
@@ -55,101 +56,141 @@
     tile.innerHTML = window.KI ? window.KI('refresh') : '';
     return tile;
   }
-  // Same size as the real panel, so nothing jumps when the topics arrive.
+  // Learn's review card is one row, like Ask Knox's "Pick up" (user, Dec 16: "just do what Ask
+  // Knox does"): Review · the next topic · Ready now → ×. One tap starts that review. "2 topics"
+  // opens the whole list in a pop-up (each topic's Review and remove, and turning review memory
+  // off: the privacy page promises those are here), so the home never grows or needs scrolling.
+  const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const CLOSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const sorted = items => [...items].sort((a, b) => a.dueAt - b.dueAt);
+  const whenText = item => item.dueAt <= Date.now() ? 'Ready now' : new Date(item.dueAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  function startReview(item, user, view, rev) {
+    if (!same(user.uid, view, rev)) return;
+    document.querySelector('dialog.lr-dialog[open]')?.close();
+    window.openLearnMode(); window._learnStyle = 'quiz';
+    const text = 'Help me review ' + item.label + '. Start with one fresh application question, then adapt to my answer.';
+    const input = field(); if (!input) return;
+    input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus();
+    pending = { uid: user.uid, sessionId: window._learnSessionId, id: item.id, text };
+  }
+  // The row's frame: the same pill as Pick up (knox-memory.css), in Learn's purple.
+  function rowFrame(p) {
+    p.replaceChildren(); p.hidden = false;
+    document.getElementById('welcomeScreen')?.classList.add('has-learn-review');
+    const wrap = el('div', 'kmem-pick learn lr-row'), inner = el('div', 'kmem-pick-in'), pill = el('div', 'kmem-pick-pill');
+    inner.append(pill); wrap.append(inner); p.append(wrap);
+    return pill;
+  }
+  const lead = () => { const f = document.createDocumentFragment(); const ic = el('span', 'kmem-pick-ic'); ic.innerHTML = window.KI ? window.KI('refresh', { tint: false }) : ''; f.append(ic, el('span', 'kmem-pick-lead', 'Review')); return f; };
+  // While the topics load: the same row, gently pulsing, nothing to tap yet.
   function placeholder(user, view, rev) {
     const p = panel(); if (!p || !same(user.uid, view, rev)) return;
-    p.hidden = false; p.replaceChildren();
-    document.getElementById('welcomeScreen')?.classList.add('has-learn-review');
-    const details = document.createElement('details'); details.className = 'lr-loading';
-    const summary = document.createElement('summary'); summary.tabIndex = -1;
-    summary.append(icon(), Object.assign(document.createElement('span'), { textContent: 'Review from your lessons' }));
-    details.append(summary); p.append(details);
+    const pill = rowFrame(p); pill.classList.add('lr-loading');
+    const go = el('div', 'kmem-pick-go'); go.append(lead(), el('b', 'kmem-pick-title', 'Review from your lessons'));
+    pill.append(go);
   }
-  // Hidden with ×: a small pill in the same spot brings the panel back (open).
+  // Hidden with ×: a small pill in the same spot brings the row back.
   function peek(data, user, view, rev) {
     const p = panel(); if (!p) return;
     p.replaceChildren(); document.getElementById('welcomeScreen')?.classList.remove('has-learn-review');
     const n = data.items.length;
     if (!n) { p.hidden = true; return; }
     p.hidden = false;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lr-peek';
+    const b = el('button', 'lr-peek'); b.type = 'button';
     b.setAttribute('aria-label', 'Show Review from your lessons');
-    b.append(icon(), Object.assign(document.createElement('span'), { textContent: n + (n === 1 ? ' review topic' : ' review topics') }));
+    b.append(icon(), el('span', '', n + (n === 1 ? ' review topic' : ' review topics')));
     b.onclick = () => {
       if (!same(user.uid, view, rev)) return;
       try { localStorage.removeItem(hideKey(user.uid)); } catch {}
-      render(data, user, view, rev, true);
-      panel()?.querySelector('summary')?.focus({ preventScroll: true });
+      render(data, user, view, rev);
+      panel()?.querySelector('.kmem-pick-go')?.focus({ preventScroll: true });
     };
     p.append(b);
   }
-  function render(data, user, view, rev, open = false) {
+  function render(data, user, view, rev) {
     cache.set(user.uid, data);
-    const {items,enabled}=data;
+    const { items, enabled } = data;
     const p = panel(); if (!p || !same(user.uid, view, rev)) return;
+    if (document.querySelector('dialog.lr-dialog[open]')) fillList(document.querySelector('dialog.lr-dialog[open]'), data, user, view, rev);
+    // Nothing to review (like Pick up with no recent chat): no row.
+    if (enabled && !items.length) { p.hidden = true; p.replaceChildren(); document.getElementById('welcomeScreen')?.classList.remove('has-learn-review'); return; }
     if (hiddenFor(user.uid, items)) { peek(data, user, view, rev); return; }
-    p.replaceChildren(); p.hidden = false;
-    document.getElementById('welcomeScreen')?.classList.add('has-learn-review');
-    const details = document.createElement('details'); details.open = open;
-    const summary = document.createElement('summary');
-    const count = document.createElement('span'); count.className = 'lr-count';
-    count.textContent = items.length ? items.length + (items.length === 1 ? ' topic' : ' topics') : enabled ? '' : 'Off';
-    summary.append(icon(), Object.assign(document.createElement('span'), { className: 'lr-title', textContent: 'Review from your lessons' }));
-    if (count.textContent) summary.append(count);
-    const close = document.createElement('button'); close.type = 'button'; close.className = 'lr-close';
-    close.textContent = '×'; close.title = 'Make this smaller'; close.setAttribute('aria-label', 'Hide Review from your lessons');
-    close.onclick = e => {
-      e.preventDefault(); e.stopPropagation(); // don't open/close the card
+    const pill = rowFrame(p);
+    const next = sorted(items)[0];
+    const go = el('button', 'kmem-pick-go'); go.type = 'button';
+    if (next) {
+      go.append(lead(), el('b', 'kmem-pick-title', next.label), el('span', 'kmem-pick-when', whenText(next)));
+      go.insertAdjacentHTML('beforeend', ARROW);
+      go.setAttribute('aria-label', 'Review ' + next.label + ', ' + whenText(next));
+      go.onclick = () => startReview(next, user, view, rev);
+    } else { // review memory is off: the row opens the list, where it turns back on
+      go.append(lead(), el('b', 'kmem-pick-title lr-off', 'Review memory is off'));
+      go.onclick = () => openList(user, view, rev);
+    }
+    const count = el('button', 'lr-count', items.length ? items.length + (items.length === 1 ? ' topic' : ' topics') : 'Turn on');
+    count.type = 'button';
+    count.setAttribute('aria-label', items.length ? 'See all review topics' : 'Turn review memory back on');
+    count.onclick = () => openList(user, view, rev);
+    const x = el('button', 'kmem-pick-x'); x.type = 'button'; x.innerHTML = CLOSE;
+    x.title = 'Hide'; x.setAttribute('aria-label', 'Hide Review from your lessons');
+    x.onclick = () => {
       try { localStorage.setItem(hideKey(user.uid), topicsSig(items)); } catch {}
       peek(data, user, view, rev);
-      p.querySelector('.lr-peek')?.focus({ preventScroll: true });
+      field()?.focus();
     };
-    summary.append(close);
-    const intro = document.createElement('p'); intro.className = 'lr-intro';
-    intro.textContent = !enabled ? 'Review memory is off. Learn still works normally.' : items.length
-      ? 'Skills that were tricky last time. Knox asks you a fresh question on one.'
-      : 'Skills that need another try will show up here, so you can practice them later.';
-    const list = document.createElement('div'); list.className = 'lr-items';
-    for (const item of [...items].sort((a,b) => a.dueAt-b.dueAt)) {
-      const row = document.createElement('div'); row.className = 'lr-item';
-      const copy = document.createElement('div'); copy.className = 'lr-copy';
-      const title = document.createElement('strong'); title.textContent = item.label;
-      const focus = document.createElement('p'); focus.textContent = item.focus;
-      const due = item.dueAt <= Date.now();
-      const when = document.createElement('small'); when.className = due ? 'due' : '';
-      when.textContent = due ? 'Ready now' : 'Next review ' + new Date(item.dueAt).toLocaleDateString(undefined, {month:'short',day:'numeric'});
-      copy.append(title,focus,when);
-      const badge = document.createElement('span'); badge.className = 'lr-item-icon'; badge.setAttribute('aria-hidden','true');
-      badge.innerHTML = window.KI ? window.KI(topicIcon(item), { tint: false }) : '';
-      const actions = document.createElement('div'); actions.className = 'lr-actions';
-      const review = document.createElement('button'); review.type = 'button'; review.className = 'lr-start'; review.textContent = 'Review →'; review.setAttribute('aria-label','Review ' + item.label);
-      review.onclick = () => {
-        if (!same(user.uid,view,rev)) return;
-        window.openLearnMode(); window._learnStyle = 'quiz';
-        const text = 'Help me review ' + item.label + '. Start with one fresh application question, then adapt to my answer.';
-        const input = field(); if (!input) return;
-        input.value = text; input.dispatchEvent(new Event('input',{bubbles:true})); input.focus();
-        pending = {uid:user.uid,sessionId:window._learnSessionId,id:item.id,text};
-      };
-      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'lr-remove'; remove.textContent = '×'; remove.setAttribute('aria-label','Remove ' + item.label + ' from review');
-      remove.onclick = async () => {
-        if (!same(user.uid,view,rev)) return;
-        remove.disabled = true; review.disabled = true;
-        try { render(await request(user,{remove:item.id}),user,view,rev,true); }
-        catch {
-          if (same(user.uid,view,rev)) { status.textContent = 'Could not remove this topic. Try again.'; remove.disabled=false; review.disabled=false; }
-        }
-      };
-      actions.append(review); row.append(badge,copy,actions,remove); list.append(row);
+    pill.append(go, count, x);
+  }
+  // The whole list, in a pop-up over the home (Knox's look: a card with a darker edge, one X).
+  function openList(user, view, rev) {
+    if (!same(user.uid, view, rev)) return;
+    let d = document.querySelector('dialog.lr-dialog');
+    if (!d) {
+      d = el('dialog', 'lr-dialog'); d.setAttribute('aria-labelledby', 'lrDialogTitle');
+      d.addEventListener('click', e => { if (e.target === d) d.close(); }); // a tap outside the card closes it
+      document.body.append(d);
     }
-    const status = document.createElement('p'); status.className = 'lr-status'; status.setAttribute('role','status');
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='lr-toggle';toggle.innerHTML=(window.KI?window.KI(enabled?'xcircle':'refresh',{tint:false}):'')+'<span>'+(enabled?'Turn off review memory':'Turn on review memory')+'</span>';
-    toggle.onclick=async()=>{
-      if(!same(user.uid,view,rev))return;toggle.disabled=true;
-      try{render(await request(user,{enabled:!enabled}),user,view,rev,true);}
-      catch{if(same(user.uid,view,rev)){status.textContent='Could not update review memory. Try again.';toggle.disabled=false;}}
+    fillList(d, cache.get(user.uid) || { items: [], enabled: true }, user, view, rev);
+    if (!d.open) d.showModal();
+  }
+  function fillList(d, data, user, view, rev) {
+    const { items, enabled } = data;
+    const card = el('div', 'lr-card');
+    const head = el('div', 'lr-head'), title = el('h2', 'lr-title', 'Review from your lessons'); title.id = 'lrDialogTitle';
+    const x = el('button', 'lr-x'); x.type = 'button'; x.innerHTML = CLOSE; x.setAttribute('aria-label', 'Close'); x.onclick = () => d.close();
+    head.append(icon(), title, x);
+    const intro = el('p', 'lr-intro', !enabled ? 'Review memory is off. Learn still works normally.' : items.length
+      ? 'Skills that were tricky last time. Knox asks you a fresh question on one.'
+      : 'Skills that need another try will show up here, so you can practice them later.');
+    const status = el('p', 'lr-status'); status.setAttribute('role', 'status');
+    const list = el('div', 'lr-items');
+    for (const item of sorted(items)) {
+      const row = el('div', 'lr-item'), copy = el('div', 'lr-copy');
+      const due = item.dueAt <= Date.now();
+      copy.append(el('strong', '', item.label), el('p', '', item.focus), el('small', due ? 'due' : '', due ? 'Ready now' : 'Next review ' + whenText(item)));
+      const badge = el('span', 'lr-item-icon'); badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = window.KI ? window.KI(topicIcon(item), { tint: false }) : '';
+      const actions = el('div', 'lr-actions');
+      const review = el('button', 'lr-start', 'Review →'); review.type = 'button'; review.setAttribute('aria-label', 'Review ' + item.label);
+      review.onclick = () => startReview(item, user, view, rev);
+      const remove = el('button', 'lr-remove', '×'); remove.type = 'button'; remove.setAttribute('aria-label', 'Remove ' + item.label + ' from review');
+      remove.onclick = async () => {
+        if (!same(user.uid, view, rev)) return;
+        remove.disabled = true; review.disabled = true;
+        try { render(await request(user, { remove: item.id }), user, view, rev); }
+        catch { if (same(user.uid, view, rev)) { status.textContent = 'Could not remove this topic. Try again.'; remove.disabled = false; review.disabled = false; } }
+      };
+      actions.append(review); row.append(badge, copy, actions, remove); list.append(row);
+    }
+    const toggle = el('button', 'lr-toggle'); toggle.type = 'button';
+    toggle.innerHTML = (window.KI ? window.KI(enabled ? 'xcircle' : 'refresh', { tint: false }) : '') + '<span>' + (enabled ? 'Turn off review memory' : 'Turn on review memory') + '</span>';
+    toggle.onclick = async () => {
+      if (!same(user.uid, view, rev)) return; toggle.disabled = true;
+      try { render(await request(user, { enabled: !enabled }), user, view, rev); }
+      catch { if (same(user.uid, view, rev)) { status.textContent = 'Could not update review memory. Try again.'; toggle.disabled = false; } }
     };
-    details.append(summary,intro,list,toggle,status); p.append(details);
+    card.append(head, intro, list, toggle, status);
+    d.replaceChildren(card);
   }
   async function refresh() {
     const user = window.currentUser, view = window._appViewVersion, rev = ++revision;
@@ -161,8 +202,7 @@
     // the answer (no placeholder that appears and then changes or vanishes).
     if (known) render(known, user, view, rev);
     if (fresh) return; // just fetched at sign-in
-    const wasOpen = () => !!panel()?.querySelector('details[open]');
-    try { const data = await request(user); cache.set(user.uid, data); render(data, user, view, rev, wasOpen()); }
+    try { const data = await request(user); cache.set(user.uid, data); render(data, user, view, rev); }
     catch { if (same(user.uid,view,rev)) { const p=panel(); if(p) p.hidden=true; document.getElementById('welcomeScreen')?.classList.remove('has-learn-review'); } }
   }
   window.learnReviewUI = {

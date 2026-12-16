@@ -3585,3 +3585,26 @@ test('Whiteboard chats in History (user, Dec 16): their rename and delete button
   assert.match(css, /\.sidebar-history-item\.shi-board \.shi-delete:hover \{ background:#FFE6E6; color:#C62828; \}/);
   assert.match(css, /\.sidebar-history-item\.shi-board \.shi-rename-input \{ border-color:var\(--red\); \}/);
 });
+
+test('Learn review is one row like Ask Knox\'s "Pick up" (user, Dec 16); the list opens in a pop-up, with every privacy control', () => {
+  const js = readFileSync('learn-review.js', 'utf8'), css = readFileSync('learn-review.css', 'utf8'), app = readFileSync('app.html', 'utf8');
+  assert.match(js, /el\('div', 'kmem-pick learn lr-row'\)/); // the same pill as Pick up, in purple
+  assert.match(js, /el\('span', 'kmem-pick-lead', 'Review'\)/);
+  assert.match(js, /const next = sorted\(items\)\[0\];/); // the soonest topic
+  assert.match(js, /go\.onclick = \(\) => startReview\(next, user, view, rev\);/); // one tap starts it
+  assert.match(js, /count\.onclick = \(\) => openList\(user, view, rev\);/);
+  assert.match(js, /if \(!d\.open\) d\.showModal\(\);/);
+  assert.doesNotMatch(js, /createElement\('details'\)|el\('details'/, 'no list that opens downward (it was cut off and would not scroll)');
+  // The privacy page promises: remove a topic, turn memory off — both in the pop-up.
+  assert.match(readFileSync('privacy.html', 'utf8'), /Remove individual topics or turn off memory and clear the list in Learn's review panel\./);
+  assert.match(js, /request\(user, \{ remove: item\.id \}\)/);
+  assert.match(js, /request\(user, \{ enabled: !enabled \}\)/);
+  assert.match(js, /'Turn off review memory' : 'Turn on review memory'/);
+  // Nothing to review: no row (like Pick up). Off: the row says so and turns it back on.
+  assert.match(js, /if \(enabled && !items\.length\) \{ p\.hidden = true;/);
+  assert.match(js, /'Review memory is off'/);
+  assert.match(css, /\.lr-dialog \{ position: fixed; inset: 0; margin: auto;/);
+  assert.match(css, /\.lr-dialog::backdrop \{/);
+  assert.match(app, /\/learn-review\.css\?v=2"/);
+  assert.match(app, /\/learn-review\.js\?v=2"/);
+});
