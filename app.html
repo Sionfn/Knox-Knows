@@ -8831,6 +8831,14 @@ function renderAnswerHtml(text, kind = 'answer') {
   }
   // Cards with only other cards after them go below the answer (and its Answer box).
   for (let end; (end = /\n*KNOXSIMCARD(\d)\s*$/.exec(text));) { simCard = simCards[+end[1]] + simCard; text = text.slice(0, end.index).trimEnd(); }
+  // One card in a one-problem answer goes at the bottom, under the Answer box, like a video (user,
+  // Dec 16), so it never pushes the Check and the Answer off the screen. Answers with several
+  // problems (up to 3 graphs) keep each card under the problem it goes with.
+  if (kind !== 'learn' && simCards.length === 1 && !simCard && (text.match(/^(?:\*\*)?Answer:/gim) || []).length <= 1 &&
+      !/^(?:#{1,6}\s*)?(?:\*\*)?All answers/im.test(text) && /^KNOXSIMCARD0$/m.test(text)) {
+    text = text.replace(/\n*^KNOXSIMCARD0$\n*/m, '\n\n').trim();
+    simCard = simCards[0];
+  }
   const learnX = kind === 'learn' ? parseLearnExtras(text) : null;
   if (learnX) text = learnX.clean;
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');

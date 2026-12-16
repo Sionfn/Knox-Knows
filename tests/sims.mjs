@@ -224,3 +224,18 @@ test('Check and Answer stay together: a note between them moves above the Check 
   assert.match(readFileSync(new URL('../sims.css', import.meta.url), 'utf8'), /\.knox-response-body \.knox-sim \+ :is\(\.knox-check, \.knox-final-answer, \.knox-why, \.knox-all-answers, \.knox-citation\) \{ margin-top: 16px; \}/);
   assert.match(readFileSync(new URL('../app.html', import.meta.url), 'utf8'), /href="\/sims\.css\?v=2"/);
 });
+
+test('One sim in a one-problem answer goes under the Answer box, like a video (user, Dec 16); several problems keep theirs in place', () => {
+  const one = context.renderAnswerHtml('Set them equal: x² = 2x + 3.\n\nSim: line | m=2, b=3\n\nCheck: 9 = 2(3) + 3 ✓\n\nAnswer: **(−1, 1) and (3, 9)**', 'answer');
+  const sim = one.indexOf('knox-sim'), check = one.indexOf('knox-check'), answer = one.indexOf('knox-final-answer');
+  assert.ok(check > 0 && check < answer && answer < sim, 'Check, Answer, then the sim');
+  // No Answer box: still at the bottom.
+  const plain = context.renderAnswerHtml('A ball flies in an arc.\n\nSim: projectile | speed=20, angle=45\n\nGravity pulls it down the whole time.', 'answer');
+  assert.ok(plain.indexOf('Gravity pulls') < plain.indexOf('knox-sim'));
+  // Two problems, two graphs: each stays under its own problem.
+  const two = context.renderAnswerHtml('### 1. First\nSim: line | m=1, b=0\n\nAnswer: **a**\n\n### 2. Second\nSim: line | m=2, b=0\n\nAnswer: **b**', 'answer');
+  assert.ok(two.indexOf('data-sim="line | m=1, b=0"') < two.indexOf('Second'));
+  // Learn keeps its own layout.
+  const learn = context.renderAnswerHtml('Try it.\nSim: line | m=1\nYour turn: What next?', 'learn');
+  assert.ok(learn.includes('knox-sim'));
+});
