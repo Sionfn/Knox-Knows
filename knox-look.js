@@ -2,9 +2,10 @@
 //
 // The user (Dec 16): Light and Dark still had "the old look with the basic dots". After trying
 // scenes and shapes, the pick: the real Knox logo peeking up from the bottom corner of the home
-// screens (Ask Knox, Learn, Whiteboard) on a plain background, and his eyes follow your mouse
-// ("i would use my real logo and move the eyes"). While you type a question, he looks at the ask
-// box. The old two circles are kept as "OG" in Appearance → Background (mode-bg.js).
+// screens (Ask Knox, Learn, Whiteboard), big, in front of Knox's circles ("shouldnt he be bigger
+// … maybe add the circles back"), and his eyes follow your mouse ("i would use my real logo and
+// move the eyes"). While you type a question, he looks at the ask box. The circles alone are
+// "OG" in Appearance → Background (mode-bg.js).
 // knox-look.css shows him only with the Knox background, never in Winter.
 //
 // The logo is knox-face.webp (the user's own logo, cropped to the face). Only the pupils are
@@ -12,7 +13,7 @@
 // sit exactly where the logo has them.
 (function () {
   const W = 782, H = 804;  // knox-face.webp's frame
-  const SHOW = 0.9;        // how much of him shows above the bottom edge (knox-look.css: bottom -10%)
+  const SHOW = 0.8;        // how much of him shows: down to just under his nose (knox-look.css: bottom)
   // The eye whites, and the pupils with their shine where the logo has them.
   const EYES = [
     { cx: 255, cy: 475, rx: 105, ry: 120, px: 286, py: 480, prx: 53, pry: 68, hx: 297, hy: 446, hr: 16 },
@@ -35,9 +36,9 @@
     const deco = svg.parentNode, main = $('chatAndInput'), outer = $('inputOuter'), box = $('inputBox');
     if (!main || !outer || !box || !deco.getClientRects().length) return;
     const m = main.getBoundingClientRect(), below = m.bottom - outer.getBoundingClientRect().bottom - 8;
-    const beside = box.getBoundingClientRect().left - m.left - 28 - 64; // clear of Knox's little avatar too
+    const beside = box.getBoundingClientRect().left - m.left - 84 - 64; // knox-look.css: left 84px; clear of Knox's little avatar too
     let w = 0;
-    for (let t = 190; t >= 110; t -= 10) if (t * H / W * SHOW <= below || t <= beside) { w = t; break; }
+    for (let t = 300; t >= 130; t -= 10) if (t * H / W * SHOW <= below || t <= beside) { w = t; break; }
     deco.style.setProperty('--kx-w', w + 'px');
     deco.classList.toggle('kx-none', !w);
     aim();

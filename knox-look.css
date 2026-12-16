@@ -1,11 +1,8 @@
 /* knox-look.css — the "Knox" background for Light and Dark (January 2027; knox-look.js).
-   A plain background, no circles. On the home screens (Ask Knox, Learn, Whiteboard) the real
-   Knox logo peeks up from the bottom left and his eyes follow your mouse. The old two circles
-   live on as "OG" (mode-bg.css). Never in Winter or the seasonal looks (they have their own).
-   Knox look: flat, no glows, nothing that bobs. */
-
-/* No circles behind chats, the home screens and the other parts. */
-html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] { --mb-paint: none; }
+   Knox's two circles, and on the home screens (Ask Knox, Learn, Whiteboard) the real Knox logo
+   peeks up from the bottom left, in front of the bottom circle, and his eyes follow your mouse.
+   "OG" is the circles alone (mode-bg.css). Never in Winter or the seasonal looks (they have
+   their own). Knox look: flat, no glows, nothing that bobs. */
 
 /* Knox peeking up on the home screens. */
 .kx-deco { display: none; }
@@ -15,10 +12,16 @@ html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScree
 }
 /* Everything on the home screen stays above him (the Winter tip keeps its own spot at the top). */
 html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco):not(.fall-tip) { position: relative; z-index: 1; }
-.kx-peek { position: absolute; left: 28px; bottom: calc(var(--kx-w, 180px) * -0.1); width: var(--kx-w, 180px); height: auto; display: block; }
+.kx-peek { position: absolute; left: 84px; bottom: calc(var(--kx-w, 180px) * -0.205); width: var(--kx-w, 180px); height: auto; display: block; }
 .kx-deco.kx-none .kx-peek { display: none; } /* no room under or beside the ask box */
+/* Room for him under the ask box (user, Dec 16: "shouldnt he be bigger"): the home moves up a
+   little on shorter screens, never so far that it gets cramped. */
+@media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
+  html:not(.knox-winter):not(.knox-seasonal) body.knox-home[data-mb="classic"] #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), min(250px, calc(100vh / var(--kz, 1) - 560px))); }
+}
 .kx-pupil { transition: transform .12s ease-out; }
 @media (prefers-reduced-motion: reduce) { .kx-pupil { transition: none; } }
 
-/* The "Knox" swatch in Appearance → Background: Knox peeking up in the corner. */
-html:not(.knox-winter) .knox-theme-menu .ktm-sw[data-mb="classic"] .ktm-sw-art { background: url("/knox-face.webp?v=1") left 5px bottom -4px / 27px auto no-repeat, var(--mb-bg); }
+/* The "Knox" swatch in Appearance → Background: the circles, with Knox peeking up in front. */
+html:not(.knox-winter) .knox-theme-menu .ktm-sw[data-mb="classic"] .ktm-sw-art { position: relative; }
+html:not(.knox-winter) .knox-theme-menu .ktm-sw[data-mb="classic"] .ktm-sw-art::after { content: ''; position: absolute; left: 4px; bottom: -4px; width: 30px; height: 31px; background: url("/knox-face.webp?v=1") center / contain no-repeat; }
