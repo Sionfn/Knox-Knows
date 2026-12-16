@@ -188,8 +188,10 @@ html[data-theme="dark"] .bst-on.rh { --bt: #FFD45C; --bsub: var(--text-light); }
    Hour (gold). Empty rings when you have none, filled with the icon when one
    is saved. The board game button shows here too (Appearance is in the
    profile menu, so it stays out of the small sidebar). ── */
-body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; width: 46px; }
-body.app-sidebar-collapsed #sidebarControlsSlot .bar-dots:not([hidden]) { display: flex !important; position: static; gap: 4px; justify-content: center; }
+/* The two rings sit on top of the whole stack (user, Dec 15: "put the small circles above them
+   all so it's all organized"): rings, then the flame, the bar and the Board Game, all 46x36. */
+body.app-sidebar-collapsed #sidebarControlsSlot .ub-wrap { display: contents; }
+body.app-sidebar-collapsed #sidebarControlsSlot .bar-dots:not([hidden]) { display: flex !important; position: static; gap: 4px; justify-content: center; order: -2; }
 /* Clean and easy to read: both circles always show their icon. Saved = the
    icon in color on a soft tint with a colored ring; none saved = all grey
    (grey ring, grey icon), so it's plain you don't have one. */
@@ -284,3 +286,8 @@ body.app-sidebar-collapsed #sidebarControlsSlot :is(#headerUsage.ub-on:not(.ub-r
 #sidebarControlsSlot #headerUsage.ub-on .ub-meter i { background: var(--bx); }
 /* The popup's bar turns red too when it's almost out, like the small one. */
 .ub-track.low { --p: #FF4B4B; --pl: color-mix(in srgb, #FF4B4B 14%, var(--surface)); --pd: #D93A3A; }
+
+/* The line above your picture runs edge to edge, like the sidebar's other lines (user, Dec 15:
+   "is it all aligned"): it was inset by the footer's padding, so it looked short. */
+#sidebarControlsSlot .account-dock { margin-inline: -10px; padding-inline: 10px; }
+body.app-sidebar-collapsed #sidebarControlsSlot .account-dock { width: auto; }

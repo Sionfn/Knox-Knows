@@ -183,7 +183,7 @@
     const d = Math.round(h / 24);
     return d === 1 ? 'yesterday' : d + ' days ago';
   };
-  const chatTitle = t => (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled';
+  const chatTitle = t => { const s = (t === '[image]' ? 'Photo question' : String(t || 'Untitled').replace(/^🎓\s*/u, '')) || 'Untitled'; return window.knoxShowTitle ? window.knoxShowTitle(s) : s; }; // old titles cut mid-word get a "…" (app.html)
 
   // ── Knox says hi (user, Dec 13: "the 3 dots and Knox starts talking… or something
   // funny"; "too many messages"; "I don't wanna think about this again").

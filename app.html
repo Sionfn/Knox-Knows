@@ -2916,7 +2916,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 
 </style>
 <link rel="stylesheet" href="/logo-theme.css">
-<link rel="stylesheet" href="/study-bar.css?v=card-scroll-1">
+<link rel="stylesheet" href="/study-bar.css?v=rings-top-1">
 <script src="/logo-theme.js" defer></script>
 <script src="/knox-icons.js"></script>
 <link rel="stylesheet" href="/seasonal.css?v=flat-dark-1">
@@ -2952,7 +2952,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
-<link rel="stylesheet" href="/knox-memory.css?v=10">
+<link rel="stylesheet" href="/knox-memory.css?v=11">
 <script src="/knox-memory.js?v=13" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
@@ -3773,6 +3773,10 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // pick (privateTestPlan, api/_tester-plan.js); their real plan and billing don't change.
   const KNOX_PRIVATE_SITE = location.hostname === 'next.knoxknowsapp.com';
   window.knoxPrivatePlans = () => KNOX_PRIVATE_SITE && !!window.currentUser;
+  // Chat titles: at most 60 characters, cut at a word with "…", never mid-word (user, Dec 15:
+  // "…= 0 ste" on Pick up). Old titles were cut at exactly 60: knoxShowTitle tidies those.
+  window.knoxShortTitle = (t, n = 60) => { t = String(t || '').replace(/\s+/g, ' ').trim(); if (t.length <= n) return t; const cut = t.slice(0, n - 1); return (/\s/.test(cut) ? cut.replace(/\s+\S*$/, '') : cut).replace(/[\s,;:–-]+$/, '') + '…'; };
+  window.knoxShowTitle = t => { t = String(t || ''); return t.length === 60 && !/[.?!…)\]"”]$/.test(t) && /\s/.test(t) ? t.replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '') + '…' : t; };
   if (!KNOX_PRIVATE_SITE) fetch('/api/me?route=tester-plan').then(r => r.ok ? r.json() : {}).then(d => {
     window._testerPlans = d.available === true;
     if (window._testerPlans) {
@@ -5268,7 +5272,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
       row.className = 'sidebar-history-item is-current shi-pending' + (isLearn ? ' shi-learn' : isBoard ? ' shi-board' : '') + (historyMotion() ? ' shi-new' : '');
       row.setAttribute('aria-busy', 'true');
       row.innerHTML = '<span class="shi-icon" aria-hidden="true">' + (isLearn ? HISTORY_LEARN_ICON : isBoard ? HISTORY_BOARD_ICON : HISTORY_CHAT_ICON) + '</span><span class="shi-main"><span class="shi-text"></span><span class="shi-meta">' + (isLearn ? 'Learn' : isBoard ? 'Whiteboard' : 'Ask Knox') + ' · Just now</span></span><span class="shi-pending-dot' + (isLearn ? ' learn' : '') + '" aria-hidden="true"></span>';
-      row.querySelector('.shi-text').textContent = String(question || 'New chat').substring(0, 60);
+      row.querySelector('.shi-text').textContent = window.knoxShortTitle(question || 'New chat');
       list.prepend(row);
       glideHistoryRows(list, tops);
       list.scrollTop = 0;
@@ -5564,7 +5568,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         if (originalId && !parent.exists()) throw new Error('Conversation was deleted.');
         if (existingMessage.exists()) return;
         if (!parent.exists()) tx.set(convRef, {
-          title: String(question || 'Untitled').substring(0, 60), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
+          title: window.knoxShortTitle(question || 'Untitled'), // type: 'learn' marks Learn chats (icon), 'board' Whiteboard chats
           type: isLearn ? 'learn' : context.board ? 'board' : 'chat',
           ...(isLearn && context.sessionId ? { learnSessionId: context.sessionId } : {}),
           createdAt: now, updatedAt: now,

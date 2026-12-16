@@ -12,7 +12,9 @@
   html.knox-reduce-motion :is(#inputOuter, #inputArea) { transition: none; }
   body.knox-home #welcomeScreen { justify-content: safe flex-end; padding-bottom: 22px; }
   body.knox-home #welcomeScreen.kmem-says-on { padding-top: 24px; padding-bottom: 2px; } /* Knox's messages sit close to the box, like a chat */
-  body.knox-home #inputOuter { margin-bottom: calc(22vh / var(--kz, 1)); border-top-color: transparent; }
+  /* A little above the middle on taller windows (user, Dec 15: "slight up or centered, whatever is
+     best"): the eye's middle is a bit above the true middle. Short windows keep 22%. */
+  body.knox-home #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1))); border-top-color: transparent; }
   body.knox-home #inputArea { max-width: 768px; } /* a 720px box ("the texting box is huge" at full width; "everything bigger" after) */
   body.knox-home #welcomeScreen .welcome-title.kmem-hey { font-size: clamp(30px, calc(4.4vw / var(--kz, 1)), 50px); }
   body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */
@@ -32,7 +34,7 @@
   html.knox-winter body.knox-home #welcomeScreen > .wn-deco { height: auto !important; bottom: 0 !important; }
   html.knox-winter body.knox-home #chatColumn:has(> #learnModeBar[style*="flex"]) > #welcomeScreen > .wn-deco { top: 53px !important; } /* below Learn's bar */
   html.knox-winter body.knox-home #welcomeScreen.has-learn-review { padding-bottom: 22px; }
-  html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(22vh / var(--kz, 1)), 150px); }
+  html.knox-winter body.knox-home #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), 150px); }
 }
 /* Phones and tablets: the ask box stays at the bottom (near the thumbs), and with the
    cards gone the greeting sits in the middle of the space above it, not stuck to the top. */
@@ -84,6 +86,12 @@
 .kmem-pick[hidden] { display: none; }
 .kmem-pick.closed { grid-template-rows: 0fr; opacity: 0; margin-top: 0; }
 .kmem-pick-in { display: flex; justify-content: center; min-height: 0; overflow: hidden; padding: 4px 4px 6px; }
+/* As wide as Knox's bubble and the ask box, so all three line up on both sides (user, Dec 15:
+   "with Pick up or without it, it's all aligned"). The time and arrow sit at the right end. */
+.kmem-pick-in { padding-left: 0; padding-right: 0; }
+.kmem-pick-pill { display: flex; flex: 1; }
+.kmem-pick-go { flex: 1; }
+.kmem-pick-title { flex: 1; }
 .kmem-pick-pill {
   --kmem-c: var(--orange); --kmem-edge: var(--orange-dark);
   display: inline-flex; align-items: center; min-width: 0; max-width: 100%;

@@ -255,10 +255,10 @@ test('the app: asks for notes, shows "Knox will remember", Hey + Continue on bot
   assert.ok(!/kmem-says-on[^{]*welcome-badge|kmem-says-on[^{]*welcome-sub/.test(homeCss0()));
   assert.match(js, /if \(subEl && window\.currentUser\) subEl\.textContent = mode === 'learn'/);
   const homeCss = readFileSync('knox-memory.css', 'utf8');
-  assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: calc\(22vh \/ var\(--kz, 1\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
+  assert.match(homeCss, /body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(55vh \/ var\(--kz, 1\) - 245px\), calc\(22vh \/ var\(--kz, 1\)\)\); border-top-color: transparent; \}/, 'the box sits in the middle on a computer');
   assert.match(homeCss, /body\.knox-home #inputArea \{ max-width: 768px; \}/, 'a narrower box on the home screen');
   assert.match(homeCss, /body\.knox-home\[data-mb\] #chatAndInput \{ background: var\(--mb-paint\), var\(--mb-bg\) !important; \}/, 'one background behind the greeting and the box');
-  assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(22vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
+  assert.match(homeCss, /html\.knox-winter body\.knox-home #inputOuter \{ margin-bottom: max\(calc\(55vh \/ var\(--kz, 1\) - 245px\), calc\(22vh \/ var\(--kz, 1\)\), 150px\); \}/, 'Winter: the snowy ground fits under the box');
   assert.match(homeCss, /body #welcomeScreen \{ justify-content: safe center; \}/, 'tablets: the greeting in the middle');
   assert.match(app, /check important answers\.<span class="disc-more"> Use 👍 \/ 👎 under a reply to send us feedback\.<\/span><\/p>/);
   assert.doesNotMatch(app, /class="suggestion-chip"/, 'the 4 topic cards are gone (Jan 2027)');
@@ -502,4 +502,21 @@ test('the streak hello says "an" before 8, 11 and 18 ("An 18-day streak!")', () 
   const src = readFileSync('knox-memory.js', 'utf8');
   assert.match(src, /\$\{\[8, 11, 18\]\.includes\(days\) \? 'An' : 'A'\} \$\{days\}-day streak! You’re on a roll\./);
   assert.doesNotMatch(src, /`A \$\{days\}-day streak/);
+});
+
+test('home lines up: "Pick up" is as wide as the bubble and the box, and old cut titles get "…"', () => {
+  const css = readFileSync('knox-memory.css', 'utf8'), app = readFileSync('app.html', 'utf8'), js = readFileSync('knox-memory.js', 'utf8');
+  assert.match(css, /\.kmem-pick-in \{ padding-left: 0; padding-right: 0; \}\n\.kmem-pick-pill \{ display: flex; flex: 1; \}/);
+  assert.match(js, /return window\.knoxShowTitle \? window\.knoxShowTitle\(s\) : s; \};/);
+  // New titles: at most 60 characters, cut at a word.
+  const m = /window\.knoxShortTitle = (\(t, n = 60\) => \{[^\n]*\});\n/.exec(app); assert.ok(m);
+  const short = eval(m[1]);
+  assert.equal(short('Explain the quadratic formula and solve 3x² - 5x + 2 = 0 step by step please'), 'Explain the quadratic formula and solve 3x² - 5x + 2 = 0…');
+  assert.equal(short('Solve 3x + 5 = 20'), 'Solve 3x + 5 = 20');
+  assert.ok(short('x'.repeat(90)).length <= 60);
+  const m2 = /window\.knoxShowTitle = (t => \{[^\n]*\});\n/.exec(app); assert.ok(m2);
+  const show = eval(m2[1]);
+  assert.equal(show('Explain the quadratic formula and solve 3x² - 5x + 2 = 0 ste'), 'Explain the quadratic formula and solve 3x² - 5x + 2 = 0…');
+  assert.equal(show('What is a covalent bond?'), 'What is a covalent bond?');
+  assert.match(app, /title: window\.knoxShortTitle\(question \|\| 'Untitled'\)/);
 });
