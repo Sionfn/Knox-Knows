@@ -80,9 +80,9 @@ test('Knox look (user, Dec 16): the real logo peeks up big, half in, in front of
   assert.match(js, /classList\.toggle\('kx-none', !w\)/, 'left out when there is no room');
   assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\[data-mb="classic"\] #welcomeScreen > \.kx-deco \{/);
   assert.match(css, /:not\(\.kx-deco\):not\(\.fall-tip\) \{ position: relative; z-index: 1; \}/, 'the Winter tip stays at the top');
-  assert.match(css, /\.kx-peek \{ position: absolute; left: 84px; bottom: calc\(var\(--kx-w, 180px\) \* -0\.205\);/, 'bottom left, in front of the circle, half in');
-  assert.match(js, /const SHOW = 0\.8;/); assert.match(js, /for \(let t = 300; t >= 130; t -= 10\)/, 'big ("shouldnt he be bigger")');
-  assert.match(css, /min\(250px, calc\(100vh \/ var\(--kz, 1\) - 560px\)\)/, 'room under the ask box');
+  assert.match(css, /\.kx-peek \{ position: absolute; left: 84px; bottom: calc\(var\(--kx-w, 180px\) \* -0\.123\);/, 'bottom left, in front of the circle, down to his smile');
+  assert.match(js, /const SHOW = 0\.88;/); assert.match(js, /for \(let t = 300; t >= 130; t -= 10\)/, 'big ("shouldnt he be bigger")');
+  assert.match(css, /min\(270px, calc\(100vh \/ var\(--kz, 1\) - 560px\)\)/, 'room under the ask box');
   assert.match(css, /\.ktm-sw\[data-mb="classic"\] \.ktm-sw-art::after \{ content: ''; position: absolute;[^}]*url\("\/knox-face\.webp/, 'the swatch: the circles with Knox in front');
   // Knox look: flat, no glows, gradients or bobbing.
   assert.doesNotMatch(js + css, /gradient|blur\(|drop-shadow|@keyframes|animation/);

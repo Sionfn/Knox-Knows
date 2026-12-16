@@ -13,7 +13,7 @@
 // sit exactly where the logo has them.
 (function () {
   const W = 782, H = 804;  // knox-face.webp's frame
-  const SHOW = 0.8;        // how much of him shows: down to just under his nose (knox-look.css: bottom)
+  const SHOW = 0.88;       // how much of him shows: down to just under his smile (knox-look.css: bottom)
   // The eye whites, and the pupils with their shine where the logo has them.
   const EYES = [
     { cx: 255, cy: 475, rx: 105, ry: 120, px: 286, py: 480, prx: 53, pry: 68, hx: 297, hy: 446, hr: 16 },

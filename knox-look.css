@@ -12,12 +12,12 @@ html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScree
 }
 /* Everything on the home screen stays above him (the Winter tip keeps its own spot at the top). */
 html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco):not(.fall-tip) { position: relative; z-index: 1; }
-.kx-peek { position: absolute; left: 84px; bottom: calc(var(--kx-w, 180px) * -0.205); width: var(--kx-w, 180px); height: auto; display: block; }
+.kx-peek { position: absolute; left: 84px; bottom: calc(var(--kx-w, 180px) * -0.123); /* ends just under his smile */ width: var(--kx-w, 180px); height: auto; display: block; }
 .kx-deco.kx-none .kx-peek { display: none; } /* no room under or beside the ask box */
 /* Room for him under the ask box (user, Dec 16: "shouldnt he be bigger"): the home moves up a
    little on shorter screens, never so far that it gets cramped. */
 @media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
-  html:not(.knox-winter):not(.knox-seasonal) body.knox-home[data-mb="classic"] #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), min(250px, calc(100vh / var(--kz, 1) - 560px))); }
+  html:not(.knox-winter):not(.knox-seasonal) body.knox-home[data-mb="classic"] #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), min(270px, calc(100vh / var(--kz, 1) - 560px))); }
 }
 .kx-pupil { transition: transform .12s ease-out; }
 @media (prefers-reduced-motion: reduce) { .kx-pupil { transition: none; } }
