@@ -757,15 +757,17 @@ test('Admin stats: Whiteboard lessons this week (started, how far Keep going got
   const giftCodes = { limit: () => ({ async get() { return { forEach() {} }; } }) };
   const day = { questions: 9, lessonStarts: 4, lessonPart2: 3, lessonPart3: 2, lessonPart5: 1, lessonTyped: 2 };
   const db = { collection: name => name === 'feedback' ? { orderBy: () => ({ limit: () => empty }) } : name === 'users' ? empty : name === 'giftCodes' ? giftCodes
-    : { doc: id => ({ async get() { return { exists: true, data: () => id === 'pictureWishes' ? { kidney: 3, skeleton: 9, 'my secret': 50 } : day }; }, collection: () => empty }) } };
+    : { doc: id => ({ async get() { return { exists: true, data: () => id === 'pictureWishes' ? { kidney: 3, skeleton: 9, 'my secret': 50 } : id === 'signupAnswers' ? { answered: 5, heard_tiktok: 3, heard_friend: 4, heard_myspace: 9, grade_9: 2, grade_college: 1, subject_math: 5 } : day }; }, collection: () => empty }) } };
   const stripe = { subscriptions: { list: async () => ({ data: [], has_more: false }) } };
   const handler = await load('api/admin-stats.js', { db, stripe, adminUid: 'u1' });
   const res = response(); await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
   assert.equal(res.code, 200);
   assert.deepEqual(plain(res.body.usage.lessons), { started: 28, parts: [21, 14, 0, 7], typed: 14 }); // 7 days of the same day
   assert.deepEqual(plain(res.body.usage.pictureWishes), [{ topic: 'skeleton', count: 9 }, { topic: 'kidney', count: 3 }], 'most needed first, only topics on the list');
+  assert.deepEqual(plain(res.body.usage.signup), { answered: 5, heard: [{ label: 'A friend', count: 4 }, { label: 'TikTok', count: 3 }], grades: [{ label: '9th grade', count: 2 }, { label: 'college', count: 1 }], subjects: [{ label: 'math', count: 5 }] });
   const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  assert.match(admin, /usageHtml \+ lessonsHtml \+ wishesHtml;/);
+  assert.match(admin, /usageHtml \+ lessonsHtml \+ wishesHtml/);
+  assert.match(admin, /wishesHtml \+ signupHtml;/);
   assert.match(admin, /const lessonsHtml = L \?/, 'an older server without lessons still loads the page');
 });
 

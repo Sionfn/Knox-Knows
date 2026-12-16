@@ -26,8 +26,9 @@ test('notes: one short plain line; contact details, links, addresses and passwor
 test('saved memory is always read back in a safe shape', () => {
   const m = memoryOf({ memory: { about: { name: '<script>', grade: 'phd', learn: ['visual', 'hack', 'visual'] },
     notes: [{ id: 'bad', text: 'x' }, { id: 'a1b2c3d4e5f6', text: 'Taking AP Biology', at: 5 }, null], off: 'yes' } });
-  assert.deepEqual(m, { about: { name: '', grade: '', learn: ['visual'] }, notes: [{ id: 'a1b2c3d4e5f6', text: 'Taking AP Biology', at: 5 }], off: false });
-  assert.deepEqual(memoryOf(undefined), { about: { name: '', grade: '', learn: [] }, notes: [], off: false });
+  assert.deepEqual(m, { about: { name: '', grade: '', learn: ['visual'], subjects: [] }, notes: [{ id: 'a1b2c3d4e5f6', text: 'Taking AP Biology', at: 5 }], off: false });
+  assert.deepEqual(memoryOf(undefined), { about: { name: '', grade: '', learn: [], subjects: [] }, notes: [], off: false });
+  assert.deepEqual(memoryOf({ memory: { about: { subjects: ['math', 'hacking', 'math', 'coding'] } } }).about.subjects, ['math', 'coding']);
 });
 
 test('the prompt: About me always, notes only while memory is on, framed as facts that never change the rules', () => {
@@ -35,6 +36,7 @@ test('the prompt: About me always, notes only while memory is on, framed as fact
   const p = memoryPrompt(mem, '2027-01-13');
   assert.match(p, /Their name: Maya/);
   assert.match(p, /Grade: 9th grade/);
+  assert.match(memoryPrompt(memoryOf({ memory: { about: { subjects: ['math', 'english'] } } })), /Wants the most help with: math, English and writing\./);
   assert.match(p, /pictures and diagrams; short and simple/);
   assert.match(p, /Keep replies SHORT and simple\. This overrides the usual answer layouts/, 'Short & simple wins over the full walkthrough layout');
   assert.match(p, /Graph: line/);
@@ -64,7 +66,7 @@ test('Account & Plan route: About me, add, edit, delete, forget everything and o
 
   let r = await call({ action: 'about', name: 'Maya', grade: '9', learn: ['visual', 'steps'] });
   assert.equal(r.code, 200);
-  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'] });
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'], subjects: [] });
   assert.equal(r.body.memory.notes.length, 1, 'About me keeps the notes');
   assert.equal(store.get('users/u1').plan, 'free', 'the rest of the account is untouched');
   assert.equal((await call({ action: 'about', name: 'DROP TABLE;', grade: '9' })).code, 400);
@@ -90,11 +92,61 @@ test('Account & Plan route: About me, add, edit, delete, forget everything and o
   assert.equal((await call({ action: 'off', off: 'yes' })).code, 400);
   r = await call({ action: 'forgetAll' });
   assert.deepEqual(plain(r.body.memory.notes), []);
-  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'] }, 'forgetting notes keeps About me');
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual', 'steps'], subjects: [] }, 'forgetting notes keeps About me');
   assert.equal((await call({ action: 'nope' })).code, 400);
   const signedOut = response();
   await me({ method: 'POST', headers: {}, query: { route: 'memory' }, body: { action: 'get' } }, signedOut);
   assert.equal(signedOut.code, 401);
+});
+
+test('welcome questions: a new account answers once (grade and subjects fill About me), the answers are counted, nothing else', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1', { plan: 'free', memory: { about: { name: 'Maya', grade: '', learn: ['visual'] } } });
+  const me = await load('api/me.js', { db });
+  const call = async body => { const r = response(); await me({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'memory' }, body }, r); return r; };
+
+  assert.equal((await call({ action: 'signup', grade: 'phd' })).code, 400);
+  assert.equal((await call({ action: 'signup', heard: 'my mom' })).code, 400);
+  assert.equal((await call({ action: 'signup', subjects: ['math', 'hacking'] })).code, 400);
+  let r = await call({ action: 'signup', grade: '9', subjects: ['math', 'science'], heard: 'tiktok' });
+  assert.equal(r.code, 200);
+  assert.deepEqual(plain(r.body.memory.about), { name: 'Maya', grade: '9', learn: ['visual'], subjects: ['math', 'science'] });
+  assert.equal(store.get('users/u1').signupAnswers.heard, 'tiktok');
+  assert.equal(store.get('users/u1').plan, 'free', 'the rest of the account is untouched');
+  assert.deepEqual(plain(store.get('stats/signupAnswers')), { answered: 1, heard_tiktok: 1, grade_9: 1, subject_math: 1, subject_science: 1 }, 'totals only: no name, email or account');
+
+  // Once: a second try changes and counts nothing.
+  store.delete('stats/signupAnswers');
+  r = await call({ action: 'signup', grade: '12', heard: 'google' });
+  assert.equal(r.body.memory.about.grade, '9'); assert.equal(store.get('users/u1').signupAnswers.heard, 'tiktok');
+  assert.equal(store.get('stats/signupAnswers'), undefined);
+
+  // About me keeps the subjects unless it sends them (older apps), and can change them.
+  r = await call({ action: 'about', name: 'Maya', grade: '10', learn: [] });
+  assert.deepEqual(plain(r.body.memory.about.subjects), ['math', 'science']);
+  r = await call({ action: 'about', name: 'Maya', grade: '10', learn: [], subjects: ['coding'] });
+  assert.deepEqual(plain(r.body.memory.about.subjects), ['coding']);
+  assert.equal((await call({ action: 'about', name: 'Maya', subjects: ['cooking'] })).code, 400);
+
+  // An older account can't answer (only new students are asked).
+  const old = memoryDb(); old.store.set('users/u1', {});
+  const meOld = await load('api/me.js', { db: old.db, made: Date.now() - 30 * 864e5 });
+  const r2 = response(); await meOld({ method: 'POST', headers: { authorization: 'Bearer test' }, query: { route: 'memory' }, body: { action: 'signup', grade: '9', heard: 'tiktok' } }, r2);
+  assert.equal(r2.code, 200); assert.equal(old.store.get('users/u1').signupAnswers, undefined); assert.equal(old.store.get('stats/signupAnswers'), undefined);
+});
+
+test('the welcome tour asks the quick questions once, for new accounts, with Skip, and About me has subjects', () => {
+  const tour = readFileSync('tour.js', 'utf8'), mem = readFileSync('knox-memory.js', 'utf8'), privacy = readFileSync('privacy.html', 'utf8');
+  assert.match(tour, /next: 'Show me around', skip: 'Skip for now' \},\n      \.\.\.ask,\n      \.\.\.vid,/, 'right after the hello, before the video');
+  assert.match(tour, /First a few quick questions, then ' \+ \(vid\.length \? 'a short video and ' : ''\) \+ 'I’ll show you where everything is\./);
+  assert.match(tour, /const askStep = \(\) => \(window\.currentUser && newAccount\(\) && !asked\(\)/);
+  assert.match(tour, /data-act="skipq">Skip<\/button>/);
+  assert.match(tour, /if \(list\[i\]\.ask\) sendAnswers\(\); go\(i \+ 1\);/);
+  assert.match(tour, /window\.knoxMemory\?\.signup\?\./);
+  for (const v of ["'6', '6th'", "'12', '12th'", "'college', 'College'", "'tiktok', 'TikTok'", "'friend', 'A friend'", "'coding', 'Coding'"]) assert.ok(tour.includes(v), v);
+  assert.match(mem, /signup, get: mine \};/);
+  assert.match(mem, /kmem-subjects/);
+  assert.match(privacy, /Welcome questions \(optional\)/);
 });
 
 // The AI: the casual check, the memory check (returns `note`) and the answer.
@@ -125,7 +177,7 @@ test('a question uses About me and notes, and a new note comes back as "remember
   assert.match(noteCall(calls).messages[1].content, /Taking AP Biology/, 'Knox is told what it already remembers');
   assert.equal(r.body.remembered.text, 'Has a chemistry test on Fri, Jan 15, 2027');
   assert.deepEqual(plain(store.get('users/u1').memory.notes.map(n => n.text)), ['Taking AP Biology', 'Has a chemistry test on Fri, Jan 15, 2027']);
-  assert.deepEqual(plain(store.get('users/u1').memory.about), { name: 'Maya', grade: '9', learn: ['visual'] });
+  assert.deepEqual(plain(store.get('users/u1').memory.about), { name: 'Maya', grade: '9', learn: ['visual'], subjects: [] });
 });
 
 test('no note without the app asking, with memory off, for an ordinary question, or when nothing is worth keeping', async () => {
@@ -247,7 +299,7 @@ function memoryDb() {
   return { db, store };
 }
 
-async function load(file, { db, fetch, env = {} } = {}) {
+async function load(file, { db, fetch, env = {}, made = Date.now() } = {}) {
   const context = createContext({
     process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', ...env } },
     console: { ...console, error() {}, warn() {}, log() {} },
@@ -264,7 +316,7 @@ async function load(file, { db, fetch, env = {} } = {}) {
     const exports = specifier === 'firebase-admin/app'
       ? { cert: () => ({}), getApps: () => [true], initializeApp() {} }
       : specifier === 'firebase-admin/auth'
-        ? { getAuth: () => ({ verifyIdToken: async () => ({ uid: 'u1', email: 'owner@example.com', email_verified: true }) }) }
+        ? { getAuth: () => ({ verifyIdToken: async () => ({ uid: 'u1', email: 'owner@example.com', email_verified: true }), getUser: async () => ({ metadata: { creationTime: new Date(made).toUTCString() } }) }) }
         : specifier === 'firebase-admin/firestore'
           ? { getFirestore: () => db, FieldValue: { increment: amount => amount, delete: () => null } }
           : specifier === 'crypto' || specifier === 'node:crypto'

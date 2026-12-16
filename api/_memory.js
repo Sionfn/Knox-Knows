@@ -13,13 +13,18 @@
 //
 // Served by api/me.js (?route=memory) to stay within Vercel's function limit.
 //   POST { action: 'get' }                      → { memory }
-//   POST { action: 'about', name, grade, learn } → { memory }
+//   POST { action: 'about', name, grade, learn[, subjects] } → { memory }
+//   POST { action: 'signup', grade, subjects, heard } → { memory }  (the welcome tour's
+//        optional questions, tour.js: once per new account; fills About me if empty, keeps
+//        where they heard about Knox on the account, and counts the answers on
+//        stats/signupAnswers for the admin dashboard)
 //   POST { action: 'add', text }                 → { memory, note }
 //   POST { action: 'edit', id, text }            → { memory }
 //   POST { action: 'forget', id }                → { memory }
 //   POST { action: 'forgetAll' }                 → { memory }
 //   POST { action: 'off', off }                  → { memory }
 import crypto from "crypto";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const MAX_NOTES = 50;      // newest kept; older ones drop off
 export const PROMPT_NOTES = 25;   // newest notes sent with a question
@@ -28,6 +33,11 @@ export const NAME_MAX = 24;
 export const GRADES = { "6": "6th grade", "7": "7th grade", "8": "8th grade", "9": "9th grade", "10": "10th grade",
   "11": "11th grade", "12": "12th grade", college: "college" };
 export const LEARN_WAYS = { visual: "pictures and diagrams", steps: "step by step", examples: "real-life examples", short: "short and simple" };
+// What they want the most help with (sign-up questions, About me).
+export const SUBJECTS = { math: "math", science: "science", english: "English and writing", history: "history and social studies", languages: "languages", coding: "coding" };
+// How they heard about Knox (sign-up questions only; kept on the account, counted for the dashboard).
+export const HEARD = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", friend: "A friend", google: "Google", discord: "Discord", teacher: "A teacher", other: "Somewhere else" };
+const NEW_ACCOUNT_MS = 7 * 864e5;
 const NOTE_ID = /^[a-f0-9]{12}$/;
 const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}' .-]*$/u;
 
@@ -45,6 +55,8 @@ export function cleanNote(text) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+const okSubjects = list => Array.isArray(list) && list.length <= Object.keys(SUBJECTS).length && list.every(s => Object.hasOwn(SUBJECTS, s));
+
 export function cleanName(name) {
   const n = clean(name, NAME_MAX + 10);
   return n && n.length <= NAME_MAX && NAME_OK.test(n) ? n : "";
@@ -59,6 +71,7 @@ export function memoryOf(userData) {
       name: cleanName(a.name),
       grade: typeof a.grade === "string" && Object.hasOwn(GRADES, a.grade) ? a.grade : "",
       learn: Array.isArray(a.learn) ? [...new Set(a.learn.filter(w => typeof w === "string" && Object.hasOwn(LEARN_WAYS, w)))] : [],
+      subjects: Array.isArray(a.subjects) ? [...new Set(a.subjects.filter(w => typeof w === "string" && Object.hasOwn(SUBJECTS, w)))] : [],
     },
     notes: Array.isArray(m.notes)
       ? m.notes.filter(n => n && typeof n.id === "string" && NOTE_ID.test(n.id) && typeof n.text === "string" && n.text.trim())
@@ -81,6 +94,7 @@ export function memoryPrompt(mem, localDay) {
   const lines = [];
   if (mem.about.name) lines.push(`- Their name: ${mem.about.name}. Use it now and then (a greeting, praise), not in every reply.`);
   if (mem.about.grade) lines.push(`- Grade: ${GRADES[mem.about.grade]}. Pitch explanations and vocabulary at that level.`);
+  if (mem.about.subjects?.length) lines.push(`- Wants the most help with: ${mem.about.subjects.map(s => SUBJECTS[s]).join(", ")}.`);
   if (mem.about.learn.length) {
     lines.push(`- Learns best with: ${mem.about.learn.map(w => LEARN_WAYS[w]).join("; ")}.`);
     if (mem.about.learn.includes("visual")) lines.push("  Show it when you can: a Graph: line, a small table, a step diagram drawn with arrows, a vivid picture-in-words analogy, or a Sim when one helps.");
@@ -200,8 +214,35 @@ export default async function memoryRoute(req, res, { db, auth }) {
       if (name && !cleanName(name)) return res.status(400).json({ error: `Use letters only, up to ${NAME_MAX}.` });
       if (body.grade != null && body.grade !== "" && !Object.hasOwn(GRADES, body.grade)) return res.status(400).json({ error: "Pick a grade from the list." });
       if (body.learn != null && (!Array.isArray(body.learn) || body.learn.length > 4 || body.learn.some(w => !Object.hasOwn(LEARN_WAYS, w)))) return res.status(400).json({ error: "Pick from the list." });
+      if (body.subjects != null && !okSubjects(body.subjects)) return res.status(400).json({ error: "Pick from the list." });
       const about = { name: cleanName(name), grade: body.grade || "", learn: [...new Set(body.learn || [])] };
-      return done(await update(db, uid, mem => { mem.about = about; return true; }));
+      // Subjects stay unless sent (older apps don't know them yet).
+      return done(await update(db, uid, mem => { mem.about = { ...about, subjects: body.subjects != null ? [...new Set(body.subjects)] : mem.about.subjects }; return true; }));
+    }
+    if (action === "signup") {
+      const grade = body.grade || "", heard = body.heard || "", subjects = body.subjects ?? [];
+      if ((grade && !Object.hasOwn(GRADES, grade)) || (heard && !Object.hasOwn(HEARD, heard)) || !okSubjects(subjects)) return res.status(400).json({ error: "Pick from the list." });
+      // Only new accounts, once: an old account (or a second try) changes nothing and counts nothing.
+      let made = 0;
+      try { made = Date.parse((await auth.getUser(uid)).metadata?.creationTime || "") || 0; } catch { /* treated as not new */ }
+      const ref = db.collection("users").doc(uid);
+      const out = await db.runTransaction(async tx => {
+        const data = (await tx.get(ref)).data() || {};
+        const mem = memoryOf(data);
+        if (data.signupAnswers || !made || Date.now() - made > NEW_ACCOUNT_MS) return { memory: mem, fresh: false };
+        if (grade && !mem.about.grade) mem.about.grade = grade;
+        if (subjects.length && !mem.about.subjects.length) mem.about.subjects = [...new Set(subjects)];
+        tx.set(ref, { memory: mem, signupAnswers: { heard, at: Date.now() } }, { merge: true });
+        return { memory: mem, fresh: true };
+      });
+      if (out.fresh && (grade || heard || subjects.length)) {
+        const add = { answered: FieldValue.increment(1) };
+        if (heard) add["heard_" + heard] = FieldValue.increment(1);
+        if (grade) add["grade_" + grade] = FieldValue.increment(1);
+        for (const s of new Set(subjects)) add["subject_" + s] = FieldValue.increment(1);
+        try { await db.collection("stats").doc("signupAnswers").set(add, { merge: true }); } catch (e) { console.warn("Sign-up answers count failed:", e.message); }
+      }
+      return done(out);
     }
     if (action === "add") {
       const text = cleanNote(body.text);

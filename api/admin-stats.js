@@ -24,6 +24,7 @@ import { GIFTS } from "./_gifts.js";
 import { megaPrices } from "./_plans.js";
 import { privateGate } from "./_private.js";
 import { WANTED_PICS } from "./_whiteboard.js";
+import { GRADES, SUBJECTS, HEARD } from "./_memory.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -295,11 +296,17 @@ async function getUsageStats() {
   const today     = new Date().toISOString().slice(0, 10);
   const todayRef  = db.collection("stats").doc(today);
 
-  const [todaySnap, askersSnap, wishSnap] = await Promise.all([
+  const [todaySnap, askersSnap, wishSnap, signupSnap] = await Promise.all([
     todayRef.get(),
     todayRef.collection("askers").get(),
     db.collection("stats").doc("pictureWishes").get(),
+    db.collection("stats").doc("signupAnswers").get(),
   ]);
+  // New students' answers to the welcome tour's quick questions (api/_memory.js 'signup'), all time.
+  const sa = signupSnap.exists ? signupSnap.data() : {};
+  const tally = (prefix, names) => Object.entries(names).map(([k, label]) => ({ label, count: Number(sa[prefix + k]) || 0 }))
+    .filter(x => x.count > 0).sort((a, b) => b.count - a.count);
+  const signup = { answered: Number(sa.answered) || 0, heard: tally("heard_", HEARD), grades: tally("grade_", GRADES), subjects: tally("subject_", SUBJECTS) };
   // Whiteboard pictures students needed (api/ask.js recordPictureWish), most asked first.
   // Only topics still on the list: one we've drawn since drops off by itself.
   const wishes = wishSnap.exists ? wishSnap.data() : {};
@@ -326,6 +333,7 @@ async function getUsageStats() {
     questionsThisWeek,
     lessons,
     pictureWishes,
+    signup,
     usersWithActivityToday,
     avgQuestionsPerActiveUser:
       usersWithActivityToday > 0

@@ -6,13 +6,14 @@
 //    for the newest chat of that kind from the last week (window._knoxRecentChats,
 //    filled by History).
 //  - "Knox will remember: …" under an answer when Knox saved a note, with Undo.
-//  - Account & Plan → Knox memory: About me (name, grade, how I learn best), the
+//  - Account & Plan → Knox memory: About me (name, grade, how I learn best, subjects), the
 //    on/off switch, and every note to edit or delete.
 (function () {
   if (window.knoxMemory) return;
   const GRADES = [['', 'Not set'], ['6', '6th grade'], ['7', '7th grade'], ['8', '8th grade'], ['9', '9th grade'],
     ['10', '10th grade'], ['11', '11th grade'], ['12', '12th grade'], ['college', 'College']];
   const WAYS = [['visual', 'Pictures & diagrams'], ['steps', 'Step by step'], ['examples', 'Real-life examples'], ['short', 'Short & simple']];
+  const SUBJECTS = [['math', 'Math'], ['science', 'Science'], ['english', 'English'], ['history', 'History'], ['languages', 'Languages'], ['coding', 'Coding']];
   const NOTE_MAX = 140;
   const WEEK = 7 * 864e5;
   const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -515,6 +516,8 @@
       '<label class="sa-row"><span class="sa-copy"><b>Grade</b><small>So explanations fit your level.</small></span><select class="kmem-grade kx-select" aria-label="Grade"></select></label>' +
       '<div class="sa-row kmem-ways-row"><span class="sa-copy"><b>I learn best with</b><small>Pick any. Knox explains that way from now on.</small></span>' +
         '<div class="sa-size kmem-ways" role="group" aria-label="I learn best with"></div></div>' +
+      '<div class="sa-row kmem-ways-row"><span class="sa-copy"><b>I want help with</b><small>Pick any. Knox keeps these subjects in mind.</small></span>' +
+        '<div class="sa-size kmem-ways kmem-subjects" role="group" aria-label="I want help with"></div></div>' +
       '<div class="sa-row"><span class="sa-copy"><b>Let Knox remember things</b><small>When you mention a test date, a class or how you learn, Knox saves a short note and tells you. Undo it anytime.</small></span>' +
         '<button type="button" class="sa-switch kmem-on" role="switch" aria-label="Let Knox remember things"><span></span></button></div>' +
       '<div class="kmem-box"><div class="kmem-box-head"><b>What Knox remembers</b><button type="button" class="kmem-clear">Forget everything</button></div>' +
@@ -523,24 +526,26 @@
         '<form class="kmem-add"><input maxlength="' + NOTE_MAX + '" placeholder="Add a note, like “Bio test on Jan 16”" aria-label="Add something for Knox to remember"><button type="submit">Add</button></form></div>' +
       '<p class="kmem-msg" role="status" aria-live="polite"></p>';
     const $ = s => wrap.querySelector(s);
-    const nameIn = $('.kmem-name'), gradeSel = $('.kmem-grade'), ways = $('.kmem-ways'), sw = $('.kmem-on'),
+    const nameIn = $('.kmem-name'), gradeSel = $('.kmem-grade'), ways = $('.kmem-ways:not(.kmem-subjects)'), subj = $('.kmem-subjects'), sw = $('.kmem-on'),
       list = $('.kmem-list'), msg = $('.kmem-msg'), clear = $('.kmem-clear'), addForm = $('.kmem-add'), addIn = $('.kmem-add input');
     const first = String(u?.displayName || '').trim().split(/\s+/)[0];
     nameIn.placeholder = first && first.length <= 24 ? first : 'Your first name or nickname';
     GRADES.forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; gradeSel.appendChild(o); });
     ways.innerHTML = WAYS.map(([v, label]) => '<button type="button" data-way="' + v + '" aria-pressed="false">' + esc(label) + '</button>').join('');
+    subj.innerHTML = SUBJECTS.map(([v, label]) => '<button type="button" data-subject="' + v + '" aria-pressed="false">' + esc(label) + '</button>').join('');
     const say = t => { msg.textContent = t; };
 
     const saveAbout = async () => {
       const learn = [...ways.querySelectorAll('button[aria-pressed="true"]')].map(b => b.dataset.way);
       say('Saving…');
-      try { await call('about', { name: nameIn.value.trim(), grade: gradeSel.value, learn }); say('Saved. Knox uses this from your next question.'); }
+      const subjects = [...subj.querySelectorAll('button[aria-pressed="true"]')].map(b => b.dataset.subject);
+      try { await call('about', { name: nameIn.value.trim(), grade: gradeSel.value, learn, subjects }); say('Saved. Knox uses this from your next question.'); }
       catch (err) { say(err.message); }
     };
     nameIn.addEventListener('change', saveAbout);
     nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
     gradeSel.addEventListener('change', saveAbout);
-    ways.querySelectorAll('button').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); saveAbout(); });
+    [ways, subj].forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); saveAbout(); }));
     sw.onclick = async () => {
       const off = sw.getAttribute('aria-checked') === 'true';
       sw.disabled = true;
@@ -592,6 +597,7 @@
       gradeSel.value = m.about.grade;
       window.knoxSelect?.refresh?.(wrap);
       ways.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(m.about.learn.includes(b.dataset.way))));
+      subj.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((m.about.subjects || []).includes(b.dataset.subject))));
       sw.setAttribute('aria-checked', String(!m.off));
       clear.hidden = !m.notes.length;
       list.innerHTML = '';
@@ -628,7 +634,9 @@
     if (window.currentUser) load();
   });
 
-  window.knoxMemory = { load, name, greet, greeting, lines, pickup, home, recent, remembered, section, get: mine };
+  // The welcome tour's quick questions (tour.js → api/_memory.js 'signup').
+  const signup = answers => call('signup', answers);
+  window.knoxMemory = { load, name, greet, greeting, lines, pickup, home, recent, remembered, section, signup, get: mine };
   // (started last: the home watcher uses Knox's hello state, declared above.)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
   if (window.currentUser) load(); else home();

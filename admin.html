@@ -1577,6 +1577,17 @@
         </div>
       </div>` : '';
 
+    // ─── NEW STUDENTS: the welcome tour's quick questions (all time; all optional) ───
+    const S = usage.signup;
+    const upFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const tallyHtml = (title, rows) => `<div class="card"><div class="metric-label">${title}</div><div class="data-list" style="margin-top:10px;">${rows.length
+      ? rows.map(r => `<div class="data-row"><div class="data-row-header"><span style="font-weight:800;">${escHtml(upFirst(r.label))}</span><span style="margin-left:auto;font-weight:800;">${fmt(r.count)}</span></div></div>`).join('')
+      : '<div class="empty-state">None yet.</div>'}</div></div>`;
+    const signupHtml = S ? `
+      <h2 class="section-title">New students</h2>
+      <div class="metric-sub" style="margin:-4px 0 12px;">Answers to the quick questions when they sign up (all optional): ${fmt(S.answered)} so far.</div>
+      <div class="grid grid-3">${tallyHtml('How they heard about Knox', S.heard)}${tallyHtml('Grade', S.grades)}${tallyHtml('Wants help with', S.subjects)}</div>` : '';
+
     // ─── GIFT CODES (one-time payments — not part of MRR) ───
     const g = data.gifts;
     const giftsHtml = g ? `
@@ -1587,7 +1598,7 @@
           <div class="metric-card blue"><div class="metric-label">Codes you made</div><div class="metric-value">${fmt(g.made)}</div><div class="metric-sub">used ${fmt(g.madeRedeemed)} time${g.madeRedeemed === 1 ? '' : 's'}</div></div>
           <div class="metric-card purple"><div class="metric-label">Flame Fest gifts</div><div class="metric-value">${fmt(g.flameFest)}</div><div class="metric-sub">${fmt(g.flameFestRedeemed)} redeemed</div></div>
         </div>` : '';
-    dash.innerHTML = revenueHtml + giftsHtml + trialsHtml + usersHtml + feedbackHtml + usageHtml + lessonsHtml + wishesHtml;
+    dash.innerHTML = revenueHtml + giftsHtml + trialsHtml + usersHtml + feedbackHtml + usageHtml + lessonsHtml + wishesHtml + signupHtml;
 
     const tabs = document.getElementById('trialTabs');
     if (tabs) tabs.addEventListener('click', e => {
