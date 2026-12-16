@@ -545,3 +545,10 @@ test('Knox Support has the Knox look: flat edges (no glow or blurry shadow), the
   assert.match(js, /What is Knox’s Board Game\?/);
   assert.doesNotMatch(js, /What is Flame Fest\?/);
 });
+
+test('The sidebar toggle is the same white Knox button as New chat, in the mode\'s color (user, Dec 16)', () => {
+  const app = readFileSync('app.html', 'utf8');
+  assert.match(app, /\.sidebar-collapse-btn \{\n\s+--nb: var\(--orange\); --nb-edge: var\(--orange-dark\);\n\s+background: var\(--surface\); border: 2px solid var\(--nb\); color: var\(--nb\);[^}]*box-shadow: 0 3px 0 var\(--nb-edge\);/);
+  assert.match(app, /body\.knox-learn-mode \.sidebar-collapse-btn \{ --nb: var\(--purple\); --nb-edge: var\(--purple-dark\); \}/);
+  assert.match(app, /body\.knox-board-mode \.sidebar-collapse-btn \{ --nb: var\(--red\); --nb-edge: #C62828; \}/);
+});

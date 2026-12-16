@@ -798,15 +798,21 @@
     /* Round logo — matches the header logo, one shape for one asset. */
     .sidebar-logo-link img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--orange); flex-shrink: 0; box-shadow: 0 2px 0 var(--orange-dark); }
     .sidebar-logo-text { font-size: 16px; font-weight: 900; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* Collapse toggle — lives in the Knox family (orange-cream + orange icon)
-       rather than reading as a generic gray utility button. */
+    /* Collapse toggle (user, Dec 16: "update this too"): the same white Knox button as New chat —
+       the mode's color on the border and icon, with the darker edge underneath. */
     .sidebar-collapse-btn {
-      background: var(--orange-cream); border: 1px solid var(--orange-light); color: var(--orange);
-      border-radius: 9px; width: 30px; height: 30px; flex-shrink: 0;
+      --nb: var(--orange); --nb-edge: var(--orange-dark);
+      background: var(--surface); border: 2px solid var(--nb); color: var(--nb);
+      border-radius: 10px; width: 32px; height: 32px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: background 0.15s, transform 0.15s;
+      box-shadow: 0 3px 0 var(--nb-edge);
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
     }
-    .sidebar-collapse-btn:hover { background: var(--orange-light); transform: translateY(-1px); }
+    .sidebar-collapse-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--nb-edge); }
+    .sidebar-collapse-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--nb-edge); }
+    .sidebar-collapse-btn:focus-visible { outline: 3px solid var(--nb); outline-offset: 2px; }
+    body.knox-learn-mode .sidebar-collapse-btn { --nb: var(--purple); --nb-edge: var(--purple-dark); }
+    body.knox-board-mode .sidebar-collapse-btn { --nb: var(--red); --nb-edge: #C62828; }
 
     /* Quick nav — Home, sits right below the top bar */
     /* One continuous separator belongs to the sidebar, not its children. */
