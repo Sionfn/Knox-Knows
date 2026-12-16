@@ -3614,9 +3614,10 @@ test('Faster answers: the page wakes the server before the first question; Knox 
   assert.match(app, /fetch\('\/api\/ask\?warm=1', \{ cache: 'no-store', keepalive: true \}\)\.catch\(\(\) => \{\}\);/);
   assert.match(app, /if \(Date\.now\(\) - last < 240000 \|\| document\.visibilityState === 'hidden'\) return;/);
   assert.match(app, /e\.target\?\.id === 'appChatInput'\) wake\(\);/);
-  // The wake-up answers after the private-version gate and before anything is read or charged.
-  const gate = ask.indexOf('if (await privateGate(req, res)) return;'), warm = ask.indexOf("req.method === \"GET\" && req.query?.warm === '1'"), auth = ask.indexOf('const authHeader');
-  assert.ok(gate > 0 && warm > gate && warm < auth);
+  // The wake-up answers first (before the private version's gate, which wants a sign-in), and reads nothing.
+  const gate = ask.indexOf('if (await privateGate(req, res)) return;'), warm = ask.indexOf("req.method === \"GET\" && req.query?.warm === '1'");
+  assert.ok(warm > 0 && warm < gate);
+  assert.match(ask.slice(warm, gate), /return res\.status\(204\)\.end\(\);\s+\}\s+$/);
   assert.match(ask, /the causes of World War I or the French Revolution, how the heart pumps blood/);
   assert.match(ask, /Search those only when the student asks for sources, citations or the latest research\./);
 });

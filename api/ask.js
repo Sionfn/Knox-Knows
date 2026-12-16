@@ -1127,6 +1127,13 @@ async function reserveRequestBudget(key, limit) {
 const SMALL_TALK_AGAIN = new WeakSet();
 
 export default async function handler(req, res) {
+  // Wake-up (Dec 16): the page pings this when it opens and when the student clicks into the ask
+  // box, so a sleeping server starts up before the question is sent, not after. Nothing is read or
+  // sent back, so it answers before the private version's gate too (that gate wants a sign-in).
+  if (req.method === "GET" && req.query?.warm === '1') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(204).end();
+  }
   if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   const startedAt = Date.now(); // the function has 60s in all (vercel.json)
   // The side-by-side small-talk check found small talk: this is the same message again, answered
@@ -1150,12 +1157,6 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
-  }
-  // Wake-up (Dec 16): the page pings this when it opens and when the student clicks into the ask
-  // box, so a sleeping server starts up before the question is sent, not after. Nothing is read.
-  if (req.method === "GET" && req.query?.warm === '1') {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(204).end();
   }
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
