@@ -3532,9 +3532,20 @@ test('Faster answers: the page reads the answer as it comes (Ask Knox only) and 
   // A streamed answer already on screen keeps the reader's place when the finished one replaces it.
   assert.match(app, /const wrote = thinking\.classList\.contains\('kx-writing'\);[^]*if \(!wrote\) scrollToAnswer\(row\);/);
   // The preview never draws cards (they need the whole answer, and sims build themselves).
-  const preview = app.slice(app.indexOf('function askPreview('), app.indexOf('function askPreview(') + 4000);
+  const preview = app.slice(app.indexOf('function askPreview('), app.indexOf('\n}\n', app.indexOf('function askPreview(')));
   assert.match(preview, /\(\?:Sim\|Video\):/);
-  assert.match(preview, /renderAnswerHtml\(clean\(text\), 'answer'\)/);
+  assert.match(preview, /renderAnswerHtml\(clean\(target\.slice\(0, shown\)\), 'answer'\)/);
+  // Smoother, with a Knox look (user, Dec 16): steady whole words, never far behind; new words fade
+  // in; Knox's orange pen after the last word; "Writing…" beside KNOX; calm when motion is reduced.
+  assert.match(preview, /const FADE = 280, CATCH_UP = \.3, MIN_RATE = 140;/);
+  assert.match(preview, /Math\.max\(MIN_RATE, waiting \/ CATCH_UP\)/);
+  assert.match(preview, /if \(sp < 0\) break; \/\/ the word is still coming/);
+  assert.match(preview, /pen\.className = 'kx-pen'/);
+  assert.match(preview, /<span class="kx-tag" role="status">' \+ \(window\.KI \? window\.KI\('pencil'/);
+  assert.match(preview, /span\.className = 'kx-new'; span\.style\.animationDelay = -\(now - f\.at\) \+ 'ms';/);
+  assert.match(app, /\.kx-pen \{[^}]*background: var\(--orange\); box-shadow: 0 2px 0 var\(--orange-dark\);/);
+  assert.match(app, /html\.knox-reduce-motion :is\(\.kx-new, \.kx-pen\) \{ animation: none; \}/);
+  assert.doesNotMatch(app.match(/\.kx-(?:pen|tag|new) \{[^}]*\}/g).join(''), /glow|gradient|text-shadow|translate/);
 
   // readAskReply itself, on a stream that arrives in odd pieces.
   const src = app.slice(app.indexOf('async function readAskReply('), app.indexOf('\n}\n', app.indexOf('async function readAskReply(')) + 2);

@@ -2048,6 +2048,17 @@
     html[data-theme="dark"]:not(.knox-seasonal) .thinking-note { color: #FF9A4D; }
     html[data-theme="dark"]:not(.knox-seasonal) .learn-thinking .thinking-note { color: var(--purple-on-tint); }
     .msg-knox-bubble > .thinking-row { flex-wrap: wrap; row-gap: calc(8px * var(--kz, 1)); }
+    /* While Knox writes (askPreview, Dec 16): new words fade in, Knox's orange pen sits after the
+       last word, and "Writing…" shows beside KNOX. Flat colors, a darker edge, no glow, no bounce. */
+    .kx-new { animation: kxNew .28s ease-out both; }
+    @keyframes kxNew { from { opacity: .2; } }
+    .kx-pen { display: inline-block; width: .5em; height: .5em; margin-left: .3em; border-radius: 50%; background: var(--orange); box-shadow: 0 2px 0 var(--orange-dark); vertical-align: .05em; animation: kxPen .9s ease-in-out infinite alternate; }
+    @keyframes kxPen { to { opacity: .45; } }
+    .kx-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; color: var(--orange-dark); background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--orange) 35%, var(--border)); }
+    .kx-tag .kk-ic { width: 1.1em; height: 1.1em; flex: none; }
+    html[data-theme="dark"]:not(.knox-seasonal) .kx-tag { color: #FF9A4D; }
+    html.knox-reduce-motion :is(.kx-new, .kx-pen) { animation: none; }
+    @media (prefers-reduced-motion: reduce) { :is(.kx-new, .kx-pen) { animation: none; } }
     @keyframes thinkingNoteIn { from { opacity: 0; } }
     .thinking-dot:nth-child(1) { background: var(--orange); }
     .thinking-dot:nth-child(2) { background: var(--blue); animation-delay: 0.2s; }
@@ -8302,9 +8313,15 @@ async function readAskReply(res, live) {
 // The answer so far, drawn like the finished one in the thinking bubble. Cards wait for the
 // whole answer (sims, a video, the sources), and so does a line that could still become one.
 // The page follows the new words down until your question reaches the top, unless you scroll.
+// Knox's text arrives in uneven bursts; the words here flow in at a steady pace instead, whole
+// words at a time, never more than about a third of a second behind (user, Dec 16: "smoother",
+// with a Knox look): new words fade in, Knox's orange pen sits after the last one, and
+// "Writing…" shows beside KNOX. The finished reply replaces it all the moment it arrives.
 function askPreview(thinkId) {
   const thread = $('chatThread');
-  let text = '', timer = null, started = false, follow = true;
+  const FADE = 280, CATCH_UP = .3, MIN_RATE = 140; // ms a word fades in; s behind at most; characters a second at least
+  let target = '', shown = 0, budget = 0, raf = 0, lastTick = 0, lastPaint = 0, painted = -1, lastLen = 0, fades = [];
+  let started = false, follow = true;
   const stop = () => { follow = false; };
   const special = /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?(?:Sim|Video):.*$/gim;
   const clean = all => {
@@ -8320,18 +8337,54 @@ function askPreview(thinkId) {
     return s.trim();
   };
   const dots = '<div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>';
-  const paint = () => {
-    timer = null;
-    const row = document.getElementById(thinkId), bubble = row?.querySelector('.msg-knox-bubble');
-    if (!bubble) return; // switched chats: the finished answer is saved, not shown here
-    const html = text ? renderAnswerHtml(clean(text), 'answer') : '';
-    if (!html) { if (started) bubble.innerHTML = dots; return; }
+  const calm = () => document.documentElement.classList.contains('knox-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paint = (row, bubble, now) => {
+    lastPaint = now; painted = shown;
+    const html = shown ? renderAnswerHtml(clean(target.slice(0, shown)), 'answer') : '';
+    if (!html) {
+      if (started) { bubble.innerHTML = dots; row.querySelector('.kx-tag')?.remove(); started = false; lastLen = 0; fades = []; }
+      return;
+    }
     bubble.innerHTML = html;
     if (!started) {
       started = true;
       row.classList.add('kx-writing');
+      const label = row.querySelector('.msg-knox-label');
+      if (label && !label.querySelector('.kx-tag')) label.insertAdjacentHTML('beforeend', '<span class="kx-tag" role="status">' + (window.KI ? window.KI('pencil', { tint: false }) : '') + '<span>Writing…</span></span>');
       thread?.addEventListener('wheel', stop, { passive: true });
       thread?.addEventListener('touchmove', stop, { passive: true });
+    }
+    // The words in order; the ones added in the last moment fade in (each picks up its fade where
+    // it was, since the answer is drawn again as it grows).
+    const walk = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT), nodes = [];
+    for (let n; (n = walk.nextNode());) if (n.nodeValue.trim()) nodes.push(n);
+    const len = nodes.reduce((sum, n) => sum + n.nodeValue.length, 0);
+    if (len > lastLen) fades.push({ from: lastLen, at: now });
+    lastLen = len;
+    fades = fades.filter(f => now - f.at < FADE && f.from < len);
+    const pen = document.createElement('span'); pen.className = 'kx-pen'; pen.setAttribute('aria-hidden', 'true');
+    nodes.at(-1)?.after(pen);
+    if (fades.length && !calm()) {
+      let at = 0;
+      for (let node of nodes) {
+        const from = at, end = at + node.nodeValue.length;
+        at = end;
+        if (end <= fades[0].from) continue;
+        // Split where a newer fade starts, then wrap each piece in its fade.
+        const cuts = fades.map(f => f.from).filter(x => x > from && x < end).sort((a, b) => a - b);
+        let pos = from;
+        for (const cut of [...cuts, end]) {
+          let piece = node;
+          if (cut < end) { node = node.splitText(cut - pos); }
+          const f = fades.filter(x => x.from <= pos).at(-1);
+          if (f && piece.nodeValue.trim()) {
+            const span = document.createElement('span');
+            span.className = 'kx-new'; span.style.animationDelay = -(now - f.at) + 'ms';
+            piece.replaceWith(span); span.append(piece);
+          }
+          pos = cut;
+        }
+      }
     }
     if (follow && thread) {
       const ask = row.previousElementSibling?.classList.contains('msg-wrap') ? row.previousElementSibling : row;
@@ -8341,8 +8394,37 @@ function askPreview(thinkId) {
       if (want > thread.scrollTop) thread.scrollTop = want;
     }
   };
+  const tick = now => {
+    raf = 0;
+    const row = document.getElementById(thinkId), bubble = row?.querySelector('.msg-knox-bubble');
+    if (!bubble) return; // switched chats: the finished answer is saved, not shown here
+    const dt = lastTick ? Math.min(100, now - lastTick) : 16;
+    lastTick = now;
+    const waiting = target.length - shown;
+    if (waiting > 0) {
+      budget = Math.min(budget + Math.max(MIN_RATE, waiting / CATCH_UP) * dt / 1000, waiting);
+      // Whole words: up to the end of each word that has fully arrived, as far as the pace allows.
+      for (;;) {
+        const sp = target.slice(shown + 1).search(/\s/);
+        if (sp < 0) break; // the word is still coming
+        const end = shown + 1 + sp;
+        if (end - shown > budget) break;
+        budget -= end - shown; shown = end;
+      }
+    } else budget = 0;
+    if (shown !== painted && now - lastPaint >= 33) paint(row, bubble, now);
+    if (shown < target.length || shown !== painted) raf = requestAnimationFrame(tick);
+    else lastTick = 0;
+  };
+  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
   return {
-    text(all) { text = all; if (!timer) timer = setTimeout(paint, started ? 80 : 0); },
+    text(all) {
+      if (all.length < shown || !all.startsWith(target.slice(0, shown))) { shown = 0; budget = 0; } // started over
+      target = all;
+      // The first words show at once; after that they flow.
+      if (!started && !shown) { const sp = all.search(/\s\S*$/); if (sp > 0) shown = sp; }
+      wake();
+    },
     // Knox is looking something up (the server knows; before any words).
     status(kind) {
       if (kind !== 'searching' || started) return;
@@ -8353,7 +8435,8 @@ function askPreview(thinkId) {
       row.append(note);
     },
     done() {
-      clearTimeout(timer); timer = null;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
       thread?.removeEventListener('wheel', stop);
       thread?.removeEventListener('touchmove', stop);
     },
