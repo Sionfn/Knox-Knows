@@ -1565,6 +1565,17 @@
         <div class="metric-card purple"><div class="metric-label">Free parts</div><div class="metric-value">${fmt(L.parts.reduce((a, b) => a + b, 0))}</div><div class="metric-sub">${L.started > 0 ? (L.parts.reduce((a, b) => a + b, 0) / L.started).toFixed(1) : '0'} per lesson · ${fmt(L.typed)} typed mid-lesson</div></div>
       </div>
       <div class="metric-sub" style="margin-top:10px;">Parts reached: ${L.parts.map((n, i) => 'part ' + (i + 2) + ' ' + fmt(n)).join(' · ')}</div>` : '';
+    // Pictures students needed: Whiteboard boards that had no picture, by topic (all time).
+    const W = usage.pictureWishes;
+    const wishesHtml = W ? `
+      <div class="card-lg card" style="margin-top:16px;">
+        <div class="metric-label">Pictures students needed</div>
+        <div class="metric-sub">Whiteboard boards that had no picture, by topic. The top ones are the next pictures to draw.</div>
+        <div class="data-list" style="margin-top:12px;">
+          ${W.length === 0 ? '<div class="empty-state">None yet.</div>' : W.map(w => `
+            <div class="data-row"><div class="data-row-header"><span style="font-weight:800;">${escHtml(w.topic === w.topic.toLowerCase() ? w.topic.charAt(0).toUpperCase() + w.topic.slice(1) : w.topic)}</span><span style="margin-left:auto;font-weight:800;">${fmt(w.count)}</span></div></div>`).join('')}
+        </div>
+      </div>` : '';
 
     // ─── GIFT CODES (one-time payments — not part of MRR) ───
     const g = data.gifts;
@@ -1576,7 +1587,7 @@
           <div class="metric-card blue"><div class="metric-label">Codes you made</div><div class="metric-value">${fmt(g.made)}</div><div class="metric-sub">used ${fmt(g.madeRedeemed)} time${g.madeRedeemed === 1 ? '' : 's'}</div></div>
           <div class="metric-card purple"><div class="metric-label">Flame Fest gifts</div><div class="metric-value">${fmt(g.flameFest)}</div><div class="metric-sub">${fmt(g.flameFestRedeemed)} redeemed</div></div>
         </div>` : '';
-    dash.innerHTML = revenueHtml + giftsHtml + trialsHtml + usersHtml + feedbackHtml + usageHtml + lessonsHtml;
+    dash.innerHTML = revenueHtml + giftsHtml + trialsHtml + usersHtml + feedbackHtml + usageHtml + lessonsHtml + wishesHtml;
 
     const tabs = document.getElementById('trialTabs');
     if (tabs) tabs.addEventListener('click', e => {

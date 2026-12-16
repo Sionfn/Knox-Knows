@@ -18,6 +18,39 @@
 //   Lesson: <part>/<parts>              (api/ask.js: a Whiteboard lesson that keeps going)
 import { SIM_TYPES } from "./_learn-output.js";
 
+// Pictures Knox doesn't have yet that students might need (user, Dec 15: so the next ones
+// we draw are what students ask about). When a board has no picture but one would teach
+// it better, Knox picks the closest topic here ("wish"); api/ask.js counts it on
+// stats/pictureWishes for the admin dashboard. Only these fixed names are ever stored:
+// never the question or who asked. Drawing one? Take it off this list (a test checks).
+export const WANTED_PICS = [
+  // the body
+  'skeleton', 'muscles', 'joint', 'skin', 'tongue', 'nose', 'kidney', 'nephron', 'liver', 'blood', 'blood vessels',
+  'reflex arc', 'synapse', 'endocrine system', 'immune system', 'villi', 'human body organs',
+  // cells and genes
+  'virus', 'fungus', 'chloroplast', 'mitochondrion', 'cell membrane', 'meiosis', 'chromosome', 'protein synthesis',
+  'enzyme', 'osmosis', 'cellular respiration',
+  // plants, animals and nature
+  'seed', 'germination', 'plant life cycle', 'xylem and phloem', 'insect', 'fish', 'bird', 'energy pyramid',
+  'carbon cycle', 'nitrogen cycle', 'ecosystem',
+  // the Earth
+  'rock cycle', 'soil layers', 'rock layers', 'fossil formation', 'earthquake', 'fault', 'river', 'glacier', 'ocean zones',
+  'cloud types', 'weather fronts', 'hurricane', 'tornado', 'greenhouse effect', 'erosion', 'wind', 'ocean currents',
+  'latitude and longitude', 'world map',
+  // space
+  'tides', 'eclipse', 'day and night', 'star life cycle', 'galaxy', 'layers of the sun', 'rocket',
+  // physics
+  'lever', 'pulley', 'simple machines', 'electromagnet', 'electric motor', 'generator', 'transformer', 'parallel circuit',
+  'electromagnetic spectrum', 'longitudinal wave', 'reflection', 'lens', 'pendulum', 'heat transfer', 'forces',
+  'airplane forces', 'engine', 'power station', 'wind turbine', 'solar panel', 'nuclear fission', 'static electricity',
+  // chemistry
+  'periodic table', 'water molecule', 'chemical bonds', 'distillation', 'filtration', 'chromatography', 'pH scale',
+  'electrolysis', 'lab equipment', 'fire triangle',
+  // history, places and things
+  'Egyptian pyramid', 'castle', 'WW1 trench', 'feudal system', 'Greek temple', 'compass rose', 'computer parts',
+];
+const WANTED = new Set(WANTED_PICS);
+
 const STEP = {
   type: 'object', additionalProperties: false, required: ['say', 'draw'],
   properties: { say: { type: 'string' }, draw: { type: 'array', maxItems: 10, items: { type: 'string' } } },
@@ -32,6 +65,7 @@ const properties = {
     properties: { question: { type: 'string' }, choices: { type: 'array', maxItems: 4, items: { type: 'string' } }, correct: { type: 'integer' }, why: { type: 'string' }, step: { type: 'integer' } },
   },
   sim: { type: 'string' },
+  wish: { type: 'string', enum: ['none', ...WANTED_PICS] },
   next: { type: 'array', maxItems: 3, items: { type: 'string' } },
 };
 export const BOARD_FORMAT = { type: 'json_schema', json_schema: { name: 'knox_whiteboard', strict: true,
@@ -91,6 +125,7 @@ Reply fields:
 - answer: for a problem with a result (math, physics, chemistry…), the final result in a few words, like "x = 4"; "" for anything you explain (how something works, the parts of something).
 - check: a "think first" question you stop and ask right BEFORE drawing the step that shows its answer, so the student predicts it before seeing it ("Where do you think the blood goes next?", "What should we do to both sides now?"). 2–4 short choices; correct = the index of the right choice, from 0; why = one sentence; step = the number of the step that shows the answer, counting from 1 (2 or later). For a follow-up or small talk: question "", choices [], correct 0, why "", step 0.
 - sim: "" unless a Simulations instruction below says otherwise.
+- wish: "none", unless this board explains a thing a real labeled picture would teach better than shapes (a body part, a machine, a place, a cycle in nature) and no picture in the list below fits it: then the closest topic from the wish list. Always "none" when you used a picture from the list, and for math, writing, coding and small talk.
 - next: 2–3 short follow-ups the student might tap (each under 32 characters), like "Draw an example", "Why does step 2 work?", "Give me one to try".
 
 Explain and solve fully (this isn't a quiz): for homework, work the real problem all the way through on the board and box the result.
@@ -141,6 +176,17 @@ How to teach on it:
 const line = (s, n) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 // "code     print(n)": a line of code keeps the spaces in front of it (its indentation).
 const codeLine = d => { const m = /^\s*(?:draw\s*:\s*)?code (.*)$/is.exec(String(d || '')); return m ? 'code ' + m[1].replace(/\t/g, '    ').replace(/[\r\n].*$/s, '').trimEnd().slice(0, 120) : null; };
+
+// The picture this board wished it had (WANTED_PICS), or null: only when the board drew
+// none of the real pictures. raw = the model's JSON, decoded = decodeBoardOutput(raw).
+const PIC_KEYS = Object.keys(BOARD_PICS);
+export function boardWish(raw, decoded) {
+  let v; try { v = JSON.parse(raw); } catch { return null; }
+  const wish = typeof v?.wish === 'string' ? v.wish : '';
+  if (!WANTED.has(wish) || !/^Board:/m.test(String(decoded || ''))) return null;
+  const drew = [...String(decoded).matchAll(/^Draw: diagram (.+)$/gim)].some(m => PIC_KEYS.some(k => m[1].toLowerCase().includes(k)));
+  return drew ? null : wish;
+}
 
 // The model's JSON → the saved lines (or the text itself when it isn't board JSON).
 export function decodeBoardOutput(text) {

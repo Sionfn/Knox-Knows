@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { BOARD_FORMAT, BOARD_COMMANDS, BOARD_INSTRUCTION, BOARD_PICS, decodeBoardOutput } from '../api/_whiteboard.js';
+import { BOARD_FORMAT, BOARD_COMMANDS, BOARD_INSTRUCTION, BOARD_PICS, WANTED_PICS, boardWish, decodeBoardOutput } from '../api/_whiteboard.js';
 
 const src = f => readFileSync(f, 'utf8');
 const reply = over => JSON.stringify({
@@ -22,7 +22,7 @@ const reply = over => JSON.stringify({
 test('the server: Whiteboard has its own strict reply, saved as Board / Say / Draw lines', () => {
   const schema = BOARD_FORMAT.json_schema.schema;
   assert.ok(BOARD_FORMAT.json_schema.strict && schema.additionalProperties === false);
-  assert.deepEqual(schema.required, ['intro', 'title', 'steps', 'answer', 'check', 'sim', 'next']);
+  assert.deepEqual(schema.required, ['intro', 'title', 'steps', 'answer', 'check', 'sim', 'wish', 'next']);
   assert.ok(!schema.properties.goals && !schema.properties.part, 'no lesson plan or progress: it isn’t Learn');
   assert.deepEqual(schema.properties.check.required, ['question', 'choices', 'correct', 'why', 'step'], '"think first": the step it’s asked before');
   for (const k of ['write', 'circle', 'flow', 'graph', 'picture', 'canvas', 'oval', 'pointer', 'curve', 'label']) assert.ok(BOARD_COMMANDS.includes(k), k);
@@ -52,7 +52,7 @@ test('the server: Whiteboard has its own strict reply, saved as Board / Say / Dr
 
 test('ask.js: Whiteboard is its own mode (board: true), never a Learn lesson', () => {
   const ask = src('api/ask.js');
-  assert.match(ask, /import \{ BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput \} from '\.\/_whiteboard\.js';/);
+  assert.match(ask, /import \{ BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput, boardWish \} from '\.\/_whiteboard\.js';/);
   assert.match(ask, /const BOARD_PROMPT = KNOX_BASE_PROMPT \+ '\\n' \+ BOARD_INSTRUCTION;/);
   assert.match(ask, /req\.body\.board && learnMode === true/, 'a request can’t be both');
   assert.match(ask, /const boardMode = req\.body\.board === true && !isBot;/);
@@ -418,6 +418,31 @@ test('whiteboard-pics.js: every picture draws, its paths are plain, and the AI g
     'Board: H\nSay: Look.\nDraw: diagram heart\nDraw: part Aorta');
   // The page loads the pictures before the board.
   assert.match(src('app.html'), /<script src="\/whiteboard-pics\.js\?v=\d+" defer><\/script>\n<script src="\/whiteboard\.js\?v=\d+" defer><\/script>/);
+});
+
+test('pictures students needed: a fixed list of topics Knox can wish for, none of them a picture we already have', () => {
+  const schema = BOARD_FORMAT.json_schema.schema;
+  assert.deepEqual(schema.properties.wish.enum, ['none', ...WANTED_PICS], 'Knox can only pick from the list');
+  assert.ok(WANTED_PICS.length >= 90 && WANTED_PICS.length <= 120, 'about 100: ' + WANTED_PICS.length);
+  assert.equal(new Set(WANTED_PICS.map(t => t.toLowerCase())).size, WANTED_PICS.length, 'no topic twice');
+  for (const t of WANTED_PICS) assert.ok(/^[A-Za-z0-9 ]{3,30}$/.test(t), t);
+  // Drew one of these? Take it off the list: a topic we have a picture for (by any of its names) fails here.
+  const { w } = loadBoard();
+  const plain = t => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/^(the|a|an) /, '').trim();
+  const have = new Set(Object.entries(w.KnoxPics).flatMap(([k, p]) => [k, p.name, ...(p.also || [])].map(plain)));
+  for (const k of Object.keys(BOARD_PICS)) have.add(plain(k));
+  for (const t of WANTED_PICS) assert.ok(!have.has(plain(t)) && !have.has(plain(t).replace(/s$/, '')), t + ' already has a picture');
+  assert.match(BOARD_INSTRUCTION, /- wish: "none", unless/);
+
+  const raw = over => reply({ sim: '', wish: 'kidney', ...over });
+  const check = over => boardWish(raw(over), decodeBoardOutput(raw(over)));
+  assert.equal(check(), 'kidney', 'no picture drawn: the wish counts');
+  assert.equal(check({ steps: [{ say: 'Here.', draw: ['diagram heart', 'part Aorta'] }] }), null, 'drew a real picture');
+  assert.equal(check({ wish: 'none' }), null);
+  assert.equal(check({ wish: 'my homework' }), null, 'only list topics');
+  assert.equal(check({ steps: [] }), null, 'small talk is no board');
+  assert.equal(boardWish('not json', 'Board: x'), null);
+  assert.ok(!/wish|kidney/i.test(decodeBoardOutput(raw())), 'never shown or saved with the answer');
 });
 
 test('whiteboard.js: opening Whiteboard starts a fresh chat in its own mode', () => {

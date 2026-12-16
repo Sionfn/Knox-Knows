@@ -10,7 +10,7 @@ import { resolvePlusRollover } from "./_plus-rollover.js";
 import { learnLessonContext, learnLessonReminder, learnLessonIssue, normalizeLearnLesson, correctedLessonState } from "./_learn-progress.js";
 import { loadLearnReview, reviewGuidance, recordLearnReview } from './_learn-review.js';
 import { LEARN_RESPONSE_FORMAT, LEARN_OUTPUT_INSTRUCTION, decodeLearnOutput } from './_learn-output.js';
-import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput } from './_whiteboard.js';
+import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput, boardWish } from './_whiteboard.js';
 import { takeLessonPart, refundLessonPart, saveLessonPart, lessonInstruction, lessonStatField, LESSON_ID, LESSON_PARTS } from './_board-lesson.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
@@ -260,6 +260,14 @@ async function recordLessonStat(taken) {
   if (!field) return;
   try { await db.collection("stats").doc(new Date().toISOString().slice(0, 10)).set({ [field]: FieldValue.increment(1) }, { merge: true }); }
   catch (e) { console.warn('Lesson analytics write failed:', e.message); }
+}
+
+// Pictures students needed (api/_whiteboard.js WANTED_PICS): stats/pictureWishes.<topic>,
+// one per board that had no picture. Only the fixed topic name: never the question or who.
+async function recordPictureWish(topic) {
+  if (!topic) return;
+  try { await db.collection("stats").doc("pictureWishes").set({ [topic]: FieldValue.increment(1) }, { merge: true }); }
+  catch (e) { console.warn('Picture wish write failed:', e.message); }
 }
 
 // Stable tutoring contract shared across plans. The model does not control billing.
@@ -1730,7 +1738,9 @@ export default async function handler(req, res) {
     }
 
     // Clean LaTeX (see cleanLatexAnswer above)
+    const boardRaw = boardMode && !casual && !learnMode ? answer : null;
     answer = cleanLatexAnswer(learnMode && !casual ? decodeLearnOutput(answer, lessonState) : boardMode && !casual ? decodeBoardOutput(answer) : answer);
+    const pictureWish = boardRaw ? boardWish(boardRaw, answer) : null; // counted below, once the answer is sure
     // Sources go after the LaTeX cleanup so nothing in a link gets rewritten.
     // A citation line is pasted into a Works Cited page as is: no chips or link markup in it.
     // A Sim line Knox ran onto the end of another line (e.g. the Answer line) goes on its own line.
@@ -1837,6 +1847,7 @@ export default async function handler(req, res) {
     }
     // Learn's sources go on last, after the lesson checks and review (they read the lesson text).
     if (sourcesList && learnMode && !casual) answer = answer.trim() + sourcesList;
+    if (pictureWish) await recordPictureWish(pictureWish);
     if (uid && !casual) await recordDailyUsage(uid);
     if (isBot && !uid && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals (a linked member was counted just above)
     let boardRoll = false;

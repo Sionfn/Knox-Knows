@@ -725,20 +725,47 @@ test('Admin stats list free trials with their outcome and keep trials out of pay
   assert.equal(trials.startedThisWeek, 2);
 });
 
-test('Admin stats: Whiteboard lessons this week (started, how far Keep going got, typed)', async () => {
+test('Whiteboard: a board with no picture counts its wished topic (fixed list only, never the question or who)', async () => {
+  const { db, store } = memoryDb();
+  let next = null;
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (/Classify the LATEST user message/.test(body.messages?.[0]?.content || '')) return { ok: true, json: async () => ({ choices: [{ message: { content: 'SUBSTANTIVE' }, finish_reason: 'stop' }] }) };
+    assert.deepEqual(body.response_format.json_schema.schema.properties.wish.enum.slice(0, 2), ['none', 'skeleton']);
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(next) }, finish_reason: 'stop' }] }) };
+  };
+  const handler = await load('api/ask.js', { db, fetch });
+  const board = (draw, wish) => ({ intro: 'Here.', title: 'Kidneys', steps: [{ say: 'Look.', draw }], answer: '', check: { question: '', choices: [], correct: 0, why: '', step: 0 }, sim: '', wish, next: [] });
+  const ask = async question => { const r = response(); await handler(askRequest({ question, board: true, history: [] }), r); assert.equal(r.code, 200); return r; };
+  const wishes = () => store.get('stats/pictureWishes') || {};
+
+  next = board(['oval 100 100 40 30 red', 'label 100 100 Kidney'], 'kidney');
+  let r = await ask('How do my kidneys filter blood?');
+  assert.deepEqual(plain(wishes()), { kidney: 1 }, 'just the topic, nothing about the question or who');
+  assert.ok(!/wish|kidney"/i.test(r.body.answer.split('\n').filter(l => !/^(Say|Draw|Board):/.test(l)).join('\n')), 'the wish isn\'t shown to the student');
+
+  store.delete('stats/pictureWishes');
+  next = board(['diagram heart', 'part Aorta'], 'blood vessels'); await ask('Where does blood go?'); // drew a real picture
+  next = board(['oval 100 100 40 30 red'], 'none'); await ask('What is 2 + 2?');
+  next = board(['oval 100 100 40 30 red'], 'my secret diary'); await ask('Tell me about my diary'); // not on the list
+  assert.equal(store.get('stats/pictureWishes'), undefined);
+});
+
+test('Admin stats: Whiteboard lessons this week (started, how far Keep going got, typed) and the pictures students needed', async () => {
   const docs = { size: 0, docs: [], forEach() {} };
   const empty = { async get() { return docs; } };
   const giftCodes = { limit: () => ({ async get() { return { forEach() {} }; } }) };
   const day = { questions: 9, lessonStarts: 4, lessonPart2: 3, lessonPart3: 2, lessonPart5: 1, lessonTyped: 2 };
   const db = { collection: name => name === 'feedback' ? { orderBy: () => ({ limit: () => empty }) } : name === 'users' ? empty : name === 'giftCodes' ? giftCodes
-    : { doc: () => ({ async get() { return { exists: true, data: () => day }; }, collection: () => empty }) } };
+    : { doc: id => ({ async get() { return { exists: true, data: () => id === 'pictureWishes' ? { kidney: 3, skeleton: 9, 'my secret': 50 } : day }; }, collection: () => empty }) } };
   const stripe = { subscriptions: { list: async () => ({ data: [], has_more: false }) } };
   const handler = await load('api/admin-stats.js', { db, stripe, adminUid: 'u1' });
   const res = response(); await handler({ method: 'GET', headers: { authorization: 'Bearer test' } }, res);
   assert.equal(res.code, 200);
   assert.deepEqual(plain(res.body.usage.lessons), { started: 28, parts: [21, 14, 0, 7], typed: 14 }); // 7 days of the same day
+  assert.deepEqual(plain(res.body.usage.pictureWishes), [{ topic: 'skeleton', count: 9 }, { topic: 'kidney', count: 3 }], 'most needed first, only topics on the list');
   const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  assert.match(admin, /usageHtml \+ lessonsHtml;/);
+  assert.match(admin, /usageHtml \+ lessonsHtml \+ wishesHtml;/);
   assert.match(admin, /const lessonsHtml = L \?/, 'an older server without lessons still loads the page');
 });
 

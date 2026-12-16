@@ -23,6 +23,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { GIFTS } from "./_gifts.js";
 import { megaPrices } from "./_plans.js";
 import { privateGate } from "./_private.js";
+import { WANTED_PICS } from "./_whiteboard.js";
 
 if (!getApps().length) {
   initializeApp({
@@ -294,10 +295,16 @@ async function getUsageStats() {
   const today     = new Date().toISOString().slice(0, 10);
   const todayRef  = db.collection("stats").doc(today);
 
-  const [todaySnap, askersSnap] = await Promise.all([
+  const [todaySnap, askersSnap, wishSnap] = await Promise.all([
     todayRef.get(),
     todayRef.collection("askers").get(),
+    db.collection("stats").doc("pictureWishes").get(),
   ]);
+  // Whiteboard pictures students needed (api/ask.js recordPictureWish), most asked first.
+  // Only topics still on the list: one we've drawn since drops off by itself.
+  const wishes = wishSnap.exists ? wishSnap.data() : {};
+  const pictureWishes = WANTED_PICS.map(topic => ({ topic, count: Number(wishes[topic]) || 0 })).filter(w => w.count > 0)
+    .sort((a, b) => b.count - a.count).slice(0, 15);
 
   const questionsToday          = todaySnap.exists ? (todaySnap.data().questions || 0) : 0;
   const usersWithActivityToday  = askersSnap.size;
@@ -318,6 +325,7 @@ async function getUsageStats() {
     questionsToday,
     questionsThisWeek,
     lessons,
+    pictureWishes,
     usersWithActivityToday,
     avgQuestionsPerActiveUser:
       usersWithActivityToday > 0
