@@ -15,6 +15,10 @@
   /* A little above the middle on taller windows (user, Dec 15: "slight up or centered, whatever is
      best"): the eye's middle is a bit above the true middle. Short windows keep 22%. */
   body.knox-home #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1))); border-top-color: transparent; }
+  /* Short windows (user, Dec 16): when what's above the box doesn't fit (Learn's review card under
+     Knox's hello), the box comes down just enough (--home-give, fitHome in knox-memory.js), so
+     nothing is cut off and the home doesn't scroll. */
+  body.knox-home #inputOuter[style*="--home-give"] { margin-bottom: max(calc(max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1))) - var(--home-give, 0px)), 16px); }
   body.knox-home #inputArea { max-width: 768px; } /* a 720px box ("the texting box is huge" at full width; "everything bigger" after) */
   body.knox-home #welcomeScreen .welcome-title.kmem-hey { font-size: clamp(30px, calc(4.4vw / var(--kz, 1)), 50px); }
   body.knox-home .input-disclaimer .disc-more { display: none; } /* the 👍/👎 tip is for after an answer */

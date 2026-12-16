@@ -90,7 +90,7 @@ async function load(file, { db, fetch, stripe, adminEmail, adminUid, env = {}, a
   const context = createContext({
     process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', STRIPE_SECRET_KEY: 'test', STRIPE_WEBHOOK_SECRET: 'test', ADMIN_EMAIL: adminEmail, ADMIN_UID: adminUid, ...env } },
     console: { ...console, error() {}, warn() {}, log() {} },
-    fetch, setInterval() {}, AbortSignal, Date: date || Date, URL, URLSearchParams, Buffer,
+    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date: date || Date, URL, URLSearchParams, Buffer,
   });
   const module = new SourceTextModule(readFileSync(file, 'utf8'), { context, identifier: file });
   const modules = new Map();
@@ -896,7 +896,9 @@ test('Small talk ("how are you", venting) is free for free users', async () => {
   assert.equal(res.code, 200);
   assert.equal(res.body.isCasual, true);
   assert.equal(store.get('users/u1/usage/bank').balance, 7, 'no credit spent on small talk');
-  const reply = ai.calls.find(call => !/Classify the LATEST user message/.test(call.messages?.[0]?.content || ''));
+  // The check runs alongside a real-question answer (Dec 16); that one is stopped and the
+  // reply the student gets is the small-talk one, sent after it.
+  const reply = ai.calls.findLast(call => !/Classify the LATEST user message/.test(call.messages?.[0]?.content || ''));
   assert.match(reply.messages[0].content, /You're Knox/);
   assert.match(reply.messages[0].content, /988/, 'the crisis safety guidance is in the chat prompt');
   assert.match(reply.messages[0].content, /be honest: you're an AI/);
@@ -3332,4 +3334,238 @@ test('Whiteboard lesson: Keep going parts are free, only Knox’s own offers, on
   const day = store.get('stats/' + new Date().toISOString().slice(0, 10)) || {};
   for (const f of ['lessonStarts', 'lessonPart2', 'lessonPart3', 'lessonPart4', 'lessonPart5', 'lessonTyped']) assert.ok(day[f] >= 1, f);
   assert.ok(!JSON.stringify(day).includes('Next A') && !JSON.stringify(day).includes('heart'), 'never what was asked');
+});
+
+// ── Faster answers (Dec 16): streaming, the small-talk check alongside, bookkeeping side by side ──
+function sse(events) {
+  const text = events.map(e => 'data: ' + (typeof e === 'string' ? e : JSON.stringify(e)) + '\n\n').join('');
+  const bytes = new TextEncoder().encode(text);
+  // Split mid-line on purpose: the reader must put pieces back together.
+  return new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7)); c.close(); } });
+}
+function liveResponse() {
+  const r = response();
+  r.lines = []; r.head = null; r.writableEnded = false; r.destroyed = false;
+  r.writeHead = (code, headers) => { r.code = code; r.head = headers; r.firstWriteAt = Date.now(); };
+  r.write = chunk => { r.lines.push(...String(chunk).split('\n').filter(Boolean).map(l => JSON.parse(l))); return true; };
+  r.end = () => { r.writableEnded = true; return r; };
+  return r;
+}
+const isClassifier = body => /Classify the LATEST user message/.test(body.messages?.[0]?.content || '');
+const isSmallTalkPrompt = body => /You're Knox/.test(body.messages?.[0]?.content || '');
+function liveFetch({ verdict = 'SUBSTANTIVE', verdictAfter = 0, pieces = ['The answer', ' is x = 4.'] } = {}) {
+  const calls = [], log = {};
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    if (isClassifier(body)) {
+      await new Promise(r => setTimeout(r, verdictAfter));
+      log.verdictAt = Date.now();
+      return { ok: true, json: async () => ({ choices: [{ message: { content: verdict } }] }) };
+    }
+    if (body.stream) {
+      // A real question's answer while the check may still say small talk: it waits to be stopped.
+      if (verdict === 'CASUAL' && !isSmallTalkPrompt(body)) {
+        return new Promise((_, reject) => options.signal.addEventListener('abort', () => { log.stopped = true; reject(Object.assign(new Error('stopped'), { name: 'AbortError' })); }));
+      }
+      return { ok: true, body: sse([...pieces.map(p => ({ choices: [{ delta: { content: p } }] })),
+        { choices: [{ delta: {}, finish_reason: 'stop' }] }, { choices: [], usage: { completion_tokens: 9 } }, '[DONE]']) };
+    }
+    return { ok: true, json: async () => ({ choices: [{ message: { content: isSmallTalkPrompt(body) ? 'Haha same. Long day?' : pieces.join('') }, finish_reason: 'stop' }] }) };
+  };
+  return { fetch, calls, log };
+}
+
+test('Faster answers: Ask Knox shows the answer while Knox writes it, then the same reply as before (Dec 16)', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1/usage/bank', { balance: 7, lastRegenAt: Date.now() });
+  const ai = liveFetch();
+  const handler = await load('api/ask.js', { db, fetch: ai.fetch });
+  const r = liveResponse();
+  await handler(askRequest({ question: 'Solve 2x = 8', history: [], stream: true }), r);
+  assert.equal(r.code, 200);
+  assert.match(r.head['Content-Type'], /application\/x-ndjson/);
+  const answerCall = ai.calls.find(b => !isClassifier(b));
+  assert.equal(answerCall.stream, true);
+  assert.deepEqual(answerCall.stream_options, { include_usage: true });
+  const deltas = r.lines.filter(l => l.type === 'delta');
+  assert.ok(deltas.length >= 1);
+  assert.equal(deltas.map(l => l.text).join(''), 'The answer is x = 4.');
+  const done = r.lines.at(-1);
+  assert.equal(done.type, 'done');
+  assert.match(done.answer, /x = 4/);
+  assert.equal(done.isCasual, false);
+  assert.equal(done.usage.completion_tokens, 9, 'usage still counted (the study bar uses it)');
+  assert.ok(r.writableEnded);
+  assert.equal(store.get('users/u1/usage/bank').balance, 6, 'charged like any question');
+
+  // Without the flag (the extension, the iPhone app, the Discord bot): the usual JSON, unchanged.
+  const plain = response();
+  await handler(askRequest({ question: 'Solve 3x = 9', history: [] }), plain);
+  assert.equal(plain.code, 200);
+  assert.match(plain.body.answer, /x = 4/);
+  assert.equal(ai.calls.filter(b => !isClassifier(b)).at(-1).stream, undefined);
+
+  const bad = response();
+  await handler(askRequest({ question: 'Solve 2x = 8', history: [], stream: 'yes' }), bad);
+  assert.equal(bad.code, 400);
+  const ask = readFileSync('api/ask.js', 'utf8');
+  assert.match(ask, /req\.body\.stream === true && !isBot && !learnMode && !boardMode && !casual \? liveWriter\(res\) : null/);
+});
+
+test('Faster answers: a failed answer after text showed ends with an error line, and the charge comes back', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1/usage/bank', { balance: 7, lastRegenAt: Date.now() });
+  const fetch = async (url, options) => ({ ok: true, body: sse([{ choices: [{ delta: { content: 'Half an ans' } }] }, { choices: [{ delta: {}, finish_reason: 'length' }] }]) });
+  const handler = await load('api/ask.js', { db, fetch });
+  const r = liveResponse();
+  await handler(askRequest({ question: 'Solve 2x = 8', history: [], stream: true }), r);
+  assert.equal(r.lines[0].type, 'delta');
+  const end = r.lines.at(-1);
+  assert.equal(end.type, 'error');
+  assert.equal(end.status, 502);
+  assert.match(end.error, /could not finish/);
+  assert.equal(store.get('users/u1/usage/bank').balance, 7, 'refunded');
+});
+
+test('Faster answers: the small-talk check runs alongside the answer; small talk stays free and warm', async () => {
+  // Small talk: the real-question answer is stopped, nothing was shown, the small-talk reply comes as before.
+  {
+    const { db, store } = memoryDb();
+    store.set('users/u1/usage/bank', { balance: 7, lastRegenAt: Date.now() });
+    const ai = liveFetch({ verdict: 'CASUAL', verdictAfter: 20 });
+    const handler = await load('api/ask.js', { db, fetch: ai.fetch });
+    const r = liveResponse();
+    await handler(askRequest({ question: 'how are you doing today lol', history: [], stream: true }), r);
+    assert.equal(r.head, null, 'nothing streamed');
+    assert.equal(r.code, 200);
+    assert.equal(r.body.isCasual, true);
+    assert.equal(r.body.answer, 'Haha same. Long day?');
+    assert.ok(ai.log.stopped, 'the real-question answer was stopped');
+    assert.equal(store.get('users/u1/usage/bank').balance, 7, 'no credit spent on small talk');
+    assert.equal(ai.calls.filter(isClassifier).length, 1, 'checked once');
+  }
+  // Out of credits: small talk still gets its free reply.
+  {
+    const { db, store } = memoryDb();
+    store.set('users/u1/usage/bank', { balance: 0, lastRegenAt: Date.now() });
+    const handler = await load('api/ask.js', { db, fetch: liveFetch({ verdict: 'CASUAL' }).fetch });
+    const r = response();
+    await handler(askRequest({ question: 'ugh im so tired today', history: [] }), r);
+    assert.equal(r.code, 200);
+    assert.equal(r.body.isCasual, true);
+    assert.equal(store.get('users/u1/usage/bank').balance, 0);
+  }
+  // A real question the check had to look at: the answer starts at once but shows only after the check.
+  {
+    const { db, store } = memoryDb();
+    store.set('users/u1/usage/bank', { balance: 7, lastRegenAt: Date.now() });
+    const ai = liveFetch({ verdict: 'SUBSTANTIVE', verdictAfter: 40 });
+    const handler = await load('api/ask.js', { db, fetch: ai.fetch });
+    const r = liveResponse();
+    await handler(askRequest({ question: 'can you help me with my bio test', history: [], stream: true }), r);
+    assert.ok(r.firstWriteAt >= ai.log.verdictAt, 'nothing shows before the check says it is a real question');
+    assert.equal(r.lines.at(-1).type, 'done');
+    assert.equal(r.lines.at(-1).isCasual, false);
+    assert.equal(store.get('users/u1/usage/bank').balance, 6);
+  }
+});
+
+test('Faster answers: more real questions skip the small-talk check; chat still gets checked', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1/usage/bank', { balance: 100, lastRegenAt: Date.now() });
+  const ai = liveFetch({ verdict: 'SUBSTANTIVE' });
+  const handler = await load('api/ask.js', { db, fetch: ai.fetch });
+  const checked = async question => {
+    const before = ai.calls.filter(isClassifier).length;
+    await handler(askRequest({ question, history: [] }), response());
+    return ai.calls.filter(isClassifier).length > before;
+  };
+  for (const q of ['what is photosynthesis', 'who was napoleon', 'what does mitochondria do', 'Write a thesis statement about social media and teens',
+    'when did ww2 end', 'what caused the civil war', 'who invented the telephone']) assert.equal(await checked(q), false, q);
+  for (const q of ['how are you doing today lol', 'what are you doing', 'what is up with you', "what's up", 'who is this', 'what do i do im so stressed', 'what is going on lol'])
+    assert.equal(await checked(q), true, q);
+  // The check itself thinks only briefly.
+  assert.equal(ai.calls.find(isClassifier).reasoning_effort, 'low');
+});
+
+test('Faster answers: the small-talk check asks again without the quick setting if the model turns it down', async () => {
+  const { db, store } = memoryDb();
+  store.set('users/u1/usage/bank', { balance: 7, lastRegenAt: Date.now() });
+  const calls = [];
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    if (isClassifier(body)) {
+      if (body.reasoning_effort) return { ok: false, status: 400, text: async () => 'Unsupported parameter: reasoning_effort' };
+      return { ok: true, json: async () => ({ choices: [{ message: { content: 'CASUAL' } }] }) };
+    }
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'Haha same.' }, finish_reason: 'stop' }] }) };
+  };
+  const handler = await load('api/ask.js', { db, fetch });
+  const r = response();
+  await handler(askRequest({ question: 'how are you doing today lol', history: [] }), r);
+  assert.equal(r.body.isCasual, true);
+  const checks = calls.filter(isClassifier);
+  assert.equal(checks.length, 2);
+  assert.equal(checks[1].reasoning_effort, undefined);
+  await handler(askRequest({ question: 'how are you doing today lol', history: [] }), response());
+  assert.equal(calls.filter(isClassifier).length, 3, 'remembered: asked once more, not twice');
+});
+
+test('Faster answers: the bookkeeping after an answer runs side by side; the bar settles after the streak and invite', () => {
+  const ask = readFileSync('api/ask.js', 'utf8');
+  const keep = ask.slice(ask.indexOf('const keeping = [];'), ask.indexOf('await Promise.all(keeping);'));
+  assert.ok(keep.length > 0);
+  for (const step of ['recordPictureWish', 'recordDailyUsage(uid)', 'countQuestionForBags', 'countQuestionForBoard', 'advanceStudyStreak', 'rewardInvite', 'barSettle', 'saveNote']) assert.ok(keep.includes(step), step);
+  assert.ok(keep.indexOf('await Promise.all(first);') > keep.indexOf('rewardInvite(db, uid)'));
+  assert.ok(keep.indexOf('barSettle(') > keep.indexOf('await Promise.all(first);'), 'the bar shows the Rush Hour and Boost');
+});
+
+test('Faster answers: the page reads the answer as it comes (Ask Knox only) and ends with the same reply', async () => {
+  const app = readFileSync('app.html', 'utf8');
+  assert.match(app, /const live = !requestLearnMode && !requestBoard \? askPreview\(thinkId\) : null;/);
+  assert.match(app, /stream: live \? true : undefined,/);
+  assert.match(app, /const reply = await readAskReply\(res, live\);\s*const data = reply\.data;/);
+  const ask = app.slice(app.indexOf('window.appHandleAsk = '), app.indexOf('window.boardLessonRenew = '));
+  assert.doesNotMatch(ask, /\bres\.(?:ok|status|json)\b/, 'every answer goes through readAskReply');
+  // A streamed answer already on screen keeps the reader's place when the finished one replaces it.
+  assert.match(app, /const wrote = thinking\.classList\.contains\('kx-writing'\);[^]*if \(!wrote\) scrollToAnswer\(row\);/);
+  // The preview never draws cards (they need the whole answer, and sims build themselves).
+  const preview = app.slice(app.indexOf('function askPreview('), app.indexOf('function askPreview(') + 4000);
+  assert.match(preview, /\(\?:Sim\|Video\):/);
+  assert.match(preview, /renderAnswerHtml\(clean\(text\), 'answer'\)/);
+
+  // readAskReply itself, on a stream that arrives in odd pieces.
+  const src = app.slice(app.indexOf('async function readAskReply('), app.indexOf('\n}\n', app.indexOf('async function readAskReply(')) + 2);
+  const readAskReply = new Function(src + '\nreturn readAskReply;')();
+  const body = (lines, cut = 5) => { const b = new TextEncoder().encode(lines.map(l => JSON.stringify(l)).join('\n') + '\n'); return new ReadableStream({ start(c) { for (let i = 0; i < b.length; i += cut) c.enqueue(b.slice(i, i + cut)); c.close(); } }); };
+  const ndjson = { 'Content-Type': 'application/x-ndjson; charset=utf-8' };
+  const seen = [], statuses = [];
+  const live = { text: t => seen.push(t), status: s => statuses.push(s) };
+  let r = await readAskReply(new Response(body([{ type: 'status', status: 'searching' }, { type: 'delta', text: 'Half' }, { type: 'reset' }, { type: 'delta', text: 'The ' }, { type: 'delta', text: 'answer.' },
+    { type: 'done', answer: 'The answer.', isCasual: false, bar: { left: 90 } }]), { headers: ndjson }), live);
+  assert.deepEqual(r, { ok: true, status: 200, data: { answer: 'The answer.', isCasual: false, bar: { left: 90 } } });
+  assert.deepEqual(seen, ['Half', '', 'The ', 'The answer.']);
+  assert.deepEqual(statuses, ['searching']);
+  r = await readAskReply(new Response(body([{ type: 'delta', text: 'Half' }, { type: 'error', status: 504, error: 'Too long.' }]), { headers: ndjson }), null);
+  assert.deepEqual(r, { ok: false, status: 504, data: { error: 'Too long.' } });
+  r = await readAskReply(new Response(body([{ type: 'delta', text: 'Cut off' }]), { headers: ndjson }), null);
+  assert.equal(r.ok, false, 'a stream that just stops is an error, never half an answer');
+  r = await readAskReply(new Response(JSON.stringify({ error: 'Limit', limitReached: true }), { status: 429, headers: { 'Content-Type': 'application/json' } }), null);
+  assert.deepEqual(r, { ok: false, status: 429, data: { error: 'Limit', limitReached: true } });
+});
+
+test('Learn home (user, Dec 16): on a short window the box comes down so the review card fits and nothing scrolls', () => {
+  const js = readFileSync('knox-memory.js', 'utf8'), css = readFileSync('knox-memory.css', 'utf8');
+  assert.match(js, /function fitHome\(\)/);
+  assert.match(js, /const over = Math\.ceil\(ws\.scrollHeight - ws\.clientHeight\);/);
+  assert.match(js, /\['kmemSays', 'kmemPick', 'learnReviewPanel'\]/);
+  assert.match(css, /#inputOuter\[style\*="--home-give"\] \{ margin-bottom: max\(calc\(max\(calc\(55vh \/ var\(--kz, 1\) - 245px\), calc\(22vh \/ var\(--kz, 1\)\)\) - var\(--home-give, 0px\)\), 16px\); \}/);
+});
+
+test('Whiteboard chats in History (user, Dec 16): their rename and delete buttons are red, not orange', () => {
+  const css = readFileSync('whiteboard.css', 'utf8');
+  assert.match(css, /\.sidebar-history-item\.shi-board \.shi-delete:hover \{ background:#FFE6E6; color:#C62828; \}/);
+  assert.match(css, /\.sidebar-history-item\.shi-board \.shi-rename-input \{ border-color:var\(--red\); \}/);
 });

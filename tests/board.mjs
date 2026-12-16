@@ -130,7 +130,7 @@ test('the status the app shows', () => live(() => {
 
 test('wired up: ask.js counts questions, flame-fest.js rolls on the server, the app has the board', () => {
   const ask = src('api/ask.js'), ff = src('api/flame-fest.js'), app = src('app.html'), board = src('board.js');
-  assert.match(ask, /boardRoll = await countQuestionForBoard\(db, uid, localDay\)/);
+  assert.match(ask, /countQuestionForBoard\(db, uid, localDay\)\.then\(r => \{ boardRoll = r; \}/); // alongside the other bookkeeping (Dec 16)
   assert.match(ask, /\.\.\.\(boardRoll \? \{ boardRoll: true, boardRolls: boardRoll\.rolls,/);
   assert.match(ff, /const catchUp = startBoard\(b, day\);/);
   assert.match(ff, /body\.board === "roll"/);

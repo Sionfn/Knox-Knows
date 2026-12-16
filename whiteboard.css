@@ -13,6 +13,10 @@ html[data-theme="dark"] .sidebar-quicknav-link.wb-nav:hover, html[data-theme="da
 .sidebar-history-item.shi-board:hover, .sidebar-history-item.shi-board.is-current { color:#C62828; background:#FFF0F0; }
 html[data-theme="dark"] .sidebar-history-item.shi-board .shi-icon { color:#FF8A8A; background:rgba(255,75,75,.16); }
 html[data-theme="dark"] .sidebar-history-item.shi-board:hover, html[data-theme="dark"] .sidebar-history-item.shi-board.is-current { color:#FF8A8A; background:rgba(255,75,75,.10); }
+/* Its rename and delete buttons are red too (Learn's are purple), never the orange of a normal chat. */
+.sidebar-history-item.shi-board .shi-delete:hover { background:#FFE6E6; color:#C62828; }
+html[data-theme="dark"]:not(.knox-seasonal) .sidebar-history-item.shi-board .shi-delete:hover { background:rgba(255,75,75,.16); color:#FF8A8A; }
+.sidebar-history-item.shi-board .shi-rename-input { border-color:var(--red); }
 
 /* ── Home: the same screen as Ask Knox and Learn (knox-memory.js: the greeting, Knox saying
    hi, "Pick up"), in Whiteboard red the way Learn's is purple ── */

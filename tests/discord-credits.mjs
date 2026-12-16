@@ -25,5 +25,5 @@ test('bot lesson replies and Teach me this are free; everything else is charged 
 test('the bot hears how many credits are left, and a linked question is counted once', () => {
   assert.match(ask, /if \(isBot\) creditsLeft = usage\.charge\?\.kind === 'free' \? usage\.remaining : null;/);
   assert.match(ask, /\.\.\.\(isBot \? \{ discord: \{ linked: !!uid, tier,/);
-  assert.match(ask, /if \(isBot && !uid && !casual\) await recordDailyUsage\(null\);/);
+  assert.match(ask, /if \(isBot && !uid && !casual\) keeping\.push\(recordDailyUsage\(null\)\);/);
 });

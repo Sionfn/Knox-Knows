@@ -14,6 +14,7 @@ import { BOARD_FORMAT, BOARD_INSTRUCTION, decodeBoardOutput, boardWish } from '.
 import { takeLessonPart, refundLessonPart, saveLessonPart, lessonInstruction, lessonStatField, LESSON_ID, LESSON_PARTS } from './_board-lesson.js';
 import { SIM_CATALOG } from './_sim-build.js';
 import { findVideo, resolveVideos, historyVideoLines } from './_video.js';
+import { liveWriter, readChatStream, readResponsesStream } from './_stream.js';
 import crypto from "crypto";
 import { bankMax, passesOf, halfCharge, refill } from "./_december.js";
 import { barOn, barReserve, barSettle, barRefund, kindOf, unitsFor, emptyMessage } from "./_bar.js";
@@ -468,8 +469,12 @@ You're Knox. Real, warm, quick. You see people, you actually like them, and you 
 // AI call, no added wait): numbers or math symbols, study words, or anything
 // long. Only messages that could be small talk get checked.
 const OBVIOUSLY_SUBSTANTIVE = /[0-9=+×÷^√∫<>%]|\b(solve|explain|calculate|define|definition|derivative|integral|equation|formula|essay|paragraph|summar(?:y|ize|ise)|translate|homework|worksheet|assignment|quiz|problem|chapter|theorem|proof|graph|simplify|factor|evaluate|compare|analy[sz]e|describe|difference between|meaning of|what (?:is|are|was|were) (?:a|an|the)|how (?:do|does|did|can) (?:i|we)|how does|why (?:do|does|did|is|was|were) (?!you\b))\b/i;
+// Faster answers (Dec 16): more ways a real question starts, so fewer messages wait on the
+// check. Chat stays chat: "what's up", "what are you doing", "who is this", "what do i do"
+// (venting) still go to the check.
+const STUDY_QUESTION = /\b(?:who (?:was|were|invented|discovered|wrote|founded|painted)|when (?:was|were|did)|what (?:is|are|was|were|does|do|did|causes?|caused|happens?|happened) (?!up\b|good\b|new\b|wrong\b|your\b|you\b|u\b|ur\b|i\b|it\b|that\b|this\b|going\b|goin\b|happening\b)|write (?:a|an|my|me)|thesis)\b/i;
 function looksLikeSchoolwork(question) {
-  return question.length > 150 || OBVIOUSLY_SUBSTANTIVE.test(question);
+  return question.length > 150 || OBVIOUSLY_SUBSTANTIVE.test(question) || STUDY_QUESTION.test(question);
 }
 
 // Fast check on Knox's own model (GPT-6 Luna) that decides whether the latest message is
@@ -478,17 +483,22 @@ function looksLikeSchoolwork(question) {
 // uncertainty — a student should never silently lose a real answer because
 // this classifier call hiccuped. (Restored from before the Oct 1 release,
 // which had narrowed "free" to a short list of exact greetings.)
-async function isCasualMessage(question, history = []) {
+// Faster answers (Dec 16): it's a one-word verdict, so Knox thinks only briefly (if the model
+// turns that setting down, it's asked once more without it and never again).
+let casualEffortUnsupported = false;
+async function isCasualMessage(question, history = [], { timeoutMs = 5000 } = {}) {
   if (!question || !question.trim()) return false;
   try {
     const recentContext = (history || []).slice(-4)
       .map(m => `${m.role}: ${String(m.content || '').substring(0, 300)}`)
       .join('\n');
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const ends = Date.now() + timeoutMs;
+    const check = () => fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: CASUAL_MODEL,
+        ...(casualEffortUnsupported ? {} : { reasoning_effort: 'low' }),
         messages: [
           {
             role: "system",
@@ -503,8 +513,13 @@ Reply with exactly one word: CASUAL or SUBSTANTIVE.`,
         // the one-word verdict (it doesn't accept temperature).
         max_completion_tokens: 600,
       }),
-      signal: AbortSignal.timeout(5000), // slow check → treat as a real question rather than keep the student waiting
+      signal: AbortSignal.timeout(Math.max(500, ends - Date.now())), // slow check → treat as a real question rather than keep the student waiting
     });
+    let response = await check();
+    if (!response.ok && response.status === 400 && !casualEffortUnsupported && /reasoning/i.test(await response.text().catch(() => ''))) {
+      casualEffortUnsupported = true;
+      response = await check();
+    }
     if (!response.ok) { console.error("Casual classifier HTTP", response.status); return false; }
     const data = await response.json();
     // Tolerate formatting like "**CASUAL**" or "Casual." — but never a mixed answer.
@@ -1014,14 +1029,16 @@ function foldSourcesLine(text, sources) {
 }
 
 // Returns { text, sources, usage }, or null so the caller answers without search.
-async function webSearchAnswer(messages, model, tokenLimit, timeoutMs, { format, effort, required, question } = {}) {
+// live (Ask Knox on the website): the answer shows while it's written, and "searching" while
+// Knox looks something up (api/_stream.js). signal: stops it early (it was small talk).
+async function webSearchAnswer(messages, model, tokenLimit, timeoutMs, { format, effort, required, question, signal, live } = {}) {
   const ends = Date.now() + timeoutMs;
   const ask = extras => fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, input: toResponsesInput(messages), tools: [{ type: 'web_search' }], max_output_tokens: tokenLimit,
-      ...(format ? { text: { format } } : {}), ...(effort ? { reasoning: { effort } } : {}), ...extras }),
-    signal: AbortSignal.timeout(Math.max(3000, ends - Date.now())),
+      ...(format ? { text: { format } } : {}), ...(effort ? { reasoning: { effort } } : {}), ...(live ? { stream: true } : {}), ...extras }),
+    signal: signal ? AbortSignal.any([AbortSignal.timeout(Math.max(3000, ends - Date.now())), signal]) : AbortSignal.timeout(Math.max(3000, ends - Date.now())),
   });
   // Ask for the pages it looked at (so the card can always show them), and for
   // clear fact questions require a search. If the API turns either down, ask plainly.
@@ -1034,7 +1051,7 @@ async function webSearchAnswer(messages, model, tokenLimit, timeoutMs, { format,
     console.error("Web search error [" + model + "]:", (await response.text()).slice(0, 2000));
     return null;
   }
-  const data = await response.json();
+  const data = live ? await readResponsesStream(response, { onDelta: live.delta, onSearch: () => live.status('searching') }) : await response.json();
   const message = (data.output || []).filter(item => item.type === 'message').pop();
   const parts = (message?.content || []).filter(part => part.type === 'output_text');
   const text = parts.map(part => part.text).join('');
@@ -1106,9 +1123,15 @@ async function reserveRequestBudget(key, limit) {
   });
 }
 
+// Requests being answered a second time as small talk (see wasSmallTalk in the handler).
+const SMALL_TALK_AGAIN = new WeakSet();
+
 export default async function handler(req, res) {
   if (await privateGate(req, res)) return; // the private version: only its list gets in (api/_private.js)
   const startedAt = Date.now(); // the function has 60s in all (vercel.json)
+  // The side-by-side small-talk check found small talk: this is the same message again, answered
+  // as small talk. Its request was already counted toward the limits below, so it isn't again.
+  const askedAgain = SMALL_TALK_AGAIN.has(req);
   // Handle CORS preflight
   // localhost is only allowed in non-production environments
   const allowedOrigins = process.env.NODE_ENV === "production"
@@ -1192,7 +1215,7 @@ export default async function handler(req, res) {
   // check below, since this in-memory one resets on cold start and isn't
   // shared across instances.
   const ipLimit  = isBot ? BOT_HOURLY_LIMIT : isGuest ? GUEST_HARD_LIMIT : IP_RATE_LIMIT;
-  const ipCheck  = checkIpRateLimit(isBot ? 'bot' : uid ? `user:${uid}` : `guest:${ip}`, ipLimit);
+  const ipCheck  = askedAgain ? { allowed: true } : checkIpRateLimit(isBot ? 'bot' : uid ? `user:${uid}` : `guest:${ip}`, ipLimit);
   if (!ipCheck.allowed) {
     const msg = isGuest
       ? "You've hit the guest limit. " + signupPitch()
@@ -1207,6 +1230,7 @@ export default async function handler(req, res) {
   if (webSearch != null && typeof webSearch !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (simulations != null && typeof simulations !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   if (videos != null && typeof videos !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
+  if (req.body.stream != null && typeof req.body.stream !== 'boolean') return res.status(400).json({ error: 'Invalid request.' });
   // Whiteboard (the website): Knox explains by drawing. Its own mode, never a Learn lesson.
   if (req.body.board != null && (typeof req.body.board !== 'boolean' || (req.body.board && learnMode === true))) return res.status(400).json({ error: 'Invalid request.' });
   const boardMode = req.body.board === true && !isBot;
@@ -1278,7 +1302,7 @@ export default async function handler(req, res) {
   // 8000 chars — a student pasting a long problem would get an answer to a
   // truncated, possibly garbled version of their question with no warning.)
   const trimmedQuestion = (question || '').trim();
-  try {
+  if (!askedAgain) try {
     const budgetKey = isBot ? 'discord_bot' : uid ? 'u_' + crypto.createHash('sha256').update(uid).digest('hex') : 'g_' + ipHash;
     if (!await reserveRequestBudget(budgetKey, ipLimit)) {
       return res.status(429).json({ error: uid
@@ -1318,8 +1342,16 @@ export default async function handler(req, res) {
   // Whiteboard: "draw a cat" is a request for a drawing, never small talk.
   const asksForDrawing = boardMode && /\b(draw|sketch|picture|diagram|illustrate|label|show me)\b/i.test(trimmedQuestion);
   // A tap on one of Knox's next steps in a lesson is always a real question (never small talk).
-  if (!casual && !image && !doc && !asksForDrawing && !lessonTap && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
-    casual = await isCasualMessage(trimmedQuestion, history);
+  // Faster answers (Dec 16): in Ask Knox the check runs alongside the answer instead of first.
+  // Until it says otherwise the message is treated as a real question (charged, Knox starts
+  // answering); if it was small talk after all, wasSmallTalk() below gives back what was charged
+  // and the message is answered again as small talk. Learn's opening message and the Whiteboard
+  // still wait for the check (their lessons and boards start from it), and so does the Discord bot.
+  let casualCheck = null;
+  if (askedAgain) casual = true;
+  else if (!casual && !image && !doc && !asksForDrawing && !lessonTap && !looksLikeSchoolwork(trimmedQuestion) && (!learnMode || opensLearnChat)) {
+    if (!learnMode && !boardMode && !isBot) casualCheck = isCasualMessage(trimmedQuestion, history, { timeoutMs: 3000 }).catch(() => false);
+    else casual = await isCasualMessage(trimmedQuestion, history);
   }
 
   // ── Guest quota — persistent, Firestore-backed (see checkGuestUsage) ────
@@ -1328,6 +1360,21 @@ export default async function handler(req, res) {
   // for guests; the in-memory IP limiter earlier is just a fast pre-check.
   const guestCharges = [];
   let chargedUsage = null;
+  // The small-talk check's verdict (Ask Knox, see casualCheck above). True = it was small talk:
+  // everything charged so far goes back, and the caller answers it again as small talk.
+  async function wasSmallTalk() {
+    if (!casualCheck) return false;
+    const verdict = await casualCheck;
+    casualCheck = null;
+    if (!verdict) return false;
+    const refunds = guestCharges.map(charge => refundGuestUsage(ipHash, charge));
+    if (chargedUsage) refunds.push(refundUsage(uid, chargedUsage));
+    (await Promise.allSettled(refunds)).filter(r => r.status === 'rejected').forEach(r => console.error('Usage refund failed:', r.reason));
+    chargedUsage = null;
+    guestCharges.length = 0;
+    return true;
+  }
+  const answerAsSmallTalk = () => { SMALL_TALK_AGAIN.add(req); return handler(req, res); };
   if (isGuest && (image || doc)) { // a file costs as much to read as a photo
     const guestPhoto = await checkGuestUsage(ipHash, "photo");
     if (guestPhoto.unavailable) return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
@@ -1344,6 +1391,7 @@ export default async function handler(req, res) {
   }
   if (isGuest && !casual) {
     const guestUsage = await checkGuestUsage(ipHash, "question");
+    if ((guestUsage.unavailable || !guestUsage.allowed) && await wasSmallTalk()) return answerAsSmallTalk(); // small talk is free
     if (guestUsage.unavailable) {
       await Promise.allSettled(guestCharges.map(charge => refundGuestUsage(ipHash, charge)));
       return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
@@ -1442,7 +1490,11 @@ export default async function handler(req, res) {
         barKind = kindOf({ images: image ? 1 + (Array.isArray(pages) ? pages.length : 0) : 0, doc: !!doc });
         let r;
         try { r = await barReserve(db, uid, barTier, barKind, now); }
-        catch (err) { console.error('Study bar check failed:', err?.message); return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' }); }
+        catch (err) {
+          if (await wasSmallTalk()) return answerAsSmallTalk(); // small talk is free
+          console.error('Study bar check failed:', err?.message); return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
+        }
+        if (!r.allowed && await wasSmallTalk()) return answerAsSmallTalk();
         if (!r.allowed) {
           return res.status(429).json({
             error: 'Usage limit reached', limitReached: true, photoLimit: !!image, bar: r.bar,
@@ -1465,6 +1517,7 @@ export default async function handler(req, res) {
       const usePlusBank = tier === "plus" && !!(image || doc) &&
         plusUsesCredits(await resolvePlusRollover(db, userRef, userData, now), now);
       const usage = await checkAndIncrementUsage(uid, plan, cost, usePlusBank ? 'plus' : null, localDay);
+      if ((usage.unavailable || !usage.allowed) && await wasSmallTalk()) return answerAsSmallTalk(); // small talk is free
       if (usage.unavailable) return res.status(503).json({ error: 'Usage service is temporarily unavailable. Please try again.' });
       if (!usage.allowed) {
         const minutes = Math.max(1, Math.ceil((usage.retryAfterMs || 0) / 60000));
@@ -1590,6 +1643,12 @@ export default async function handler(req, res) {
   if (learnMode && !casual) messages[messages.length - 1].content += '\n' + learnLessonReminder(lessonState) + '\n' + reviewGuidance(reviewItems) +
     '\nBefore choosing the next question, grade the student\'s actual last response with Assessment: new/correct/partial/retry/help (ONE word). A correct label with a wrong explanation is partial, not correct. A hint or format request is help, not failure. Use Review focus: only for a general skill after partial/retry, never names, file contents or private details. If they already demonstrated the full current goal, move on without another duplicate check.';
 
+  // Faster answers (Dec 16): the reply is plain JSON, or the end of an answer that was showing
+  // while Knox wrote it (api/_stream.js): the same fields either way.
+  let live = null;
+  const reply = (status, body) => live?.started
+    ? live.end(status === 200 ? { type: 'done', ...body } : { type: 'error', status, ...body })
+    : res.status(status).json(body);
   try {
     // Text, casual, Learn, and photo questions all run on GPT-6 Luna.
     let modelToUse;
@@ -1667,35 +1726,45 @@ export default async function handler(req, res) {
     // website and the Discord bot opt in with webSearch, so the extension keeps
     // its plain answers. If search is unavailable, answer normally instead.
     const useWebSearch = webSearch === true && !casual && !boardMode;
-    let searched = null;
-    if (useWebSearch) {
-      try {
-        if (learnMode) {
-          searched = await webSearchAnswer([...messages, { role: 'system', content: LEARN_WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
-            Math.max(5000, Math.min(25000, 40000 - (Date.now() - startedAt))), { format: LEARN_SEARCH_FORMAT, effort: requestBody.reasoning_effort, question: trimmedQuestion });
-          // A lesson reply must be valid lesson JSON; otherwise answer the normal way.
-          if (searched) { try { if (!searched.text.trim().startsWith('{')) throw new Error('not JSON'); decodeLearnOutput(searched.text, lessonState); } catch { console.error('Learn search reply was not a lesson; answering normally.'); searched = null; } }
-        } else {
-          searched = await webSearchAnswer([...messages, { role: 'system', content: WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
-            Math.max(5000, Math.min(40000, 45000 - (Date.now() - startedAt))), { required: MUST_CHECK.test(trimmedQuestion) && !looksLikeMath(trimmedQuestion), question: trimmedQuestion });
+    // Faster answers (Dec 16): Ask Knox on the website shows the answer while Knox writes it
+    // (api/_stream.js). Learn and the Whiteboard need their whole reply first, small talk is one
+    // line, and other apps (extension, iPhone, Discord) don't ask for it, so they're unchanged.
+    live = req.body.stream === true && !isBot && !learnMode && !boardMode && !casual ? liveWriter(res) : null;
+    // While the small-talk check hasn't answered, nothing shows: it may be answered again as small talk.
+    if (casualCheck) live?.hold();
+    const answerAbort = casualCheck ? new AbortController() : null; // stops this answer if it was small talk
+    const within = ms => answerAbort ? AbortSignal.any([AbortSignal.timeout(ms), answerAbort.signal]) : AbortSignal.timeout(ms);
+    // The answer: { data, answer, searched }, or { fail: [status, body], log } when there isn't one.
+    async function getAnswer() {
+      let searched = null;
+      if (useWebSearch) {
+        try {
+          if (learnMode) {
+            searched = await webSearchAnswer([...messages, { role: 'system', content: LEARN_WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
+              Math.max(5000, Math.min(25000, 40000 - (Date.now() - startedAt))), { format: LEARN_SEARCH_FORMAT, effort: requestBody.reasoning_effort, question: trimmedQuestion });
+            // A lesson reply must be valid lesson JSON; otherwise answer the normal way.
+            if (searched) { try { if (!searched.text.trim().startsWith('{')) throw new Error('not JSON'); decodeLearnOutput(searched.text, lessonState); } catch { console.error('Learn search reply was not a lesson; answering normally.'); searched = null; } }
+          } else {
+            searched = await webSearchAnswer([...messages, { role: 'system', content: WEB_SEARCH_INSTRUCTION + '\n' + searchDate() }], modelToUse, tokenLimit + 4000,
+              Math.max(5000, Math.min(40000, 45000 - (Date.now() - startedAt))), { required: MUST_CHECK.test(trimmedQuestion) && !looksLikeMath(trimmedQuestion), question: trimmedQuestion, signal: answerAbort?.signal, live });
+          }
+        } catch (err) {
+          if (answerAbort?.signal.aborted) throw err; // stopped on purpose (small talk)
+          console.error('Web search skipped:', err?.message); searched = null;
         }
-      } catch (err) { console.error('Web search skipped:', err?.message); searched = null; }
-    }
+      }
+      if (searched) return { searched, data: { usage: searched.usage }, answer: searched.text };
+      live?.reset(); // a lookup that broke off part-way: the preview starts over
 
-    let data, answer;
-    if (searched) {
-      data = { usage: searched.usage };
-      answer = searched.text;
-    } else {
       const sendToModel = () => fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
+        body: JSON.stringify(live ? { ...requestBody, stream: true, stream_options: { include_usage: true } } : requestBody),
         // Small talk is a one-liner: give up sooner so a slow moment never
         // leaves the thinking dots hanging (the student gets a 'try again').
         // Everything else (long essays included) gets up to 50s, always
         // inside the 60-second function limit.
-        signal: AbortSignal.timeout(casual ? 15000 : Math.max(5000, Math.min(50000, 57000 - (Date.now() - startedAt)))),
+        signal: within(casual ? 15000 : Math.max(5000, Math.min(50000, 57000 - (Date.now() - startedAt)))),
       });
       let response = await sendToModel();
       let err = response.ok ? '' : await response.text();
@@ -1707,19 +1776,11 @@ export default async function handler(req, res) {
         response = await sendToModel();
         err = response.ok ? '' : await response.text();
       }
+      if (!response.ok) return { fail: [500, { error: "Knox couldn't reach the AI. Please try again." }], log: ["OpenAI error [" + modelToUse + "]:", err] };
 
-      if (!response.ok) {
-        await refundFailedAnswer();
-        console.error("OpenAI error [" + modelToUse + "]:", err);
-        return res.status(500).json({ error: "Knox couldn't reach the AI. Please try again." });
-      }
-
-      data = await response.json();
-      if (learnMode && !casual && data.choices?.[0]?.message?.refusal) {
-        await refundFailedAnswer();
-        return res.status(422).json({error:String(data.choices[0].message.refusal).slice(0,1000)});
-      }
-      answer = data.choices?.[0]?.message?.content || "";
+      const data = live ? await readChatStream(response, live.delta) : await response.json();
+      if (learnMode && !casual && data.choices?.[0]?.message?.refusal) return { fail: [422, { error: String(data.choices[0].message.refusal).slice(0, 1000) }] };
+      const answer = data.choices?.[0]?.message?.content || "";
 
       // ── Safety net: never silently send an empty answer to the client ──
       // If the model's entire token budget got consumed by internal reasoning
@@ -1728,14 +1789,25 @@ export default async function handler(req, res) {
       // what likely happened and how to get a real answer, and log the
       // finish_reason so this is diagnosable instead of a silent mystery.
       if (typeof answer !== "string" || !answer.trim() || data.choices?.[0]?.finish_reason !== "stop") {
-        await refundFailedAnswer();
-        console.error(
-          "Empty answer from " + modelToUse + " — finish_reason:",
-          data.choices?.[0]?.finish_reason, "usage:", data.usage
-        );
-        return res.status(502).json({ error: 'Knox could not finish the answer. Please try a smaller question.' });
+        return { fail: [502, { error: 'Knox could not finish the answer. Please try a smaller question.' }],
+          log: ["Empty answer from " + modelToUse + " — finish_reason:", data.choices?.[0]?.finish_reason, "usage:", data.usage] };
       }
+      return { data, answer, searched: null };
     }
+    const pending = getAnswer();
+    pending.catch(() => {}); // its errors are handled where it's awaited (or it was stopped on purpose)
+    if (casualCheck) {
+      if (await wasSmallTalk()) { answerAbort.abort(); return answerAsSmallTalk(); }
+      live?.release();
+    }
+    const got = await pending;
+    if (got.fail) {
+      await refundFailedAnswer();
+      if (got.log) console.error(...got.log);
+      return reply(...got.fail);
+    }
+    const { data, searched } = got;
+    let { answer } = got;
 
     // Clean LaTeX (see cleanLatexAnswer above)
     const boardRaw = boardMode && !casual && !learnMode ? answer : null;
@@ -1851,48 +1923,52 @@ export default async function handler(req, res) {
     }
     // Learn's sources go on last, after the lesson checks and review (they read the lesson text).
     if (sourcesList && learnMode && !casual) answer = answer.trim() + sourcesList;
-    if (pictureWish) await recordPictureWish(pictureWish);
-    if (uid && !casual) await recordDailyUsage(uid);
-    if (isBot && !uid && !casual) await recordDailyUsage(null); // counts toward the admin panel's question totals (a linked member was counted just above)
-    let boardRoll = false;
+    // Faster answers (Dec 16): the bookkeeping after an answer runs side by side instead of one
+    // step after another; none of it needs another's result, except the study bar, which is
+    // settled after the streak (its 7-day Rush Hour) and a friend's invite (its Boost) so it shows both.
+    let boardRoll = false, inviteBonus = false, remembered = null;
+    const keeping = [];
+    if (pictureWish) keeping.push(recordPictureWish(pictureWish));
+    if (uid && !casual) keeping.push(recordDailyUsage(uid));
+    if (isBot && !uid && !casual) keeping.push(recordDailyUsage(null)); // counts toward the admin panel's question totals (a linked member was counted just above)
     if (uid && !casual) {
-      try { await advanceStudyStreak(db, uid, localDay); }
-      catch (err) { console.error('Streak update failed:', err); }
       // December: every 10 questions earn a Knox blind bag (up to 3 a day).
-      try { await countQuestionForBags(db, uid, localDay); }
-      catch (err) { console.error('Blind bag count failed:', err?.message); }
+      keeping.push(countQuestionForBags(db, uid, localDay).catch(err => console.error('Blind bag count failed:', err?.message)));
       // January: Knox's Board Game — the first question of the day earns a dice roll, 10 more earn another
       // (plus catch-up rolls for joining late and a welcome-back roll after missed days).
-      try { boardRoll = await countQuestionForBoard(db, uid, localDay); }
-      catch (err) { console.error('Board game count failed:', err?.message); }
+      keeping.push(countQuestionForBoard(db, uid, localDay).then(r => { boardRoll = r; }, err => console.error('Board game count failed:', err?.message)));
     }
-    // A friend's invite: their first real answer gives the inviter a Rush Hour
-    // and them a Boost (once; api/_invite.js). Before the settle so the bar shows it.
-    let inviteBonus = false;
-    if (uid && !casual && userData?.invitedBy && userData.inviteRewarded === false) {
-      try { inviteBonus = !!(await rewardInvite(db, uid)); } catch (err) { console.error('Invite reward failed:', err?.message); }
-    }
-    // The study bar: swap the usual bite for what this answer really used.
-    if (chargedUsage?.kind === 'bar') {
-      try {
-        const u = data.usage || {}, histChars = recentHistory.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0);
-        const units = unitsFor(barKind, { outputTokens: u.output_tokens ?? u.completion_tokens ?? 0, questionChars: trimmedQuestion.length,
-          historyChars: histChars, docChars: doc?.text?.length || 0, images: image ? 1 + (Array.isArray(pages) ? pages.length : 0) : 0,
-          searched: !!searched?.sources?.some(s => s.searched) });
-        barReport = await barSettle(db, uid, chargedUsage, units) || barReport;
-      } catch (err) { console.error('Study bar settle failed:', err?.message); }
-    }
+    keeping.push((async () => {
+      const first = [];
+      if (uid && !casual) first.push(advanceStudyStreak(db, uid, localDay).catch(err => console.error('Streak update failed:', err)));
+      // A friend's invite: their first real answer gives the inviter a Rush Hour
+      // and them a Boost (once; api/_invite.js). Before the settle so the bar shows it.
+      if (uid && !casual && userData?.invitedBy && userData.inviteRewarded === false) {
+        first.push(rewardInvite(db, uid).then(r => { inviteBonus = !!r; }, err => console.error('Invite reward failed:', err?.message)));
+      }
+      await Promise.all(first);
+      // The study bar: swap the usual bite for what this answer really used.
+      if (chargedUsage?.kind === 'bar') {
+        try {
+          const u = data.usage || {}, histChars = recentHistory.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0);
+          const units = unitsFor(barKind, { outputTokens: u.output_tokens ?? u.completion_tokens ?? 0, questionChars: trimmedQuestion.length,
+            historyChars: histChars, docChars: doc?.text?.length || 0, images: image ? 1 + (Array.isArray(pages) ? pages.length : 0) : 0,
+            searched: !!searched?.sources?.some(s => s.searched) });
+          barReport = await barSettle(db, uid, chargedUsage, units) || barReport;
+        } catch (err) { console.error('Study bar settle failed:', err?.message); }
+      }
+    })());
     // The note found alongside the answer (waits at most a few seconds more for it).
-    let remembered = null;
-    if (notePromise) {
+    if (notePromise) keeping.push((async () => {
       try {
         let timer;
         const note = await Promise.race([notePromise, new Promise(r => { timer = setTimeout(() => r(''), Math.max(0, Math.min(4000, 57000 - (Date.now() - startedAt)))); })]);
         clearTimeout(timer);
         if (note) remembered = await saveNote(db, uid, note);
       } catch (err) { console.error('Memory note not saved:', err?.message); }
-    }
-    return res.status(200).json({ answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage, ...(remembered ? { remembered } : {}),
+    })());
+    await Promise.all(keeping);
+    return reply(200, { answer, video, plan, isCasual: casual, model: modelToUse, usage: data.usage, ...(remembered ? { remembered } : {}),
       ...(isBot ? { discord: { linked: !!uid, tier, ...(barOn() ? { studyBarEra: true } : {}), ...(creditsLeft !== undefined ? { creditsLeft } : {}), ...(barReport ? { barPct: barReport.pct } : {}) } } : {}),
       webSearch: searched?.sources.some(s => s.searched) ? 'used' : undefined, ...(barReport ? { bar: barReport } : {}), ...(boardRoll ? { boardRoll: true, boardRolls: boardRoll.rolls, ...(boardRoll.catchUp ? { boardCatchUp: boardRoll.catchUp } : {}), ...(boardRoll.comeback ? { boardComeback: true } : {}) } : {}), ...(inviteBonus ? { inviteBonus: true } : {}) });
 
@@ -1900,8 +1976,8 @@ export default async function handler(req, res) {
     console.error("Ask error:", err.message);
     await refundFailedAnswer();
     if (err?.name === "TimeoutError") {
-      return res.status(504).json({ error: "That one took Knox too long to write. Please try again, or ask for something a little shorter." });
+      return reply(504, { error: "That one took Knox too long to write. Please try again, or ask for something a little shorter." });
     }
-    return res.status(500).json({ error: "Something went wrong. Please try again." });
+    return reply(500, { error: "Something went wrong. Please try again." });
   }
 }

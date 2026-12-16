@@ -2980,12 +2980,12 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
-<link rel="stylesheet" href="/knox-memory.css?v=11">
-<script src="/knox-memory.js?v=13" defer></script>
+<link rel="stylesheet" href="/knox-memory.css?v=12">
+<script src="/knox-memory.js?v=14" defer></script>
 <link rel="stylesheet" href="/learn-review.css">
 <script src="/learn-review.js" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=13">
+<link rel="stylesheet" href="/whiteboard.css?v=14">
 <script src="/whiteboard-pics.js?v=3" defer></script>
 <script src="/whiteboard.js?v=19" defer></script>
 <script src="/sims.js" defer></script>
@@ -7985,6 +7985,9 @@ window.appHandleAsk = async function() {
     '</div>';
   $('chatThread').appendChild(thinkRow);
   scrollChat();
+  // Faster answers (Dec 16): Ask Knox shows the answer while Knox writes it (askPreview below).
+  // Learn and the Whiteboard need their whole reply first, so they come all at once as before.
+  const live = !requestLearnMode && !requestBoard ? askPreview(thinkId) : null;
 
   const image = window._appImage;
   const pages = (window._appPages || []).slice(); // Plus / Mega: more photos with the first
@@ -8074,12 +8077,14 @@ window.appHandleAsk = async function() {
         language: requestUid && window.knoxAnswerLanguage?.(requestUid) !== 'auto' ? window.knoxAnswerLanguage(requestUid) : undefined, // Account & Plan → Knox answers in
         // The student's own calendar day, for the 🔥 streak (see api/ask.js).
         localDay: (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date()),
+        stream: live ? true : undefined, // the answer comes in pieces while Knox writes it (api/_stream.js)
       }),
     });
-    const data = await res.json().catch(() => ({ error: 'Knox could not complete this request. Please try again.' }));
+    const reply = await readAskReply(res, live);
+    const data = reply.data;
     const sameView = window._appViewVersion === requestView && (window.currentUser?.uid || null) === requestUid;
     if (!sameView) {
-      if (res.ok && requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
+      if (reply.ok && requestUid && window.currentUser?.uid === requestUid && window.saveHistory) {
         await window.saveHistory(savedQuestion, data.answer || '', {
           uid: requestUid, conversationId: requestConversationId,
           learnMode: requestLearnMode, sessionId: requestLearnSessionId, board: requestBoard, lessonId: requestBoardLessonId,
@@ -8090,8 +8095,8 @@ window.appHandleAsk = async function() {
       return;
     }
 
-    if (!res.ok) {
-      if (requestReviewSkillId && res.status === 404) window.learnReviewUI?.used(requestReviewSkillId, requestUid, requestLearnSessionId);
+    if (!reply.ok) {
+      if (requestReviewSkillId && reply.status === 404) window.learnReviewUI?.used(requestReviewSkillId, requestUid, requestLearnSessionId);
       restoreFailedDraft();
       // Rich rate-limit handling — show upgrade card on quota errors
       if (data.limitReached) {
@@ -8208,6 +8213,7 @@ window.appHandleAsk = async function() {
   } finally {
     clearTimeout(requestTimeout);
     slowNotes.forEach(clearTimeout);
+    live?.done();
     // Nothing was saved (an error, a limit…): a refresh clears the "just sent" History row.
     if (requestUid && document.querySelector('.shi-pending')) window.loadSidebarHistory?.();
     if (window._askController === requestController) {
@@ -8257,10 +8263,101 @@ function replaceThinking(thinkId, html, actionsHtml = '', modelLabel = '') {
         actionsHtml +
       '</div>' +
     '</div>';
+  // An answer that showed while Knox wrote it is already in place: stay where the student is reading.
+  const wrote = thinking.classList.contains('kx-writing');
   thinking.replaceWith(row);
   settleLearnActions();
-  scrollToAnswer(row);
+  if (!wrote) scrollToAnswer(row);
   return row;
+}
+
+// Faster answers (Dec 16): Ask Knox's reply can come in pieces while Knox writes it (one JSON
+// object per line, api/_stream.js). Either way this gives back { ok, status, data }, where data is
+// the same finished reply as before; the pieces go to the preview as they arrive.
+async function readAskReply(res, live) {
+  if (!res.ok || !res.body || !/ndjson/i.test(res.headers.get('content-type') || '')) {
+    return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({ error: 'Knox could not complete this request. Please try again.' })) };
+  }
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let buf = '', text = '', end = null;
+  const take = line => {
+    if (!line.trim()) return;
+    let m; try { m = JSON.parse(line); } catch { return; }
+    if (m.type === 'delta' && typeof m.text === 'string') { text += m.text; live?.text(text); }
+    else if (m.type === 'reset') { text = ''; live?.text(''); }
+    else if (m.type === 'status') live?.status(m.status);
+    else if (m.type === 'done') { const { type, ...body } = m; end = { ok: true, status: 200, data: body }; }
+    else if (m.type === 'error') { const { type, status, ...body } = m; end = { ok: false, status: status || 500, data: body }; }
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    for (let i; (i = buf.indexOf('\n')) >= 0;) { take(buf.slice(0, i)); buf = buf.slice(i + 1); }
+  }
+  take(buf + decoder.decode());
+  return end || { ok: false, status: 502, data: { error: 'Knox could not finish the answer. Please try again.' } };
+}
+
+// The answer so far, drawn like the finished one in the thinking bubble. Cards wait for the
+// whole answer (sims, a video, the sources), and so does a line that could still become one.
+// The page follows the new words down until your question reaches the top, unless you scroll.
+function askPreview(thinkId) {
+  const thread = $('chatThread');
+  let text = '', timer = null, started = false, follow = true;
+  const stop = () => { follow = false; };
+  const special = /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?(?:Sim|Video):.*$/gim;
+  const clean = all => {
+    let s = all.replace(/\r\n?/g, '\n');
+    const nl = s.lastIndexOf('\n'), last = s.slice(nl + 1).replace(/^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?/, '').toLowerCase();
+    if (last && (/^(?:🌐|🔗)/u.test(last) || ['sim:', 'video:'].some(k => k.startsWith(last) || last.startsWith(k)))) s = s.slice(0, nl + 1);
+    s = s.replace(special, '');
+    const src = /\n[ \t]*(?:🌐|🔗)/u.exec(s); // the sources list (shown as chips at the end)
+    if (src) s = s.slice(0, src.index);
+    s = s.replace(/[ \t]*\(\[[^\]\n]*\]\([^)\s]*\)\)/g, '').replace(/[ \t]*\(\[[^)\n]*$/, ''); // inline source links
+    s = s.replace(/\\[()[\]]|\$\$/g, '');
+    if ((s.match(/\*\*/g) || []).length % 2) s += '**';
+    return s.trim();
+  };
+  const dots = '<div class="thinking-row"><div class="thinking-dot"></div><div class="thinking-dot"></div><div class="thinking-dot"></div></div>';
+  const paint = () => {
+    timer = null;
+    const row = document.getElementById(thinkId), bubble = row?.querySelector('.msg-knox-bubble');
+    if (!bubble) return; // switched chats: the finished answer is saved, not shown here
+    const html = text ? renderAnswerHtml(clean(text), 'answer') : '';
+    if (!html) { if (started) bubble.innerHTML = dots; return; }
+    bubble.innerHTML = html;
+    if (!started) {
+      started = true;
+      row.classList.add('kx-writing');
+      thread?.addEventListener('wheel', stop, { passive: true });
+      thread?.addEventListener('touchmove', stop, { passive: true });
+    }
+    if (follow && thread) {
+      const ask = row.previousElementSibling?.classList.contains('msg-wrap') ? row.previousElementSibling : row;
+      const z = window.knoxZoom || 1;
+      const top = thread.scrollTop + (ask.getBoundingClientRect().top - thread.getBoundingClientRect().top) / z - 12;
+      const want = Math.min(top, thread.scrollHeight - thread.clientHeight);
+      if (want > thread.scrollTop) thread.scrollTop = want;
+    }
+  };
+  return {
+    text(all) { text = all; if (!timer) timer = setTimeout(paint, started ? 80 : 0); },
+    // Knox is looking something up (the server knows; before any words).
+    status(kind) {
+      if (kind !== 'searching' || started) return;
+      const row = document.querySelector('#' + thinkId + ' .thinking-row');
+      if (!row || row.querySelector('.thinking-note')) return;
+      const note = document.createElement('span'); note.className = 'thinking-note'; note.setAttribute('role', 'status');
+      note.innerHTML = (window.KI ? window.KI('search', { tint: false }) : '') + '<span>Searching the web…</span>';
+      row.append(note);
+    },
+    done() {
+      clearTimeout(timer); timer = null;
+      thread?.removeEventListener('wheel', stop);
+      thread?.removeEventListener('touchmove', stop);
+    },
+  };
 }
 // A new Ask Knox answer opens at its start (your question near the top), like
 // ChatGPT and Claude, so a long answer isn't read from the bottom up. Learn

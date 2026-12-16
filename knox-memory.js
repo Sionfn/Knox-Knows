@@ -158,6 +158,7 @@
     const ws = document.getElementById('welcomeScreen');
     const home = !!ws && ws.style.display !== 'none' && ws.offsetParent !== null;
     document.body.classList.toggle('knox-home', home);
+    fitHome();
     if (!home) noteVisit();
     if (!home && shown) { hideHello(); setTimeout(noteVisit, 2000); } // next time the home screen appears, Knox says hi again
   }
@@ -170,8 +171,30 @@
     [ws, document.getElementById('chatThread'), document.getElementById('chatAndInput'), document.getElementById('appLayout'), document.getElementById('chatColumn'), document.body]
       .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] }));
     addEventListener('resize', queueHome);
-    if (window.ResizeObserver) new ResizeObserver(() => fitAvatar()).observe(ws); // the window or the sidebar changed size
+    if (window.ResizeObserver) new ResizeObserver(() => { fitAvatar(); fitHome(); }).observe(ws); // the window or the sidebar changed size
+    // What's above the box changing size (Knox's hello, Learn's review card opening) fits it again.
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => queueFit()); ['kmemSays', 'kmemPick', 'learnReviewPanel'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); }
     syncHome();
+  }
+  // Short windows: the ask box sits a little above the middle (knox-memory.css); when what's above
+  // it doesn't fit, it comes down just enough (to 16px from the bottom at most), so nothing is cut
+  // off and nothing scrolls. Only on a computer (phones scroll the home as before).
+  const roomy = () => !!window.matchMedia?.('(min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine)').matches;
+  let fitQueued = false;
+  const queueFit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitHome(); }); };
+  function fitHome() {
+    const ws = document.getElementById('welcomeScreen'), box = document.getElementById('inputOuter');
+    if (!ws || !box) return;
+    const had = box.style.getPropertyValue('--home-give');
+    if (!document.body.classList.contains('knox-home') || !roomy()) { if (had) box.style.removeProperty('--home-give'); return; }
+    // Measured with the box where it usually sits; the move is instant (the glide is for the first message).
+    const glide = box.style.transition;
+    box.style.transition = 'none';
+    box.style.removeProperty('--home-give');
+    const over = Math.ceil(ws.scrollHeight - ws.clientHeight);
+    if (over > 0) box.style.setProperty('--home-give', over + 'px');
+    void box.offsetHeight;
+    box.style.transition = glide;
   }
 
   const ago = ms => {

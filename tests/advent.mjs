@@ -39,7 +39,7 @@ test('blind bags: earned behind every Advent door and every 10 questions (3 a da
   assert.match(ff, /return \{ gives: \{ \.\.\.base\.gives, bag: bags \}/);
   assert.match(ff, /if \(st\.dupes < 3\) return/);
   assert.match(streak, /const BAG_EVERY = 10, BAGS_PER_DAY = 3;/);
-  assert.match(ask, /await countQuestionForBags\(db, uid, localDay\)/);
+  assert.match(ask, /keeping\.push\(countQuestionForBags\(db, uid, localDay\)/); // alongside the other bookkeeping (Dec 16)
 });
 
 test('blind bags: the published odds are the real odds (Golden Knox 1 in 100), and the bags screen shows them', () => {

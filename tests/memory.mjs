@@ -303,7 +303,7 @@ async function load(file, { db, fetch, env = {}, made = Date.now() } = {}) {
   const context = createContext({
     process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', ...env } },
     console: { ...console, error() {}, warn() {}, log() {} },
-    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, Date, URL, URLSearchParams, Buffer,
+    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date, URL, URLSearchParams, Buffer,
   });
   const module = new SourceTextModule(readFileSync(file, 'utf8'), { context, identifier: file });
   const modules = new Map();
