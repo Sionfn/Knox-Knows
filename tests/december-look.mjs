@@ -57,32 +57,7 @@ test('Appearance backgrounds: one per part, one pick for Light and Dark, Use for
   assert.match(js, /for \(const th of k === 'custom' \? \[t\] : \['light', 'dark'\]\)/);
   assert.match(js, /Use for all of Knox/);
   assert.doesNotMatch(js, /'Ember'|'Galaxy'|\['dark', 'Dark'\]|Each part keeps its own/);
-  assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Knox'\], \['og', 'OG'\], \['dark', 'Plain'\]/);
-});
-
-test('Knox look (user, Dec 16): Light and Dark get Knox\'s world on the home screens; the old circles are kept as "OG"', () => {
-  const js = src('knox-look.js'), css = src('knox-look.css'), bg = src('mode-bg.js'), bgCss = src('mode-bg.css'), app = src('app.html'), winter = src('winter.css');
-  // "Knox" is the default background (saved as 'classic', so everyone gets it), "OG" right next to it.
-  assert.match(bg, /light: \[\['classic', 'Knox'\], \['og', 'OG'\], \['white', 'Plain'\]/);
-  assert.match(bg, /return valid\(t, k\) \? k : 'classic';/);
-  // OG paints exactly the old circles, in Light, Dark and Winter.
-  assert.match(bgCss, /\[data-mb="classic"\], \[data-mb="og"\] \{ --mb-bg:var\(--cream\);/);
-  assert.match(bgCss, /html\[data-theme="dark"\] :is\(\[data-mb="classic"\], \[data-mb="og"\]\) \{ --mb-c1:color-mix/);
-  assert.match(winter, /html\.knox-winter :is\(\[data-mb="classic"\], \[data-mb="og"\]\)/);
-  // The scene: Knox reading, the books in the four mode colors, the sun or the moon. Never in Winter.
-  for (const part of ['kx-knox', 'kx-books', 'kx-tree-l', 'kx-tree-r', 'kx-hills', 'kx-front', 'kx-sun', 'kx-moon', 'kx-stars', 'kx-clouds', 'kx-plane'])
-    assert.ok(js.includes(part), part);
-  for (const c of ['#58CC02', '#1CB0F6', '#A560F2', '#FF6B00']) assert.ok(js.includes(c), c);
-  assert.match(js, /host\.insertAdjacentHTML\('afterbegin', SCENE\)/);
-  assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\[data-mb="classic"\] #welcomeScreen > \.kx-deco \{/);
-  assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\.knox-home\[data-mb="classic"\] \{ --mb-paint: none; \}/);
-  assert.match(css, /body\.knox-learn-mode \.kx-deco \{ --kx-book: #A560F2/);
-  assert.match(css, /#welcomeScreen > :not\(\.kx-deco\):not\(\.fall-tip\) \{ position: relative; z-index: 1; \}/, 'the Winter tip stays at the top');
-  assert.match(css, /\.kx-knox \{ right: calc\(2% \+ 150px\);/, 'clear of Knox Support\'s button');
-  // Knox look: flat, no glows, gradients or bobbing.
-  assert.doesNotMatch(js + css, /gradient|blur\(|drop-shadow|@keyframes|animation/);
-  assert.match(app, /<link rel="stylesheet" href="\/knox-look\.css\?v=\d+">/);
-  assert.match(app, /<script src="\/knox-look\.js\?v=\d+" defer><\/script>/);
+  assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Classic'\], \['dark', 'Plain'\]/);
 });
 
 test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Check label centered, citations orange, white look icon on the phone header, landing Sims icon yellow', () => {

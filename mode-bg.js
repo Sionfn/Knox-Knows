@@ -14,11 +14,9 @@
   const PARTS = [['ask', 'Ask Knox'], ['learn', 'Learn'], ['cards', 'Flashcards'], ['calc', 'Calculator'], ['sims', 'Simulations']];
   const TWO_SCREENS = {}; // one background per part now
   // The same names in Light and Dark, since one pick is used in both ("Plain" is white or near-black).
-  // "Knox" (the default, saved as 'classic') is Knox's world (knox-look.js, Jan 2027); "OG" keeps
-  // the original two circles (user, Dec 16: "keep this current version of knox and call it og").
   const LOOKS = {
-    light: [['classic', 'Knox'], ['og', 'OG'], ['white', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
-    dark:  [['classic', 'Knox'], ['og', 'OG'], ['dark', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
+    light: [['classic', 'Classic'], ['white', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
+    dark:  [['classic', 'Classic'], ['dark', 'Plain'], ['orange', 'Orange'], ['purple', 'Purple'], ['green', 'Green'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['red', 'Red']],
   };
   const twin = (k, th) => k === 'white' || k === 'dark' ? (th === 'dark' ? 'dark' : 'white') : k; // Plain in the other look
   const $ = id => document.getElementById(id);
