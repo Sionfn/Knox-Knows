@@ -1,0 +1,24 @@
+/* knox-look.css — the "Knox" background for Light and Dark (January 2027; knox-look.js).
+   A plain background, no circles. On the home screens (Ask Knox, Learn, Whiteboard) the real
+   Knox logo peeks up from the bottom left and his eyes follow your mouse. The old two circles
+   live on as "OG" (mode-bg.css). Never in Winter or the seasonal looks (they have their own).
+   Knox look: flat, no glows, nothing that bobs. */
+
+/* No circles behind chats, the home screens and the other parts. */
+html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] { --mb-paint: none; }
+
+/* Knox peeking up on the home screens. */
+.kx-deco { display: none; }
+html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > .kx-deco {
+  display: block; position: absolute !important; inset: 0 !important; z-index: 0 !important; margin: 0 !important;
+  width: auto !important; height: auto !important; pointer-events: none; overflow: hidden;
+}
+/* Everything on the home screen stays above him (the Winter tip keeps its own spot at the top). */
+html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco):not(.fall-tip) { position: relative; z-index: 1; }
+.kx-peek { position: absolute; left: 28px; bottom: calc(var(--kx-w, 180px) * -0.1); width: var(--kx-w, 180px); height: auto; display: block; }
+.kx-deco.kx-none .kx-peek { display: none; } /* no room under or beside the ask box */
+.kx-pupil { transition: transform .12s ease-out; }
+@media (prefers-reduced-motion: reduce) { .kx-pupil { transition: none; } }
+
+/* The "Knox" swatch in Appearance → Background: Knox peeking up in the corner. */
+html:not(.knox-winter) .knox-theme-menu .ktm-sw[data-mb="classic"] .ktm-sw-art { background: url("/knox-face.webp?v=1") left 5px bottom -4px / 27px auto no-repeat, var(--mb-bg); }

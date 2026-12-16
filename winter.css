@@ -26,7 +26,7 @@ html.knox-winter {
 html.knox-winter, html.knox-winter body { background: var(--cream); }
 html.knox-winter #home.kl-hero { background: var(--cream); }
 /* Knox's flat circles (mode-bg.css "Classic") in icy blue and lavender. */
-html.knox-winter [data-mb="classic"] { --mb-bg: #F3F8FC; --mb-c1: #D6EEFB; --mb-c2: #E9E2FB; }
+html.knox-winter :is([data-mb="classic"], [data-mb="og"]) { --mb-bg: #F3F8FC; --mb-c1: #D6EEFB; --mb-c2: #E9E2FB; }
 html.knox-winter .season-only { display: none; }
 
 /* Knox’s "thinking" dots (Ask Knox, Learn, Flashcards): orange, ice and lavender. */
@@ -141,7 +141,7 @@ html.knox-winter[data-theme="dark"] {
 }
 html.knox-winter[data-theme="dark"], html.knox-winter[data-theme="dark"] body, html.knox-winter[data-theme="dark"] #home.kl-hero { background: var(--cream); }
 /* Flat circles, like Winter's (mode-bg.css has no glow in Dark). */
-html.knox-winter[data-theme="dark"] [data-mb="classic"] { --mb-bg: #0F1419; --mb-c1: color-mix(in srgb, #1CB0F6 16%, #0F1419); --mb-c2: color-mix(in srgb, #A560F2 15%, #0F1419); }
+html.knox-winter[data-theme="dark"] :is([data-mb="classic"], [data-mb="og"]) { --mb-bg: #0F1419; --mb-c1: color-mix(in srgb, #1CB0F6 16%, #0F1419); --mb-c2: color-mix(in srgb, #A560F2 15%, #0F1419); }
 /* Snow at night: the same white hills and flakes, a little softer. */
 html.knox-winter[data-theme="dark"] .wn-hills .wh-back { fill: #C5D6E6; }
 html.knox-winter[data-theme="dark"] .wn-hills .wh-mid { fill: #E2EBF4; stroke: #B9CBDD; }

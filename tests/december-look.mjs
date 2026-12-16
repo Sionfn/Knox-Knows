@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('badges never show a ? cursor; the landing keeps its colors in Dark; Family is 4 students', () => {
@@ -57,7 +57,35 @@ test('Appearance backgrounds: one per part, one pick for Light and Dark, Use for
   assert.match(js, /for \(const th of k === 'custom' \? \[t\] : \['light', 'dark'\]\)/);
   assert.match(js, /Use for all of Knox/);
   assert.doesNotMatch(js, /'Ember'|'Galaxy'|\['dark', 'Dark'\]|Each part keeps its own/);
-  assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Classic'\], \['dark', 'Plain'\]/);
+  assert.match(js, /\['white', 'Plain'\][^\n]*\n\s+dark:\s+\[\['classic', 'Knox'\], \['og', 'OG'\], \['dark', 'Plain'\]/);
+});
+
+test('Knox look (user, Dec 16): the real logo peeks up on the home screens and his eyes follow the mouse; the old circles are "OG"', () => {
+  const js = src('knox-look.js'), css = src('knox-look.css'), bg = src('mode-bg.js'), bgCss = src('mode-bg.css'), app = src('app.html'), winter = src('winter.css');
+  // "Knox" is the default background (saved as 'classic', so everyone gets it), "OG" right next to it.
+  assert.match(bg, /light: \[\['classic', 'Knox'\], \['og', 'OG'\], \['white', 'Plain'\]/);
+  assert.match(bg, /return valid\(t, k\) \? k : 'classic';/);
+  // OG paints exactly the old circles, in Light, Dark and Winter.
+  assert.match(bgCss, /\[data-mb="classic"\], \[data-mb="og"\] \{ --mb-bg:var\(--cream\);/);
+  assert.match(bgCss, /html\[data-theme="dark"\] :is\(\[data-mb="classic"\], \[data-mb="og"\]\) \{ --mb-c1:color-mix/);
+  assert.match(winter, /html\.knox-winter :is\(\[data-mb="classic"\], \[data-mb="og"\]\)/);
+  // Knox: no circles; the user's own logo, with only the pupils drawn on top (so they can move).
+  assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\[data-mb="classic"\] \{ --mb-paint: none; \}/);
+  assert.ok(existsSync(new URL('../knox-face.webp', import.meta.url)), 'the logo file');
+  assert.match(js, /<image href="\/knox-face\.webp\?v=\d+"/);
+  assert.match(js, /class="kx-pupil"/);
+  assert.match(js, /addEventListener\('pointermove'/);
+  assert.match(js, /ev\.target\.id === 'appChatInput'/, 'looks at the ask box while you type');
+  assert.match(js, /host\.insertAdjacentHTML\('afterbegin', PEEK\)/);
+  assert.match(js, /classList\.toggle\('kx-none', !w\)/, 'left out when there is no room');
+  assert.match(css, /html:not\(\.knox-winter\):not\(\.knox-seasonal\) body\[data-mb="classic"\] #welcomeScreen > \.kx-deco \{/);
+  assert.match(css, /:not\(\.kx-deco\):not\(\.fall-tip\) \{ position: relative; z-index: 1; \}/, 'the Winter tip stays at the top');
+  assert.match(css, /\.kx-peek \{ position: absolute; left: 28px;/, 'bottom left, clear of Knox Support');
+  assert.match(css, /\.ktm-sw\[data-mb="classic"\] \.ktm-sw-art \{ background: url\("\/knox-face\.webp/);
+  // Knox look: flat, no glows, gradients or bobbing.
+  assert.doesNotMatch(js + css, /gradient|blur\(|drop-shadow|@keyframes|animation/);
+  assert.match(app, /<link rel="stylesheet" href="\/knox-look\.css\?v=\d+">/);
+  assert.match(app, /<script src="\/knox-look\.js\?v=\d+" defer><\/script>/);
 });
 
 test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Check label centered, citations orange, white look icon on the phone header, landing Sims icon yellow', () => {
