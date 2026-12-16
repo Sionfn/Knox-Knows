@@ -2948,7 +2948,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <script src="/flamefest.js" defer></script>
 <script src="/board.js" defer></script>
 <link rel="stylesheet" href="/tour.css?v=jan-guide-3">
-<script src="/tour.js?v=jan-guide-9" defer></script>
+<script src="/tour.js?v=jan-guide-10" defer></script>
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
@@ -6415,8 +6415,8 @@ window.appCopyAnswer = function(fbId, btn) {
         '<div class="sa-row uc-row"><span class="sa-copy"><b>Knox&rsquo;s Board Game</b><small>Add dice rolls to play the whole board. It&rsquo;s only this board: your real one starts fresh in January.</small></span>' +
         '<div class="sa-size uc-plans uc-add" role="group" aria-label="Add Board Game rolls"><button type="button" data-uc-rolls>🎲 + 3 rolls</button></div>' +
         '<p class="uc-msg uc-rolls" aria-live="polite"></p></div>' +
-        '<div class="sa-row uc-row"><span class="sa-copy"><b>See the guides</b><small>Watch exactly what a brand-new member sees when they join, or the guide everyone who already has an account gets on January 1.</small></span>' +
-        '<div class="sa-size uc-plans uc-add" role="group" aria-label="See the guides"><button type="button" data-uc-guide="new">👋 New member</button><button type="button" data-uc-guide="jan">❄️ January guide</button></div></div>' +
+        '<div class="sa-row uc-row"><span class="sa-copy"><b>See the guides</b><small>New member: everything a brand-new student sees in January when they join, quick questions and all. Quick questions: just the new questions card. January guide: what everyone who already has an account gets on January 1. Your answers aren&rsquo;t saved.</small></span>' +
+        '<div class="sa-size uc-plans uc-add" role="group" aria-label="See the guides"><button type="button" data-uc-guide="new">👋 New member</button><button type="button" data-uc-guide="qs">❓ Quick questions</button><button type="button" data-uc-guide="jan">❄️ January guide</button></div></div>' +
         '<a class="uc-live" href="https://www.knoxknowsapp.com/app">Go to the real site ↗</a>';
       const msg = uc.querySelector('.uc-msg'), btns = [...uc.querySelectorAll('[data-uc-plan]')];
       msg.textContent = window._ucMsg || ''; window._ucMsg = '';
@@ -6434,7 +6434,8 @@ window.appCopyAnswer = function(fbId, btn) {
       uc.querySelectorAll('[data-uc-guide]').forEach(b => b.onclick = () => {
         const tour = window.knoxTour; if (!tour || tour.running()) return;
         window.closeAppSettings?.();
-        setTimeout(() => b.dataset.ucGuide === 'new' ? tour.start({ welcomeEmail: true }) : tour.january(), 250);
+        const g = b.dataset.ucGuide;
+        setTimeout(() => g === 'new' ? tour.start({ welcomeEmail: true, tryNew: true }) : g === 'qs' ? tour.start({ onlyAsk: true }) : tour.january(), 250);
       });
       uc.querySelectorAll('[data-uc-add]').forEach(b => b.onclick = async () => {
         const user = window.currentUser; if (!user) return;

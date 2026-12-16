@@ -28,7 +28,7 @@ test('the tour plays a video right after the first card (new members and January
   const tour = src('tour.js'), css = src('tour.css');
   // New members: card 1, then the welcome video, then the tour.
   // (A brand-new account's quick questions come just before it: tests/memory.mjs.)
-  assert.match(tour, /const vid = videoStep\(false\), ask = askStep\(\);\n    return \[\n      \{ color: 'orange', icon: '<img src="\/knox-logo-square\.jpg" alt="">', title: `Hi \$\{esc\(name\)\}! I’m Knox`,[^]*?next: 'Show me around', skip: 'Skip for now' \},\n      \.\.\.ask,\n      \.\.\.vid,/);
+  assert.match(tour, /const vid = videoStep\(false\), ask = askStep\(opts\.tryNew\);\n    return \[\n      \{ color: 'orange', icon: '<img src="\/knox-logo-square\.jpg" alt="">', title: `Hi \$\{esc\(name\)\}! I’m Knox`,[^]*?next: 'Show me around', skip: 'Skip for now' \},\n      \.\.\.ask,\n      \.\.\.vid,/);
   // January: the announcement card, then the January video (not from the bar panel's "How it works").
   assert.match(tour, /const vid = opts\.barOnly \? \[\] : videoStep\(true\);/);
   assert.match(tour, /next: 'Show me', skip: 'Later' \}, \.\.\.vid\);/);

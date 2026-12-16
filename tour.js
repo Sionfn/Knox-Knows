@@ -45,7 +45,8 @@
     { k: 'subjects', q: 'What do you want help with most?', hint: 'Pick any', opts: [['math', 'Math'], ['science', 'Science'], ['english', 'English'], ['history', 'History'], ['languages', 'Languages'], ['coding', 'Coding']] },
     { k: 'heard', one: true, q: 'How did you hear about Knox?', opts: [['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['friend', 'A friend'], ['google', 'Google'], ['discord', 'Discord'], ['teacher', 'A teacher'], ['other', 'Other']] },
   ];
-  const askStep = () => (window.currentUser && newAccount() && !asked() ? [{ color: 'orange', ask: true, icon: kIcon('cap'), title: 'A few quick questions',
+  // force: the Update Center's "New member" and "Quick questions" buttons (try it on any account).
+  const askStep = force => (window.currentUser && (force || (newAccount() && !asked())) ? [{ color: 'orange', ask: true, icon: kIcon('cap'), title: 'A few quick questions',
     text: 'So Knox can help you the right way. Skip any you like.', next: 'Next' }] : []);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const pad2 = n => String(n).padStart(2, '0');
@@ -73,12 +74,12 @@
   const kIcon = name => window.KI ? `<span class="kt-emoji" aria-hidden="true">${window.KI(name, { tint: false })}</span>` : '';
   const navIcon = nav => { const i = document.querySelector(`.sidebar-quicknav-link${nav} .sq-icon`); return i ? i.outerHTML : ''; };
 
-  function steps(name) {
+  function steps(name, opts = {}) {
     const tier = window.userTier;
     const paid = tier === 'plus' || tier === 'mega' || tier === 'paid';
     const plan = tier === 'mega' ? '💎 Mega Knox' : '⚡ Knox Plus';
     const fest = window.knoxFlameFest?.active?.() ? ' This month, studying also lights your Flame Fest calendar for rewards.' : '';
-    const vid = videoStep(false), ask = askStep();
+    const vid = videoStep(false), ask = askStep(opts.tryNew);
     return [
       { color: 'orange', icon: '<img src="/knox-logo-square.jpg" alt="">', title: `Hi ${esc(name)}! I’m Knox`,
         text: ask.length ? 'Your study buddy for every subject. First a few quick questions, then ' + (vid.length ? 'a short video and ' : '') + 'I’ll show you where everything is.'
@@ -224,12 +225,15 @@
     const first = (opts.name || window.currentUser?.displayName || '').split(' ')[0] || 'there';
     const news = opts.kind === 'news', jan = opts.kind === 'jan';
     if (jan) { if (!opts.barOnly) try { localStorage.setItem(janKey(), '1'); } catch (e) {} }
-    else if (news) { try { localStorage.setItem(newsKey(), '1'); } catch (e) {} } else markSeen();
-    const list = jan ? janSteps(first, opts) : news ? whatsNewSteps(first) : steps(first);
+    else if (news) { try { localStorage.setItem(newsKey(), '1'); } catch (e) {} } else if (!opts.onlyAsk) markSeen();
+    // Trying it from the Update Center: shown just like a brand-new member sees it, but nothing is saved.
+    const trying = !!(opts.tryNew || opts.onlyAsk);
+    const list = jan ? janSteps(first, opts) : news ? whatsNewSteps(first) : opts.onlyAsk ? askStep(true).map(st => ({ ...st, next: 'Done' })) : steps(first, opts);
     let i = 0, spot = null, hit = null, gen = 0, dir = 1, curTarget = null;
     const answers = { grade: '', subjects: [], heard: '' }; // the quick questions (kept while going back and forth)
     const picked = (g, v) => (g.one ? answers[g.k] === v : answers[g.k].includes(v));
     function sendAnswers() {
+      if (trying) return;
       markAsked();
       if (answers.grade || answers.heard || answers.subjects.length) window.knoxMemory?.signup?.({ ...answers, subjects: [...answers.subjects] })?.catch?.(() => {});
     }
@@ -361,6 +365,7 @@
           <div class="kt-vid-bar" aria-hidden="true"><i></i></div></div>` : ''}
         ${s.ask ? `<div class="kt-ask">${QS.map(g => `<div class="kt-q"><div class="kt-q-h"><b>${esc(g.q)}</b>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</div>
           <div class="kt-chips" role="group" aria-label="${esc(g.q)}" data-q="${g.k}">${g.opts.map(([v, l]) => `<button type="button" class="kt-chip" data-v="${v}" aria-pressed="${picked(g, v)}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
+        ${s.ask && trying ? '<p class="kt-fine">Just trying it: your answers aren’t saved.</p>' : ''}
         ${i === 0 && opts.welcomeEmail ? '<p class="kt-fine">We also sent a welcome email from support@knoxknowsapp.com.</p>' : ''}
         <div class="kt-foot${s.next ? ' kt-wide' : ''}"><div class="kt-dots" aria-label="Step ${i + 1} of ${list.length}">${dots}</div>
           <div class="kt-btns">${s.ask ? '<button type="button" class="kt-btn kt-ghost" data-act="skipq">Skip</button>' : s.skip ? `<button type="button" class="kt-btn kt-ghost" data-act="end">${s.skip}</button>` : s.extra ? `<button type="button" class="kt-btn kt-ghost" data-act="extra">${esc(s.extra.label)}</button>` : s.tap && !s.tapOnly ? '<button type="button" class="kt-btn kt-ghost" data-act="next">Next</button>' : i > 0 && !last ? '<button type="button" class="kt-btn kt-ghost" data-act="back">Back</button>' : ''}
@@ -423,7 +428,7 @@
       }
       if (b.classList.contains('kt-x') || b.dataset.act === 'end') end(false);
       else if (b.dataset.act === 'back') go(i - 1);
-      else if (b.dataset.act === 'skipq') { markAsked(); go(i + 1); }
+      else if (b.dataset.act === 'skipq') { if (!trying) markAsked(); if (i < list.length - 1) go(i + 1); else end(true); }
       else if (b.dataset.act === 'next') { if (list[i].ask) sendAnswers(); go(i + 1); }
       else if (b.dataset.act === 'tap') tapIt();
       else if (b.dataset.act === 'extra') end(list[i].extra.run);

@@ -139,7 +139,7 @@ test('the welcome tour asks the quick questions once, for new accounts, with Ski
   const tour = readFileSync('tour.js', 'utf8'), mem = readFileSync('knox-memory.js', 'utf8'), privacy = readFileSync('privacy.html', 'utf8');
   assert.match(tour, /next: 'Show me around', skip: 'Skip for now' \},\n      \.\.\.ask,\n      \.\.\.vid,/, 'right after the hello, before the video');
   assert.match(tour, /First a few quick questions, then ' \+ \(vid\.length \? 'a short video and ' : ''\) \+ 'I’ll show you where everything is\./);
-  assert.match(tour, /const askStep = \(\) => \(window\.currentUser && newAccount\(\) && !asked\(\)/);
+  assert.match(tour, /const askStep = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\)/);
   assert.match(tour, /data-act="skipq">Skip<\/button>/);
   assert.match(tour, /if \(list\[i\]\.ask\) sendAnswers\(\); go\(i \+ 1\);/);
   assert.match(tour, /window\.knoxMemory\?\.signup\?\./);
