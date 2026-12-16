@@ -1021,6 +1021,15 @@
     @media (hover: none) {
       .sidebar-history-item .shi-delete { opacity: 0.6; width: 28px; height: 28px; }
     }
+    /* With a mouse, rename and delete float over the end of the row only while you point at it
+       (or tab to it), so titles use the whole row the rest of the time (user, Dec 15: titles were
+       cut at about half the row by buttons nobody could see). */
+    @media (hover: hover) and (pointer: fine) {
+      .sidebar-history-item:not(.shi-renaming) .shi-delete { position: absolute; top: 50%; right: 8px; margin: 0; transform: translateY(-50%); pointer-events: none; }
+      .sidebar-history-item:not(.shi-renaming) .shi-rename { right: 32px; }
+      .sidebar-history-item:not(.shi-renaming):is(:hover, :focus-within) .shi-delete { pointer-events: auto; }
+      .sidebar-history-item:not(.shi-renaming):is(:hover, :focus-within) .shi-main { padding-right: 48px; }
+    }
 
     .sidebar-footer {
       padding: 10px;

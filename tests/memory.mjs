@@ -526,3 +526,9 @@ test('New chat is a real Knox button: solid orange, darker edge, chunky plus (us
   assert.match(app, /\.sidebar-new-btn \{\n\s+display: inline-flex;[^}]*background: var\(--orange\); color: #fff;\n\s+border: 2px solid var\(--orange-dark\);[^}]*box-shadow: 0 3px 0 var\(--orange-dark\);/);
   assert.equal((app.match(/class="sidebar-new-btn"[^>]*><svg viewBox="0 0 24 24"[^>]*stroke-width="4"[^>]*><path d="M12 5v14M5 12h14"\/><\/svg>New chat<\/button>/g) || []).length, 2, 'sidebar and phone history');
 });
+
+test('History titles use the whole row: rename and delete float over the end only on hover (user, Dec 15)', () => {
+  const app = readFileSync('app.html', 'utf8');
+  assert.match(app, /@media \(hover: hover\) and \(pointer: fine\) \{\n\s+\.sidebar-history-item:not\(\.shi-renaming\) \.shi-delete \{ position: absolute; top: 50%; right: 8px;/);
+  assert.match(app, /\.sidebar-history-item:not\(\.shi-renaming\):is\(:hover, :focus-within\) \.shi-main \{ padding-right: 48px; \}/);
+});
