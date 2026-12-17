@@ -256,7 +256,8 @@
     function says(k) {
       const nm = answers.name.trim(), you = nm && okName(nm) ? `<span class="kt-you">${esc(nm)}</span>` : '';
       if (k === 'name') return { small: 'Hi, I’m Knox!', big: you ? `Nice to meet you, ${you}!` : 'What should I call you?' };
-      if (k === 'grade') return { big: you ? `What grade are you in, ${you}?` : 'What grade are you in?' };
+      // Says why: the grade sets the level of Knox's explanations (api/_memory.js memoryPrompt).
+      if (k === 'grade') return { big: you ? `What grade are you in, ${you}?` : 'What grade are you in?', hint: 'So I can explain things at your level.' };
       if (k === 'subjects') {
         const g = QS[0].opts.find(o => o[0] === answers.grade);
         return { small: g ? (g[0] === 'college' ? 'College, nice!' : `${g[1]} grade, nice!`) : '', big: 'What do you want help with most?', hint: 'Pick as many as you like.' };

@@ -145,7 +145,7 @@ test('the welcome tour asks the quick questions once, for new accounts, one per 
   assert.match(tour, /const askSteps = force => \(window\.currentUser && \(force \|\| \(newAccount\(\) && !asked\(\)\)\)/);
   // Knox asks in a bubble, says your name back as you type it, uses it and reacts to your answer.
   assert.match(tour, /big: you \? `Nice to meet you, \$\{you\}!` : 'What should I call you\?'/);
-  assert.match(tour, /big: you \? `What grade are you in, \$\{you\}\?` : 'What grade are you in\?'/);
+  assert.match(tour, /big: you \? `What grade are you in, \$\{you\}\?` : 'What grade are you in\?', hint: 'So I can explain things at your level\.' \}/, 'says why it asks');
   assert.match(tour, /`\$\{g\[1\]\} grade, nice!`/);
   assert.match(tour, /\{ small: 'Last one!', big: 'How did you hear about Knox\?' \}/);
   assert.match(tour, /card\.querySelector\('\.kt-bubble h2'\)\.innerHTML = says\('name'\)\.big;/);
