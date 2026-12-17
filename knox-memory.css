@@ -53,15 +53,15 @@
 
 /* Knox says hi, drawn like his real answers (user: "like the real messages from Ask
    Knox"): the same 40px avatar, KNOX above, the same outlined bubble with a ledge. One
-   message at a time; the bubble lines up with the ask box (same width, same edges) and
-   the avatar hangs to the left of it when there's room, else it moves inside. */
-.kmem-hello { position: relative; width: 100%; max-width: 720px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
+   message at a time. Avatar and bubble together are exactly as wide as the ask box, the
+   avatar on its left edge (user, Dec 16: "this is right in the middle right idk why it looks
+   weird": the avatar used to hang out past the box's left edge, so the pair looked off center). */
+.kmem-hello { position: relative; box-sizing: border-box; width: 100%; max-width: 720px; padding-left: 58px; margin: 12px auto 0; text-align: left; animation: kmemIn .32s cubic-bezier(.2,.8,.2,1); }
 .kmem-hello[hidden] { display: none; }
 .kmem-avatar { position: absolute; left: -58px; top: -5px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--orange-light); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 .kmem-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .kmem-hello-label { position: relative; margin: 0 0 9px; font-size: 12px; font-weight: 900; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
 .kmem-hello-body { padding-bottom: 5px; } /* room for the bubble's ledge */
-.kmem-hello.kmem-inside { padding-left: 58px; max-width: 778px; } /* no room to the left (knox-memory.js measures) */
 /* One steady card: it and an invisible copy holding every line he might say share one
    spot, so the card is always as tall as the longest line (text in the middle) and
    nothing moves while he talks; only the words change. */

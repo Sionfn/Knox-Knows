@@ -168,7 +168,7 @@
     [ws, document.getElementById('chatThread'), document.getElementById('chatAndInput'), document.getElementById('appLayout'), document.getElementById('chatColumn'), document.body]
       .filter(Boolean).forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] }));
     addEventListener('resize', queueHome);
-    if (window.ResizeObserver) new ResizeObserver(() => { fitAvatar(); fitHome(); }).observe(ws); // the window or the sidebar changed size
+    if (window.ResizeObserver) new ResizeObserver(() => fitHome()).observe(ws); // the window or the sidebar changed size
     // What's above the box changing size (Knox's hello, Learn's review card opening) fits it again.
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => queueFit()); ['kmemSays'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); }
     syncHome();
@@ -333,14 +333,6 @@
     const have = new Set([...sizer.children].map(p => p.textContent));
     list.filter(t => !have.has(t)).forEach(t => { const p = document.createElement('p'); p.className = 'kmem-hello-text'; p.textContent = t; sizer.appendChild(p); });
   }
-  // The avatar hangs to the left of the bubble when there's room; else it moves inside.
-  function fitAvatar() {
-    const box = document.getElementById('kmemSays'), ws = document.getElementById('welcomeScreen');
-    if (!box || !ws || box.hidden) return;
-    box.classList.remove('kmem-inside');
-    const r = box.getBoundingClientRect(), w = ws.getBoundingClientRect(), k = r.width / (box.offsetWidth || 1) || 1;
-    box.classList.toggle('kmem-inside', (r.left - w.left) / k < 62);
-  }
 
   const paused = box => document.visibilityState !== 'visible' || document.body.classList.contains('kt-open') ||
     box._hover || !!document.getElementById('appChatInput')?.value.trim();
@@ -423,7 +415,6 @@
     }
     // Knox starts typing straight away and talks once he knows what to say.
     box.innerHTML = frame(mode);
-    fitAvatar();
     advance();
   }
 

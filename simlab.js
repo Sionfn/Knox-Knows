@@ -1494,13 +1494,14 @@
   }
 
   // ── A Lab sim inside an Ask Knox or Learn answer (sims.js hands the card here) ──
+  // Its badge is Simulations' own icon (user: "shouldnt this be the sims logo"), like sims.js's cards.
   // The real Simulation Lab drawing with its main sliders, Play and Reset, and
   // "Open in Lab", which opens this exact sim (and numbers) in Simulations.
   function mini(el, id, vals, meta = {}) {
     if (!T[id]) return false;
     const def = T[id], s = cleanValues(id, vals), start = { ...s };
     const sliders = paramsOf(id).filter(p => p.type === 'range' && !p.more && p.k !== 'speedx' && (!p.show || p.show(s))).slice(0, 4);
-    el.innerHTML = fill(`<div class="ksim-head"><span class="ksim-badge" aria-hidden="true">${ki(def.icon, false)}</span><span><b>Try it yourself</b><small>${esc(meta.title || def.title)}</small></span></div>
+    el.innerHTML = fill(`<div class="ksim-head"><span class="ksim-badge" aria-hidden="true">${ki('sim', false)}</span><span><b>Try it yourself</b><small>${esc(meta.title || def.title)}</small></span></div>
       <canvas class="ksim-canvas" role="img"></canvas><p class="ksim-readout" aria-live="polite"></p>
       ${sliders.length ? `<div class="ksim-controls">${sliders.map(p => `<label class="ksim-slider"><span><span>${esc(p.label)}</span><b data-out="${p.k}"></b></span><input type="range" min="${lim(p, s)[0]}" max="${lim(p, s)[1]}" step="${p.step}" value="${s[p.k]}" data-k="${p.k}"></label>`).join('')}</div>` : ''}
       <div class="ksim-actions">${def.anim ? `<button type="button" class="ksim-play">${PI.play} Play</button>` : ''}${def.reroll ? `<button type="button" class="ksim-reset ksim-reroll">${PI.dice} New run</button>` : ''}<button type="button" class="ksim-reset ksim-back">${PI.restart} Reset</button><button type="button" class="ksim-lab">Open in Lab →</button></div>`);

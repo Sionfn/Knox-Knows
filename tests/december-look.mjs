@@ -297,3 +297,14 @@ test('the hidden Fall scenery is only built in Fall, and its files no longer loa
   }
   assert.match(src('seasonal.css'), /\.fall-rest-note \{ position:fixed;/);
 });
+
+test('Ask home: Knox\'s hello fits inside the ask box\'s edges, and answer sims wear the Simulations icon (user, Dec 16)', () => {
+  const css = src('knox-memory.css'), js = src('knox-memory.js'), lab = src('simlab.js');
+  // "this is right in the middle right idk why it looks weird": the avatar hung past the box's left edge.
+  assert.match(css, /\.kmem-hello \{ position: relative; box-sizing: border-box; width: 100%; max-width: 720px; padding-left: 58px;/);
+  assert.match(css, /\.kmem-avatar \{ position: absolute; left: -58px;/, 'into the 58px the box keeps for it');
+  assert.doesNotMatch(css + js, /kmem-inside|fitAvatar/);
+  // "shouldnt this be the sims logo": every "Try it yourself" card, Lab sims too.
+  assert.match(lab, /<span class="ksim-badge" aria-hidden="true">\$\{ki\('sim', false\)\}<\/span><span><b>Try it yourself<\/b>/);
+  assert.match(src('sims.js'), /<span class="ksim-badge" aria-hidden="true">\$\{window\.KI \? window\.KI\('sim', \{ tint: false \}\) : ''\}/);
+});
