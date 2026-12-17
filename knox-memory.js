@@ -208,9 +208,11 @@
   // Your newest chat from the last week is a separate "Pick up" button just above the
   // box (not one of Knox's messages), so it's always in the same place.
   // Everything here is written in this file, not made by the AI: instant, free, never odd.
+  // Keep each line to 78 characters or less: his card is as tall as his longest line, and longer
+  // ones wrap to two lines in the ask box's width (user, Dec 16: "did the speech bubble get bigger?").
   const FUN = [
     'Fun fact: octopuses have three hearts.',
-    'Fun fact: honey never spoils. 3,000-year-old honey has been found still good to eat.',
+    'Fun fact: honey never spoils. 3,000-year-old honey is still good to eat.',
     'Fun fact: a day on Venus is longer than its whole year.',
     'Fun fact: bananas are berries, but strawberries aren’t.',
     'Fun fact: sharks have been around longer than trees.',
@@ -222,7 +224,7 @@
     'Why was the math book sad? It had too many problems.',
     'I’d tell you a chemistry joke, but I’m not sure I’d get a reaction.',
     'Parallel lines have so much in common. Shame they’ll never meet.',
-    'Why was the equal sign so humble? It knew it wasn’t less than or greater than anyone.',
+    'Why was the equal sign so humble? It knew it wasn’t greater than anyone.',
     'What do you call a fox who’s great at math? A calcu-fox. I’ll see myself out.',
     'Why did the student eat his homework? The teacher said it was a piece of cake.',
     'Why are fish so smart? They live in schools.',
@@ -242,7 +244,7 @@
   // Little tips about what Knox can do.
   const TIPS = {
     ask: [
-      'Tip: snap a photo of your homework with the + button and I’ll walk you through it.',
+      'Tip: snap your homework with the + button and I’ll walk you through it.',
       'Tip: tap the mic and just say your question out loud.',
       'Tip: in Learn, I guide you step by step instead of just giving the answer.',
       'Tip: the Calculator can graph equations too.',
@@ -257,7 +259,7 @@
     // Whiteboard has no topic cards (like Ask Knox and Learn), so some tips are things to ask.
     board: [
       'Tip: tap Next when you’re ready, or turn on Auto and I’ll keep going.',
-      'Tip: circle any part of the board you’re stuck on, and I’ll explain just that part.',
+      'Tip: circle the part you’re stuck on, and I’ll explain just that part.',
       'Tip: snap a photo of a problem and I’ll solve it on the board.',
       'Tip: save any board as a PDF to study from later.',
       'Try asking me: how does a volcano erupt?',

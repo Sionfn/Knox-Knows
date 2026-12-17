@@ -82,7 +82,7 @@ test('Knox look (user, Dec 16): the real logo peeks up big, half in, in front of
   assert.match(css, /:not\(\.kx-deco\):not\(\.fall-tip\) \{ position: relative; z-index: 1; \}/, 'the Winter tip stays at the top');
   assert.match(css, /\.kx-peek \{ position: absolute; left: 84px; bottom: calc\(var\(--kx-w, 180px\) \* -0\.123\);/, 'bottom left, in front of the circle, down to his smile');
   assert.match(js, /const SHOW = 0\.88;/); assert.match(js, /for \(let t = 300; t >= 130; t -= 10\)/, 'big ("shouldnt he be bigger")');
-  assert.match(css, /min\(270px, calc\(100vh \/ var\(--kz, 1\) - 560px\)\)/, 'room under the ask box');
+  assert.doesNotMatch(css, /#inputOuter|margin-bottom/, 'the home sits exactly where OG has it ("it moves everything up")');
   assert.match(css, /\.ktm-sw\[data-mb="classic"\] \.ktm-sw-art::after \{ content: ''; position: absolute;[^}]*url\("\/knox-face\.webp/, 'the swatch: the circles with Knox in front');
   // Knox look: flat, no glows, gradients or bobbing.
   assert.doesNotMatch(js + css, /gradient|blur\(|drop-shadow|@keyframes|animation/);
@@ -307,4 +307,11 @@ test('Ask home: Knox\'s hello fits inside the ask box\'s edges, and answer sims 
   // "shouldnt this be the sims logo": every "Try it yourself" card, Lab sims too.
   assert.match(lab, /<span class="ksim-badge" aria-hidden="true">\$\{ki\('sim', false\)\}<\/span><span><b>Try it yourself<\/b>/);
   assert.match(src('sims.js'), /<span class="ksim-badge" aria-hidden="true">\$\{window\.KI \? window\.KI\('sim', \{ tint: false \}\) : ''\}/);
+});
+
+test('Knox\'s hello lines fit on one line in the ask box\'s width (user, Dec 16: "did the speech bubble get bigger?")', () => {
+  const js = src('knox-memory.js'), part = js.slice(js.indexOf('const FUN = ['), js.indexOf('const DOTS'));
+  const lines = [...part.matchAll(/'([^'\n]{12,})'/g)].map(m => m[1]);
+  assert.ok(lines.length > 40, 'found his lines');
+  for (const t of lines) assert.ok(t.length <= 78, `${t.length}: ${t}`);
 });

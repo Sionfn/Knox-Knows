@@ -14,11 +14,8 @@ html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScree
 html:not(.knox-winter):not(.knox-seasonal) body[data-mb="classic"] #welcomeScreen > :not(.kx-deco):not(.fall-tip) { position: relative; z-index: 1; }
 .kx-peek { position: absolute; left: 84px; bottom: calc(var(--kx-w, 180px) * -0.123); /* ends just under his smile */ width: var(--kx-w, 180px); height: auto; display: block; }
 .kx-deco.kx-none .kx-peek { display: none; } /* no room under or beside the ask box */
-/* Room for him under the ask box (user, Dec 16: "shouldnt he be bigger"): the home moves up a
-   little on shorter screens, never so far that it gets cramped. */
-@media (min-width: 901px), (min-width: 769px) and (hover: hover) and (pointer: fine) {
-  html:not(.knox-winter):not(.knox-seasonal) body.knox-home[data-mb="classic"] #inputOuter { margin-bottom: max(calc(55vh / var(--kz, 1) - 245px), calc(22vh / var(--kz, 1)), min(270px, calc(100vh / var(--kz, 1) - 560px))); }
-}
+/* The home stays exactly where OG has it (user, Dec 16: "it moves everything up"): he's as big
+   as the room under the ask box allows (knox-look.js), up to 300px. */
 .kx-pupil { transition: transform .12s ease-out; }
 @media (prefers-reduced-motion: reduce) { .kx-pupil { transition: none; } }
 
