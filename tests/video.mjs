@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { seconds, pickVideo, videoLine, resolveVideos, historyVideoLines, findVideo, normalQuery, videoRoute } from '../api/_video.js';
+import { seconds, pickVideo, videoLine, resolveVideos, historyVideoLines, findVideo, normalQuery } from '../api/_video.js';
 
 const item = (id, over = {}) => ({
   id,
@@ -98,61 +98,33 @@ function fakeYouTube(results) {
   return calls;
 }
 
-test('"Watch a video on this": Ask Knox only offers the video; tapping finds it (user, Dec 16)', async () => {
+test('Ask Knox: no video button; "Draw it out on the Whiteboard" instead; a video only when asked (user, Dec 20)', async () => {
   const ask = readFileSync('api/ask.js', 'utf8'), me = readFileSync('api/me.js', 'utf8');
-  // The answer never waits on YouTube: Ask Knox keeps Knox's search as an offer. Learn, and a
-  // student who asked for a video, still get it right away.
+  // Videos "don't feel very Knox" in Ask Knox: Knox only looks one up when the student asks.
+  assert.match(ask, /content: askedForVideo\(trimmedQuestion\) \? VIDEO_INSTRUCTION : BOARD_OFFER/);
+  assert.match(ask, /const BOARD_OFFER = 'This app has a Whiteboard mode[^\n]*\n[^\n]*\n[^\n]*\n\s*'final line: "Board: <the question for the Whiteboard/);
   assert.match(ask, /const videoNow = learnMode \|\| askedForVideo\(question\);/);
-  assert.match(ask, /resolveVideos\(answer, q => videoNow && left > 8000 \? findVideo\(/);
-  let looked = 0;
-  const offered = await resolveVideos('Hearts pump.\n\nVideo: how the heart pumps blood', async () => { looked++; return null; }, { keepUnfound: true });
-  assert.equal(offered.answer, 'Hearts pump.\n\nVideo: how the heart pumps blood');
-  // The lookup rides in /api/me (the site is at Vercel's 12-function limit).
-  assert.match(me, /if \(req\.query\?\.route === "video"\) return videoRoute\(req, res, \{ db, auth: adminAuth \}\);/);
+  // A video search Knox writes anyway (not asked, not Learn) just goes.
+  const gone = await resolveVideos('Hearts pump.\n\nVideo: how the heart pumps blood', async () => null, { keepUnfound: false });
+  assert.equal(gone.answer, 'Hearts pump.');
+  assert.doesNotMatch(me, /route === "video"|videoRoute/, 'no tap-to-find route any more');
+  assert.doesNotMatch(app, /Watch a video on this|kv-offer|route=video/);
 
-  // The page: an offer line becomes the button; a found line stays a card; Copy leaves both out.
-  const isOffer = new Function(app.match(/function isVideoOffer\(value\) \{.*\}/)[0] + '; return isVideoOffer;')();
-  assert.equal(isOffer('how the heart pumps blood'), true);
-  assert.equal(isOffer('https://youtu.be/abcDEF12345'), false, 'never a link');
-  assert.equal(isOffer('<b>x</b> cells'), false);
-  assert.equal(isOffer('hi'), false);
-  assert.match(app, /if \(!videoCard\) videoCard = v \? videoCardHtml\(v\) : offer \? videoOfferHtml\(value\) : '';/);
-  assert.match(app, /parseFoundVideo\(v\) \|\| isVideoOffer\(v\) \? '' : m/, 'Copy and 👍/👎 leave the offer out');
-  assert.match(app, /fetch\('\/api\/me\?route=video', \{ method: 'POST'/);
-  assert.match(app, /offer\.replaceWith\(card\);\s*card\.click\(\); \/\/ opens it right away in the video popup/);
-
-  // The route itself.
-  const realFetch = globalThis.fetch, realKey = process.env.YOUTUBE_API_KEY;
-  try {
-    process.env.YOUTUBE_API_KEY = 'test-key';
-    const db = fakeDb(), calls = fakeYouTube([item('abcDEF12345', { snippet: { channelTitle: 'TED-Ed', title: 'How the heart works' } })]);
-    const auth = { verifyIdToken: async t => { if (t !== 'good') throw new Error('bad'); return { uid: 'u9' }; } };
-    const call = async (body, token, method = 'POST') => {
-      const out = { status: 0, json: null };
-      const res = { setHeader() {}, status(c) { out.status = c; return this; }, json(j) { out.json = j; return this; } };
-      await videoRoute({ method, body, headers: token ? { authorization: 'Bearer ' + token } : {} }, res, { db, auth });
-      return out;
-    };
-    assert.equal((await call({ q: 'heart' }, null, 'GET')).status, 405);
-    assert.equal((await call({ q: 'hi' })).status, 400);
-    assert.equal((await call({ q: 'https://youtu.be/abcDEF12345' })).status, 400, 'never a link');
-    assert.equal((await call({ q: 'how the heart pumps' }, 'nope')).status, 401);
-    assert.deepEqual((await call({ q: 'how the heart pumps' })).json, { video: null, reason: 'guest' }, 'a guest never starts a new search');
-    assert.equal(calls.length, 0);
-    const found = await call({ q: 'How the heart pumps', language: 'en' }, 'good');
-    assert.deepEqual(found, { status: 200, json: { video: { id: 'abcDEF12345', title: 'How the heart works', channel: 'TED-Ed', len: '6:10' } } });
-    assert.equal(calls.length, 2);
-    assert.deepEqual((await call({ q: 'how the heart pumps' })).json.video.id, 'abcDEF12345', 'saved: a guest gets it now');
-    assert.equal(calls.length, 2, 'no new YouTube call');
-    for (let i = 0; i < 7; i++) await call({ q: 'tap number ' + i }, 'good');
-    assert.deepEqual((await call({ q: 'one tap too many' }, 'good')).json, { video: null, reason: 'limit' }, '8 new searches a day per student');
-    const none = fakeYouTube([]);
-    assert.deepEqual((await call({ q: 'nothing on this', language: 'es' }, 'good')).json, { video: null, reason: 'limit' });
-    assert.equal(none.length, 0);
-  } finally {
-    globalThis.fetch = realFetch;
-    if (realKey === undefined) delete process.env.YOUTUBE_API_KEY; else process.env.YOUTUBE_API_KEY = realKey;
-  }
+  // The page: a "Board:" line becomes the button; an old video search never shows; Copy leaves both out.
+  const fns = new Function(app.match(/function boardLineRe\(\) \{.*\}/)[0] + app.match(/function boardOfferQuestion\(value\) \{.*\}/)[0] +
+    app.match(/function isVideoOffer\(value\) \{.*\}/)[0] + '; return { boardOfferQuestion, boardLineRe };')();
+  assert.equal(fns.boardOfferQuestion(' How does the heart pump blood? '), 'How does the heart pump blood?');
+  assert.equal(fns.boardOfferQuestion('https://example.com'), '', 'never a link');
+  assert.equal(fns.boardOfferQuestion('<b>x</b> cells'), '');
+  assert.equal(fns.boardOfferQuestion('hi'), '');
+  assert.deepEqual([...'Text.\n\n**Board:** How do cells divide?'.matchAll(fns.boardLineRe())].map(m => m[1]), ['How do cells divide?']);
+  assert.match(app, /if \(v && !videoCard\) videoCard = videoCardHtml\(v\);\s*return v \|\| isVideoOffer\(value\) \? '' : m;/);
+  assert.match(app, /if \(q && !videoCard\) videoCard = boardOfferHtml\(q\);/);
+  assert.match(app, /<span>Draw it out on the Whiteboard<\/span><\/button>/);
+  assert.match(app, /\.replace\(boardLineRe\(\), \(m, v\) => boardOfferQuestion\(v\) \? '' : m\)/, 'Copy and 👍/👎 leave the Board line out');
+  // Tapping it: the Whiteboard, a new chat, and Knox draws that question.
+  assert.match(app, /window\.openWhiteboard\(\);\s*window\.appSetQuestion\?\.\(offer\.dataset\.q\);\s*window\.appHandleAsk\?\.\(\);/);
+  assert.match(app, /\.kb-offer:hover:not\(:disabled\) \{ border-color: var\(--red\); box-shadow: 0 3px 0 #C62828;/, 'Whiteboard red with its darker edge');
 });
 
 test('finding: saved per search, guests get saved ones only, 8 new searches a day per student, quiet on errors', async () => {
@@ -191,8 +163,8 @@ test('wiring: only the website asks for videos; Learn keeps its link when nothin
   const ask = readFileSync('api/ask.js', 'utf8');
   assert.match(ask, /if \(videos != null && typeof videos !== 'boolean'\) return res\.status\(400\)/);
   assert.match(ask, /const videosOn = videos === true && !casual && !isBot && !boardMode;/); // not in Whiteboard: the board is the picture
-  assert.match(ask, /if \(videosOn && !learnMode\) messages\.splice\(messages\.length - 1, 0, \{ role: 'system', content: VIDEO_INSTRUCTION \}\);/);
-  assert.match(ask, /\{ keepUnfound: learnMode \|\| !videoNow \}/);
+  assert.match(ask, /if \(videosOn && !learnMode\) messages\.splice\(messages\.length - 1, 0, \{ role: 'system', content: askedForVideo\(trimmedQuestion\) \? VIDEO_INSTRUCTION : BOARD_OFFER \}\);/);
+  assert.match(ask, /\{ keepUnfound: learnMode \}/);
   assert.match(ask, /historyVideoLines\(msg\.content\.replace\(SOURCES_TAIL, ''\)\)/, 'history never carries video IDs');
   assert.match(ask, /const video = null;/, 'the old video field stays empty (older apps)');
   assert.match(ask, /else if \(videosOn && opensLearnChat\) messages\.splice\(messages\.length - 1, 0, \{ role: 'system', content: LEARN_VIDEO_START \}\);/, 'Learn: a helpful video at the start of a lesson');

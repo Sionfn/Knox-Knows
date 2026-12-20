@@ -23,7 +23,6 @@ import simCommunity from "./_sim-community.js";
 import deckCommunity from "./_deck-community.js";
 import communityAdmin from "./_community-admin.js";
 import memoryRoute from "./_memory.js";
-import { videoRoute } from "./_video.js";
 import { bankMax, refill } from "./_december.js";
 import { barOn, barRead, barAction, barGrantRush, barGrantBoost, TEST_HOLD_MAX } from "./_bar.js";
 import { privateGate } from "./_private.js";
@@ -133,8 +132,6 @@ export default async function handler(req, res) {
   if (req.query?.route === "bar") return barRoute(req, res);
   // Knox remembers you: About me + the notes Knox keeps (see api/_memory.js).
   if (req.query?.route === "memory") return memoryRoute(req, res, { db, auth: adminAuth });
-  // "Watch a video on this" under an Ask Knox answer finds the video (see api/_video.js).
-  if (req.query?.route === "video") return videoRoute(req, res, { db, auth: adminAuth });
   res.setHeader('Cache-Control', 'no-store');
   // ── CORS for the extension (chrome-extension:// origin) ──
   res.setHeader("Access-Control-Allow-Origin", "*");

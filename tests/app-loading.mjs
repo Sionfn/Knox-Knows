@@ -360,9 +360,10 @@ test('January updates card (user, Dec 16): grouped, honest tags (Changed for thi
   for (const t of ['Your study bar 🪙', 'A simpler home screen', 'Dark mode', 'Knox on Discord uses your bar', 'December wrapped up', 'Updated Terms and Privacy Policy', 'Review in Learn'])
     assert.match(card, new RegExp('tag-changed">Changed</span>\\s*<span class="change-text"><strong>' + t.replace(/[.*+?()[\]]/g, '\\$&')), t);
   assert.match(card, /<strong>Faster answers<\/strong> Knox’s answer now shows up while he writes it/);
-  assert.match(card, /Knox adds a “Watch a video on this” button under his answer/);
+  assert.match(card, /Knox adds a “Draw it out on the Whiteboard” button under his answer/);
+  assert.doesNotMatch(card, /Watch a video on this/);
   assert.match(card, /speed him up to 1\.5x or 2x/);
   assert.match(card, /from Wikimedia Commons, free to use and credited/);
   assert.doesNotMatch(card, /museum, NASA|Pick up|January guide|Know when a quiz is ready|A heads-up when it matters/);
-  assert.match(readFileSync(new URL('../api/_support.js', import.meta.url), 'utf8'), /Knox puts a "Watch a video on this" button under his answer/);
+  assert.match(readFileSync(new URL('../api/_support.js', import.meta.url), 'utf8'), /Knox puts a "Draw it out on the Whiteboard" button under his Ask Knox answer/);
 });

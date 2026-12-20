@@ -944,6 +944,15 @@ const LEARN_VIDEO_START = 'Videos are ON: this app finds and checks one real You
   'This is the first reply of a new lesson: if watching a short video would genuinely help with this topic (how something works in science, ' +
   'a math method, a historical event, a how-to), include the "Video: <a short YouTube search, 3–8 words>" line in this reply. ' +
   'No video for writing help, code, quick facts or small talk.';
+// Ask Knox (user, Dec 20: videos there "don't feel very Knox"): no video unless the student asks
+// for one. When seeing it drawn would help, Knox offers the Whiteboard instead: a "Board:" line
+// the website turns into a "Draw it out on the Whiteboard" button (app.html).
+const BOARD_OFFER = 'This app has a Whiteboard mode where Knox explains by drawing it out, step by step. Only when seeing it drawn would ' +
+  'genuinely help this student understand — how something works or what it looks like in science (the heart, a cell, the water cycle), ' +
+  'a process or cycle, a historical timeline, a geometry or graph idea, a math method worth seeing worked out — end your reply with one ' +
+  'final line: "Board: <the question for the Whiteboard, the way the student would ask it, 4–12 words, e.g. How does the heart pump blood?>". ' +
+  'Don\'t mention the line or the Whiteboard in your text. No Board line for quick facts, a single calculation, checking an answer, ' +
+  'definitions, essays or other writing help, code, small talk, or when this chat already offered the Whiteboard for the same topic.';
 const askedForVideo = q => /\b(videos?|youtube|vids?)\b/i.test(String(q || ''));
 
 const SIM_INSTRUCTION = 'Simulations are ON. Only when a hands-on simulation would genuinely help the student understand THIS math or science answer, end your reply with exactly ONE extra line "Sim: <type> | key=value, key=value" (plain numbers or single words; leave out keys you don\'t need). The sims:\n' +
@@ -1701,7 +1710,7 @@ export default async function handler(req, res) {
     if (simsOn) messages.splice(messages.length - 1, 0, { role: 'system', content: learnMode ? SIM_LEARN_INSTRUCTION : simInstructionFor(simMax) });
     // Videos (the website): Learn already has its Video field; Ask Knox gets the instruction.
     const videosOn = videos === true && !casual && !isBot && !boardMode;
-    if (videosOn && !learnMode) messages.splice(messages.length - 1, 0, { role: 'system', content: VIDEO_INSTRUCTION });
+    if (videosOn && !learnMode) messages.splice(messages.length - 1, 0, { role: 'system', content: askedForVideo(trimmedQuestion) ? VIDEO_INSTRUCTION : BOARD_OFFER });
     else if (videosOn && opensLearnChat) messages.splice(messages.length - 1, 0, { role: 'system', content: LEARN_VIDEO_START });
     if (lessonState) lessonState.sims = simsOn;
     const requestBody = {
@@ -1884,13 +1893,12 @@ export default async function handler(req, res) {
     // Knox's video search → one real, checked YouTube video (api/_video.js), or nothing.
     // Learn keeps a search it couldn't fill as its old "search YouTube" link; other apps
     // don't ask for videos, so their Learn keeps the search line as before.
-    // Ask Knox (user, Dec 16): the search stays in the answer as an offer, a "Watch a video
-    // on this" button that finds it only when tapped, so the answer never waits on YouTube.
-    // A student who asked for a video still gets it right away.
+    // Ask Knox (user, Dec 20): a video only when the student asked for one, found right away;
+    // any other video search Knox writes just goes (he offers the Whiteboard instead).
     if (videosOn) {
       const videoNow = learnMode || askedForVideo(question);
       const left = 55000 - (Date.now() - startedAt);
-      const found = await resolveVideos(answer, q => videoNow && left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode || !videoNow });
+      const found = await resolveVideos(answer, q => videoNow && left > 8000 ? findVideo(db, q, { uid: uid || null, language: language && language !== 'auto' ? language : 'en', timeoutMs: Math.min(4000, left - 4000) }) : null, { keepUnfound: learnMode });
       answer = found.answer;
       // Guests only get videos someone already found (api/_video.js), so "try again" wouldn't help them.
       if (!found.video && !learnMode && askedForVideo(question)) answer += uid

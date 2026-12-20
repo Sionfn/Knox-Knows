@@ -1,10 +1,8 @@
 // api/_video.js — Knox finds a YouTube video (January 2027, website).
 //
 // Knox ends an answer with "Video: <a short YouTube search>" when watching would
-// really help (api/ask.js asks the website's Ask Knox and Learn for it). In Ask Knox
-// that line stays as an offer: a "Watch a video on this" button that finds the video
-// only when tapped (videoRoute below; user, Dec 16). Learn, and a student who asked for
-// a video, get it right away: the search becomes ONE real, checked video, written as
+// really help (api/ask.js asks the website's Learn for it, and Ask Knox only when the
+// student asks for a video; user, Dec 20). The search becomes ONE real, checked video, written as
 //   Video: <title> — <channel> · 8:32 · youtu.be/<id>
 // which the website draws as a card that opens the video (app.html), and older
 // apps still show as a readable "watch a video" line.
@@ -116,30 +114,6 @@ export async function findVideo(db, query, { uid = null, language = 'en', timeou
     onSkip('busy');
     return null;
   }
-}
-
-// POST /api/me?route=video { q, language } — the "Watch a video on this" button under an
-// Ask Knox answer (app.html; user, Dec 16). Knox only offers a video in the answer, so the
-// answer never waits on YouTube, and the small daily YouTube allowance goes to students who
-// tap. A guest gets a saved video only; a signed-in student's taps count toward DAY_LIMIT.
-export async function videoRoute(req, res, { db, auth }) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
-  const q = typeof body.q === 'string' && body.q.length <= 120 ? body.q : '';
-  if (normalQuery(q).length < 3 || isFoundLine(q)) return res.status(400).json({ error: 'Invalid request.' });
-  const language = typeof body.language === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(body.language) ? body.language : 'en';
-  let uid = null;
-  const h = req.headers.authorization || '';
-  if (h.startsWith('Bearer ')) {
-    try { uid = (await auth.verifyIdToken(h.slice(7))).uid; }
-    catch { return res.status(401).json({ error: 'Please sign in again.' }); }
-  }
-  let reason = null;
-  const video = await findVideo(db, q, { uid, language, timeoutMs: 6000, onSkip: why => { reason = why; } });
-  return res.status(200).json(video
-    ? { video: { id: video.id, title: video.title, channel: video.channel, len: clock(video.seconds) } }
-    : { video: null, reason: reason || 'none' });
 }
 
 // Video lines in Knox's reply. Knox writes a search ("Video: how vaccines work"); a

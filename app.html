@@ -866,7 +866,7 @@
       flex-shrink: 0;
     }
     /* New chat (user, Dec 16, look A): a white Knox button with the mode's color — its border,
-       plus and words, with the darker edge underneath, like "Watch a video on this". Ask Knox is
+       plus and words, with the darker edge underneath, like "Draw it out on the Whiteboard". Ask Knox is
        orange, Learn purple, the Whiteboard red (user: "whatever color the mode you're in"). */
     .sidebar-new-btn {
       --nb: var(--orange); --nb-edge: var(--orange-dark);
@@ -1827,14 +1827,13 @@
     .kv-video-tag svg { width: 15px; height: 15px; }
     .kv-video-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 900; line-height: 1.3; color: var(--text); }
     .kv-video-meta small { font-size: 12.5px; font-weight: 700; color: var(--text-light); }
-    /* Knox only offers the video (Dec 16): tapping finds it, then it opens in the popup. */
-    .kv-offer { display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 9px 16px 9px 12px; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 3px 0 var(--border); color: #E5484D; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
-    .kv-offer svg { width: 18px; height: 18px; flex: none; }
-    .kv-offer:hover:not(:disabled) { border-color: #E5484D; box-shadow: 0 3px 0 #B4303A; transform: translateY(-1px); }
-    .kv-offer:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #B4303A; }
-    .kv-offer:focus-visible { outline: 3px solid #E5484D; outline-offset: 2px; }
-    .kv-offer.kv-finding { cursor: progress; color: var(--text-light); }
-    .kv-offer-note { margin: 16px 0 4px; font-size: 13.5px; font-weight: 700; color: var(--text-light); }
+    /* Ask Knox's "Draw it out on the Whiteboard" button (user, Dec 20): in Whiteboard red, with its darker edge. */
+    .kb-offer { display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 9px 16px 9px 12px; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 3px 0 var(--border); color: #D63B3B; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
+    .kb-offer svg { width: 18px; height: 18px; flex: none; }
+    .kb-offer:hover:not(:disabled) { border-color: var(--red); box-shadow: 0 3px 0 #C62828; transform: translateY(-1px); }
+    .kb-offer:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #C62828; }
+    .kb-offer:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+    html[data-theme="dark"] .kb-offer { color: #FF8A8A; }
     /* The video popup: big player, ✕ to close, or click outside / press Esc. */
     .kv-pop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(30,25,22,0.72); animation: fadeIn .2s ease; }
     .kv-pop-card { width: min(960px, 100%, calc((100dvh / var(--kz, 1) - 170px) * 16 / 9)); min-width: min(320px, 100%); padding: 12px; border: 2px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: 0 4px 0 var(--border); animation: slideUp .25s ease; }
@@ -8815,13 +8814,19 @@ function renderAnswerHtml(text, kind = 'answer') {
   // have up to 3 (several graphs). A card Knox puts mid-answer shows right there,
   // after the problem it belongs to; ones at the very end go below the answer, as before.
   const simCards = [];
-  // A video Knox found (Ask Knox; Learn's goes with its teaching cards): a card under the answer.
-  // A video Knox only suggested: a "Watch a video on this" button that finds it when tapped.
+  // A video Knox found (Ask Knox, when the student asked for one; Learn's goes with its teaching
+  // cards): a card under the answer. Ask Knox has no "Watch a video" button any more (user, Dec 20:
+  // videos "don't feel very Knox"), so a video search left from before just goes.
+  // Instead, when seeing it drawn would help, Knox offers "Draw it out on the Whiteboard".
   let videoCard = '';
   if (kind !== 'learn') text = text.replace(videoLineRe(), (m, value) => {
-    const v = parseFoundVideo(value), offer = !v && isVideoOffer(value);
-    if (!videoCard) videoCard = v ? videoCardHtml(v) : offer ? videoOfferHtml(value) : '';
-    return v || offer ? '' : m;
+    const v = parseFoundVideo(value);
+    if (v && !videoCard) videoCard = videoCardHtml(v);
+    return v || isVideoOffer(value) ? '' : m;
+  }).replace(boardLineRe(), (m, value) => {
+    const q = boardOfferQuestion(value);
+    if (q && !videoCard) videoCard = boardOfferHtml(q);
+    return q ? '' : m;
   });
   {
     const card = spec => '<div class="knox-sim" data-sim="' + escHtml(spec.trim()) + '"></div>', max = kind === 'learn' ? 1 : 3;
@@ -8984,44 +8989,26 @@ function parseFoundVideo(value) {
   return m ? { title: m[1], channel: m[2], len: m[3], id: m[4] } : null;
 }
 function videoLineRe() { return /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?Video:(?:\*\*)?[ \t]*(.+?)[ \t]*$/gim; }
-// A video Knox suggested but didn't look up yet ("Video: how the heart pumps blood").
+// A video search Knox wrote but nobody looked up ("Video: how the heart pumps blood"): never shown.
 function isVideoOffer(value) { const v = String(value || '').trim(); return v.length >= 3 && v.length <= 80 && !/youtu\.?be|https?:|www\.|[<>]/i.test(v); }
 // Copy and 👍/👎 get the answer without its video line.
-window.knoxNoVideoLines = text => String(text || '').replace(videoLineRe(), (m, v) => parseFoundVideo(v) || isVideoOffer(v) ? '' : m).replace(/\n{3,}/g, '\n\n').trim();
-// Knox only offers the video (user, Dec 16): it's found when tapped, so answers never wait on YouTube.
-function videoOfferHtml(q) {
-  return '<button type="button" class="kv-offer" data-q="' + escHtml(String(q).trim()) + '">' + (window.KI ? window.KI('video', { tint: false }) : '') + '<span>Watch a video on this</span></button>';
+// Ask Knox's Whiteboard offer: "Board: <the question to draw>" (api/ask.js), only when seeing it drawn helps.
+function boardLineRe() { return /^[ \t]*(?:[-*•][ \t]+)?(?:\*\*)?Board:(?:\*\*)?[ \t]*(.+?)[ \t]*$/gim; }
+function boardOfferQuestion(value) { const v = String(value || '').trim(); return v.length >= 3 && v.length <= 140 && !/https?:|www\.|[<>]/i.test(v) ? v : ''; }
+// Copy and 👍/👎 get the answer without its video and Whiteboard lines.
+window.knoxNoVideoLines = text => String(text || '').replace(videoLineRe(), (m, v) => parseFoundVideo(v) || isVideoOffer(v) ? '' : m)
+  .replace(boardLineRe(), (m, v) => boardOfferQuestion(v) ? '' : m).replace(/\n{3,}/g, '\n\n').trim();
+function boardOfferHtml(q) {
+  // The Whiteboard's own sidebar icon (whiteboard.js).
+  return '<button type="button" class="kb-offer" data-q="' + escHtml(q) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 12c1.5-3 3-3 4 0s2.5 3 4-1"/><path d="M8 20l2-4M16 20l-2-4"/></svg><span>Draw it out on the Whiteboard</span></button>';
 }
-document.addEventListener('click', async e => {
-  const offer = e.target.closest?.('.kv-offer'); if (!offer || offer.disabled) return;
-  const label = offer.querySelector('span');
-  offer.disabled = true; offer.classList.add('kv-finding'); label.textContent = 'Finding a video…';
-  let d = null;
-  try {
-    const user = window.currentUser, headers = { 'Content-Type': 'application/json' };
-    if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
-    const lang = user ? window.knoxAnswerLanguage?.(user.uid) : 'auto';
-    const r = await fetch('/api/me?route=video', { method: 'POST', headers, body: JSON.stringify({ q: offer.dataset.q, language: lang && lang !== 'auto' ? lang : undefined }) });
-    d = r.ok ? await r.json() : null;
-  } catch (err) {}
-  if (!offer.isConnected) return;
-  const v = d?.video;
-  if (v && /^[\w-]{11}$/.test(v.id || '')) {
-    const wrap = document.createElement('div');
-    wrap.innerHTML = videoCardHtml({ id: v.id, title: String(v.title || 'Video'), channel: String(v.channel || 'YouTube'), len: String(v.len || '') });
-    const card = wrap.firstElementChild;
-    offer.replaceWith(card);
-    card.click(); // opens it right away in the video popup
-    return;
-  }
-  if (!d) { offer.disabled = false; offer.classList.remove('kv-finding'); label.textContent = 'Couldn’t load it. Try again'; return; }
-  const note = document.createElement('p');
-  note.className = 'kv-offer-note';
-  note.textContent = d.reason === 'guest' ? 'Make a free account and Knox can find videos for you.'
-    : d.reason === 'limit' ? 'That’s a lot of videos today. Knox can find more tomorrow.'
-    : d.reason === 'busy' ? 'Videos are taking a break right now. Try again later.'
-    : 'Knox couldn’t find a good video for this one.';
-  offer.replaceWith(note);
+// Tapping it opens the Whiteboard in a new chat and asks Knox to draw that question.
+document.addEventListener('click', e => {
+  const offer = e.target.closest?.('.kb-offer');
+  if (!offer || window._appAskBusy || !window.openWhiteboard || !offer.dataset.q) return;
+  window.openWhiteboard();
+  window.appSetQuestion?.(offer.dataset.q);
+  window.appHandleAsk?.();
 });
 // The whole card is one button (thumbnail, title, anywhere), so it's easy to hit (user, Dec 16).
 function videoCardHtml(v, learn) {
