@@ -263,7 +263,7 @@ test('the hidden Fall scenery is only built in Fall, and its files no longer loa
   for (const page of ['app.html', 'index.html']) {
     const h = src(page);
     assert.ok(!/pumpkin-patch\.(js|css)|\/harvest\.css/.test(h), page + ' loads a Fall-only file');
-    assert.match(h, /\/seasonal\.css\?v=flat-dark-3/, page + ' still loads seasonal.css (theme menu)');
+    assert.match(h, /\/seasonal\.css\?v=charcoal-1/, page + ' still loads seasonal.css (theme menu)');
   }
   assert.match(src('seasonal.css'), /\.fall-rest-note \{ position:fixed;/);
 });
@@ -287,13 +287,16 @@ test('Knox\'s hello lines fit on one line in the ask box\'s width (user, Dec 16:
 });
 
 // Jan 2027: Dark mirrors Light. Light: sidebar and cards are the extreme color (white), the page is
-// tinted (cream). Dark: sidebar and cards are the extreme (near-black), the page is the tinted
-// purple-gray. It used to be the other way round (#261E2E cards on a #101013 page), which looked flipped.
-test('Dark mode mirrors Light: near-black sidebar and cards on a tinted purple-gray page', () => {
+// tinted (cream). Dark: sidebar and cards are the extreme (near-black), the page is charcoal. It used
+// to be the other way round (purple #261E2E cards on a #101013 page), and the purple (from the old
+// Halloween mode) looked like Halloween once it covered the page, so Dark is neutral now.
+test('Dark mode mirrors Light: near-black sidebar and cards on a charcoal page (no Halloween purple)', () => {
   const seasonal = src('seasonal.css'), bg = src('mode-bg.css'), winter = src('winter.css');
   const dark = seasonal.match(/html\[data-theme="dark"\]:not\(\.knox-seasonal\) \{([^}]*)\}/)[1];
-  assert.match(dark, /--cream:\s+#261E2E;/);
-  assert.match(dark, /--surface:\s+#120E17;/);
+  assert.match(dark, /--cream:\s+#232327;/);
+  assert.match(dark, /--surface:\s+#141416;/);
+  assert.match(dark, /--border:\s+#38383F;/);
+  assert.ok(!/142, ?111, ?176|#3E3249|#B6A8BD/.test(seasonal), 'no Halloween purple left in plain Dark');
   // The Classic background paints the page color; the colored ones are mid-tone pages in their hue.
   assert.match(bg, /html\[data-theme="dark"\] \[data-mb="classic"\] \{ --mb-bg:var\(--cream\);/);
   for (const [k, hex] of [['orange', '#31251B'], ['purple', '#211B31'], ['green', '#1C301E'], ['blue', '#1B2631'], ['yellow', '#312C1B'], ['red', '#311B20']]) {
@@ -301,12 +304,12 @@ test('Dark mode mirrors Light: near-black sidebar and cards on a tinted purple-g
   }
   assert.ok(!/#101013/.test(bg), 'no near-black page left under the cards');
   // Winter Night keeps its own look (lighter cards on its #0F1419 page).
-  assert.match(winter, /html\.knox-winter\[data-theme="dark"\] \{\s*--surface:\s+#261E2E;/);
+  assert.match(winter, /html\.knox-winter\[data-theme="dark"\] \{[^}]*--surface:\s+#261E2E;[^}]*--border:\s+#3E3249;[^}]*--text-light:\s+#B6A8BD;/);
   // The static pages match, including the color painted before their CSS loads.
   const legal = src('legal-theme.css');
-  assert.match(legal, /--lg-page:#261E2E; --lg-card:#120E17;/);
-  assert.match(legal, /html\[data-theme="dark"\] #pageLoading \{ --loader-page:#261E2E; --loader-card:#120E17;/);
+  assert.match(legal, /--lg-page:#232327; --lg-card:#141416;/);
+  assert.match(legal, /html\[data-theme="dark"\] #pageLoading \{ --loader-page:#232327; --loader-card:#141416;/);
   for (const page of ['privacy.html', 'refund.html', 'reviews.html', 'terms.html', 'updates.html']) {
-    assert.match(src(page), /t==='dark'\?'#261E2E':'#FFF9F1'/, page);
+    assert.match(src(page), /t==='dark'\?'#232327':'#FFF9F1'/, page);
   }
 });

@@ -22,7 +22,7 @@
 [data-mb="photo"]   { --mb-bg:var(--cream); --mb-c1:transparent; --mb-c2:transparent; --mb-veil:rgba(255,248,236,.42); }
 
 /* Dark: a deep background in the color, circles with a glowing rim. Since Jan 2027 Dark mirrors Light:
-   the page is the tinted mid-tone (Classic = var(--cream), #261E2E) under near-black cards, the way
+   the page is the mid-tone (Classic = var(--cream), charcoal) under near-black cards, the way
    Light's pastel pages sit under white cards. Plain stays near-black. */
 html[data-theme="dark"] [data-mb="classic"] { --mb-bg:var(--cream); --mb-c1:rgba(255,107,0,.10); --mb-g1:rgba(255,128,32,.55); --mb-c2:rgba(28,176,246,.10); --mb-g2:rgba(40,182,250,.5); }
 html[data-theme="dark"] [data-mb="dark"]    { --mb-bg:#0D0D10; --mb-c1:transparent; --mb-c2:transparent; --mb-g1:transparent; --mb-g2:transparent; }

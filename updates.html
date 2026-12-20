@@ -6,7 +6,7 @@
     // Same theme as the landing page and app (localStorage 'knoxTheme'), set
     // before first paint so dark-mode users don't get a white flash.
     (function(){try{if(localStorage.getItem('knoxReduceMotion')==='1')document.documentElement.classList.add('knox-reduce-motion')}catch(e){}})(); // Knox's own "Reduce motion" setting (Account & Plan)
-    (function(){try{var r=document.documentElement,t=localStorage.getItem('knoxTheme'),mo=new Date().getMonth();if(t==='seasonal')t='light';var w=mo<=1||/preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname)||/[?&]winter=demo/.test(location.search);if(w){r.classList.add('knox-winter-season');if(t==='christmas'||t==='christmas-night')t=t==='christmas'?'winter':'winter-night';if(t==='winter'||t==='winter-night')r.classList.add('knox-winter');}if(t==='dark'||t==='christmas-night'||t==='winter-night'){t='dark';r.setAttribute('data-theme','dark');}r.style.backgroundColor=t==='dark'?'#261E2E':'#FFF9F1';}catch(e){}})(); // the landing page's look classes (Winter too), so leaving for it never flashes a different loading screen (Dec 13)
+    (function(){try{var r=document.documentElement,t=localStorage.getItem('knoxTheme'),mo=new Date().getMonth();if(t==='seasonal')t='light';var w=mo<=1||/preview|localhost|127\.0\.0\.1|^next\.knoxknowsapp\.com$/.test(location.hostname)||/[?&]winter=demo/.test(location.search);if(w){r.classList.add('knox-winter-season');if(t==='christmas'||t==='christmas-night')t=t==='christmas'?'winter':'winter-night';if(t==='winter'||t==='winter-night')r.classList.add('knox-winter');}if(t==='dark'||t==='christmas-night'||t==='winter-night'){t='dark';r.setAttribute('data-theme','dark');}r.style.backgroundColor=t==='dark'?'#232327':'#FFF9F1';}catch(e){}})(); // the landing page's look classes (Winter too), so leaving for it never flashes a different loading screen (Dec 13)
   </script>
   <!-- Only sizes the loading card like the landing page's (this page itself is never zoomed). -->
   <script src="/desktop-fit.js" data-loader-only="1"></script>
@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="/logo-theme.css">
 <script src="/logo-theme.js" defer></script>
 <link rel="stylesheet" href="/hover-steady.css">
-<link rel="stylesheet" href="/legal-theme.css?v=flat-dark-3">
+<link rel="stylesheet" href="/legal-theme.css?v=charcoal-1">
 <script src="/knox-icons.js" defer></script>
 </head>
 <body class="page-loading">
