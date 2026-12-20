@@ -7,9 +7,7 @@
 /* ── Dark: the night look from the old Halloween mode, minus the Halloween
    decorations — midnight-tinted neutrals and soft orange glows. ─────── */
 html[data-theme="dark"]:not(.knox-seasonal) {
-  /* The page: one step below the cards and sidebar (--surface), tinted the same way, like
-     Light's cream under white cards. The borders do the separating (Jan 2027; was #120E17). */
-  --cream:        #1B1522;
+  --cream:        #120E17;
   --cream-warm:   #1A1421;
   --gray:         #1C1623;
   --surface:      #261E2E;

@@ -263,7 +263,7 @@ test('the hidden Fall scenery is only built in Fall, and its files no longer loa
   for (const page of ['app.html', 'index.html']) {
     const h = src(page);
     assert.ok(!/pumpkin-patch\.(js|css)|\/harvest\.css/.test(h), page + ' loads a Fall-only file');
-    assert.match(h, /\/seasonal\.css\?v=flat-dark-3/, page + ' still loads seasonal.css (theme menu)');
+    assert.match(h, /\/seasonal\.css\?v=flat-dark-2/, page + ' still loads seasonal.css (theme menu)');
   }
   assert.match(src('seasonal.css'), /\.fall-rest-note \{ position:fixed;/);
 });
@@ -284,23 +284,4 @@ test('Knox\'s hello lines fit on one line in the ask box\'s width (user, Dec 16:
   const lines = [...part.matchAll(/'([^'\n]{12,})'/g)].map(m => m[1]);
   assert.ok(lines.length > 40, 'found his lines');
   for (const t of lines) assert.ok(t.length <= 78, `${t.length}: ${t}`);
-});
-
-// Jan 2027: Dark follows Light's pattern. Light is white cards and sidebar on a cream page a step
-// below; Dark was tinted cards on a plain near-black page, so the two looked flipped. Now Dark's page
-// is one tinted step below its cards, and the Classic background paints the page color in both looks.
-test('Dark mode: the page is one step below the cards, like Light (no separate near-black)', () => {
-  const seasonal = src('seasonal.css'), bg = src('mode-bg.css');
-  const dark = seasonal.match(/html\[data-theme="dark"\]:not\(\.knox-seasonal\) \{([^}]*)\}/)[1];
-  assert.match(dark, /--cream:\s+#1B1522;/);
-  assert.match(dark, /--surface:\s+#261E2E;/);
-  assert.match(bg, /html\[data-theme="dark"\] \[data-mb="classic"\] \{ --mb-bg:var\(--cream\);/);
-  assert.match(bg, /html\[data-theme="dark"\] \[data-mb="classic"\] \{ --mb-c1:color-mix\(in srgb, #FF6B00 17%, var\(--cream\)\);/);
-  assert.ok(!/#101013/.test(bg), 'mode-bg.css has no hard-coded near-black page left');
-  const legal = src('legal-theme.css');
-  assert.match(legal, /--lg-page:#1B1522;/);
-  assert.match(legal, /--loader-page:#1B1522;/);
-  for (const page of ['privacy.html', 'refund.html', 'reviews.html', 'terms.html', 'updates.html']) {
-    assert.match(src(page), /t==='dark'\?'#1B1522':'#FFF9F1'/, page + ' paints the same Dark page before its CSS loads');
-  }
 });
