@@ -7,10 +7,13 @@
 /* ── Dark: the night look from the old Halloween mode, minus the Halloween
    decorations — midnight-tinted neutrals and soft orange glows. ─────── */
 html[data-theme="dark"]:not(.knox-seasonal) {
-  --cream:        #120E17;
-  --cream-warm:   #1A1421;
+  /* Dark mirrors Light (Jan 2027). Light: the sidebar and cards are the extreme color (white) and
+     the page is the tinted one (cream). Dark: the sidebar and cards are the extreme (near-black)
+     and the page is the tinted purple-gray. (Was the other way round: #261E2E cards on #120E17.) */
+  --cream:        #261E2E;
+  --cream-warm:   #2C2335;
   --gray:         #1C1623;
-  --surface:      #261E2E;
+  --surface:      #120E17;
   --border:       #3E3249;
   --text:         #F5EEF7;
   --text-light:   #B6A8BD;
@@ -32,7 +35,7 @@ html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen {
 html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::before, html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::after { display: none; }
 html[data-theme="dark"]:not(.knox-seasonal) .welcome-badge { background: #2A1D1A; border-color: var(--orange); box-shadow: 0 3px 0 #A34700, 0 0 26px rgba(255,107,0,.22); }
 html[data-theme="dark"]:not(.knox-seasonal) .welcome-accent { text-shadow: 0 0 28px rgba(255,107,0,.35); }
-html[data-theme="dark"]:not(.knox-seasonal) .suggestion-chip { background: rgba(38,30,46,.97); }
+html[data-theme="dark"]:not(.knox-seasonal) .suggestion-chip { background: rgba(18,14,23,.97); }
 html[data-theme="dark"]:not(.knox-seasonal) .sidebar-top { box-shadow: none; }
 html[data-theme="dark"]:not(.knox-seasonal) #inputOuter { box-shadow: 0 -10px 28px rgba(255,107,0,.06); }
 html[data-theme="dark"]:not(.knox-seasonal) .app-loading-content {

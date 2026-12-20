@@ -134,6 +134,7 @@ html.knox-winter section > .wn-snow-sec, html.knox-winter #home > .wn-deco, html
    blue, the same scene. Snow stays snow-white (a touch softer so it isn't
    glaring). Nothing glows. */
 html.knox-winter[data-theme="dark"] {
+  --surface:       #261E2E;   /* its own cards: plain Dark's are near-black now (Jan 2027) */
   --cream:         #0F1419;
   --cream-warm:    #141B22;
   --app-bg:        #0F1419;
