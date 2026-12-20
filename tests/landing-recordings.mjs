@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
@@ -345,4 +345,27 @@ test('on iPhones a tapped tour step swaps the clip in place, with no jump back t
   assert.match(script, /clipStep = k;\s*playTour\(starts\[k\] \+ 0\.02\);\s*mark\(k\);\s*if \(!playTour\.clipsOnly && !raf\) tick\(\);/);
   // Another app or the lock screen pauses the step instead of skipping ahead.
   assert.match(script, /if \(document\.hidden\) \{ if \(!away\) \{ away = performance\.now\(\); clearTimeout\(timer\); \} \}/);
+});
+
+// The Board Game clip (Dec 8) had its index pointing at the wrong bytes, so Safari and iPhones
+// couldn't play it (user, Dec 20: "the board game needs a recording"). Every landing MP4's first
+// chunk must start exactly where its video data starts, with every chunk inside it.
+test('every landing recording is a playable MP4 (its index points into its own video data)', () => {
+  const dir = new URL('../media/landing/', import.meta.url), C = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
+  const files = [...readdirSync(dir).map(f => 'media/landing/' + f), ...readdirSync(new URL('previews/', dir)).map(f => 'media/landing/previews/' + f)].filter(f => f.endsWith('.mp4'));
+  assert.ok(files.length >= 8, 'found the recordings');
+  for (const f of files) {
+    const b = readFileSync(new URL('../' + f, import.meta.url)), atoms = [];
+    const walk = (s, e) => { for (let i = s; i < e;) { let n = b.readUInt32BE(i), h = 8; const t = b.toString('latin1', i + 4, i + 8); if (n === 1) { n = Number(b.readBigUInt64BE(i + 8)); h = 16; } if (!n) n = e - i; atoms.push({ t, i, n, h }); if (C.has(t)) walk(i + h, i + n); i += n; } };
+    walk(0, b.length);
+    const top = atoms.filter(a => ['ftyp', 'moov', 'mdat'].includes(a.t)).map(a => a.t);
+    assert.deepEqual(top.slice(0, 3), ['ftyp', 'moov', 'mdat'], f + ': the index comes first, so it streams');
+    const mdat = atoms.find(a => a.t === 'mdat'), start = mdat.i + mdat.h, end = mdat.i + mdat.n;
+    for (const a of atoms.filter(x => x.t === 'stco' || x.t === 'co64')) {
+      const count = b.readUInt32BE(a.i + 12), size = a.t === 'stco' ? 4 : 8;
+      const offs = Array.from({ length: count }, (_, k) => size === 4 ? b.readUInt32BE(a.i + 16 + k * 4) : Number(b.readBigUInt64BE(a.i + 16 + k * 8)));
+      assert.ok(offs.some(o => o === start), f + ': a chunk starts where the video data starts');
+      assert.ok(offs.every(o => o >= start && o < end), f + ': every chunk is inside the video data');
+    }
+  }
 });
