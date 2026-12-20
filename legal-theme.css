@@ -10,9 +10,9 @@ footer { background:#1B1622; }
 
 /* ── Dark looks: neutrals ─────────────────────────────────────────────── */
 html[data-theme="dark"] {
-  --lg-page:#232327; --lg-card:#141416; --lg-hero:#2A2A2F; --lg-border:#38383F;
-  --lg-text:#F2F2F4; --lg-body:#D4D4DA; --lg-muted:#A4A4AD; --lg-code:#2B2B30;
-  --lg-glow-warm:rgba(255,154,60,.10); --lg-glow-cool:rgba(255,255,255,.04);
+  --lg-page:#120E17; --lg-card:#261E2E; --lg-hero:#1A1421; --lg-border:#3E3249;
+  --lg-text:#F5EEF7; --lg-body:#CFC3D6; --lg-muted:#B6A8BD; --lg-code:#1C1623;
+  --lg-glow-warm:rgba(255,154,60,.10); --lg-glow-cool:rgba(142,111,176,.16);
   color-scheme: dark;
 }
 html.knox-seasonal[data-theme="dark"] {
@@ -33,7 +33,7 @@ html[data-theme="dark"] .page-hero {
   background-color:var(--lg-hero);
   background-image:
     radial-gradient(ellipse at 82% 10%, rgba(255,154,60,.14), transparent 50%),
-    radial-gradient(ellipse at 10% 100%, rgba(255,255,255,.05), transparent 50%);
+    radial-gradient(ellipse at 10% 100%, rgba(142,111,176,.20), transparent 50%);
 }
 html[data-theme="dark"] .page-hero h1 { text-shadow:0 0 34px rgba(255,107,0,.30); }
 html[data-theme="dark"] .page-hero .badge { box-shadow:0 0 26px color-mix(in srgb, currentColor 30%, transparent); }
@@ -130,9 +130,9 @@ body.page-loading #pageLoading { display:flex; }
    flashed a different loading screen before the landing page's. Now the same card, bar,
    snow, colors (measured from the landing page and app in every look) and size. */
 #pageLoading { --loader-page:#FFF8F0; --loader-card:#FFFFFF; --loader-border:#E5E5E5; --loader-text:#3C3C3C; --loader-muted:#777; --loader-flake:#B7D8EE; background:var(--loader-page); color:var(--loader-text); }
-html[data-theme="dark"] #pageLoading { --loader-page:#232327; --loader-card:#141416; --loader-border:#38383F; --loader-text:#F2F2F4; --loader-muted:#A4A4AD; --loader-flake:#5B6B7A; }
+html[data-theme="dark"] #pageLoading { --loader-page:#120E17; --loader-card:#261E2E; --loader-border:#3E3249; --loader-text:#F5EEF7; --loader-muted:#B6A8BD; --loader-flake:#5B6B7A; }
 html.knox-winter #pageLoading { --loader-page:#F3F8FC; --loader-border:#DCE7F0; }
-html.knox-winter[data-theme="dark"] #pageLoading { --loader-page:#0F1419; --loader-card:#261E2E; --loader-border:#3E3249; --loader-text:#F5EEF7; --loader-muted:#B6A8BD; }
+html.knox-winter[data-theme="dark"] #pageLoading { --loader-page:#0F1419; --loader-border:#3E3249; }
 html.knox-seasonal[data-theme="dark"] #pageLoading { --loader-page:#FBF3E5; --loader-card:#FFF9EF; --loader-border:#D7BE99; --loader-text:#38291F; --loader-muted:#78604B; }
 #pageLoading .page-loading-content { position:relative; min-width:230px; background:var(--loader-card); border-color:#FF6B00; box-shadow:0 6px 0 #CC5500; zoom:var(--kz-loader, 1); }
 #pageLoading .page-loading-logo { background:#1AB1F6; } /* the logo's own blue while the picture arrives */

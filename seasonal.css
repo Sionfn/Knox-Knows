@@ -4,20 +4,17 @@
    harvest palette, falling leaves and a few pumpkins (theme.js adds them).
    The brand accent colors stay the same in every look. */
 
-/* ── Dark: neutral charcoal (Jan 2027). It used to be the old Halloween mode's midnight purple,
-   which looked like Halloween once it covered the whole page next to Knox's orange. ─────── */
+/* ── Dark: the night look from the old Halloween mode, minus the Halloween
+   decorations — midnight-tinted neutrals and soft orange glows. ─────── */
 html[data-theme="dark"]:not(.knox-seasonal) {
-  /* Dark mirrors Light (Jan 2027). Light: the sidebar and cards are the extreme color (white) and
-     the page is the softer one (cream). Dark: the sidebar and cards are the extreme (near-black)
-     and the page is charcoal. (Was purple cards #261E2E on a #120E17 / #101013 page.) */
-  --cream:        #232327;
-  --cream-warm:   #2B2B30;
-  --gray:         #1C1C20;
-  --surface:      #141416;
-  --border:       #38383F;
-  --text:         #F2F2F4;
-  --text-light:   #A4A4AD;
-  --text-body:    #D4D4DA;
+  --cream:        #120E17;
+  --cream-warm:   #1A1421;
+  --gray:         #1C1623;
+  --surface:      #261E2E;
+  --border:       #3E3249;
+  --text:         #F5EEF7;
+  --text-light:   #B6A8BD;
+  --text-body:    #CFC3D6;
   --orange-cream: #2A1D1A;
   --orange-light: #5A3012;
   --purple-light: #3A1C52;
@@ -30,12 +27,12 @@ html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen {
   background-color: var(--cream);
   background-image:
     radial-gradient(ellipse at 80% 10%, rgba(255,154,60,.10), transparent 45%),
-    radial-gradient(ellipse at 10% 95%, rgba(255,255,255,.04), transparent 45%);
+    radial-gradient(ellipse at 10% 95%, rgba(142,111,176,.16), transparent 45%);
 }
 html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::before, html[data-theme="dark"]:not(.knox-seasonal) #welcomeScreen::after { display: none; }
 html[data-theme="dark"]:not(.knox-seasonal) .welcome-badge { background: #2A1D1A; border-color: var(--orange); box-shadow: 0 3px 0 #A34700, 0 0 26px rgba(255,107,0,.22); }
 html[data-theme="dark"]:not(.knox-seasonal) .welcome-accent { text-shadow: 0 0 28px rgba(255,107,0,.35); }
-html[data-theme="dark"]:not(.knox-seasonal) .suggestion-chip { background: rgba(20,20,22,.97); }
+html[data-theme="dark"]:not(.knox-seasonal) .suggestion-chip { background: rgba(38,30,46,.97); }
 html[data-theme="dark"]:not(.knox-seasonal) .sidebar-top { box-shadow: none; }
 html[data-theme="dark"]:not(.knox-seasonal) #inputOuter { box-shadow: 0 -10px 28px rgba(255,107,0,.06); }
 html[data-theme="dark"]:not(.knox-seasonal) .app-loading-content {
@@ -49,7 +46,7 @@ html[data-theme="dark"]:not(.knox-seasonal) #home {
   background-color: var(--cream) !important;
   background-image:
     radial-gradient(ellipse at 82% 12%, rgba(255,154,60,.10), transparent 45%),
-    radial-gradient(ellipse at 8% 95%, rgba(255,255,255,.04), transparent 45%) !important;
+    radial-gradient(ellipse at 8% 95%, rgba(142,111,176,.16), transparent 45%) !important;
 }
 html[data-theme="dark"]:not(.knox-seasonal) #home > .hero-blob { display: none; }
 html[data-theme="dark"]:not(.knox-seasonal) .hero-badge { background: #2A1D1A !important; box-shadow: 0 3px 0 #A34700, 0 0 26px rgba(255,107,0,.22); }
