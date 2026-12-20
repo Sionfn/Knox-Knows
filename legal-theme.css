@@ -10,7 +10,7 @@ footer { background:#1B1622; }
 
 /* ── Dark looks: neutrals ─────────────────────────────────────────────── */
 html[data-theme="dark"] {
-  --lg-page:#120E17; --lg-card:#261E2E; --lg-hero:#1A1421; --lg-border:#3E3249;
+  --lg-page:#1B1522; --lg-card:#261E2E; --lg-hero:#1A1421; --lg-border:#3E3249;
   --lg-text:#F5EEF7; --lg-body:#CFC3D6; --lg-muted:#B6A8BD; --lg-code:#1C1623;
   --lg-glow-warm:rgba(255,154,60,.10); --lg-glow-cool:rgba(142,111,176,.16);
   color-scheme: dark;
@@ -130,7 +130,7 @@ body.page-loading #pageLoading { display:flex; }
    flashed a different loading screen before the landing page's. Now the same card, bar,
    snow, colors (measured from the landing page and app in every look) and size. */
 #pageLoading { --loader-page:#FFF8F0; --loader-card:#FFFFFF; --loader-border:#E5E5E5; --loader-text:#3C3C3C; --loader-muted:#777; --loader-flake:#B7D8EE; background:var(--loader-page); color:var(--loader-text); }
-html[data-theme="dark"] #pageLoading { --loader-page:#120E17; --loader-card:#261E2E; --loader-border:#3E3249; --loader-text:#F5EEF7; --loader-muted:#B6A8BD; --loader-flake:#5B6B7A; }
+html[data-theme="dark"] #pageLoading { --loader-page:#1B1522; --loader-card:#261E2E; --loader-border:#3E3249; --loader-text:#F5EEF7; --loader-muted:#B6A8BD; --loader-flake:#5B6B7A; }
 html.knox-winter #pageLoading { --loader-page:#F3F8FC; --loader-border:#DCE7F0; }
 html.knox-winter[data-theme="dark"] #pageLoading { --loader-page:#0F1419; --loader-border:#3E3249; }
 html.knox-seasonal[data-theme="dark"] #pageLoading { --loader-page:#FBF3E5; --loader-card:#FFF9EF; --loader-border:#D7BE99; --loader-text:#38291F; --loader-muted:#78604B; }
