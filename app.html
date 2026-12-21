@@ -1953,6 +1953,9 @@
     html[data-theme="dark"] .kcit-copy.done { color: var(--green); }
     .kcit-text { margin: 0; padding-left: 2em; text-indent: -2em; font-size: 15px; font-weight: 700; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; } /* hanging indent, like a Works Cited page */
     @media (max-width: 600px) { .knox-citation { margin: 0 15px 15px; } }
+    /* Inside an answer the text's own spacing is enough: the box lines up with the others, no extra room at its bottom. */
+    .knox-response-body > .knox-citation { margin-left: 0; margin-right: 0; }
+    .knox-response-body .knox-why p, .knox-response-body .kcit-text { margin: 0; }
     html.knox-seasonal .knox-final-answer-label { color: var(--blue-dark); }
     .knox-response-body { padding: 18px 20px 16px; }
     .knox-response-body a.knox-link { color: var(--orange-dark); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
@@ -3001,7 +3004,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/january.css?v=3">
 <script src="/january.js?v=6" defer></script>
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
-<link rel="stylesheet" href="/knox-memory.css?v=14">
+<link rel="stylesheet" href="/knox-memory.css?v=15">
 <script src="/knox-memory.js?v=17" defer></script>
 <link rel="stylesheet" href="/learn-review.css?v=3">
 <script src="/learn-review.js?v=3" defer></script>

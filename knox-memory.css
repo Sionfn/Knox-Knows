@@ -87,9 +87,13 @@
 @keyframes kmemFade { from { opacity: 0; } to { opacity: 1; } }
 html.knox-reduce-motion :is(.kmem-hello, .kmem-say > .kmem-hello-text) { animation: none; }
 html.knox-reduce-motion .kmem-say.leaving > .kmem-hello-text { transition: none; }
+/* Phones: the card is only as big as what he's saying (user, Dec 21: "the message in the home
+   screen of like ask knox is big"). The room for his longest line stays under it, so nothing moves. */
 @media (max-width: 480px) {
-  .kmem-hello-bubble { padding: 12px 14px; }
-  .kmem-hello-text { font-size: 15.5px; }
+  .kmem-hello-bubble { padding: 9px 14px; border-radius: 6px 18px 18px 18px; }
+  .kmem-hello-text { font-size: 15px; line-height: 1.5; }
+  .kmem-say { align-self: start; }
+  .kmem-dots { min-height: 22.5px; box-sizing: border-box; }
 }
 
 /* "Knox will remember: …" under an answer. */
