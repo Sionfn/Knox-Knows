@@ -812,8 +812,10 @@ function convertBoxed(str) {
 function stripDecorativeCommands(str) {
   let s = str;
   s = s.replace(/\\left\s*\./g, '').replace(/\\right\s*\./g, ''); // invisible delimiter
-  s = s.replace(/\\left/g, '').replace(/\\right/g, '');            // keep the bracket that follows
+  s = s.replace(/\\left(?![a-zA-Z])/g, '').replace(/\\right(?![a-zA-Z])/g, '');            // keep the bracket that follows
   s = s.replace(/\\(displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\b\s?/g, '');
+  // An arrow with words over it (\xrightarrow{heat}): the words, then the arrow.
+  s = s.replace(/\s*\\xrightarrow\s*(?:\[[^\]]*\])?\{([^{}]*)\}\s*/g, (_, over) => over.trim() ? ' (' + over.trim() + ') → ' : ' → ');
   return s;
 }
 
@@ -867,6 +869,8 @@ const LATEX_SYMBOLS = {
   '\\delta': 'δ', '\\Delta': 'Δ', '\\sigma': 'σ', '\\Sigma': 'Σ',
   '\\lambda': 'λ', '\\mu': 'μ', '\\phi': 'φ', '\\omega': 'ω',
   '\\rightarrow': '→', '\\to': '→', '\\leftarrow': '←', '\\Rightarrow': '⇒',
+  '\\longrightarrow': '→', '\\longleftarrow': '←', '\\leftrightarrow': '↔', '\\Leftarrow': '⇐', '\\Leftrightarrow': '⇔',
+  '\\rightleftharpoons': '⇌', '\\leftrightharpoons': '⇌', '\\implies': '⇒', '\\iff': '⇔', '\\uparrow': '↑', '\\downarrow': '↓',
   '\\in': '∈', '\\subset': '⊂', '\\cup': '∪', '\\cap': '∩',
   '\\forall': '∀', '\\exists': '∃',
   '\\quad': '  ', '\\qquad': '    ', '\\,': ' ', '\\;': ' ', '\\:': ' ', '\\!': '',

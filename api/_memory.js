@@ -97,7 +97,7 @@ export function memoryPrompt(mem, localDay) {
   if (mem.about.subjects?.length) lines.push(`- Wants the most help with: ${mem.about.subjects.map(s => SUBJECTS[s]).join(", ")}.`);
   if (mem.about.learn.length) {
     lines.push(`- Learns best with: ${mem.about.learn.map(w => LEARN_WAYS[w]).join("; ")}.`);
-    if (mem.about.learn.includes("visual")) lines.push("  Show it when you can: a Graph: line, a small table, a step diagram drawn with arrows, a vivid picture-in-words analogy, or a Sim when one helps.");
+    if (mem.about.learn.includes("visual")) lines.push("  Show it when you can: a Graph: line, a short side-by-side list (never a Markdown table: the app can't draw one), a step diagram drawn with arrows, a vivid picture-in-words analogy, or a Sim when one helps.");
     if (mem.about.learn.includes("steps")) lines.push("  Break explanations into small numbered steps.");
     if (mem.about.learn.includes("examples")) lines.push("  Tie ideas to a concrete real-life example.");
     // (Preview, Dec 13: the soft version changed nothing; the full "walkthrough" layout won. This one says it wins.)
