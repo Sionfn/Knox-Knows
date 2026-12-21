@@ -68,6 +68,8 @@ html.knox-seasonal #simsPanel .fc-title .accent { color: var(--sl-accent) !impor
 .sl-note { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--fc-acc); background: var(--fc-acc-light); color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.45; }
 .sl-note > p { flex: 1; min-width: 0; margin: 0; }
 .sl-note > .kk-ic { width: 20px; height: 20px; flex-shrink: 0; }
+/* One button here (Flashcards has two side by side on phones): keep it in the middle. */
+.sl-wrap .fc-toolbar-quiet { display: flex; }
 .sl-wrap > .sl-note { max-width: 640px; margin-left: auto; margin-right: auto; }
 
 /* ── Pick cards: the Learn page's cards (icon circle, capitals, small line) ── */
