@@ -251,6 +251,11 @@ test('January notes and legal pages cover everything in the update', () => {
   assert.match(privacy, /Last updated: January 2027/);
   assert.match(privacy, /<span class="highlight">Invites<\/span>/);
   assert.match(privacy, /Quick loading<\/span> — a copy of your study bar, your Flames and Board Game progress and your Learn review topics/);
+  // The iPhone app and what's bought in it are on all three pages (Dec 23).
+  assert.match(privacy, /<span class="highlight">iPhone app<\/span>/); assert.match(privacy, /handled by Stripe on the website and by Apple in the iPhone app/); assert.match(privacy, /apple\.com\/legal\/privacy/);
+  assert.doesNotMatch(privacy, /entirely by Stripe|all payment processing/);
+  const refund = readFileSync(new URL('../refund.html', import.meta.url), 'utf8'); assert.match(terms, /Plans bought in the iPhone app/); assert.match(refund, /reportaproblem\.apple\.com/);
+  assert.deepEqual([...refund.matchAll(/section-num">(\d+)</g)].map(m => Number(m[1])), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.doesNotMatch(privacy, /daily question count|seasonal one like Christmas|your Knox Plus perks/);
 });
 
