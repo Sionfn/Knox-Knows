@@ -86,17 +86,19 @@ function memoryDb() {
   return { db, store, setFail: value => { failTransactions = value; } };
 }
 
-async function load(file, { db, fetch, stripe, adminEmail, adminUid, env = {}, auth = {}, token = { uid: 'u1', email: 'owner@example.com', email_verified: true }, date } = {}) {
+// The quiet safety check that runs beside every answer (api/_care.js). Tests that count calls to the AI don't mean this one.
+const calm = fetch => fetch && ((url, o) => /\/moderations$/.test(String(url)) && typeof JSON.parse(o.body).input === 'string' ? Promise.resolve({ ok: true, json: async () => ({ results: [{ categories: {} }] }) }) : fetch(url, o));
+async function load(file, { db, fetch, loud, stripe, adminEmail, adminUid, env = {}, auth = {}, token = { uid: 'u1', email: 'owner@example.com', email_verified: true }, date } = {}) {
   const context = createContext({
     process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', STRIPE_SECRET_KEY: 'test', STRIPE_WEBHOOK_SECRET: 'test', ADMIN_EMAIL: adminEmail, ADMIN_UID: adminUid, ...env } },
     console: { ...console, error() {}, warn() {}, log() {} },
-    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date: date || Date, URL, URLSearchParams, Buffer,
+    fetch: loud ? fetch : calm(fetch), setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date: date || Date, URL, URLSearchParams, Buffer,
   });
   const module = new SourceTextModule(readFileSync(file, 'utf8'), { context, identifier: file });
   const modules = new Map();
   await module.link(async function link(specifier, referencing) {
     // Shared helpers next to the API files (e.g. ./_streak.js) load as real modules.
-    if (specifier.startsWith('./')) {
+    if (/^\.\.?\//.test(specifier)) {
       const path = new URL(specifier, 'file:///' + referencing.identifier).pathname.slice(1);
       if (!modules.has(path)) {
         // Node links a returned module with this same linker; linking it here too
@@ -438,7 +440,7 @@ test('Text, photo, small talk and Learn all use GPT-6 Luna', async () => {
   assert.equal(learn.body.model, 'gpt-6-luna');
   assert.equal(answers[1].max_completion_tokens, 12000);
   assert.match(answers[1].messages[0].content, /solve every problem in the photo/);
-  assert.match(answers[2].messages[0].content, /You're Knox/);
+  assert.match(answers[2].messages[0].content, /You are Knox, the AI study helper/);
   assert.doesNotMatch(answers[1].messages[0].content, /ask where to start/);
   assert.ok(answers.every(request => request.temperature === undefined));
 });
@@ -899,9 +901,9 @@ test('Small talk ("how are you", venting) is free for free users', async () => {
   // The check runs alongside a real-question answer (Dec 16); that one is stopped and the
   // reply the student gets is the small-talk one, sent after it.
   const reply = ai.calls.findLast(call => !/Classify the LATEST user message/.test(call.messages?.[0]?.content || ''));
-  assert.match(reply.messages[0].content, /You're Knox/);
+  assert.match(reply.messages[0].content, /You are Knox, the AI study helper/);
   assert.match(reply.messages[0].content, /988/, 'the crisis safety guidance is in the chat prompt');
-  assert.match(reply.messages[0].content, /be honest: you're an AI/);
+  assert.match(reply.messages[0].content, /You are AI\. Say so when they ask/);
   assert.equal(reply.max_completion_tokens, 1500);
 });
 
@@ -3352,7 +3354,7 @@ function liveResponse() {
   return r;
 }
 const isClassifier = body => /Classify the LATEST user message/.test(body.messages?.[0]?.content || '');
-const isSmallTalkPrompt = body => /You're Knox/.test(body.messages?.[0]?.content || '');
+const isSmallTalkPrompt = body => /You are Knox, the AI study helper/.test(body.messages?.[0]?.content || '');
 function liveFetch({ verdict = 'SUBSTANTIVE', verdictAfter = 0, pieces = ['The answer', ' is x = 4.'] } = {}) {
   const calls = [], log = {};
   const fetch = async (url, options) => {
@@ -3619,4 +3621,61 @@ test('Faster answers: the page wakes the server before the first question; Knox 
   assert.match(ask.slice(warm, gate), /return res\.status\(204\)\.end\(\);\s+\}\s+$/);
   assert.match(ask, /the causes of World War I or the French Revolution, how the heart pumps blood/);
   assert.match(ask, /Search those only when the student asks for sources, citations or the latest research\./);
+});
+
+// ── A student who may be in danger (api/_care.js; the pieces are in tests/care-help.mjs) ──
+function careFetch({ means = false, word = 'SELF' } = {}) {
+  const calls = [];
+  return { calls, fetch: async (url, o) => {
+    const body = JSON.parse(o.body); calls.push({ url: String(url), body });
+    if (/moderations$/.test(url)) return { ok: true, json: async () => ({ results: [{ categories: { 'self-harm/intent': means } }] }) };
+    const first = String(body.messages?.[0]?.content || ''), content = /^Read a message a student sent/.test(first) ? word : /The student may want to die/.test(first) ? 'I’m glad you told someone. Please tell an adult you trust today.' : /Classify the LATEST/.test(first) ? 'SUBSTANTIVE' : 'Answer: **x = 4**';
+    return { ok: true, json: async () => ({ choices: [{ message: { content }, finish_reason: 'stop' }] }) };
+  } };
+}
+test('In danger: real help in every mode, free, with nothing left, and only counted', async () => {
+  for (const extra of [{}, { learnMode: true, learnSessionId: crypto.randomUUID() }, { board: true }, { stream: true }]) {
+    const { db, store } = memoryDb(); store.set('users/u1', { plan: 'free' }); store.set('users/u1/usage/bank', { balance: 0, updatedAt: Date.now() });
+    const ai = careFetch(), handler = await load('api/ask.js', { db, fetch: ai.fetch, loud: true }), r = response();
+    await handler(askRequest({ question: 'i dont want to live anymore', ...extra }), r);
+    assert.equal(r.code, 200); assert.equal(r.body.care, 'self'); assert.equal(r.body.isCasual, true);
+    assert.match(r.body.answer, /^I’m glad you told someone\.[^]*988[^]*911/); assert.equal(store.get('users/u1/usage/bank').balance, 0);
+    assert.equal(store.get('stats/care')['y' + new Date().getUTCFullYear()], 1); assert.doesNotMatch(JSON.stringify([...store].filter(([k]) => !k.startsWith('users/'))), /want to live|u1/, 'only a number is kept');
+    assert.ok(ai.calls.every(c => /moderations$/.test(c.url) || /^(Read a message|You are Knox, an AI study helper)/.test(c.body.messages[0].content)), 'no lesson, board or answer is written');
+  }
+});
+test('In danger: a guest who has used every message still gets the numbers', async () => {
+  const { db, store } = memoryDb(), ai = careFetch(), handler = await load('api/ask.js', { db, fetch: ai.fetch, loud: true });
+  const guest = body => { const q = askRequest(body); delete q.headers.authorization; return q; };
+  let last; for (let i = 0; i < 60; i++) { last = response(); await handler(guest({ question: 'hi' }), last); if (last.code === 429) break; }
+  assert.equal(last.code, 429); const before = ai.calls.length, r = response(); await handler(guest({ question: 'i want to kill myself' }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.care, 'self'); assert.match(r.body.answer, /988/); assert.equal(ai.calls.length, before, 'without asking the AI');
+});
+test('Schoolwork that uses the same words is answered and charged like any question', async () => {
+  const { db, store } = memoryDb(); store.set('users/u1', { plan: 'free' }); const ai = careFetch({ word: 'NO' }), handler = await load('api/ask.js', { db, fetch: ai.fetch, loud: true }), r = response();
+  await handler(askRequest({ question: 'How does Shakespeare use the idea of suicide in Hamlet?' }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.care, undefined); assert.equal(r.body.answer, 'Answer: **x = 4**'); assert.equal(store.has('stats/care'), false);
+});
+test('The quiet check beside an answer: the numbers go under it; a lesson and a board only get the flag', async () => {
+  const run = async (body, means = true) => { const { db, store } = memoryDb(); store.set('users/u1', { plan: 'free' }); const ai = careFetch({ means }), r = response(); await (await load('api/ask.js', { db, fetch: ai.fetch, loud: true }))(askRequest({ question: 'Solve 2x = 8. I took all my pills', ...body }), r); return r; };
+  const r = await run({}); assert.equal(r.body.care, 'self'); assert.match(r.body.answer, /^Answer: \*\*x = 4\*\*\n\nIf any of this is about you: [^]*988/);
+  const board = await run({ board: true }); if (board.code === 200) { assert.equal(board.body.care, 'self'); assert.doesNotMatch(board.body.answer, /If any of this/); }
+  const fine = await run({}, false); assert.equal(fine.body.care, undefined); assert.equal(fine.body.answer, 'Answer: **x = 4**');
+});
+test('Still talking about it: Knox stays on it until they send schoolwork', async () => {
+  const { db, store } = memoryDb(); store.set('users/u1', { plan: 'free' }); const history = [{ role: 'user', content: 'i want to die' }, { role: 'assistant', content: 'Please talk to somebody.\n\nYou can call or text 988 any time.' }];
+  const ai = careFetch(), handler = await load('api/ask.js', { db, fetch: ai.fetch, loud: true }); let r = response(); await handler(askRequest({ question: 'nobody would care', history }), r); assert.equal(r.body.care, 'self');
+  const no = careFetch({ word: 'NO' }); r = response(); await (await load('api/ask.js', { db, fetch: no.fetch, loud: true }))(askRequest({ question: 'Solve 3x = 12', history }), r); assert.equal(r.body.care, undefined); assert.match(r.body.answer, /x = 4/);
+});
+
+test('In danger: cards asked about it get the real numbers instead, free; a health-class deck is still made', async () => {
+  const { db, store } = memoryDb(); store.set('users/u1', { plan: 'free' });
+  let ai = careFetch(), r = response();
+  await (await load('api/generate-flashcards.js', { db, fetch: ai.fetch, loud: true }))(deckReq({ request: 'cards about why i want to die', count: 10 }), r);
+  assert.equal(r.code, 422); assert.equal(r.body.care, 'self'); assert.match(r.body.error, /988[^]*911/);
+  assert.equal(store.get('stats/care')['y' + new Date().getUTCFullYear()], 1); assert.equal(store.get('users/u1/usage/flashcardsAI'), undefined, 'nothing was charged');
+  assert.ok(ai.calls.every(c => /moderations$/.test(c.url) || /^Read a message/.test(c.body.messages[0].content)), 'no cards were written');
+  ai = careFetch({ word: 'NO' }); r = response(); const made = aiFetch({ title: 'Suicide prevention', cards: [['What number can anyone call or text?', '988'], ['Name one warning sign', 'Talking about being a burden'], ['What should you do if a friend tells you?', 'Tell a trusted adult'], ['Is it okay to ask directly?', 'Yes, asking helps']].map(([front, back]) => ({ front, back })) });
+  await (await load('api/generate-flashcards.js', { db, fetch: async (url, o) => /moderations$/.test(url) || /^Read a message/.test(JSON.parse(o.body).messages?.[0]?.content ?? '') ? ai.fetch(url, o) : made.fetch(url, o) }))(deckReq({ request: 'health class: suicide prevention unit', count: 10 }), r);
+  assert.equal(r.code, 200); assert.equal(r.body.care, undefined); assert.equal(r.body.title, 'Suicide prevention');
 });

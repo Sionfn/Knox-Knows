@@ -243,7 +243,7 @@ async function makeDeck(){
     data=await r.json().catch(()=>({}));ok=r.ok;
   }catch{data={error:'Couldn’t reach Knox. Check your connection and try again.'};}
   if(version!==generationVersion||owner!==key())return;
-  if(!ok||!Array.isArray(data.cards)){makeOpts.upgrade=!!data.upgrade;makeView();message(data.error||'Knox couldn’t make that deck. Please try again.');return;}
+  if(!ok||!Array.isArray(data.cards)){makeOpts.upgrade=!!data.upgrade;makeView();if(data.care&&window.knoxCare){window.knoxCare.open(data.care);return;}message(data.error||'Knox couldn’t make that deck. Please try again.');return;}
   window.updateUsageIndicator?.(); // the sidebar's credits reflect the deck
   boardRoll(data);
   editing={id:crypto.randomUUID(),title:data.title||'My Knox deck',cards:data.cards.map(c=>({front:c.front,back:c.back,...cleanImage(c),...(cleanImage(c).image?{}:cleanDrawField(c)),...(typeof c.imageTopic==='string'&&c.imageTopic.trim()?{imageTopic:c.imageTopic.trim().slice(0,120)}:{})}))};

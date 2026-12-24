@@ -1249,6 +1249,7 @@
       const r = await fetch('/api/me?route=sim-build', { method: 'POST', signal: ctl.signal, headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ localDay: dayKey(), prompt, kind: buildOpts.kind, level: buildOpts.level === 'Any' ? '' : buildOpts.level, steps: buildOpts.steps, compare: buildOpts.compare }) });
       const j = await r.json().catch(() => ({}));
       if (buildCtl !== ctl || tab !== 'build') return; // cancelled, or you went somewhere else
+      if (j.care && window.knoxCare) { buildBusy = false; renderHome(); window.knoxCare.open(j.care); return; } // real help instead (care-help.js)
       if (r.ok && j.boardRoll) window.knoxBoard?.earned?.(j); // Knox's Board Game: a sim Knox builds counts as studying
       if (r.ok && j.sim?.type === 'custom' && j.sim.scene) { buildBusy = false; if (typeof j.creditsLeft === 'number' || j.bar) window.knoxRefreshPlan?.(); openBuilder(j.sim.scene, { explain: j.sim.explain, steps: j.sim.steps, fromBuild: true }); return; }
       if (!r.ok || !j.sim || !T[j.sim.type]) throw Object.assign(new Error(j.error || 'Knox couldn’t build that one. Try saying it another way.'), { upgrade: j.upgrade });

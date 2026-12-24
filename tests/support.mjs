@@ -87,7 +87,7 @@ async function setup({ users = {} } = {}) {
   });
   const cache = new Map();
   const link = async (spec, ref) => {
-    if (spec.startsWith('./')) {
+    if (/^\.\.?\//.test(spec)) {
       const path = new URL(spec, 'file:///' + ref.identifier).pathname.slice(1);
       // Node links a returned module with this same linker (linking it here too breaks when two helpers share one, e.g. _plans.js → _private-flag.js).
       if (!cache.has(path)) cache.set(path, new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }));

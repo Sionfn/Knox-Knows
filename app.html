@@ -3006,6 +3006,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <!-- Knox remembers you (Jan 2027): About me, notes, "Hey Maya!" and Continue -->
 <link rel="stylesheet" href="/knox-memory.css?v=15">
 <script src="/knox-memory.js?v=17" defer></script>
+<script src="/care-help.js?v=1" defer></script>
 <link rel="stylesheet" href="/learn-review.css?v=3">
 <script src="/learn-review.js?v=3" defer></script>
 <script src="/learn-visuals.js" defer></script>
@@ -7902,7 +7903,7 @@ window.appHandleAsk = async function() {
   const q = (input?.value || '').trim();
   if (!q && !window._appImage && !window._appDoc) return;
   if ($('appImagePill')?.classList.contains('is-reading')) return; // still reading the file
-  if (learnNeedsAccount()) return;
+  if (learnNeedsAccount()) { window.knoxCare?.guest(q); return; }
   // A new message is on its way: the last Learn reply's buttons go quiet.
   document.querySelectorAll('#chatThread .learn-actions button').forEach(b => { b.disabled = true; });
 
@@ -7911,6 +7912,7 @@ window.appHandleAsk = async function() {
     const used = window._getGuestCount();
     if (used >= 1 || window._guestCanAsk === false) {
       const gc = $('guestCta'); if (gc) gc.style.display = 'flex';
+      window.knoxCare?.guest(q); // somebody in danger sees real help, not only "sign up"
       return;
     }
   }
@@ -8174,7 +8176,7 @@ window.appHandleAsk = async function() {
 
     // Advance the study streak (logged-in users only). Fires on any
     // successful question — asking Knox = studying today.
-    if (window.currentUser && window.updateStreak) {
+    if (window.currentUser && window.updateStreak && !(data.care && data.isCasual)) { // no flame party when Knox just gave them a crisis line
       window.updateStreak(window.currentUser.uid).catch(() => {});
     }
 
@@ -8211,6 +8213,7 @@ window.appHandleAsk = async function() {
     // Knox saved a note from this message: "Knox will remember: …" with Undo (knox-memory.js).
     if (data.remembered && requestUid && window.currentUser?.uid === requestUid) window.knoxMemory?.remembered(answerRow, data.remembered);
     if (boardReply) window.knoxWhiteboard?.play(answerRow); // Whiteboard: Knox draws it live
+    if (data.care) window.knoxCare?.under(answerRow, data.care); // real help, as buttons (care-help.js)
 
     // Track conversation
     // Keep the document's text in the conversation so follow-up questions

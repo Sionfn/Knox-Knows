@@ -19,11 +19,12 @@
 // Failed or refused generations give the credits / use back.
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { tierOf, LIMITS, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
 import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
 import { make } from "./_make.js";
+import { inDanger } from "./_care.js";
 import { cleanDraw, isMathDraw, guessDraw, iconDraw, ICONS } from "./_draw.js";
 import { privateGate } from "./_private.js";
 import { boardRollFields } from "./_board.js";
@@ -524,6 +525,9 @@ export default async function handler(req, res) {
   const pictures = body.pictures !== false; // the student's "Add pictures automatically" setting
   if (request.length < 3)    return res.status(400).json({ error: "Tell Knox what you're studying." });
   if (request.length > 4000) return res.status(400).json({ error: "That's a lot! Keep it under 4,000 characters." });
+
+  // What they asked cards about can say they're in danger too: then it's the real numbers instead of cards, free (api/_care.js).
+  const help = await inDanger(db, uid, body.request, FieldValue.increment(1)); if (help) return res.status(422).json(help);
 
   // ── Charge: Knox Plus uses the hidden daily safety limit, free spends
   // credits. One transaction, so parallel requests can't overspend.

@@ -311,16 +311,17 @@ function memoryDb() {
   return { db, store };
 }
 
+const calm = fetch => fetch && ((url, o) => /\/moderations$/.test(String(url)) ? Promise.resolve({ ok: true, json: async () => ({ results: [{ categories: {} }] }) }) : fetch(url, o)); // the quiet safety check (tests/critical-paths.mjs)
 async function load(file, { db, fetch, env = {}, made = Date.now() } = {}) {
   const context = createContext({
     process: { env: { FIREBASE_PROJECT_ID: 'test', FIREBASE_CLIENT_EMAIL: 'test@example.com', OPENAI_API_KEY: 'test', ...env } },
     console: { ...console, error() {}, warn() {}, log() {} },
-    fetch, setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date, URL, URLSearchParams, Buffer,
+    fetch: calm(fetch), setInterval() {}, setTimeout, clearTimeout, AbortSignal, AbortController, TextDecoder, Date, URL, URLSearchParams, Buffer,
   });
   const module = new SourceTextModule(readFileSync(file, 'utf8'), { context, identifier: file });
   const modules = new Map();
   await module.link(async function link(specifier, referencing) {
-    if (specifier.startsWith('./')) {
+    if (/^\.\.?\//.test(specifier)) {
       const path = new URL(specifier, 'file:///' + referencing.identifier).pathname.slice(1);
       if (!modules.has(path)) modules.set(path, new SourceTextModule(readFileSync(path, 'utf8'), { context, identifier: path }));
       return modules.get(path);

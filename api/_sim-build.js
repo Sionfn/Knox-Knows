@@ -23,6 +23,8 @@ import { tierOf, BANKS } from "./_plans.js";
 import { freeBankNow } from "./_december.js";
 import { barTierFor, barReserve, barRefund, emptyMessage } from "./_bar.js";
 import { boardRollFields } from "./_board.js";
+import { FieldValue } from "firebase-admin/firestore";
+import { inDanger } from "./_care.js";
 
 const BUILD_COST = 2;
 const PER_DAY = { plus: 20, mega: 100 };
@@ -70,6 +72,8 @@ export default async function simBuild(req, res, { db, auth }) {
   const prompt = String(req.body?.prompt || "").replace(/\s+/g, " ").trim().slice(0, 500);
   const LEVELS = ["Elementary", "Middle school", "High school", "College"];
   if (prompt.length < 3) return res.status(400).json({ error: "Tell Knox what you want to see." });
+  // Words that can mean a student is in danger get the real numbers, free (api/_care.js).
+  const help = await inDanger(db, uid, prompt, FieldValue.increment(1)); if (help) return res.status(422).json(help);
 
   const userRef = db.collection("users").doc(uid);
   let tier, barTier = null;
