@@ -161,3 +161,19 @@ test('January sims: Punnett squares, the bell curve and the ramp — in the Lab,
   assert.equal((lab.match(/reroll: true/g) || []).length, 3);
   assert.doesNotMatch(lab, /id === 'probability' \?/);
 });
+
+test('Simulation Lab: with no friction, a spring and a pendulum keep swinging just as far (they used to climb higher every time)', () => {
+  const lab = src('simlab.js');
+  const integrate = lab.match(/ {2}function integrate\([\s\S]*?\n {2}\}\n/)[0];
+  const model = id => lab.match(new RegExp(`\\n    ${id}: \\{[\\s\\S]*?\\n      (model\\(s\\) \\{.*\\}),\\n`))[1];
+  const make = id => new Function(`const PLANETS = {}, clamp = (n, a, b) => Math.min(b, Math.max(a, n)); ${integrate} return { ${model(id)} };`)();
+  const peak = (run, k) => Math.max(...run.pts.filter(p => p.t > 15).map(p => Math.abs(p[k])));
+  for (const s of [{ mass: 1, k: 20 }, { mass: .1, k: 200 }, { mass: 5, k: 20 }]) {
+    const far = peak(make('spring').model({ stretch: 1, damping: 0, ...s }), 'x');
+    assert.ok(far > .9 && far < 1.12, `spring ${JSON.stringify(s)} reached ${far}`);
+  }
+  for (const length of [.1, 1, 9]) {
+    const start = 30 * Math.PI / 180, far = peak(make('pendulum').model({ length, angle: 30, damping: 0, planet: 'earth' }), 'th');
+    assert.ok(far > start * .9 && far < start * 1.06, `pendulum ${length} m reached ${far}`);
+  }
+});

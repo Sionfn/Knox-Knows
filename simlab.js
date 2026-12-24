@@ -528,7 +528,7 @@
       group: 'Physics', icon: 'clock', title: 'Pendulum', blurb: 'Length, gravity and the swing', anim: true, loop: true,
       params: [range('length', 'String length', .1, 20, .1, 2, 'm'), range('angle', 'Start angle', 1, 80, 1, 30, '°'), select('planet', 'Gravity', planetOpts, 'earth'), range('damping', 'Friction (slows it down)', 0, 1, .05, 0, '', true), toggle('trace', 'Show the swing path', true)],
       presets: [['Grandfather clock', { length: 1, angle: 10 }], ['Long swing', { length: 10, angle: 30 }], ['On Jupiter', { length: 2, planet: 'jupiter' }]],
-      model(s) { const gr = PLANETS[s.planet]?.[0] || 9.81; return integrate({ th: s.angle * Math.PI / 180, w: 0 }, (p, dt) => { const al = -(gr / s.length) * Math.sin(p.th) - s.damping * p.w; return { th: p.th + p.w * dt, w: p.w + al * dt }; }, 20, 1 / 240); },
+      model(s) { const gr = PLANETS[s.planet]?.[0] || 9.81; return integrate({ th: s.angle * Math.PI / 180, w: 0 }, (p, dt) => { const w = p.w + (-(gr / s.length) * Math.sin(p.th) - s.damping * p.w) * dt; return { th: p.th + w * dt, w }; }, 20, 1 / 240); },
       duration: () => 20,
       draw(g, s, c, t) {
         const m = this.model(s), p = m.at(t == null ? 0 : t % 20), ox = c.w / 2, oy = 24, L = c.h - 70;
@@ -544,7 +544,7 @@
       group: 'Physics', icon: 'bolt', title: 'Spring & mass', blurb: 'Hooke’s law and bouncing', anim: true, loop: true,
       params: [range('mass', 'Mass', .1, 20, .1, 1, 'kg'), range('k', 'Spring stiffness (k)', 1, 200, 1, 20, 'N/m'), range('stretch', 'Start stretch', -2, 2, .1, 1, 'm'), range('damping', 'Friction', 0, 1, .05, 0, '', true), toggle('graph', 'Graph the position', true)],
       presets: [['Soft spring', { k: 5 }], ['Stiff spring', { k: 150 }], ['Heavy', { mass: 15, k: 20 }], ['With friction', { damping: .4 }]],
-      model(s) { return integrate({ x: s.stretch, v: 0 }, (p, dt) => ({ x: p.x + p.v * dt, v: p.v + (-(s.k / s.mass) * p.x - s.damping * p.v) * dt }), 20, 1 / 240); },
+      model(s) { return integrate({ x: s.stretch, v: 0 }, (p, dt) => { const v = p.v + (-(s.k / s.mass) * p.x - s.damping * p.v) * dt; return { x: p.x + v * dt, v }; }, 20, 1 / 240); },
       duration: () => 20,
       draw(g, s, c, t) {
         const m = this.model(s), now = t == null ? 0 : t % 20, p = m.at(now), cx = s.graph ? c.w * .25 : c.w / 2, rest = c.h * .45, sc = (c.h * .4) / 2.2;
