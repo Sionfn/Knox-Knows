@@ -129,7 +129,7 @@
       { color: 'orange', target: '#inputOuter', icon: navIcon('[data-nav="chat"]'), title: 'Answers you can play with',
         text: 'When it helps, Knox adds a hands-on simulation right in the answer. Move the sliders and watch what happens. Learn has them too.' },
       { color: 'yellow', target: '.sidebar-quicknav-link.sims-nav', icon: navIcon('.sims-nav'), title: 'The Simulation Lab',
-        text: (phone() ? 'In the menu, under More: ' : 'Under More: ') + 'have Knox build a simulation from your words, make your own from scratch, or play 23 made by Knox, each with challenges.' },
+        text: (phone() ? 'In the menu, under More: ' : 'Under More: ') + 'have Knox build a simulation from your words, make your own from scratch, or play 26 made by Knox, each with challenges.' },
       { color: 'blue', target: '.sidebar-quicknav-link[data-nav="calculator"]', icon: navIcon('[data-nav="calculator"]'), title: 'Graph anything',
         text: 'The Calculator has a new Graph mode: type equations, drag sliders, and tap the curve to see where it crosses, peaks and dips.' },
       { color: 'orange', target: '#inputOuter', icon: kIcon('globe'), title: 'Sources and better math',

@@ -45,7 +45,7 @@ test('long answers split under the Discord limit without losing text', () => {
 });
 
 // ── /ask and Reply with fake Discord interactions ──
-import { createHandlers } from '../src/ask.js';
+import { createHandlers, whatsNew } from '../src/ask.js';
 import { KnoxError } from '../src/knox.js';
 import { Lessons, MAX_REPLIES } from '../src/lessons.js';
 
@@ -767,4 +767,18 @@ test('askKnox passes on the website\'s credits info and its out-of-credits messa
     reply = { status: 429, body: { error: 'Usage limit reached', message: "You're out of free credits for now.", limitReached: true } };
     await assert.rejects(askKnox({ apiUrl, botKey: 'k', question: 'q', discordUserId: 'amy' }), e => e.limit === true && /out of free credits/.test(e.message));
   } finally { server.close(); }
+});
+
+test("/help names January's news from January 1, and the Board Game only while it runs", async () => {
+  const at = iso => whatsNew(Date.parse(iso));
+  assert.equal(at('2027-01-01T07:59:00Z'), '');
+  assert.match(at('2027-01-01T08:00:00Z'), /Whiteboard.*Boosts.*Board Game/);
+  assert.match(at('2027-02-07T20:00:00Z'), /Board Game/);
+  assert.match(at('2027-02-08T08:00:00Z'), /Boosts/);
+  assert.doesNotMatch(at('2027-02-08T08:00:00Z'), /Board Game|Rook/);
+  const i = { ...fake(), member: fakeMember('amy') }, real = Date.now;
+  Date.now = () => Date.parse('2027-01-02T20:00:00Z');
+  try { await linkedBot({}, async () => ({ text: '' })).help(i); } finally { Date.now = real; }
+  assert.match(i.sent[0].content, /New on the website/);
+  assert.ok(i.sent[0].content.length <= 2000, `Discord's limit is 2000 characters, this is ${i.sent[0].content.length}`);
 });

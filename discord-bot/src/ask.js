@@ -15,6 +15,13 @@ export const noPings = { parse: [] };
 export const CANDY_START = Date.parse('2026-12-11T08:00:00Z');
 export const discordFlame = (now = Date.now()) => now >= CANDY_START ? '🍬 **Candy Cane Flame**' : '🟢 **Slime Flame**';
 
+// What the January update added to the website, for /help. The Board Game part goes
+// away by itself when the game ends (api/_board.js: January 1 to February 7).
+export const JANUARY_START = Date.parse('2027-01-01T08:00:00Z'), BOARD_GAME_END = Date.parse('2027-02-08T08:00:00Z');
+export const whatsNew = (now = Date.now()) => now < JANUARY_START ? '' :
+  '• ✨ **New on the website:** the **Whiteboard**, where Knox draws the lesson while teaching it (https://knoxknowsapp.com/app?open=board)' +
+  `, plus 2 **Boosts** a week that refill your study bar${now < BOARD_GAME_END ? ", and **Knox's Board Game**: study to earn rolls, race Rook through February 7" : ''}.`;
+
 const quote = text => '> ' + text.slice(0, 300).replace(/\n/g, '\n> ') + (text.length > 300 ? '…' : '');
 
 // Learn lessons: Reply / End lesson. Ask Knox answers: a follow-up, "Teach me this"
@@ -341,6 +348,7 @@ export function createHandlers({ config, limits, lessons, askKnox, plus = roleOn
         `• **Study bar, like the website:** once you \`/link\` your Knox Knows account, each question uses a little of your study bar (a photo a bit more) and lesson replies are free. It refills completely 5 hours after you start. Not connected yet? You get ${config.perUserLimit === 1 ? 'one free question' : `${config.perUserLimit} free questions`} a day.`,
         `• Lessons: ${MAX_REPLIES} replies on the Free plan. Knox Plus: 5 times the study bar and ${REPLIES_BY_TIER.plus} replies per lesson. Mega Knox: no bar at all and ${REPLIES_BY_TIER.mega} replies per lesson.`,
         `• \`/link\`: connect your Knox Knows account to use your study bar and your Knox Plus or Mega Knox perks here (and the ${discordFlame().replace(/\*\*/g, '')}). \`/unlink\` disconnects it.`,
+        ...(whatsNew() ? [whatsNew()] : []),
         '',
         'Knox won\'t help during a test or exam, but it\'ll gladly help you study for the next one. More at https://knoxknowsapp.com',
       ].join('\n'),

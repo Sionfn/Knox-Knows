@@ -41,7 +41,7 @@
   const barEl = () => [...document.querySelectorAll('#headerUsage')].find(visible) || [...document.querySelectorAll('#mobileHistoryBtn')].find(visible) || null;
 
   // ── The notification card ────────────────────────────────────────────────
-  let card = null, ring = null, queue = [], showing = null, autoT = 0;
+  let card = null, ring = null, queue = [], showing = null, autoT = 0, watchT = 0;
   function busy() {
     if (window.knoxTour?.pending?.() || document.body.classList.contains('kt-open') || document.body.classList.contains('app-auth-pending')) return true;
     if (document.getElementById('usageInfoModal')?.classList.contains('open') || document.getElementById('barConfirm')) return true;
@@ -102,9 +102,11 @@
     place();
     if (n.sound) window.knoxSound?.play?.(n.sound);
     if (n.timeout) autoT = setTimeout(() => close('timeout'), n.timeout);
+    // Something opened over the page (the board game, badges, a pop-up): wait until it's closed.
+    clearInterval(watchT); watchT = setInterval(() => { if (!showing) return clearInterval(watchT); if (busy()) hold(true); }, 250);
   }
   // A guide is starting: put the open card back in line until it's done.
-  function hold() { if (!showing) return; const n = showing; if (!n.now) queue.unshift(n); close('hold'); }
+  function hold(keep) { if (!showing) return; const n = showing; if (!n.now || keep) { n.sound = null; queue.unshift(n); } close('hold'); }
   let pumpT = 0;
   function pump() {
     clearTimeout(pumpT);
