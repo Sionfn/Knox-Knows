@@ -184,6 +184,7 @@ test('every place that uses AI is wired to the bar, and the app shows it', () =>
   assert.match(streak, /barGrantRush\(/);
   assert.match(app, /href="\/study-bar\.css(\?v=[^"]*)?"/);
   assert.match(app, /window\.knoxBarAction = async function/);
+  assert.match(app, /const barLeft = t => \{ const mins = Math\.max\(1, Math\.round\(/); // (a clock one second behind once made a fresh Rush Hour say "1h 1m")
   assert.match(app, /fetch\('\/api\/me\?route=bar'/);
   assert.match(app, /if \(data\.bar\) \{ window\._knoxBar = \{ \.\.\.data\.bar, uid \}; paintBar\(\); return; \}/);
   // The user asked (Dec 2): never show "about N more questions" — only the bar.

@@ -4509,7 +4509,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   // One bar that refills 5 hours after your first question; bigger things use
   // more of it (api/_bar.js). Boosts refill it now; a Rush Hour makes an hour free.
   const barTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const barLeft = t => { const mins = Math.max(1, Math.ceil((t - Date.now()) / 60000)), h = Math.floor(mins / 60), m = mins % 60; return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`; };
+  const barLeft = t => { const mins = Math.max(1, Math.round((t - Date.now()) / 60000)), h = Math.floor(mins / 60), m = mins % 60; return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`; };
   let barClock = null;
   // Knox's own icons (knox-icons.js): the pink Boost rocket, the gold Rush Hour clock…
   const kic = n => window.KI ? window.KI(n) : ({ boost: '🚀', alarm: '⏰', coin: '🪙', bolt: '⚡', gem: '💎' }[n] || '');
