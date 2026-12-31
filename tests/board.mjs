@@ -175,6 +175,7 @@ test('How to play is a real button, and the roll notice drops in at the top cent
   assert.match(board, /el\.style\.setProperty\('--brd-x', col && col\.width \? Math\.round\(\(col\.left \+ col\.width \/ 2\) \/ z\) \+ 'px' : '50%'\)/);
   assert.match(css, /\.brd-earned \{\s*position: fixed; left: var\(--brd-x, 50%\); top: var\(--brd-top, 16px\);/);
   assert.match(board, /el\.style\.setProperty\('--brd-top', tip \? Math\.round\(tip\.bottom \/ z \+ 10\) \+ 'px' : '16px'\)/);
+  assert.match(board, /querySelectorAll\('\.fall-tip, \.fc-toast\.show'\)/); // under a Flashcards message too, not on it
   assert.doesNotMatch(board + css, /--brd-above/);
   // The notice says what kind of rolls these are.
   assert.match(board, /Welcome to the race! \+\$\{n\} rolls/); assert.match(board, /Welcome back! \+\$\{n\} rolls/);

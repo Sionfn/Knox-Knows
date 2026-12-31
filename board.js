@@ -339,18 +339,21 @@
     const col = document.getElementById('mainColumn')?.getBoundingClientRect();
     const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     el.style.setProperty('--brd-x', col && col.width ? Math.round((col.left + col.width / 2) / z) + 'px' : '50%');
-    // Below the Winter tip at the top of the home screen when it shows, never over it.
-    const tip = [...document.querySelectorAll('.fall-tip')].map(t => t.getBoundingClientRect()).find(t => t.height && t.bottom > 0);
-    el.style.setProperty('--brd-top', tip ? Math.round(tip.bottom / z + 10) + 'px' : '16px');
+    // Below the Winter tip at the top of the home screen, or a Flashcards message ("Knox made 8
+    // cards…"), when one shows there: never over it.
+    const place = () => {
+      const tip = [...document.querySelectorAll('.fall-tip, .fc-toast.show')].map(t => t.getBoundingClientRect()).filter(t => t.height && t.bottom > 0 && t.top < 80).sort((a, b) => b.bottom - a.bottom)[0];
+      el.style.setProperty('--brd-top', tip ? Math.round(tip.bottom / z + 10) + 'px' : '16px');
+    };
     // Not over the open study bar panel (its × is right there): it waits until that closes.
     const busy = () => document.getElementById('usageInfoModal')?.classList.contains('open');
     const show = tries => {
       if (busy() && tries > 0) { el._t = setTimeout(() => show(tries - 1), 700); return; }
       if (busy()) return;
-      requestAnimationFrame(() => el.classList.add('show'));
+      place(); requestAnimationFrame(() => el.classList.add('show'));
       el._t = setTimeout(() => el.classList.remove('show'), 7000);
     };
-    clearTimeout(el._t); show(60);
+    clearTimeout(el._t); el._t = setTimeout(() => show(60), 300); // a deck's own message lands first
   }
 
   // The Ambassador Update Center's Private only settings (app.html): 3 more rolls on its own board.
