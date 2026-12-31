@@ -67,7 +67,7 @@ test('Dec 1 audit fixes: projectile sim lands exactly (matches the answer), Chec
   assert.match(app, /\.knox-check \{ display: flex; align-items: center;/);
   assert.match(app, /\.knox-citation \{[^}]*border: 2px solid var\(--orange\)/);
   assert.match(app, /#appHeader \{ background: var\(--surface\); border-bottom: 2px solid var\(--border\);/, 'the phone top bar is the light Knox bar');
-  assert.match(src('index.html'), /<span class="kl-pill-ic is-sims">/);
+  assert.match(src('index.html'), /<span class="kl-pill-ic is-(?:sims|board)">/); // January: the Whiteboard's own red
   assert.match(src('landing.css'), /\.kl-pill \.kl-pill-ic\.is-sims \{ background:#FFF4CC; color:#B98500;/);
 });
 

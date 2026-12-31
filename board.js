@@ -342,8 +342,15 @@
     // Below the Winter tip at the top of the home screen when it shows, never over it.
     const tip = [...document.querySelectorAll('.fall-tip')].map(t => t.getBoundingClientRect()).find(t => t.height && t.bottom > 0);
     el.style.setProperty('--brd-top', tip ? Math.round(tip.bottom / z + 10) + 'px' : '16px');
-    requestAnimationFrame(() => el.classList.add('show'));
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 7000);
+    // Not over the open study bar panel (its × is right there): it waits until that closes.
+    const busy = () => document.getElementById('usageInfoModal')?.classList.contains('open');
+    const show = tries => {
+      if (busy() && tries > 0) { el._t = setTimeout(() => show(tries - 1), 700); return; }
+      if (busy()) return;
+      requestAnimationFrame(() => el.classList.add('show'));
+      el._t = setTimeout(() => el.classList.remove('show'), 7000);
+    };
+    clearTimeout(el._t); show(60);
   }
 
   // The Ambassador Update Center's Private only settings (app.html): 3 more rolls on its own board.

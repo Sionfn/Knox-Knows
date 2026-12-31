@@ -63,6 +63,9 @@ html[data-theme="dark"] .kl-store { background:#fff; color:#111; border-color:#d
 .kl-pill .kl-pill-ic { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#111; color:#fff; }
 /* The Simulations icon in its own yellow, like the app's sidebar. */
 .kl-pill .kl-pill-ic.is-sims { background:#FFF4CC; color:#B98500; box-shadow:inset 0 0 0 2px #F2B705; }
+/* January: the Whiteboard icon in its own red. */
+.kl-pill .kl-pill-ic.is-board { background:#FFE4E4; color:#D93636; box-shadow:inset 0 0 0 2px #FF5A5A; }
+html[data-theme="dark"] .kl-pill .kl-pill-ic.is-board { background:rgba(255,90,90,.18); color:#FF9A9A; }
 html[data-theme="dark"] .kl-pill .kl-pill-ic.is-sims { background:rgba(242,183,5,.16); color:#FFD45C; }
 .kl-pill .kl-pill-ic svg { width:14px; height:14px; }
 .kl-pill b { color:var(--orange); }

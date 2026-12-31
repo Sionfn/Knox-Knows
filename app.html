@@ -1549,6 +1549,8 @@
     html.knox-seasonal #flashcardsPanel[data-way="make"] .fc-title .accent { color: #B4532A !important; }
     html.knox-seasonal #flashcardsPanel[data-way="import"] .fc-title .accent { color: #2E7088 !important; }
     html.knox-seasonal .kc-title .accent { color: #2E7088 !important; }
+    /* Learn has its own strip across the top: the Winter tip sits under it, not on it (Dec 31). */
+    @media (min-width: 769px) and (min-height: 720px) { body.knox-learn-mode #welcomeScreen > .fall-tip { top: 66px; } }
     html body.knox-learn-mode .welcome-accent { color: var(--purple) !important; }
     /* Headline accents are flat in every look (Jan 2027: Dark = Light made dark, no glow). */
     html :is(.welcome-accent, .fc-title .accent, .kc-title .accent, .ff-head h2 span) { text-shadow: none !important; }
@@ -3010,7 +3012,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
 <link rel="stylesheet" href="/learn-review.css?v=3">
 <script src="/learn-review.js?v=3" defer></script>
 <script src="/learn-visuals.js" defer></script>
-<link rel="stylesheet" href="/whiteboard.css?v=15">
+<link rel="stylesheet" href="/whiteboard.css?v=16">
 <script src="/whiteboard-pics.js?v=3" defer></script>
 <script src="/whiteboard.js?v=19" defer></script>
 <script src="/sims.js" defer></script>
@@ -4366,6 +4368,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
   let _usageCountdownInterval = null;
 
   function openUsageInfo() {
+    document.getElementById('brdEarned')?.classList.remove('show'); // "You earned a dice roll!" never sits on this panel's ×
     if (window._knoxBar && window._knoxBar.uid === window.currentUser?.uid) return openBarInfo();
     const tier = planTier(window.userPlan);
     let html;
@@ -4375,7 +4378,7 @@ html .msg-knox-bubble .knox-final-answer strong { color: inherit; }
         <div class="ui-head"><span class="ui-ic" aria-hidden="true">💎</span><div><span class="ui-name">Mega Knox</span><span class="ui-tag">Everything Knox has${window.userAmbassador ? ' · Ambassador' : ''}</span></div></div>
         <p class="ui-lead">Unlimited questions, no daily cap, no waiting, plus the most Knox can do.</p>
         <ul class="ui-list">
-          <li><strong>Everything in Knox Plus</strong>, plus unlimited photos and files — no credits to count.</li>
+          <li><strong>Everything in Knox Plus</strong>, plus unlimited photos and files, with nothing to count.</li>
           <li><strong>Up to 5 photos in one message</strong> — send a whole worksheet at once.</li>
           <li><strong>Flashcard decks up to 40 cards</strong>, made from up to 10 photos — pick the difficulty, plus fill-in-the-blank and true/false cards.</li>
           <li><strong>The longest Learn lessons</strong> — up to 50 replies (Plus: 30).</li>
